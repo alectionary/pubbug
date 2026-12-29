@@ -142,14 +142,11 @@ function isBenignAbsolutePathMatch(line: string, matchedPath: string): boolean {
 }
 
 export function preprocessStataSource(text: string): string {
-  // Strip /* ... */ multi-line block comments while keeping line numbers exact.
   const withoutBlocks = text.replace(/\/\*[\s\S]*?\*\//g, (match) => {
     const nlCount = (match.match(/\r?\n/g) ?? []).length;
     return nlCount > 0 ? "\n".repeat(nlCount) : " ";
   });
 
-  // Join `///` continuation lines onto their start line and pad with blank lines
-  // so subsequent line numbers stay exact (adapted from isitcredible/research_skills).
   const rawLines = withoutBlocks.split(/\r?\n/);
   const out: string[] = [];
   let i = 0;

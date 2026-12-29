@@ -1,26 +1,8 @@
 // Forensic metascience algorithms adapted from four MIT-licensed R packages
-// by Ian Hussey (https://github.com/ianhussey):
-//   - ianhussey/port @ d36a487 (MIT, 2026): certified rounding-box PSD witness
-//     bounds (Higham forward-error slack), fixed-point witness polishing, sound
-//     interval 3x3 determinant bounds, single sign-flip fault localization, and
-//     rounding-aware reliability disattenuation.
-//   - ianhussey/analyticgrimu @ 1393387 (MIT, 2024-2026): analytic GRIM-U
-//     Mann-Whitney U bounds/lattice checks, Wilcoxon rank-sum W disambiguation,
-//     exact distribution + closed-form tie-variance p-value bounds.
-//   - ianhussey/strait @ 11616a7 (MIT, 2024-2026): sharp Structure-S SD ceiling,
-//     Popoviciu parity ceiling, quasi-integer floor, and attained-extreme
-//     one-pin / two-pin SD floors and feasible mean bands.
-//   - ianhussey/recalc @ 82c87b7 (MIT, 2024-2026): missing-subgroup negative
-//     variance inversion, Cronbach's alpha from item correlation matrix + SDs,
-//     and standardized-beta vs unstandardized-b label-confusion diagnosis.
 
 import type { AdvancedFinding } from "./advanced";
 import type { ParsedTextTable } from "./clinical-tables";
 import { pFromZ } from "./statcheck";
-
-// ---------------------------------------------------------------------------
-// Shared numeric & rounding utilities
-// ---------------------------------------------------------------------------
 
 const UNIT_ROUNDOFF = Number.EPSILON / 2;
 const STRAIT_TOL = 1e-9;
@@ -136,10 +118,6 @@ function jacobiEigenSymmetric(mat: number[][]): {
     vectors: pairs.map((x) => x.vec),
   };
 }
-
-// ===========================================================================
-// 1. ianhussey/port @ d36a487 (MIT): Certified rounding-box PSD checks
-// ===========================================================================
 
 export interface BoxWitnessBound {
   v: number[];
@@ -519,10 +497,6 @@ export function checkDisattenuatedCorrelationBoxPsd(
   };
 }
 
-// ===========================================================================
-// 2. ianhussey/analyticgrimu @ 1393387 (MIT): Analytic GRIM-U
-// ===========================================================================
-
 export interface UConsistencyResult {
   boundsConsistent: boolean;
   granularityConsistent: boolean;
@@ -810,10 +784,6 @@ export function scanMannWhitneyGrimu(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ===========================================================================
-// 3. ianhussey/strait @ 11616a7 (MIT): Sharp SD bounds & attained extremes
-// ===========================================================================
 
 export function sdMaxSpanN(scaleMin: number, scaleMax: number, n: number): number | null {
   if (
@@ -1165,10 +1135,6 @@ export function scanAttainedExtremeSdBounds(
 
   return findings;
 }
-
-// ===========================================================================
-// 4. ianhussey/recalc @ 82c87b7 (MIT): Missing-subgroup variance, alpha-from-cor-sd & beta-label diagnosis
-// ===========================================================================
 
 export interface MissingSubgroupResult {
   nMissing: number;

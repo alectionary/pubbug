@@ -748,8 +748,6 @@ export function scanMediationProduct(text: string): AdvancedFinding[] {
         .slice(Math.max(0, i - 8), Math.min(lines.length, i + 12))
         .join(" ");
       if (allBareLetters) {
-        // Guard against Tukey/Duncan/LSD compact-letter-display superscript lines
-        // (e.g. "a\tb\tab\tc" extracted immediately above an ANOVA treatment-means row).
         const nonEmptyHdr = hdr.filter((h) => h.length > 0);
         const allTukeyTokens =
           nonEmptyHdr.length >= 3 &&

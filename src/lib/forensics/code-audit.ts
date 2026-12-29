@@ -399,7 +399,6 @@ export function auditMlCodeFiles(
       const codeOnly = trimmed.replace(/#.*$/, "").trim();
       if (!codeOnly) continue;
 
-      // Track test labels returned as 4th element of train_test_split
       const splitUnpack = codeOnly.match(
         /^(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*=\s*train_test_split\s*\(/,
       );
@@ -407,7 +406,6 @@ export function auditMlCodeFiles(
         testLabelVars.add(splitUnpack[4]);
       }
 
-      // Track overlap counts: k = len(a & b) or k = len(a.intersection(b))
       const ovAssign = codeOnly.match(
         /^(\w+)\s*=\s*len\s*\(\s*(?:[^)]+&[^)]+|[^)]+\.intersection\s*\([^)]*\))\s*\)\s*$/,
       );
@@ -415,7 +413,6 @@ export function auditMlCodeFiles(
         overlapCountVars.add(ovAssign[1]);
       }
 
-      // Check deferred hypergeom.pmf addition on next line: p += hypergeom.pmf(k, ...)
       const pmfAug = codeOnly.match(
         /^(\w+)\s*\+=\s*(?:[\w.]*\.)?hypergeom\.pmf\s*\(\s*([^,)]+)/,
       );
@@ -423,7 +420,6 @@ export function auditMlCodeFiles(
         pendingHypergeomSf.delete(pmfAug[1]);
       }
 
-      // Rule: overlap_pvalue_excludes_observation
       const sfMatch = codeOnly.match(
         /(?:^(\w+)\s*=\s*)?.*?\bhypergeom\.sf\s*\(\s*((?:[^,()]|\([^()]*\))+)\s*,/,
       );
@@ -460,7 +456,6 @@ export function auditMlCodeFiles(
         }
       }
 
-      // Rule: uncentered_or_inverted_r2
       const assignParts = codeOnly.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
       if (assignParts?.[1] && assignParts[2]) {
         const dest = assignParts[1];
@@ -508,7 +503,6 @@ export function auditMlCodeFiles(
           }
         }
 
-        // Rule: metric_assignment_mismatch (wrong metric function or negated score)
         const negMetricMatch = rhs.match(
           /^-\s*(?:[\w.]*\.)?(accuracy_score|roc_auc_score|f1_score|r2_score)\s*\(/,
         );
@@ -561,7 +555,6 @@ export function auditMlCodeFiles(
           }
         }
 
-        // Rule: test_threshold_tuning
         const usesTestLabels = (() => {
           const idents = rhs.match(/\b[A-Za-z_]\w*\b/g) ?? [];
           return idents.some(
@@ -596,7 +589,6 @@ export function auditMlCodeFiles(
           });
         }
 
-        // Rule: target_in_features (with lambda-parameter exclusion & no bare `y`)
         const lambdaParams = new Set<string>();
         for (const lm of rhs.matchAll(/\blambda\s+([^:]+):/g)) {
           const paramList = lm[1] ?? "";
@@ -637,7 +629,6 @@ export function auditMlCodeFiles(
         }
       }
 
-      // Tuple unpacking for roc_curve / precision_recall_curve on test labels
       const tupleCurve = codeOnly.match(
         /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=\s*(?:[\w.]*\.)?(?:roc_curve|precision_recall_curve)\s*\((.+)\)$/,
       );
@@ -651,7 +642,6 @@ export function auditMlCodeFiles(
         }
       }
 
-      // Subscript feature column derived directly from labels: X["leak"] = y_test / df["target"]
       const subFeatAssign = codeOnly.match(/^([A-Za-z_]\w*)\s*\[[^\]]+\]\s*=\s*(.+)$/);
       if (subFeatAssign?.[1] && subFeatAssign[2] && FEATURE_NAME_RE.test(subFeatAssign[1])) {
         const rhs = subFeatAssign[2];

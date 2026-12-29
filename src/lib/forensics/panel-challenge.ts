@@ -490,7 +490,6 @@ function splitBoxRecursively(
 
   const minGutter = 3;
 
-  // Prefer splitting across full-width horizontal white gutters first.
   const hSplits: Array<[number, number]> = [];
   let segStart = top;
   let y = top;
@@ -519,7 +518,6 @@ function splitBoxRecursively(
     }
   }
 
-  // Otherwise split across full-height vertical white gutters.
   const vSplits: Array<[number, number]> = [];
   let xStart = left;
   let x = left;
@@ -551,11 +549,6 @@ function splitBoxRecursively(
   out.push({ x: left, y: top, w: bw, h: bh });
 }
 
-/**
- * Segment a composite multi-panel figure along light gutters into inset,
- * textured sub-panels (gels, blots, micrographs) while filtering out
- * flat regions, thin labels, and mostly-white charts or text blocks.
- */
 export function segmentCompositeSubPanels(img: GrayImage): CompositeSubPanel[] {
   if (img.width < 80 || img.height < 80) return [];
   const gutterThresh = estimateLightGutterThreshold(img);

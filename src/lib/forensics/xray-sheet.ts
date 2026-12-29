@@ -2488,7 +2488,6 @@ function analyzeSheets(
         const distinctTails = new Set(run.map((r) => tailsByRow.get(r))).size;
         if (distinctShifts < 3 || distinctTails < 5) continue;
 
-        // Guard 1 (science-audit 6f7e3aa): rational-denominator grid m/d for d in [2..20]
         const runValsA = run.map((r) => mapA.get(r)?.val ?? 0);
         const runValsB = run.map((r) => sheet.rows[r]?.[b.col]?.num ?? 0);
         let isRationalGrid = false;
@@ -2509,7 +2508,6 @@ function analyzeSheets(
         }
         if (isRationalGrid) continue;
 
-        // Guard 2 (science-audit 6f7e3aa): third-column difference col_b - col_a ≈ ±col_c
         let isThirdColDiff = false;
         for (const third of numericCols) {
           if (third.col === a.col || third.col === b.col) continue;
@@ -4213,10 +4211,6 @@ function analyzeSheets(
   };
 }
 
-// ============================================================================
-// Peer High-ROI Workbook Detectors (science-audit v18/v19/v20 & Sedivy sweep)
-// ============================================================================
-
 const PEER_CELL_REF_RE = /^([A-Z]{1,3})([1-9]\d{0,6})$/;
 const PEER_SUMMARY_HDR_RE =
   /(?<![a-z])(?:means?|avg|average[ds]?|sum|total|median|s\.?d|s\.?e\.?m|std(?:dev)?|interpolat\w*|imput\w*)(?![a-z])/i;
@@ -4265,7 +4259,6 @@ function evalSimpleExcelFormula(
 ): number | null {
   if (exprRaw.length > 512) return null;
   let expr = exprRaw.replace(/^=+/, "").replace(/\$/g, "").toUpperCase();
-  // Expand single-row or single-column cell ranges A2:D2 or A2:A5
   let rangeOk = true;
   expr = expr.replace(
     /([A-Z]{1,3})([1-9]\d{0,6}):([A-Z]{1,3})([1-9]\d{0,6})/g,
@@ -4459,7 +4452,6 @@ function scanCalcChainAndHardcodedOverrides(
 
     const sheetChains = calcChainsBySheet?.get(sheet.name);
     for (const [colLetter, fMap] of formulasByCol) {
-      // 1. calcchain_block_inversion
       const chainOrder = sheetChains?.get(colLetter);
       if (chainOrder && chainOrder.length >= 30) {
         const filtered = chainOrder.filter((rowNum) => fMap.has(rowNum));
@@ -4481,7 +4473,6 @@ function scanCalcChainAndHardcodedOverrides(
         }
       }
 
-      // 2. hardcoded_override
       if (fMap.size < 25) continue;
       const fRows = [...fMap.keys()];
       let first = Infinity;
@@ -4564,7 +4555,7 @@ interface PeerTableBlock {
   startRow: number;
   cols: PeerNumericVector[];
   rows: number;
-  matrix: number[][]; // [r][c]
+  matrix: number[][];
 }
 
 function isPreciseFloat(v: number): boolean {
@@ -4647,7 +4638,6 @@ function extractPeerVectorsAndBlocks(sheets: ParsedSheet[]): {
     }
   }
 
-  // Group vectors with same (sheet, startRow, length) into contiguous non-summary column blocks
   const byKey = new Map<string, PeerNumericVector[]>();
   for (const v of vectors) {
     const key = `${v.sheet}\u001f${v.startRow}\u001f${v.vals.length}`;
@@ -4703,7 +4693,6 @@ function scanHeatmapZscoreRecovery(
     const n = block.cols.length;
     if (block.rows < 20 || n < 6 || n > 50) continue;
 
-    // Deduplicate rows
     const seenRows = new Set<string>();
     const uniqueRows: number[][] = [];
     const sqrtN = Math.sqrt(n);
@@ -5020,7 +5009,6 @@ function scanAdjustedColumnRawTest(
         .filter((j) => j >= 0);
       if (qCols.length === 0) continue;
 
-      // Find contiguous replicate blocks of >= 3 columns sharing a non-numeric group base
       const blocks: number[][] = [];
       let curBase = "";
       let curCols: number[] = [];
@@ -5199,7 +5187,6 @@ function scanMultiEndpointFractionReuse(
     return { vec, group: peerGroupName(vec.header), q, r, valid, lowEntropy };
   });
 
-  // Index 4-tuples of distinct nonzero residues
   const seedIndex = new Map<string, Array<{ ci: number; pos: number }>>();
   for (let ci = 0; ci < qCols.length; ci++) {
     const qc = qCols[ci];
@@ -5303,7 +5290,6 @@ function scanMultiEndpointFractionReuse(
 
     for (const m of matches) {
       if (seenSigs.has(m.sig)) continue;
-      // Third-column difference guard when same sheet & same start row
       if (
         m.a.vec.sheet === m.b.vec.sheet &&
         m.a.vec.startRow === m.b.vec.startRow &&
@@ -5363,7 +5349,6 @@ function scanMultiEndpointFractionReuse(
     const nonZeroShifts = allShifts.filter((s) => s !== 0).length;
     if (allShifts.length < 10 || nonZeroShifts < 8 || new Set(allShifts).size < 4) continue;
 
-    // Rational denominator grid guard d in [2..20]
     const allRes = accepted.flatMap((m) => m.residues);
     let isRationalGrid = false;
     for (let d = 2; d <= 20; d++) {
@@ -5427,7 +5412,6 @@ function scanInteriorAndDoseMosaicReuse(
   for (const [nRows, group] of byRows) {
     if (group.length < 2) continue;
 
-    // 1. interior_cohort_reuse
     let interiorFound = false;
     for (let bi = 0; bi < group.length && !interiorFound; bi++) {
       const a = group[bi];
@@ -5452,7 +5436,6 @@ function scanInteriorAndDoseMosaicReuse(
               }
             }
             if (!tripleEq) continue;
-            // Ensure i-1, j-1 is not already identical
             let prevEq = true;
             for (let r = 0; r < nRows; r++) {
               const pr = p[r] ?? 0;
@@ -5480,7 +5463,6 @@ function scanInteriorAndDoseMosaicReuse(
             }
             if (i + w >= a.cols.length || j + w >= b.cols.length) continue;
 
-            // Both flanks must differ on >= 75% of rows
             let leftDiff = 0;
             let rightDiff = 0;
             for (let r = 0; r < nRows; r++) {
@@ -5553,7 +5535,6 @@ function scanInteriorAndDoseMosaicReuse(
       }
     }
 
-    // 2. dose_mosaic_reuse
     if (nRows < 5) continue;
     for (let bi = 0; bi < group.length; bi++) {
       const a = group[bi];
@@ -5602,7 +5583,6 @@ function scanInteriorAndDoseMosaicReuse(
           continue;
         }
 
-        // Look for >= 3-cell horizontal constant-shifted run in a row
         let bestShift: { row: number; col: number; len: number; offset: number } | null = null;
         for (let r = 0; r < nRows; r++) {
           for (let start = 0; start + 3 <= nCols; start++) {
@@ -5858,7 +5838,6 @@ function scanWorkbookHematologyConservation(
   anomalies: SpreadsheetAnomaly[],
 ): void {
   for (const sheet of sheets) {
-    // Column-oriented (headers are blood populations)
     const colMap = new Map<string, { col: number; unit: string }>();
     const colCounts = new Map<string, number>();
     for (let c = 0; c < sheet.colCount; c++) {
@@ -5954,7 +5933,6 @@ function scanWorkbookHematologyConservation(
       sheet.rowCount,
     );
 
-    // Row-oriented (col 0 labels are blood populations)
     const rowMap = new Map<string, { row: number; unit: string }>();
     const rowCounts = new Map<string, number>();
     for (let r = 0; r < sheet.rowCount; r++) {

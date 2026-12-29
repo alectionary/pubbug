@@ -279,10 +279,8 @@ export function auditRGeneralCodeFile(file: {
     });
   }
 
-  // Multi-line R static checks (isitcredible/research_skills + marcusbuffett/science-audit)
   const cleanR = stripRCommentsPreserveLines(file.content);
 
-  // 1. fixest estimators silently ignore `vcov_fix =`
   const fixestEstRe =
     /(?:fixest::)?\b(feols|feglm|fepois|femlm|fenegbin|feNmlm|feols\.fit|feglm\.fit)\s*\(/g;
   for (const m of cleanR.matchAll(fixestEstRe)) {
@@ -306,7 +304,6 @@ export function auditRGeneralCodeFile(file: {
     }
   }
 
-  // 2. HonestDiD + did::att_gt missing base_period = "universal"
   if (
     /\b(?:HonestDiD|createSensitivityResults(?:_relativeMagnitudes)?|honest_did)\b/.test(
       cleanR,
@@ -333,7 +330,6 @@ export function auditRGeneralCodeFile(file: {
     }
   }
 
-  // 3. Poisson / fepois on log- or asinh-transformed outcome
   const logVarsR = new Set<string>();
   for (const m of cleanR.matchAll(
     /\b([a-zA-Z.][\w.]*)\s*(?:<-|=)\s*(?:log|log1p|log10|log2|asinh)\s*\(/g,
@@ -370,7 +366,6 @@ export function auditRGeneralCodeFile(file: {
     }
   }
 
-  // 4. Variadic mean(a, b, c) missing c(...)
   for (const m of cleanR.matchAll(/(?<![\w.$])mean\s*\(/g)) {
     const start = m.index ?? 0;
     const [s, e] = rCallSpan(cleanR, start);
@@ -397,7 +392,6 @@ export function auditRGeneralCodeFile(file: {
     }
   }
 
-  // 5. Uncentered R^2 from through-the-origin lm(y ~ 0 + x) or lm(y ~ x - 1)
   const originModels = new Map<string, number>();
   for (const m of cleanR.matchAll(
     /(?:([a-zA-Z.][\w.]*)\s*(?:<-|=(?!=))\s*)?(?:stats::)?\blm\s*\(/g,
@@ -469,7 +463,6 @@ export function auditRGeneralCodeFile(file: {
     }
   }
 
-  // 6. phyper(overlap, ..., lower.tail = FALSE) without - 1 or + dhyper(...)
   const overlapCountVars = new Set<string>();
   for (const m of cleanR.matchAll(
     /\b([a-zA-Z.][\w.]*)\s*(?:<-|=(?!=))\s*(length\s*\(\s*intersect\s*\([^)]*\)\s*\)|sum\s*\([^)]*&[^)]*\))/g,

@@ -2216,10 +2216,6 @@ export function auditGenomicsAccessionsInText(text: string): AccessionAuditRepor
     }
     const validated = validateGenomicsAccession(upper);
     if (!validated.valid) {
-      // PDF Key Resources Tables frequently concatenate adjacent cells without
-      // whitespace (e.g., "GEO: GSE247951" + "GSA database" -> "GSE247951GSA").
-      // If the leading prefix+digits is already a valid accession and the
-      // trailing letters begin with a known repository/table label, skip.
       const concatMatch =
         /^([A-Z]{3,5})(\d{3,})([A-Z]{2,})$/.exec(upper);
       if (
@@ -2579,10 +2575,6 @@ function zScoreVector(vec: number[]): number[] | null {
   return vec.map((v) => (v - mean) / sd);
 }
 
-/**
- * Offline GEO `series_matrix.txt` or expression TSV sex-label mismatch detector
- * (ported from marcusbuffett/science-audit `audit_geo_sra_genomics.py`, MIT).
- */
 export function scanGeoSexMismatch(text: string): GeoSexMismatchFinding | null {
   if (!text || text.length < 40) return null;
   const lines = text.split(/\r?\n/);
@@ -2665,7 +2657,6 @@ export function scanGeoSexMismatch(text: string): GeoSexMismatchFinding | null {
       }
     }
   } else {
-    // Generic expression TSV: header row with sample IDs, optional sex/gender metadata row, gene rows
     const nonEmpty = lines.filter((l) => l.trim().length > 0 && !l.trim().startsWith("#"));
     if (nonEmpty.length < 3) return null;
     const headerFields = (nonEmpty[0] ?? "").split("\t").map(unquoteCell);

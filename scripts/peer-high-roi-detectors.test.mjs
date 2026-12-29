@@ -37,7 +37,6 @@ const { analyzeCsvText, analyzeXlsxBuffer } = require(
   "../src/lib/forensics/xray-sheet.ts",
 );
 
-// Minimal pure-Node ZIP/XLSX builder for testing calcChain & multi-sheet XLSX detectors
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) {
@@ -147,10 +146,6 @@ function buildSimpleXlsx(sheetsSpec, extraEntries = {}) {
   });
 }
 
-// ============================================================================
-// 1. peer-closures.ts tests
-// ============================================================================
-
 test("scanCorrelationStars: flags impossible star cell, suppresses >20% failure and Spearman tables", () => {
   const tpTable = [
     "Table 1. Pearson correlations among study variables (n = 100).",
@@ -171,7 +166,6 @@ test("scanCorrelationStars: flags impossible star cell, suppresses >20% failure 
   const spearmanTable = tpTable.replace("Pearson correlations", "Spearman rank correlations");
   assert.equal(scanCorrelationStars(spearmanTable).length, 0);
 
-  // >20% cells failing -> wrong key / wrong N suppression
   const wrongKeyTable = [
     "Table 1. Pearson correlations (n = 20).",
     "Variable\t1\t2\t3\t4",
@@ -185,7 +179,6 @@ test("scanCorrelationStars: flags impossible star cell, suppresses >20% failure 
 });
 
 test("scanMultipleTestingAdjustments: catches Bonferroni-as-BH, raw-as-FDR, and Holm/BH decision flips with subset guards", () => {
-  // (a) Bonferroni mislabeled as BH/FDR (m = 10)
   const rawPs = [0.001, 0.004, 0.008, 0.012, 0.018, 0.025, 0.04, 0.06, 0.09, 0.2];
   const bonfAsBh = [
     "Table 2. Differential pathway enrichment (Benjamini-Hochberg FDR).",
@@ -196,7 +189,6 @@ test("scanMultipleTestingAdjustments: catches Bonferroni-as-BH, raw-as-FDR, and 
   assert.equal(bonfHits.length, 1);
   assert.match(bonfHits[0].label, /Bonferroni.*mislabeled/i);
 
-  // Clean true BH table -> 0 hits
   const bhCorrect = [0.01, 0.02, 0.0267, 0.03, 0.036, 0.0417, 0.0571, 0.075, 0.1, 0.2];
   const cleanBh = [
     "Table 2. Differential pathway enrichment (Benjamini-Hochberg FDR).",
@@ -205,7 +197,6 @@ test("scanMultipleTestingAdjustments: catches Bonferroni-as-BH, raw-as-FDR, and 
   ].join("\n");
   assert.equal(scanMultipleTestingAdjustments(cleanBh).length, 0);
 
-  // (b) Raw p copied as p_adj
   const rawCopied = [
     "Table 3. Biomarker associations.",
     "Marker\traw_p\tp_adj",
@@ -220,17 +211,15 @@ test("scanMultipleTestingAdjustments: catches Bonferroni-as-BH, raw-as-FDR, and 
   assert.equal(rawHits.length, 1);
   assert.match(rawHits[0].label, /Unadjusted raw p-values/i);
 
-  // Storey q-value header must NOT trigger raw-copied FP
   const storeyTable = rawCopied.replace("p_adj", "q_value").replace("Biomarker", "Storey pi0 biomarker");
   assert.equal(scanMultipleTestingAdjustments(storeyTable).length, 0);
 
-  // (c) Bonferroni arithmetic mismatch + decision flip (family verified by sibling majority)
   const bonfFlip = [
     "Table 4. Bonferroni-adjusted comparisons.",
     "Endpoint\tp_value\tbonferroni_p",
     "E1\t0.0020\t0.0120",
     "E2\t0.0040\t0.0240",
-    "E3\t0.0150\t0.0300", // wrong! 6*0.015 = 0.0900 (crosses 0.05!)
+    "E3\t0.0150\t0.0300",
     "E4\t0.0200\t0.1200",
     "E5\t0.0500\t0.3000",
     "E6\t0.1000\t0.6000",
@@ -239,7 +228,6 @@ test("scanMultipleTestingAdjustments: catches Bonferroni-as-BH, raw-as-FDR, and 
   assert.equal(flipHits.length, 1);
   assert.match(flipHits[0].label, /decision flip/i);
 
-  // Top-K DEG subset (adjusted across 20,000 genes, only 6 shown) -> 0 FP!
   const topKSubset = [
     "Table 5. Top 6 differentially expressed genes (BH adjusted).",
     "Gene\tp_value\tpadj",
@@ -259,12 +247,10 @@ test("scanPairedWilcoxonDualFloor: flags impossible two-sided paired Wilcoxon p 
   const hits = scanPairedWilcoxonDualFloor(tp);
   assert.equal(hits.length, 1);
 
-  // Attainable p for n = 10 (exact floor 2^-9 = 0.00195, normal floor 0.00157)
   const clean =
     "Figure 2a. Expression increased after treatment (two-sided paired Wilcoxon signed-rank test, n = 10 pairs, p = 0.002).";
   assert.equal(scanPairedWilcoxonDualFloor(clean).length, 0);
 
-  // Excluded: one-sided, Mann-Whitney, bootstrap, adjusted
   assert.equal(
     scanPairedWilcoxonDualFloor(
       "One-sided paired Wilcoxon signed-rank test, n = 10 pairs, p = 0.0001.",
@@ -323,7 +309,6 @@ test("scanF1SingleComponentCeiling: catches F1 exceeding 2u/(1+u) and skips 2-co
   assert.equal(hits.length, 1);
   assert.match(hits[0].excerpt, /NetA/);
 
-  // Both Precision and Recall present -> skipped (handled by scanMlMetrics)
   const bothPresent = [
     "Table 2. Classification metrics.",
     "Model\tPrecision\tRecall\tF1",
@@ -331,7 +316,6 @@ test("scanF1SingleComponentCeiling: catches F1 exceeding 2u/(1+u) and skips 2-co
   ].join("\n");
   assert.equal(scanF1SingleComponentCeiling(bothPresent).length, 0);
 
-  // Weighted F1 excluded
   const weighted = bad.replace("Classification metrics", "Weighted F1 classification metrics");
   assert.equal(scanF1SingleComponentCeiling(weighted).length, 0);
 });
@@ -372,33 +356,28 @@ test("scanProseCohortExclusionCascade: catches exclusion & complete-case arithme
   assert.equal(ccHits.length, 1);
   assert.match(ccHits[0].computed, /3,669/);
 
-  // Clean balanced flow
   assert.equal(
     scanProseCohortExclusionCascade(badFlow.replace("5,000", "5,010")).length,
     0,
   );
-  // Overlap cue -> suppressed
   assert.equal(
     scanProseCohortExclusionCascade(
       "Of 9,254 participants, 3,685 were excluded for age and 394 for missing BMI (some met more than one criterion), leaving 5,300 participants.",
     ).length,
     0,
   );
-  // Uncounted step -> suppressed
   assert.equal(
     scanProseCohortExclusionCascade(
       "Of 9,254 participants, 3,685 were excluded for age and others were removed via listwise deletion, leaving 5,000 participants.",
     ).length,
     0,
   );
-  // Arm-split remainder -> suppressed
   assert.equal(
     scanProseCohortExclusionCascade(
       "Of 1,000 participants, 400 were excluded for age, leaving 320 women and 280 men.",
     ).length,
     0,
   );
-  // Cross-dataset transition -> suppressed
   assert.equal(
     scanProseCohortExclusionCascade(
       "Of 1,000 participants, 400 were excluded for age. In the external validation cohort, 450 patients comprised the final cohort.",
@@ -430,7 +409,6 @@ test("scanAbsoluteHematologyConservation: flags WBC and CD3 absolute subset viol
   assert.equal(cd3Hits.length, 1);
   assert.match(cd3Hits[0].excerpt, /S1/);
 
-  // Percentages excluded
   const pctTable = badWbc.replaceAll("(/µL)", "(%)");
   assert.equal(scanAbsoluteHematologyConservation(pctTable).length, 0);
 });
@@ -440,20 +418,16 @@ test("scanCramersVClosure: verifies plain & Bergsma V, flags mismatch, guards 2x
     "A 3×4 contingency table yielded χ²(6, N = 210) = 12.8, p = 0.046, Cramér's V = 0.42.";
   assert.equal(scanCramersVClosure(bad).length, 1);
 
-  // Plain V = sqrt(12.8 / (210 * 2)) = 0.1746 -> 0.17 consistent
   const goodPlain = bad.replace("V = 0.42", "V = 0.17");
   assert.equal(scanCramersVClosure(goodPlain).length, 0);
 
-  // Bergsma bias-corrected V for 3x4, chi2=12.8, N=210 -> ~0.130 -> consistent
   const goodBergsma = bad.replace("V = 0.42", "V = 0.13");
   assert.equal(scanCramersVClosure(goodBergsma).length, 0);
 
-  // 2x2 Yates guard: chi2=9.42, N=150 -> plain V=0.2506; V=0.29 >= 0.2506 + 2/150 -> unjudged (0 hits)
   const yates2x2 =
     "A 2×2 table yielded χ²(1, N = 150) = 9.42, p = .002, phi = 0.29.";
   assert.equal(scanCramersVClosure(yates2x2).length, 0);
 
-  // Likelihood-ratio / survey guard
   const survey =
     "Rao-Scott weighted survey 3×4 table yielded χ²(6, N = 210) = 12.8, Cramér's V = 0.42.";
   assert.equal(scanCramersVClosure(survey).length, 0);
@@ -482,43 +456,30 @@ test("scanDescriptiveSeSdSwap: detects SD<->SE swap and guards EMM/adjusted/meas
   );
   assert.equal(scanDescriptiveSeSdSwap(semMeas).length, 0);
 
-  // Unified scanner-registry integration check
   const regHits = runRegisteredAdvancedScanners(swapTable);
   assert.ok(regHits.some((h) => h.id.startsWith("peer-se-sd-")));
   assert.ok(scanPeerClosures(swapTable).length >= 1);
 });
 
-// ============================================================================
-// 2. statcheck.ts r(df) anti-FP guards
-// ============================================================================
-
 test("statcheck r(df) branch: guards one-tailed, multi-test adjusted, and Spearman rho while preserving Pearson TP", () => {
-  // True positive Pearson error
   const tp = runStatCheck("Pearson correlation was r(28) = 0.10, p = 0.001.");
   assert.equal(tp.length, 1);
 
-  // One-tailed: r(28) = 0.31 -> two-tailed p = 0.0955, one-tailed p = 0.0477
   assert.equal(
     runStatCheck("One-tailed directional test yielded r(28) = 0.31, p = 0.048.").length,
     0,
   );
 
-  // Multiple-testing adjusted (repP > compP): r(28) = 0.45 -> two-tailed p = 0.0126, Bonferroni p = 0.063
   assert.equal(
     runStatCheck("After Bonferroni correction, r(28) = 0.45, p = 0.063.").length,
     0,
   );
 
-  // Spearman rho exact-p guard
   assert.equal(
     runStatCheck("Spearman's rho rank correlation gave r(10) = 0.58, p = 0.065.").length,
     0,
   );
 });
-
-// ============================================================================
-// 3. supplement.ts R MT19937 & Stata launch seed 123456789
-// ============================================================================
 
 test("supplement.ts: exact R MT19937 runif/rnorm reference streams and Stata launch seed 123456789 detection", () => {
   const runif42 = generatePrngSequence("r_runif", 42, 5);
@@ -572,10 +533,6 @@ test("supplement.ts: exact R MT19937 runif/rnorm reference streams and Stata lau
   assert.equal(launchHit.seed, 123456789);
 });
 
-// ============================================================================
-// 4. stata-code-audit.ts tests
-// ============================================================================
-
 test("stata-code-audit.ts: block comments, /// continuations, HonestDiD, merge m:m, hardcoded ID drops, Poisson log outcome", () => {
   const buggyDo = [
     "/* multi-line comment",
@@ -601,13 +558,11 @@ test("stata-code-audit.ts: block comments, /// continuations, HonestDiD, merge m
   assert.ok(rules.has("stata_merge_mm"));
   assert.ok(rules.has("stata_hardcoded_id_drops"));
   assert.ok(rules.has("stata_poisson_log_outcome"));
-  // Commented merge m:m on line 2 must NOT fire
   assert.equal(
     findings.filter((f) => f.rule === "stata_merge_mm" && f.line === 2).length,
     0,
   );
 
-  // Clean Stata script -> 0 hits
   const cleanDo = [
     "csdid y x, ivar(id) time(year) gvar(g) base_period(universal)",
     "honestdid, pre(1/3) post(4/6)",
@@ -617,10 +572,6 @@ test("stata-code-audit.ts: block comments, /// continuations, HonestDiD, merge m
   ].join("\n");
   assert.equal(auditStataCodeFile({ name: "clean.do", content: cleanDo }).length, 0);
 });
-
-// ============================================================================
-// 5. r-general-code-audit.ts tests
-// ============================================================================
 
 test("r-general-code-audit.ts: fixest vcov_fix, HonestDiD att_gt, Poisson log, variadic mean, origin R2, phyper off-by-one", () => {
   const buggyR = [
@@ -659,10 +610,6 @@ test("r-general-code-audit.ts: fixest vcov_fix, HonestDiD att_gt, Poisson log, v
   assert.equal(auditRGeneralCodeFile({ name: "clean.R", content: cleanR }).length, 0);
 });
 
-// ============================================================================
-// 6. code-audit.ts Python & Notebook rules
-// ============================================================================
-
 test("code-audit.ts: hypergeom.sf, Scanpy expm1 stderr, uncentered/inverted R2, metric mismatch, test threshold, target_in_features", () => {
   const buggyPy = [
     "from scipy.stats import hypergeom",
@@ -685,7 +632,6 @@ test("code-audit.ts: hypergeom.sf, Scanpy expm1 stderr, uncentered/inverted R2, 
   assert.ok(rules.has("test_threshold_tuning"));
   assert.ok(rules.has("target_in_features"));
 
-  // Clean Python with lambda-arg guard, bare `y` guard, and corrected hypergeom
   const cleanPy = [
     "from scipy.stats import hypergeom",
     "k = len(a & b)",
@@ -701,7 +647,6 @@ test("code-audit.ts: hypergeom.sf, Scanpy expm1 stderr, uncentered/inverted R2, 
   const cleanRep = auditMlCodeFiles([{ name: "clean.py", content: cleanPy }], "unit-test");
   assert.equal(cleanRep.findings.length, 0);
 
-  // Notebook Scanpy stderr overflow check
   const nbJson = JSON.stringify({
     cells: [
       {
@@ -726,12 +671,7 @@ test("code-audit.ts: hypergeom.sf, Scanpy expm1 stderr, uncentered/inverted R2, 
   );
 });
 
-// ============================================================================
-// 7. genomics-qc.ts GEO sex mismatch detector
-// ============================================================================
-
 test("scanGeoSexMismatch: catches bimodal XIST vs Y-marker sex-label mismatches and passes concordant matrices", () => {
-  // 12 samples: first 6 biologically Female (high XIST, low Y), last 6 biologically Male (low XIST, high Y)
   const samples = Array.from({ length: 12 }, (_, i) => `GSM1000${i + 10}`);
   const xist = [11.2, 10.9, 11.4, 11.0, 10.8, 11.3, 2.1, 2.3, 1.9, 2.0, 2.2, 2.4];
   const rps4y1 = [1.8, 2.0, 1.9, 2.1, 1.7, 2.2, 10.5, 10.8, 10.3, 10.6, 10.9, 10.4];
@@ -749,7 +689,6 @@ test("scanGeoSexMismatch: catches bimodal XIST vs Y-marker sex-label mismatches 
       "!series_matrix_table_end",
     ].join("\n");
 
-  // 4 swapped samples (33.3% >= 20%, >= 3)
   const badSexes = [
     "female", "female", "female", "female", "male", "male",
     "female", "female", "male", "male", "male", "male",
@@ -760,14 +699,12 @@ test("scanGeoSexMismatch: catches bimodal XIST vs Y-marker sex-label mismatches 
   assert.equal(hit.evaluated, 12);
   assert.equal(hit.mismatchCount, 4);
 
-  // Clean concordant matrix -> null
   const goodSexes = [
     "female", "female", "female", "female", "female", "female",
     "male", "male", "male", "male", "male", "male",
   ];
   assert.equal(scanGeoSexMismatch(buildMatrix(goodSexes)), null);
 
-  // Generic expression TSV with sex metadata row
   const badTsv = [
     `Gene\t${samples.join("\t")}`,
     `sex\t${badSexes.join("\t")}`,
@@ -780,12 +717,7 @@ test("scanGeoSexMismatch: catches bimodal XIST vs Y-marker sex-label mismatches 
   assert.equal(tsvHit.mismatchCount, 4);
 });
 
-// ============================================================================
-// 8. xray-sheet.ts anti-FP guards & new workbook detectors
-// ============================================================================
-
 test("xray-sheet.ts anti-FP guards: normalized asymmetry, prefix/suffix, replication headers, unit conversions, rational & 3rd-col diff", () => {
-  // 1a. Normalized vs unnormalized asymmetry + prefix/suffix
   const xs1 = [12.41, 18.93, 14.12, 25.67, 19.34, 31.28, 22.85, 16.51, 29.42, 21.76, 15.23, 27.89, 20.14, 33.52, 17.98, 24.31];
   const meanX = xs1.reduce((a, b) => a + b, 0) / xs1.length;
   const sdX = Math.sqrt(xs1.reduce((s, v) => s + (v - meanX) ** 2, 0) / (xs1.length - 1));
@@ -800,7 +732,6 @@ test("xray-sheet.ts anti-FP guards: normalized asymmetry, prefix/suffix, replica
     0,
   );
 
-  // 1b. Replication-comparison headers
   const replCsv = [
     "Sample,published_val,replicated_val",
     ...xs1.map((v, i) => `S${i + 1},${v.toFixed(4)},${(v * 1.17 + 2.5).toFixed(4)}`),
@@ -812,7 +743,6 @@ test("xray-sheet.ts anti-FP guards: normalized asymmetry, prefix/suffix, replica
     0,
   );
 
-  // 1c. Physical/unit conversion ratios (180/pi, 2.54) on constant_ratio
   const unitCsv = [
     "Sample,rad,deg",
     ...xs1.map((v, i) => `S${i + 1},${v.toFixed(4)},${(v * (180 / Math.PI)).toFixed(6)}`),
@@ -834,7 +764,6 @@ test("xray-sheet.ts anti-FP guards: normalized asymmetry, prefix/suffix, replica
     0,
   );
 
-  // 2. Rational-denominator (m/7) and third-column-difference (B - A = C) guards on shared_decimal_tails
   const ratRows = ["Id,A,B"];
   for (let i = 0; i < 10; i++) {
     const a = (10 + i * 2 + ((i % 6) + 1) / 7).toFixed(5);
@@ -863,8 +792,6 @@ test("xray-sheet.ts anti-FP guards: normalized asymmetry, prefix/suffix, replica
 });
 
 test("xray-sheet.ts: calcchain_block_inversion and hardcoded_override", async () => {
-  // 35 formula rows in col C (=A{r}+B{r}), with rows 12..17 displaced to the end of calcChain.xml
-  // plus 3 hardcoded override rows in col D (=A{r}*2)
   const rows = [["A", "B", "SumC", "DoubleD"]];
   for (let r = 2; r <= 36; r++) {
     const a = 10 + (r % 7) * 1.3;
@@ -881,9 +808,9 @@ test("xray-sheet.ts: calcchain_block_inversion and hardcoded_override", async ()
     ]);
   }
   const chainOrder = [
-    ...Array.from({ length: 10 }, (_, i) => i + 2), // 2..11
-    ...Array.from({ length: 19 }, (_, i) => i + 18), // 18..36
-    12, 13, 14, 15, 16, 17, // 6-row displaced block
+    ...Array.from({ length: 10 }, (_, i) => i + 2),
+    ...Array.from({ length: 19 }, (_, i) => i + 18),
+    12, 13, 14, 15, 16, 17,
   ];
   const calcChainXml = `<?xml version="1.0" encoding="UTF-8"?><calcChain xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${chainOrder
     .map((r, idx) => `<c r="C${r}"${idx === 0 ? ' i="1"' : ""}/>`)
@@ -904,14 +831,12 @@ test("xray-sheet.ts: calcchain_block_inversion and hardcoded_override", async ()
 });
 
 test("xray-sheet.ts: heatmap_zscore_recovery", () => {
-  // 24 unique rows x 8 cols: row-wise z-scored (sum=0, sumSq=7), then col 5 overwritten with midpoint of col 0 & 1
   const lines = ["Gene,S1,S2,S3,S4,S5,S6,S7,S8"];
   for (let r = 0; r < 24; r++) {
     const raw = Array.from({ length: 8 }, (_, c) => Math.sin((r + 1) * (c + 1.37)) * 10 + c * 0.7 + r * 0.3);
     const mean = raw.reduce((s, v) => s + v, 0) / 8;
     const sd = Math.sqrt(raw.reduce((s, v) => s + (v - mean) ** 2, 0) / 7);
     const z = raw.map((v) => (v - mean) / sd);
-    // Corrupt sample S6 (index 5)
     z[5] = (z[0] + z[1]) / 2 + 0.45;
     lines.push(`G${r + 1},${z.map((v) => v.toFixed(6)).join(",")}`);
   }
@@ -941,7 +866,6 @@ test("xray-sheet.ts: noisy_rescaled_copy (Sedivy sweep)", () => {
 });
 
 test("xray-sheet.ts: adjusted_column_raw_test", () => {
-  // 25 genes with 3 Ctrl + 3 Treat replicates + FDR column actually holding raw Welch t-test p-values
   const lines = ["Gene,Ctrl_1,Ctrl_2,Ctrl_3,Treat_1,Treat_2,Treat_3,FDR"];
   for (let r = 0; r < 25; r++) {
     const a = [10 + r * 0.2, 10.4 + r * 0.15, 9.7 + r * 0.25];
@@ -968,7 +892,6 @@ test("xray-sheet.ts: adjusted_column_raw_test", () => {
 });
 
 test("xray-sheet.ts: multi_endpoint_fraction_reuse, interior_cohort_reuse, dose_mosaic_reuse, monotonic_axis_tail_splice, hematology_subset_conservation", async () => {
-  // 1. multi_endpoint_fraction_reuse across 2 sheets
   const res1 = [0.137, 0.483, 0.729, 0.291, 0.857, 0.613];
   const res2 = [0.241, 0.579, 0.813, 0.367, 0.923, 0.449];
   const sh1 = [2, 5, 1, 7, 3, 4];
@@ -995,7 +918,6 @@ test("xray-sheet.ts: multi_endpoint_fraction_reuse, interior_cohort_reuse, dose_
     "Expected multi_endpoint_fraction_reuse",
   );
 
-  // 2. interior_cohort_reuse (row-permuted 3 interior columns across 2 sheets)
   const baseBlock = [
     [11.421, 22.834, 33.192, 44.517, 55.903],
     [12.719, 24.118, 31.645, 46.229, 53.412],
@@ -1006,11 +928,11 @@ test("xray-sheet.ts: multi_endpoint_fraction_reuse, interior_cohort_reuse, dose_
   const perm = [2, 0, 4, 1, 3];
   const intRowsB = perm.map((idx, r) => [
     `P${r + 1}`,
-    baseBlock[idx][0] + 7.123, // left flank differs
-    baseBlock[idx][1], // identical interior 1
-    baseBlock[idx][2], // identical interior 2
-    baseBlock[idx][3], // identical interior 3
-    baseBlock[idx][4] + 9.456, // right flank differs
+    baseBlock[idx][0] + 7.123,
+    baseBlock[idx][1],
+    baseBlock[idx][2],
+    baseBlock[idx][3],
+    baseBlock[idx][4] + 9.456,
   ]);
   const intBuf = buildSimpleXlsx([
     {
@@ -1031,14 +953,12 @@ test("xray-sheet.ts: multi_endpoint_fraction_reuse, interior_cohort_reuse, dose_
     "Expected interior_cohort_reuse",
   );
 
-  // 3. dose_mosaic_reuse (6x5 grid sharing >=15 exact non-integer cells + 4-cell constant-shifted run)
   const gridA = Array.from({ length: 6 }, (_row, r) =>
     Array.from({ length: 5 }, (_col, c) =>
       Number((10 + r * 3.173 + c * 2.419 + Math.sin(r + c) * 0.817).toFixed(4)),
     ),
   );
   const gridB = gridA.map((row) => row.slice());
-  // Shift row 2 cols 1..4 by +1.2500, and tweak row 5 col 0 by +2.1000 so changed rows don't all have identical std=0
   for (let c = 1; c < 5; c++) gridB[2][c] = Number((gridA[2][c] + 1.25).toFixed(4));
   gridB[5][0] = Number((gridA[5][0] + 2.1).toFixed(4));
   gridB[5][1] = Number((gridA[5][1] + 0.73).toFixed(4));
@@ -1064,10 +984,9 @@ test("xray-sheet.ts: multi_endpoint_fraction_reuse, interior_cohort_reuse, dose_
     "Expected dose_mosaic_reuse",
   );
 
-  // 4. monotonic_axis_tail_splice
   const srcX = Array.from({ length: 16 }, (_, i) => 10 + i * 2);
   const srcY = srcX.map((x) => Number((50 + 12 * Math.sin(x * 0.3) + x * 0.4).toFixed(5)));
-  const tgtX = [...srcX.slice(0, 12), ...srcX.slice(4, 9)]; // single reversal 32 -> 18, tail len 5 (<0.4*17)
+  const tgtX = [...srcX.slice(0, 12), ...srcX.slice(4, 9)];
   const tgtY = [
     ...Array.from({ length: 12 }, (_, i) => Number((20 + i * 1.7 + Math.cos(i)).toFixed(5))),
     ...srcY.slice(4, 9),
@@ -1092,7 +1011,6 @@ test("xray-sheet.ts: multi_endpoint_fraction_reuse, interior_cohort_reuse, dose_
     "Expected monotonic_axis_tail_splice",
   );
 
-  // 5. hematology_subset_conservation
   const hemCsv = [
     "Sample,WBC (/uL),Neut (/uL),Lymph (/uL),Mono (/uL)",
     "P1,5000,3500,2200,500",

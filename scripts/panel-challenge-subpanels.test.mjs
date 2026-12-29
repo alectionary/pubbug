@@ -32,7 +32,6 @@ function paintSyntheticGelPanel(img, x0, y0, pw, ph, seedInit) {
     for (let px = 0; px < pw; px++) {
       const nx = px / pw;
       let val = 48 + (rand() - 0.5) * 34;
-      // Add subtle speckled gel grain + lane structure
       val += Math.sin(nx * 29 + seedInit) * 6 + Math.cos(ny * 19 + seedInit * 0.3) * 5;
       for (const b of bandPositions) {
         const dx = (nx - b.cx) / b.sx;
@@ -62,9 +61,6 @@ function copyPanel(img, srcX, srcY, dstX, dstY, pw, ph, opts = {}) {
 }
 
 function makeCompositeGelFigure({ duplicate = null, flipH = false, flipV = false } = {}) {
-  // 2x4 multi-panel RT-PCR gel layout with generous white gutters and non-stride spacing
-  // (mirrors 10.1128/cdli.9.1.115-125.2002 Fig. 2, where white-border grid matches
-  // previously exhausted maxHits before duplicated panels were verified).
   const width = 620;
   const height = 640;
   const data = new Float32Array(width * height);
@@ -72,7 +68,7 @@ function makeCompositeGelFigure({ duplicate = null, flipH = false, flipV = false
   const img = { width, height, data };
 
   const colX = [36, 338];
-  const rowY = [28, 177, 326, 475]; // 149px pitch (non-multiple of grid step)
+  const rowY = [28, 177, 326, 475];
   const pw = 246;
   const ph = 123;
 
@@ -113,7 +109,6 @@ test("segmentCompositeSubPanels isolates all 8 gel panels separated by white gut
 });
 
 test("scanGrayCopyMove catches duplicated sub-panel in 8-panel white-gutter gel composite", () => {
-  // Duplicate Panel C (row 2, col 0 -> idx 4) into Panel D (row 3, col 0 -> idx 6)
   const { img, panels } = makeCompositeGelFigure({ duplicate: [4, 6] });
   const hits = scanGrayCopyMove(img, { maxHits: 8 });
   const beats = hits.filter((h) => h.challenge.status === "beats_displaced_controls");
@@ -127,7 +122,6 @@ test("scanGrayCopyMove catches duplicated sub-panel in 8-panel white-gutter gel 
   assert.equal(top.flipped, false);
   assert.equal(top.flippedV, false);
 
-  // Verify the top hit matches the duplicated panels [4] and [6]
   const pSrc = panels[4];
   const pDst = panels[6];
   const matchForward =
@@ -163,16 +157,13 @@ test("scanGrayCopyMove produces zero beats_displaced_controls FPs on clean 8-pan
 });
 
 test("segmentCompositeSubPanels ignores mostly-white chart / bar-plot panels", () => {
-  // Synthetic 2x2 white-background line/bar charts with black axes & bars
   const width = 520;
   const height = 400;
   const data = new Float32Array(width * height);
   data.fill(255);
   const drawChart = (x0, y0, w, h) => {
-    // Black axes
     for (let y = y0; y < y0 + h; y++) data[y * width + x0] = 0;
     for (let x = x0; x < x0 + w; x++) data[(y0 + h - 1) * width + x] = 0;
-    // A few identical thin dark bars
     for (const bx of [30, 70, 110, 150]) {
       for (let y = y0 + 50; y < y0 + h - 1; y++) {
         for (let x = x0 + bx; x < x0 + bx + 14; x++) {

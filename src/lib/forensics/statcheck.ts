@@ -660,7 +660,6 @@ export function runStatCheckSummary(
     });
   }
 
-
   if (STAT_R_CUE_RE.test(normalized)) for (const m of normalized.matchAll(STAT_R_REGEX)) {
     const dfRaw = m[1];
     const statRaw = m[2];

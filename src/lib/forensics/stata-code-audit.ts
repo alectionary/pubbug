@@ -55,11 +55,6 @@ interface StataLogicalStatement {
   code: string;
 }
 
-/**
- * Preprocess Stata source: strip multi-line block comments (slash-star ... star-slash),
- * single-line star and // comments, and join /// line continuations while preserving
- * 1-based starting line numbers of every logical statement.
- */
 export function preprocessStataStatements(content: string): StataLogicalStatement[] {
   let stripped = "";
   let i = 0;

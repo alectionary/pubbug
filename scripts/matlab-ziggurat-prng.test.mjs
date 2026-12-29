@@ -147,13 +147,11 @@ test("MatlabMT19937 Ziggurat normal handles full distribution including wedge an
 });
 
 test("Detects BSN-P-FB5520FC (10.1038/s41467-023-43958-w Figure S38) horizontal MATLAB Ziggurat rows in .xlsx", async () => {
-  // Exact replay values from Figure S38 B5:M5 (seed=5489, offset=12, 0.75+0.01*z) and B8:M8 (seed=12, offset=0, 0.61+0.01*z)
   const row5 = generateMatlabRandnSequence(5489, 24)
     .slice(12)
     .map((z) => 0.75 + 0.01 * z);
   const row8 = generateMatlabRandnSequence(12, 12).map((z) => 0.61 + 0.01 * z);
 
-  // Clean sibling row (non-PRNG smooth curve) must produce 0 FPs
   const cleanRow = [0.612, 0.635, 0.648, 0.671, 0.684, 0.701, 0.719, 0.728, 0.742, 0.751, 0.768, 0.781];
 
   const cols = "BCDEFGHIJKLM".split("");

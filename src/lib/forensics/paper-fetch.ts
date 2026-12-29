@@ -321,9 +321,6 @@ function decodeHtmlEntities(s: string): string {
     .replace(/&amp;/g, "&");
 }
 
-// Strip Crossref/OpenAlex MathML and JATS/HTML face markup from paper titles
-// while preserving literal comparisons like "p < 0.05" and "<T> cells"
-// (adapted from The-Metascience-Observatory/fetchpdf @ 5a6427f).
 const TITLE_MATH_EDGE_RE = /<\/?(?:mml:)?math\b[^>]*>/gi;
 const TITLE_MATH_ANNOTATION_RE =
   /<((?:mml:)?annotation(?:-xml)?)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;

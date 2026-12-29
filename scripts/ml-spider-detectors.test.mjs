@@ -74,7 +74,6 @@ test("scanMlConfusionMatrix catches exact zero-error counts contradicting sub-10
 });
 
 test("scanMlClassificationTables handles abbreviated headers, snake_case headers, >1 bounds, zero-recall+pos-precision, and Ac outside [Sn, Sp]", () => {
-  // 10.3390/s20092649 Table 5 (Ac=97% > max(Sn=75%, Sp=82%))
   const s2009T5 = [
     "Table 5. Classification results",
     "Model\tAc (%)\tSn (%)\tSp (%)\tMCC (%)",
@@ -88,7 +87,6 @@ test("scanMlClassificationTables handles abbreviated headers, snake_case headers
     "Expected abbreviated Ac outside [Sn, Sp] to be caught",
   );
 
-  // 10.3390/s20092649 Table 6 (Pre=95%, Rec=98%, F1=99% > 96.48%)
   const s2009T6 = [
     "Table 6. Classifiers",
     "Classifier\tPre (%)\tRec (%)\tF1 (%)",
@@ -98,7 +96,6 @@ test("scanMlClassificationTables handles abbreviated headers, snake_case headers
   const t6Hits = scanMlClassificationTables(parseTablesFromText(s2009T6));
   assert.equal(t6Hits.filter((f) => /F1 exceeds harmonic/i.test(f.label)).length, 1);
 
-  // 10.3390/s21248219 Table 3 (Pr=92.40, Sn/Re=80.25, F1S=95.09)
   const s2124T3 = [
     "Table 3. CDR performance",
     "Method | Pr (%) | Sn/Re (%) | F1S (%) | Sp (%)",
@@ -109,7 +106,6 @@ test("scanMlClassificationTables handles abbreviated headers, snake_case headers
   const t3Hits = scanMlClassificationTables(parseTablesFromText(s2124T3));
   assert.equal(t3Hits.filter((f) => /F1 exceeds harmonic/i.test(f.label)).length, 1);
 
-  // 10.56294/digi2026309 Fig 1 (avg_precision, avg_recall, avg_f1_score: >1 bounds & P>0 with R=0)
   const digi = [
     "Figure 1. Crawler summary",
     "crawler\tavg_precision\tavg_recall\tavg_f1_score",
@@ -129,7 +125,6 @@ test("scanMlClassificationTables handles abbreviated headers, snake_case headers
     "Expected Semantic-BFS P=0.6758 with R=0.0 to be flagged",
   );
 
-  // Chemistry anti-FP guard: short element symbols Ac/Pr/Sn without ML context or F1/MCC must not fire
   const chemTbl = [
     "Table 2. Trace element concentrations (ppm)",
     "Sample\tAc\tPr\tSn",
@@ -150,11 +145,9 @@ test("scanTabularOutOfRangePValues flags p-Value = 1.23 (10.3390/s20092649 Table
   assert.equal(pHits.length, 1);
   assert.match(pHits[0].reported, /1\.23/);
 
-  // Must also surface via top-level scanClinicalAndMatrixTables
   const topHits = scanClinicalAndMatrixTables(s2009T8).findings;
   assert.ok(topHits.some((f) => /p-value outside \[0, 1\]/i.test(f.label)));
 
-  // Anti-FP: -log10(p-value), scientific notation, and valid [0,1] p-values must not fire
   const safeTables = [
     "Table A",
     "Gene\t-log10(p-value)\tp-Value",
@@ -179,11 +172,9 @@ test("scanMlBoundedMetricVariance catches Bhatia-Davis impossible SSIM = 0.999 +
   assert.match(hits[0].excerpt, /SRDenseNet/);
   assert.match(hits[0].reported, /0\.999 ± 0\.075/);
 
-  // Must also surface via scanFieldMlBenchmarks
   const allMl = scanFieldMlBenchmarks(mw);
   assert.ok(allMl.some((f) => /Bhatia–Davis ceiling/i.test(f.label)));
 
-  // Anti-FP: SEM table must be skipped
   const semTbl = [
     "Table 6. Mean ± SEM",
     "Model\tSSIM (Mean ± SEM)",

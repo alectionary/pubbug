@@ -838,8 +838,6 @@ function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
               ctx,
             );
           if (n1 !== n2 && !explicitStudentPooled) {
-            // Closed-form |d / t| envelope across {Student, Welch} x {pooled SD, d_av}
-            // over all variance ratios (ianhussey/recalc @ a4cf0fa).
             const w1 = (n1 - 1) / df;
             const w2 = (n2 - 1) / df;
             const invSum = 1 / n1 + 1 / n2;

@@ -18,10 +18,6 @@ export type NumericSeries = {
   range?: string;
 };
 
-/**
- * Common seeds tested for MATLAB MT19937 streams.
- * Includes 0..100, popular seeds, and 5489 (MT19937 / MATLAB twister default seed).
- */
 export const MATLAB_COMMON_SEEDS: readonly number[] = [
   ...Array.from({ length: 101 }, (_, i) => i),
   123,
@@ -52,7 +48,6 @@ export const MATLAB_COMMON_SEEDS: readonly number[] = [
 ];
 
 const ZIGGURAT_TAIL = 3.654152885361009;
-// Exact area = tail * exp(-tail^2 / 2) + sqrt(pi / 2) * erfc(tail / sqrt(2))
 const ZIGGURAT_AREA = 0.004928673233974658;
 const TWO_POW_NEG_52 = 2 ** -52;
 
@@ -77,10 +72,6 @@ const ZIGGURAT_DENSITY = new Float64Array(257);
   ZIGGURAT_DENSITY[256] = 0;
 })();
 
-/**
- * Standard mt19937ar generator matching MATLAB's `rng(seed, 'twister')`
- * with 256-level Ziggurat normal (`randn`) and 53-bit uniform (`rand`).
- */
 export class MatlabMT19937 {
   private mt = new Uint32Array(624);
   private index = 624;
@@ -134,7 +125,7 @@ export class MatlabMT19937 {
     while (true) {
       const a = this.nextUint32();
       const b = this.nextUint32();
-      const layer = (b >>> 24) + 1; // 1..256
+      const layer = (b >>> 24) + 1;
       const wLayer = ZIGGURAT_WIDTH[layer] ?? ZIGGURAT_TAIL;
       const wPrev = ZIGGURAT_WIDTH[layer - 1] ?? 0;
       const signedU =
@@ -144,7 +135,6 @@ export class MatlabMT19937 {
         return z;
       }
       if (layer === 256) {
-        // Marsaglia tail sampler for |z| >= ZIGGURAT_TAIL
         while (true) {
           const u1 = Math.max(1e-300, this.nextDouble());
           const u2 = Math.max(1e-300, this.nextDouble());
@@ -301,7 +291,6 @@ function prepareSeries(series: NumericSeries): PreparedSeries | null {
 
   const threshold = n >= 12 ? 0.999 : 0.9999;
 
-  // Exact Cauchy-Schwarz subset screen on 8 extreme points for long series (0 false negatives)
   let subIdx = new Int32Array(0);
   let subYNorm = new Float64Array(0);
   let minSubR = -1;
@@ -407,7 +396,6 @@ export function scanMatlabPrngSeries(
           minSubR,
         } = p;
 
-        // O(1) sliding window for sx and sx2 across offsets 0..maxOffset
         let sx = 0;
         let sx2 = 0;
         for (let i = 0; i < n; i++) {
@@ -464,7 +452,6 @@ export function scanMatlabPrngSeries(
             if (dir > maxDirect) maxDirect = dir;
           }
 
-          // Guard against high-r outliers with large pointwise residuals
           if (maxResidual > Math.max(1e-3, rangeY * 0.015)) continue;
 
           const exactDirect =
@@ -630,9 +617,6 @@ function colLettersToIndex(ref: string): number {
   return n - 1;
 }
 
-/**
- * Extracts contiguous horizontal numeric runs (>= 8 cells) across all sheets of an .xlsx buffer.
- */
 export async function parseXlsxHorizontalSeries(
   buffer: ArrayBuffer,
   maxRowsPerSheet = 120,
@@ -752,7 +736,6 @@ export async function parseXlsxHorizontalSeries(
       if (cells.length < 8) continue;
       cells.sort((a, b) => a.colIdx - b.colIdx);
 
-      // Split into contiguous column runs so separate side-by-side tables do not merge
       let runStart = 0;
       for (let i = 1; i <= cells.length; i++) {
         const prev = cells[i - 1];
@@ -862,7 +845,6 @@ export function mergePrngHits(
   );
   const out: AnyPrngHit[] = [...baseHits];
   for (const hit of matlabHits) {
-    // Avoid duplicating a numpy_rand column hit with matlab_rand on the exact same column/seed/offset
     const key = `${hit.sheet}::${hit.column}::${hit.seed}::${hit.offset}`;
     if (hit.family === "matlab_rand" && seen.has(key)) continue;
     seen.add(key);

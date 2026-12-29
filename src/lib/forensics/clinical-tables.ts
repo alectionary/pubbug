@@ -2173,7 +2173,6 @@ export function scanMlClassificationTables(
       if (!row) continue;
       const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 60);
 
-      // Flag out-of-range [0, 1] / [0, 100%] ML classification metrics instead of silently dropping them
       const oobChecks: Array<[string, number | undefined]> = [
         ["Accuracy", colMap.acc],
         ["Precision", colMap.prec],
@@ -2370,7 +2369,6 @@ export function scanTabularOutOfRangePValues(
         if (!Number.isFinite(val)) continue;
         parsedNums.push({ rIdx, val, raw: normRaw, hasDot: normRaw.includes(".") });
       }
-      // Guard against misparsed integer-only columns or scientific-notation columns scaled by 10^-k
       if (!parsedNums.some((x) => x.hasDot && x.val >= 0 && x.val <= 1)) continue;
 
       for (const item of parsedNums) {
@@ -3605,8 +3603,6 @@ export function scanWbcDifferentialSums(
       }
       const bVal =
         baso >= 0 ? (parseLeadingTableNum(tbl.rows[baso]?.[c] ?? "") ?? 0) : 0;
-      // Skip sample-size (n) columns where all 5 leukocyte counts are near-equal integers >= 10
-      // (a genuine WBC differential never has eosinophils/basophils within 5 of neutrophils/lymphocytes).
       const vals = baso >= 0 ? [nVal, lVal, eVal, mVal, bVal] : [nVal, lVal, eVal, mVal];
       const minV = Math.min(...vals);
       const maxV = Math.max(...vals);
@@ -3900,9 +3896,6 @@ export function scanTableCountPercentAndArmSums(
     }
     if (!nCols.length) continue;
 
-    // Multi-line PDF headers often place the row-label header ("Characteristic")
-    // on its own line above "(N=761)\t(N=468)\t...", leaving the (N=...) row
-    // with one fewer column than data rows (which begin with a text row label).
     if (nCols.length >= 2 && nCols[0] && nCols[0].i === 0) {
       let shiftedRows = 0;
       let checkedRows = 0;

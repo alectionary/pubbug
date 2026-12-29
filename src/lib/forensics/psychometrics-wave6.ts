@@ -738,8 +738,6 @@ export function scanMlIcReplay(text: string): AdvancedFinding[] {
       const rowLabel = cells[0] || `Row ${r - i}`;
       if (/^Δ|^delta\b|^diff/i.test(rowLabel)) continue;
 
-      // R anova(null, full) prints headers without a leading "Model" column name
-      // ("npar\tAIC\tBIC\tlogLik\tdeviance...") while data rows start with the model name ("Null\t11\t...").
       const rowShift =
         hdrFirstIsNumericCol && !parseLeadingNum(cells[0] ?? "") ? 1 : 0;
       const effLlCol = llCol !== -1 ? llCol + rowShift : -1;
@@ -752,8 +750,6 @@ export function scanMlIcReplay(text: string): AdvancedFinding[] {
       const aicNum = parseLeadingNum(cells[effAicCol] ?? "");
       const kNum = effKCol !== -1 ? parseLeadingNum(cells[effKCol] ?? "") : null;
 
-      // Reconcile ±1 PDF tab column-shift on adjacent (logLik, deviance) columns
-      // (e.g. an extra blank tab between BIC and logLik shifting logLik/deviance left by 1 in data rows).
       if (effLlCol !== -1 && effDevCol === effLlCol + 1) {
         const currentDevOk =
           llNum && devNum && Math.abs(devNum.val - -2 * llNum.val) <= devNum.halfUlp + 2 * llNum.halfUlp + 0.15;

@@ -97,7 +97,6 @@ test("5. numbers: catches header-level (%) table cells like 94.4 (134/144) with 
   assert.equal(tpHits.length, 1, `Expected 1 mismatch on 94.4 (134/144), got: ${JSON.stringify(tpHits)}`);
   assert.equal(tpHits[0].excerpt, "94.4 (134/144)");
 
-  // Negative control: non-percentage table without consistent sibling pct (k/n) cells
   const nonPctTable = [
     "Table 1. Score summary (units: points).",
     "Group\tScore\tFraction",

@@ -46,7 +46,6 @@ test("1. CV_DIAG_TABLE_RE suppresses true k-fold CV while preserving fold-change
 });
 
 test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3-arm guard, named vs P header, spanned header, and multi-P scoping", () => {
-  // 2a. Total column whose N and counts add up is dropped, catching real Drug A vs Drug B contradiction
   const withTotal = [
     "Table 1. Clinical outcomes",
     "Outcome\tTotal (n=100)\tDrug A (n=50)\tDrug B (n=50)\tP value",
@@ -57,7 +56,6 @@ test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3
   assert.equal(totalHits.length, 1);
   assert.match(totalHits[0]?.excerpt ?? "", /Event 2/);
 
-  // 2b. Same Total column works in scanSummaryTableChiSquare
   const chi2WithTotal = [
     "Table 2. Chi-square outcomes",
     "Outcome\tOverall (n=100)\tDrug A (n=50)\tDrug B (n=50)\tχ²",
@@ -68,7 +66,6 @@ test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3
   assert.equal(chi2Hits.length, 1);
   assert.match(chi2Hits[0]?.excerpt ?? "", /Event 2/);
 
-  // 2c. 3-arm trial where "Combined therapy (n=100)" is a third arm whose counts do NOT sum Drug A + Drug B -> 0 FPs
   const threeArmCombined = [
     "Table 3. Three-arm trial",
     "Outcome\tCombined therapy (n=100)\tDrug A (n=50)\tDrug B (n=50)\tP value",
@@ -77,7 +74,6 @@ test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3
   ].join("\n");
   assert.equal(scanRct2x2Tables(parseTablesFromText(threeArmCombined)).length, 0);
 
-  // 2d. Named pairwise P header "P (Drug A vs Drug B)" selects those 2 arms among 3 arms
   const namedPair = [
     "Table 4. Pairwise comparison",
     "Outcome\tDrug A (n=50)\tDrug B (n=50)\tPlacebo (n=50)\tP (Drug A vs Drug B)",
@@ -88,7 +84,6 @@ test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3
   assert.equal(namedHits.length, 1);
   assert.match(namedHits[0]?.excerpt ?? "", /Event 2/);
 
-  // 2e. Spanned identical header over two subcolumns ("Derivation (n = 1566)") -> 0 FPs
   const spannedHeader = [
     "Table 5. Derivation cohort",
     "Characteristic\tDerivation (n = 1566)\tDerivation (n = 1566)\tP value",
@@ -97,7 +92,6 @@ test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3
   ].join("\n");
   assert.equal(scanRct2x2Tables(parseTablesFromText(spannedHeader)).length, 0);
 
-  // 2f. Multi-P side-by-side table scopes candidate arms left of first P column
   const multiPanelP = [
     "Table 6. Side-by-side cohort outcomes",
     "Outcome\tCohort 1 A (n=50)\tCohort 1 B (n=50)\tP value\tCohort 2 A (n=60)\tCohort 2 B (n=60)\tP value",
@@ -110,7 +104,6 @@ test("2. extractIndependentArms handles Total/Overall column, Combined-therapy 3
 });
 
 test("3. Correlation matrix disattenuation excludes composite/total subscales, supports mixed demographic diagonals, and includes multi-error caution on singleSignFlipFix", () => {
-  // 3a. Shared-item composite/total score alongside subscales must NOT trigger disattenuated PSD FP
   const compositeMatrix = [
     "Table 1. Intercorrelations with Cronbach's alpha on diagonal",
     "Variable\t1\t2\t3\t4",
@@ -121,7 +114,6 @@ test("3. Correlation matrix disattenuation excludes composite/total subscales, s
   ].join("\n");
   assert.equal(scanCorrelationMatrices(parseTablesFromText(compositeMatrix)).length, 0);
 
-  // 3b. Mixed demographic diagonal (3 reliabilities + 1 demographic variable with 1.00 or —) catches impossible disattenuation
   const mixedDemoMatrix = [
     "Table 2. Scale correlations with Cronbach's alpha on diagonal",
     "Variable\t1\t2\t3\t4",
@@ -134,7 +126,6 @@ test("3. Correlation matrix disattenuation excludes composite/total subscales, s
   assert.equal(disattHits.length, 1);
   assert.match(disattHits[0]?.label ?? "", /disattenuated/i);
 
-  // 3c. Single sign-flip localization includes multi-error caution
   const signFlipMatrix = [
     "Table 3. Pearson correlation matrix",
     "Variable\t1\t2\t3\t4",
@@ -157,29 +148,24 @@ test("4. Excel IEEE-754 false-precision guard normalizes >15 significant digits 
   assert.equal(decimalPlacesOf("0.30000000000000004"), 1);
   assert.equal(halfUlpOf("0.30000000000000004"), 0.05);
   assert.equal(decimalPlacesOf("1.0000000000000002"), 0);
-  // Intentional trailing zeros with <=15 sig digits are preserved
   assert.equal(decimalPlacesOf("0.50"), 2);
   assert.equal(decimalPlacesOf("0.290"), 3);
   assert.ok(decimalPlacesOf("0.123456789012345678") <= 15);
 });
 
 test("5. psychometrics-wave14-effects suppresses unequal-SD d inside recalc envelope while flagging explicit Student's t and outside-envelope TPs", () => {
-  // n1=20, n2=80, df=98, t=2.50: equal-SD d=0.625, unequal-SD envelope ~ [0.309, 1.270]
   const insideEnvelopeUnspecified =
     "Comparing groups with n1 = 20 and n2 = 80 yielded t(98) = 2.50, p = .014, Cohen's d = 0.85.";
   assert.equal(scanEffectTToDR(insideEnvelopeUnspecified).length, 0);
 
-  // Explicit Student's t / pooled SD still flags d = 0.85
   const explicitStudent =
     "An independent Student's t-test with pooled SD (n1 = 20 and n2 = 80) gave t(98) = 2.50, p = .014, Cohen's d = 0.85.";
   assert.equal(scanEffectTToDR(explicitStudent).length, 1);
 
-  // Outside the entire unequal-SD envelope (d = 1.80 > 1.270) still flags even without Student's t mention
   const outsideEnvelope =
     "Comparing groups with n1 = 20 and n2 = 80 yielded t(98) = 2.50, p = .014, Cohen's d = 1.80.";
   assert.equal(scanEffectTToDR(outsideEnvelope).length, 1);
 
-  // Equal n1 = n2 still flags (envelope collapses to exact formula)
   const equalNBad =
     "With n1 = 30 and n2 = 30, independent t(58) = 2.50, p = .015, Cohen's d = 0.95.";
   assert.equal(scanEffectTToDR(equalNBad).length, 1);
@@ -207,12 +193,10 @@ test("7. assessPdfTextDecodability detects garbled ToUnicode CMap text layers wi
   assert.ok(resGarbled.nonWhitespaceCount >= 200);
   assert.ok(resGarbled.undecodableCharRatio >= 0.2);
 
-  // Short text (< 200 non-whitespace chars) is not flagged
   const shortGarbled = "\uFFFD".repeat(50) + "abc".repeat(10);
   const resShort = assessPdfTextDecodability(shortGarbled);
   assert.equal(resShort.garbledTextLayer, false);
 
-  // Clean scientific text with Greek/math symbols and whitespace is not flagged
   const cleanText =
     "The α = 0.05 threshold yielded β = 0.42 ± 0.08 (p < 0.001) across N = 450 participants. ".repeat(
       10,
@@ -316,7 +300,6 @@ test("10. spreadsheet suppresses normalized asymmetry, prefix/suffix derived hea
   const minMax = raw.map((v) => Number(((v - mn) / (mx - mn)).toFixed(6)));
   const scaled = raw.map((v) => Number((v * 1.25 + 3.5).toFixed(5)));
 
-  // 10a. Normalized vs unnormalized asymmetry (z-scored, zero-centered, min-max [0,1]) -> 0 findings each
   for (const [label, transformed] of [
     ["ZScored", zScored],
     ["Centered", centered],
@@ -337,7 +320,6 @@ test("10. spreadsheet suppresses normalized asymmetry, prefix/suffix derived hea
     assert.equal(normReport.findings.length, 0, `Raw vs ${label} should produce 0 findings`);
   }
 
-  // 10b. Prefix/suffix derived headers (score vs score_std; score vs raw_score) -> 0 findings each
   const prefixReport = analyzeSheets(
     [
       {
@@ -366,7 +348,6 @@ test("10. spreadsheet suppresses normalized asymmetry, prefix/suffix derived hea
   );
   assert.equal(suffixReport.findings.length, 0);
 
-  // 10c. Replication comparison headers -> 0 findings
   const replReport = analyzeSheets(
     [
       {
@@ -381,7 +362,6 @@ test("10. spreadsheet suppresses normalized asymmetry, prefix/suffix derived hea
   );
   assert.equal(replReport.findings.length, 0);
 
-  // 10d. Demo XPS & CV workbooks and distinct unnormalized columns still flag TPs
   assert.ok(
     analyzeSheets(buildDemoWorkbook("xps"), "demo_xps.xlsx").findings.some(
       (f) => f.kind === "constant_offset",

@@ -94,10 +94,6 @@ function intervalsOverlap(aLo: number, aHi: number, bLo: number, bHi: number, ep
   return aLo <= bHi + eps && bLo <= aHi + eps;
 }
 
-// ============================================================================
-// 1. Correlation-matrix significance star checker (ianhussey/port)
-// ============================================================================
-
 const CORR_NON_PEARSON_RE =
   /\b(?:spearman(?:'s|’s)?|kendall(?:'s|’s)?|tau|rho|partial\s+correlat|semi[-\s]?partial|multilevel|within[-\s]?person|between[-\s]?person|bootstrap(?:ped)?|bonferroni|holm|fdr|benjamini|false\s+discovery|adjusted\s+p|corrected\s+p|polychoric|tetrachoric|polyserial|bayesian|bayes\s+factor|weighted\s+correlat|survey|complex\s+sample)\b|ρ/i;
 
@@ -157,7 +153,6 @@ export function scanCorrelationStars(text: string): AdvancedFinding[] {
     const [nMin, nMax] = nRange;
     const allowOneTail = CORR_ONE_TAIL_RE.test(ctx);
 
-    // Identify numeric correlation columns (skip col 0 labels & M/SD/alpha summary cols)
     const corrCols: number[] = [];
     for (let c = 1; c < table.headers.length; c++) {
       const h = (table.headers[c] ?? "").trim();
@@ -166,7 +161,6 @@ export function scanCorrelationStars(text: string): AdvancedFinding[] {
     }
     if (corrCols.length < 2) continue;
 
-    // Verify table looks like a correlation matrix (cue or diagonal 1/dash + starred r values)
     let diagCount = 0;
     let starredCount = 0;
     const cells: Array<{
@@ -264,7 +258,6 @@ export function scanCorrelationStars(text: string): AdvancedFinding[] {
       }
     }
 
-    // Suppress when >20% of cells fail (wrong key, wrong N, adjusted p, Spearman, or partial r)
     if (badCells.length === 0) continue;
     if (badCells.length > 0.2 * cells.length && badCells.length > 1) continue;
 
@@ -288,10 +281,6 @@ export function scanCorrelationStars(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ============================================================================
-// 2. Multiple-testing adjustment checker (science-audit + stats-sanity)
-// ============================================================================
 
 const MT_RAW_COL_RE =
   /^(?:(?:raw|unadjusted|nominal)\s+)?p(?:[\s._-]?value)?$|^p[\s._-]?raw$|^raw[\s._-]?p$|^unadjusted[\s._-]?p$|^p[\s._-]?unadjusted$/i;
@@ -381,7 +370,6 @@ export function scanMultipleTestingAdjustments(text: string): AdvancedFinding[] 
     const holmLo = holmAdjust(pLos);
     const holmHi = holmAdjust(pHis);
 
-    // (a) Bonferroni mislabeled as BH / FDR
     const claimsBh =
       (MT_BH_CUE_RE.test(adjHeader) || MT_BH_CUE_RE.test(ctx)) &&
       !MT_BONF_CUE_RE.test(adjHeader) &&
@@ -425,7 +413,6 @@ export function scanMultipleTestingAdjustments(text: string): AdvancedFinding[] 
       }
     }
 
-    // (b) Raw unadjusted p copied as p_adj / FDR
     const isStoreyQ = MT_STOREY_CUE_RE.test(adjHeader) || MT_STOREY_CUE_RE.test(ctx);
     if (!isStoreyQ) {
       const distinctInterior = new Set(
@@ -457,7 +444,6 @@ export function scanMultipleTestingAdjustments(text: string): AdvancedFinding[] 
       }
     }
 
-    // (c) Stated Bonferroni / Holm / BH arithmetic mismatch + decision flip across alpha = 0.05
     if (isSubsetCtx || hasUnparseableNonEmptyRow) continue;
     let statedMethod: "bonferroni" | "holm" | "bh" | null = null;
     if (MT_HOLM_CUE_RE.test(adjHeader) || (MT_HOLM_CUE_RE.test(ctx) && !MT_BH_CUE_RE.test(ctx))) {
@@ -529,10 +515,6 @@ export function scanMultipleTestingAdjustments(text: string): AdvancedFinding[] 
   return findings;
 }
 
-// ============================================================================
-// 3. Paired Wilcoxon signed-rank dual floor (science-audit closures_v20)
-// ============================================================================
-
 const WILCOXON_PAIRED_RE =
   /\b(?:paired\s+wilcoxon|wilcoxon\s+(?:matched[-\s]?pairs?\s+|paired\s+)?(?:signed[-\s]?rank|paired))\b/i;
 const WILCOXON_TWO_SIDED_RE = /\b(?:two|2)[-\s](?:sided|tailed)\b/i;
@@ -601,10 +583,6 @@ export function scanPairedWilcoxonDualFloor(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ============================================================================
-// 4. Cochran's Q reported as I² percentage (science-audit closures_v20)
-// ============================================================================
 
 const COCHRAN_I2_RE = /^i\s*(?:\^?\s*2|²)(?:\s*\(?\s*%\s*\)?)?$/i;
 const COCHRAN_K_RE =
@@ -709,10 +687,6 @@ export function scanCochranQAsISquared(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ============================================================================
-// 5. F1 single-component ceiling (science-audit discovery_flywheel_v18)
-// ============================================================================
-
 const F1_SCORE_RE = /^f\s*1(?:\s*score)?$/i;
 const F1_COMP_RE = /^(?:precision|ppv|recall|sensitivity|tpr)$/i;
 const F1_SCOPE_RE = /\b(?:macro|micro|per\s+class|class\s+wise)\b/gi;
@@ -771,7 +745,6 @@ export function scanF1SingleComponentCeiling(text: string): AdvancedFinding[] {
       for (let r = 0; r < table.rows.length; r++) {
         const row = table.rows[r] ?? [];
         if (row.some((v) => F1_EXCLUDE_RE.test(normalizeLabel(v)))) continue;
-        // Single-component guard: skip if BOTH precision and recall are present in this row
         const hasPrec = precCols.some(
           (c) => parseMetricFraction(row[c.idx] ?? "", table.headers[c.idx] ?? "") !== null,
         );
@@ -810,10 +783,6 @@ export function scanF1SingleComponentCeiling(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ============================================================================
-// 6. Complementary binary mean ± SD consistency (discovery_flywheel_v18)
-// ============================================================================
 
 const COMPLEMENTARY_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["yes", "no"],
@@ -902,10 +871,6 @@ export function scanComplementaryBinarySd(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ============================================================================
-// 7. Prose cohort exclusion cascade (Aperivue/medsci-skills)
-// ============================================================================
 
 const COHORT_N = String.raw`(\d{1,3}(?:,\d{3})+|\d+)(?![\d,]*\d|\.\d|\s*%|[-\u2010-\u2015/]\d)`;
 const COHORT_PEOPLE =
@@ -1032,7 +997,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
 
     const foundFlowSpans: Array<{ start: number; final: number; lo: number; hi: number }> = [];
 
-    // (a) Exclusion flow cascades: start - sum(excluded) == final
     if (/exclu|remov/i.test(flat)) {
       let done = 0;
       for (const head of flat.matchAll(COHORT_HEAD_RE)) {
@@ -1061,7 +1025,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
         const finalStart = hEnd + finalCap.start;
         const finalEnd = hEnd + finalCap.end;
 
-        // Collect exclusion items between head and final
         const items = new Map<number, { value: number; end: number; hasVerb: boolean }>();
         for (const hm of flat.slice(hStart, finalStart).matchAll(COHORT_HEAD_RE)) {
           const cap = firstCaptureGroup(hm);
@@ -1076,7 +1039,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
         const order = [...items.keys()].toSorted((a, b) => a - b);
         if (order.length === 0) continue;
 
-        // Remove colon / "including" exact sub-breakdowns
         const subParts = new Set<number>();
         const vals0 = order.map((k) => items.get(k)?.value ?? 0);
         for (let i = 0; i < order.length; i++) {
@@ -1116,7 +1078,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
           continue;
         }
 
-        // Check every integer between startEnd and finalStart is either an exclusion item or running balance
         let unexplainedInt = false;
         for (const nm of region.matchAll(/(?<![\d,])(\d[\d,]*)(?![\d,])/g)) {
           const pos = startEnd + (nm.index ?? 0);
@@ -1133,7 +1094,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
         }
         if (unexplainedInt) continue;
 
-        // Unit consistency check between start and final
         const startUnit = cohortUnitOf(flat.slice(startEnd, hEnd));
         const finalUnit = cohortUnitOf(flat.slice(finalEnd, Math.min(sentEnd, finalEnd + 50)));
         if (startUnit && finalUnit && startUnit !== finalUnit) continue;
@@ -1165,7 +1125,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
       }
     }
 
-    // (b) Complete-case arithmetic: total - missing == complete
     for (const m of raw.matchAll(COHORT_COMPLETE_CASE_RE)) {
       if (!m[1] || !m[2] || !m[3]) continue;
       const total = parseIntComma(m[1]);
@@ -1229,10 +1188,6 @@ export function scanProseCohortExclusionCascade(text: string): AdvancedFinding[]
 
   return findings;
 }
-
-// ============================================================================
-// 8. Absolute hematology subset conservation (science-audit closures_v20)
-// ============================================================================
 
 const HEM_LABEL_RE =
   /^(wbc|white\s+blood\s+cells?|leu[ck]ocytes?|neut(?:ro(?:phils?)?)?|lymph(?:ocytes?)?|mono(?:cytes?)?|eos(?:inophils?)?|baso(?:phils?)?|cd[348]\+?|total\s+t)(?=$|[\s([/,#])/i;
@@ -1299,7 +1254,6 @@ export function scanAbsoluteHematologyConservation(text: string): AdvancedFindin
     const ctx = [table.caption, table.notes ?? ""].join(" ");
     const ctxUnit = inferContextBloodUnit(ctx);
 
-    // Orientation A: rows are cell populations (col 0 = label), columns >= 1 are cohorts/samples
     const rowMap = new Map<string, { rowIdx: number; label: string; unit: string }>();
     const rowCounts = new Map<string, number>();
     for (let r = 0; r < table.rows.length; r++) {
@@ -1401,7 +1355,6 @@ export function scanAbsoluteHematologyConservation(text: string): AdvancedFindin
       );
     }
 
-    // Orientation B: columns are cell populations, rows are samples/patients
     const colMap = new Map<string, { colIdx: number; label: string; unit: string }>();
     const colCounts = new Map<string, number>();
     for (let c = 0; c < table.headers.length; c++) {
@@ -1441,10 +1394,6 @@ export function scanAbsoluteHematologyConservation(text: string): AdvancedFindin
 
   return findings;
 }
-
-// ============================================================================
-// 9. Cramér's V / phi closure from chi-squared (ianhussey/recalc)
-// ============================================================================
 
 const CRAMERS_EXCLUDE_RE =
   /\b(?:likelihood[-\s]?ratio|g[²2]\b|deviance|rao[-\s]?scott|weighted|survey|complex\s+sample|mantel[-\s]?haenszel|mcnemar|kruskal[-\s]?wallis|friedman|cochran|fisher(?:'s|’s)?\s+exact)\b/i;
@@ -1488,7 +1437,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
     const post = normalized.slice(idx + m[0].length, Math.min(normalized.length, idx + m[0].length + 140));
     if (CRAMERS_EXCLUDE_RE.test(ctx)) continue;
 
-    // Extract reported Cramér's V or phi in the post window
     const vMatch = post.match(
       /(?:cram[eé]r(?:'s|’s)?\s*V|(?<![A-Za-z])V|phi|φ)\s*=\s*([+-]?(?:0?\.\d+|1(?:\.0+)?))/i,
     );
@@ -1497,7 +1445,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
     const vVal = Math.abs(Number(vRaw));
     if (!Number.isFinite(vVal) || vVal > 1) continue;
 
-    // Extract N
     let n = nInline;
     if (n === null) {
       const nMatches = [...ctx.matchAll(/\b[nN]\s*=\s*(\d[\d,]*)\b/g)];
@@ -1507,7 +1454,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
     }
     if (n === null || !Number.isInteger(n) || n < 4 || n > 1_000_000) continue;
 
-    // Determine table dimensions (r x c)
     let nRows = 2;
     let nCols = 2;
     const dimMatch = ctx.match(/\b(\d+)\s*[×x]\s*(\d+)\b/i);
@@ -1521,8 +1467,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
         continue;
       }
     } else if (df > 1) {
-      // If df is prime, (r-1)(c-1)=df forces min(r,c)=2, max(r,c)=df+1 uniquely!
-      // For composite df (e.g. df=4 could be 2x5 or 3x3), check all valid factorizations (r, c)
       const factorPairs: Array<[number, number]> = [];
       for (let a = 1; a * a <= df; a++) {
         if (df % a === 0) factorPairs.push([a + 1, df / a + 1]);
@@ -1544,7 +1488,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
         return intervalsOverlap(pLo, pHi, vLo, vHi) || intervalsOverlap(bcLo, bcHi, vLo, vHi);
       });
       if (anyPairFits) continue;
-      // Pick 2 x (df + 1) as reporting reference when NO valid (r, c) factorization fits
       nRows = 2;
       nCols = df + 1;
     }
@@ -1569,7 +1512,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
       continue;
     }
 
-    // 2x2 Yates-corrected chi-squared guard (ianhussey/recalc effect_from_statistic.R:180-186)
     const explicitlyNoYates = CRAMERS_NO_YATES_RE.test(ctx);
     if (
       !explicitlyNoYates &&
@@ -1596,10 +1538,6 @@ export function scanCramersVClosure(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ============================================================================
-// 10. Descriptive SE = SD / sqrt(n) & SD<->SE swap (ianhussey/recalc)
-// ============================================================================
 
 const SE_SWAP_SD_COL_RE = /^(?:sd|s\.?d\.?|std\.?\s*dev(?:iation)?)$/i;
 const SE_SWAP_SE_COL_RE = /^(?:se|s\.?e\.?|sem|s\.?e\.?m\.?|std\.?\s*err(?:or)?|standard\s+error)$/i;
@@ -1664,7 +1602,6 @@ export function scanDescriptiveSeSdSwap(text: string): AdvancedFinding[] {
       const pointExpSe = sdParsed.value / sqrtN;
       const relErr = Math.abs(seParsed.value - pointExpSe) / Math.max(pointExpSe, 1e-12);
 
-      // Guard against tiny per-row missingness when n comes from table caption rather than a column
       if (nCol < 0 && !isSwap && relErr < 0.25 && seParsed.value <= sdParsed.value) continue;
       if (!isSwap && (relErr < 0.05 || Math.abs(seParsed.value - pointExpSe) <= 2 * seParsed.half)) {
         continue;
@@ -1693,10 +1630,6 @@ export function scanDescriptiveSeSdSwap(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ============================================================================
-// Unified entry point registered in scanner-registry.ts
-// ============================================================================
-
 export function scanPeerClosures(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const hasTable = text.includes("\t") || text.includes("|");
@@ -1717,5 +1650,4 @@ export function scanPeerClosures(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// Keep unused type export clean if needed by tests
 export type PeerClosureTable = ParsedTextTable;

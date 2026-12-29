@@ -2740,7 +2740,6 @@ export function scanMlBoundedMetricVariance(
         const rn = parseIntCell(row[nCol] ?? "");
         if (rn !== null && rn >= 5) nVal = rn;
       }
-      // Conservative sample multiplier: exact sqrt(n/(n-1)) when n>=5 is known, else sqrt(5/4) assuming n>=5.
       const sampleN = nVal ?? 5;
       const sampleFactor = Math.sqrt(sampleN / (sampleN - 1));
 
