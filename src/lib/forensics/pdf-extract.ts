@@ -38,15 +38,52 @@ export interface PdfUnpackOptions {
   maxRenderPages?: number | undefined;
 }
 
+export interface PdfTextDecodability {
+  nonWhitespaceCount: number;
+  undecodableCount: number;
+  undecodableCharRatio: number;
+  garbledTextLayer: boolean;
+}
+
 export interface UnpackedPdf {
   filename: string;
   pageCount: number;
   extractedPageCount?: number | undefined;
   truncated?: boolean | undefined;
   text: string;
+  garbledTextLayer?: boolean | undefined;
+  undecodableCharRatio?: number | undefined;
   pages: ExtractedPdfPage[];
   pagesMeta?: ExtractedPdfPageMeta[] | undefined;
   curves: SpectrumCurve[];
+}
+
+const UNDECODABLE_MIN_CHARS = 200;
+const UNDECODABLE_MIN_RATIO = 0.2;
+const WHITESPACE_CHAR_RE = /^\s$/;
+const UNDECODABLE_CHAR_RE = /^(?:\p{Cc}|\p{Co}|\p{Cn}|\uFFFD)$/u;
+
+export function assessPdfTextDecodability(text: string): PdfTextDecodability {
+  let nonWhitespaceCount = 0;
+  let undecodableCount = 0;
+  for (const ch of text) {
+    if (WHITESPACE_CHAR_RE.test(ch)) continue;
+    nonWhitespaceCount++;
+    if (UNDECODABLE_CHAR_RE.test(ch)) {
+      undecodableCount++;
+    }
+  }
+  const undecodableCharRatio =
+    nonWhitespaceCount > 0 ? undecodableCount / nonWhitespaceCount : 0;
+  const garbledTextLayer =
+    nonWhitespaceCount >= UNDECODABLE_MIN_CHARS &&
+    undecodableCharRatio >= UNDECODABLE_MIN_RATIO;
+  return {
+    nonWhitespaceCount,
+    undecodableCount,
+    undecodableCharRatio,
+    garbledTextLayer,
+  };
 }
 
 const DEFAULT_MAX_PAGES = 30;
@@ -664,6 +701,7 @@ export async function unpackPdfFile(
   const textTruncated = joinedText.length > maxTextChars;
   const pageTruncated = limitPages < pageCount;
   const text = textTruncated ? joinedText.slice(0, maxTextChars) : joinedText;
+  const decodability = assessPdfTextDecodability(text);
 
   return {
     filename,
@@ -675,6 +713,12 @@ export async function unpackPdfFile(
         }
       : {}),
     text,
+    ...(decodability.garbledTextLayer
+      ? {
+          garbledTextLayer: true,
+          undecodableCharRatio: decodability.undecodableCharRatio,
+        }
+      : {}),
     pages,
     ...(collectPageMetrics ? { pagesMeta } : {}),
     curves,

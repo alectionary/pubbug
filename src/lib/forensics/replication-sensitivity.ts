@@ -141,6 +141,35 @@ function isBenignAbsolutePathMatch(line: string, matchedPath: string): boolean {
   return false;
 }
 
+export function preprocessStataSource(text: string): string {
+  // Strip /* ... */ multi-line block comments while keeping line numbers exact.
+  const withoutBlocks = text.replace(/\/\*[\s\S]*?\*\//g, (match) => {
+    const nlCount = (match.match(/\r?\n/g) ?? []).length;
+    return nlCount > 0 ? "\n".repeat(nlCount) : " ";
+  });
+
+  // Join `///` continuation lines onto their start line and pad with blank lines
+  // so subsequent line numbers stay exact (adapted from isitcredible/research_skills).
+  const rawLines = withoutBlocks.split(/\r?\n/);
+  const out: string[] = [];
+  let i = 0;
+  while (i < rawLines.length) {
+    let cur = rawLines[i] ?? "";
+    let joined = 0;
+    while (/(?<![:/])\/\/\/[^\n]*$/.test(cur) && i + 1 < rawLines.length) {
+      cur = cur.replace(/(?<![:/])\/\/\/[^\n]*$/, " ") + (rawLines[i + 1] ?? "");
+      i += 1;
+      joined += 1;
+    }
+    out.push(cur.replace(/(?<![:/])\/\/[^\n]*$/, ""));
+    for (let k = 0; k < joined; k += 1) {
+      out.push("");
+    }
+    i += 1;
+  }
+  return out.join("\n");
+}
+
 export function auditReplicationScript(input: ReplicationScriptInput): ReplicationDiagnostic[] {
   const lang = input.language ?? detectScriptLanguage(input.path);
   const effectiveContent =
@@ -149,7 +178,10 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
       : input.path.toLowerCase().endsWith(".ipynb")
         ? extractNotebookCodeCells(input.content)
         : input.content;
-  const lines = effectiveContent.split(/\r?\n/);
+  const rawLines = effectiveContent.split(/\r?\n/);
+  const analysisContent =
+    lang === "stata" ? preprocessStataSource(effectiveContent) : effectiveContent;
+  const lines = analysisContent.split(/\r?\n/);
   const diagnostics: ReplicationDiagnostic[] = [];
   const absRegex = lang === "stata" ? ABS_PATH_STATA_RE : ABS_PATH_ESCAPED_RE;
 
@@ -325,7 +357,7 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
     }
   }
 
-  if (lang === "stata" && hasStataVersionSensitive && !STATA_VERSION_RE.test(effectiveContent)) {
+  if (lang === "stata" && hasStataVersionSensitive && !STATA_VERSION_RE.test(analysisContent)) {
     diagnostics.push({
       source: "reproai",
       severity: "warning",
@@ -364,16 +396,16 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
   }
 
   const sections: Array<{ kind: "table" | "figure"; label: string; start: number; end: number }> = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i] ?? "";
+  for (let i = 0; i < rawLines.length; i += 1) {
+    const line = rawLines[i] ?? "";
     const tm = TABLE_HEADER_RE.exec(line);
     if (tm) {
-      sections.push({ kind: "table", label: `Table ${tm[2] ?? ""}`, start: i, end: lines.length });
+      sections.push({ kind: "table", label: `Table ${tm[2] ?? ""}`, start: i, end: rawLines.length });
       continue;
     }
     const fm = FIGURE_HEADER_RE.exec(line);
     if (fm) {
-      sections.push({ kind: "figure", label: `Figure ${fm[2] ?? ""}`, start: i, end: lines.length });
+      sections.push({ kind: "figure", label: `Figure ${fm[2] ?? ""}`, start: i, end: rawLines.length });
     }
   }
   for (let s = 0; s < sections.length; s += 1) {

@@ -991,7 +991,11 @@ export function scanSobelReplay(text: string): AdvancedFinding[] {
     }
   };
 
+  const SOBEL_BOOTSTRAP_RE =
+    /\b(?:bootstrapp\w*|boot\s+se|boot\s+ci|percentile\s+(?:boot|ci)|bias[-\s]?corrected|bc\s*a?\s*ci|process\s+macro|resampl\w*|monte\s+carlo\s+ci)\b/i;
+
   const checkSobelZP = (zVal: NumVal, pVal: ParsedP, excerpt: string, labelHint: string) => {
+    if (SOBEL_BOOTSTRAP_RE.test(excerpt)) return;
     const absZ = Math.abs(zVal.val);
     if (absZ > 25) return;
     const zLo = Math.max(0, absZ - zVal.halfUlp);
@@ -1047,6 +1051,9 @@ export function scanSobelReplay(text: string): AdvancedFinding[] {
     /\b(?:sobel|aroian|goodman)[^.\n]{0,160}?\ba\s*=\s*(-?\d*\.?\d+)[^.\n]{0,30}?\b(?:se[_\s]?a|s\.?e\.?\s*\(\s*a\s*\)|se)\s*=\s*(\d*\.?\d+)[^.\n]{0,40}?\bb\s*=\s*(-?\d*\.?\d+)[^.\n]{0,30}?\b(?:se[_\s]?b|s\.?e\.?\s*\(\s*b\s*\)|se)\s*=\s*(\d*\.?\d+)[^.\n]{0,60}?\bz\s*=\s*(-?\d+(?:\.\d+)?)/gi;
 
   for (const m of norm.matchAll(proseQuadRe)) {
+    const idx = m.index ?? 0;
+    const localCtx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 120));
+    if (SOBEL_BOOTSTRAP_RE.test(localCtx)) continue;
     const a = parseNum(m[1] ?? "");
     const seA = parseNum(m[2] ?? "");
     const b = parseNum(m[3] ?? "");
@@ -1061,6 +1068,9 @@ export function scanSobelReplay(text: string): AdvancedFinding[] {
     const proseZpRe =
       /\b(?:sobel|aroian|goodman)(?:'s|’s)?\s+(?:test|mediation\s+test|z[- ]?(?:test|statistic|value|score))?[^.;\n]{0,55}?\b[zZ]\s*=\s*([−–—-]?\s*\d+(?:[.,]\d+)?)\s*[,;](?:[^.;\n]{0,35}?)\b[pP]\s*([<>≤≥=])\s*(0?[.,]\d+)/gi;
     for (const m of norm.matchAll(proseZpRe)) {
+      const idx = m.index ?? 0;
+      const localCtx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 120));
+      if (SOBEL_BOOTSTRAP_RE.test(localCtx)) continue;
       const zVal = parseNum(m[1] ?? "");
       const pVal = parsePVal(`${m[2] === "=" ? "" : m[2]}${m[3]}`);
       if (zVal && pVal) {

@@ -57,7 +57,10 @@ export type SpreadsheetReport = {
 };
 
 const SKIP_HEADER =
-  /\b(acc|accession|norm|normalized|normalised|percent|pct|prop|proportion|ratio|ref|reference|std|stdev|sd|sem|se|error|mean|avg|average|sum|total|fit|fitted|sim|simulated|calc|calculated|model|blank|axis|time|wavelength|energy|2theta|angle|wavenumber|raman\s*shift|binding|cycle|temp|temperature|freq|frequency|index|row|id|count|log|ln)\b|(sample|replicate)\s*#|%|_x$|\bx\b/i;
+  /\b(acc|accession|norm|normalized|normalised|percent|pct|prop|proportion|ratio|ref|reference|std|stdev|sd|sem|se|error|mean|avg|average|sum|total|fit|fitted|sim|simulated|calc|calculated|model|blank|axis|time|wavelength|energy|2theta|angle|wavenumber|raman\s*shift|binding|cycle|temp|temperature|freq|frequency|index|row|id|count|log|ln|replicated|reproduced|original|published|predicted)\b|(sample|replicate)\s*#|%|_x$|\bx\b/i;
+
+const REPLICATION_COMPARISON_HEADER_RE =
+  /\b(?:replicated|reproduced|original|published|predicted|fitted)\b/i;
 
 const VOLTAGE_OR_POTENTIAL_HEADER = /\b(voltage|potential)\b/i;
 
@@ -405,6 +408,51 @@ function std(xs: number[]): number {
   return Math.sqrt(s / xs.length);
 }
 
+function sampleStd(xs: number[]): number {
+  if (xs.length < 2) return 0;
+  const m = mean(xs);
+  let s = 0;
+  for (const x of xs) s += (x - m) * (x - m);
+  return Math.sqrt(s / (xs.length - 1));
+}
+
+function isNormalizedSeries(vals: number[]): boolean {
+  if (vals.length < 3) return false;
+  const m = mean(vals);
+  const s = sampleStd(vals);
+  let mn = Infinity;
+  let mx = -Infinity;
+  for (const v of vals) {
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+  }
+  return (
+    Math.abs(m) < 1e-3 ||
+    (Math.abs(m) < 1e-2 && Math.abs(s - 1) < 2e-2) ||
+    (Math.abs(mn) < 1e-3 && Math.abs(mx - 1) < 1e-3)
+  );
+}
+
+function isPrefixSuffixDerivedHeader(headerA: string, headerB: string): boolean {
+  const a = headerA.trim().toLowerCase();
+  const b = headerB.trim().toLowerCase();
+  if (!a || !b || a === b) return false;
+  const shorter = a.length <= b.length ? a : b;
+  const longer = a.length <= b.length ? b : a;
+  if (shorter.length < 4) return false;
+  if (longer.startsWith(shorter)) {
+    const tail = longer.slice(shorter.length);
+    if (/\d$/.test(shorter) && /^\d/.test(tail)) return false;
+    return true;
+  }
+  if (longer.endsWith(shorter)) {
+    const head = longer.slice(0, longer.length - shorter.length);
+    if (/^\d/.test(shorter) && /\d$/.test(head)) return false;
+    return true;
+  }
+  return false;
+}
+
 function pearson(a: number[], b: number[]): number {
   if (a.length < 3 || a.length !== b.length) return 0;
   const ma = mean(a);
@@ -628,6 +676,7 @@ export function analyzeSheets(
   const literalRuns: NumericRunInput[] = [];
   const coveredPairs = new Set<string>();
   const skippedGapPairs = new Set<string>();
+  const suppressedPairs = new Set<string>();
 
   for (const sheet of sheets) {
     if (sheet.rows.length > 50000 || sheet.rows.some(row => row.length > 200)) {
@@ -694,6 +743,10 @@ export function analyzeSheets(
         const overlapEnd = a.endRow < b.endRow ? a.endRow : b.endRow;
         if (overlapEnd - overlapStart + 1 < 15) continue;
         if (a.header.toLowerCase() === b.header.toLowerCase()) continue;
+        if (isPrefixSuffixDerivedHeader(a.ownHeader, b.ownHeader)) {
+          suppressedPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
+          continue;
+        }
 
         const rowsA = a.sortedRows;
         const rowsB = b.sortedRows;
@@ -787,6 +840,11 @@ export function analyzeSheets(
             excelFormula,
             draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow} to ${endRow}, column ${a.letter} (${a.header}) and column ${b.letter} (${b.header}) agree at parsed precision at ${xs.length} points (check with Excel ${excelFormula}). Could the authors clarify whether these represent the same underlying export and whether separate original measurements are available?`,
           });
+          continue;
+        }
+
+        if (isNormalizedSeries(xs) !== isNormalizedSeries(ys)) {
+          suppressedPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
           continue;
         }
 
@@ -1091,10 +1149,26 @@ export function analyzeSheets(
   let partialSpliceCount = 0;
   for (const m of partial.matches) {
     if (m.possibleAxis) continue;
+    if (
+      REPLICATION_COMPARISON_HEADER_RE.test(m.a.header) ||
+      REPLICATION_COMPARISON_HEADER_RE.test(m.b.header) ||
+      isPrefixSuffixDerivedHeader(m.a.header, m.b.header)
+    ) {
+      continue;
+    }
     if (!m.crossSheet && !m.rowShifted && !m.beforeDisagrees && !m.afterDisagrees) {
       const k1 = `${m.a.sheet}:${m.a.colLetter}:${m.b.colLetter}`;
       const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
-      if (coveredPairs.has(k1) || coveredPairs.has(k2) || skippedGapPairs.has(k1) || skippedGapPairs.has(k2)) continue;
+      if (
+        coveredPairs.has(k1) ||
+        coveredPairs.has(k2) ||
+        skippedGapPairs.has(k1) ||
+        skippedGapPairs.has(k2) ||
+        suppressedPairs.has(k1) ||
+        suppressedPairs.has(k2)
+      ) {
+        continue;
+      }
     }
     partialSpliceCount++;
     const boundaryDesc =

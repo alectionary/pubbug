@@ -30,12 +30,27 @@ function highamGamma(n: number): number {
   return nu / (1 - nu);
 }
 
+function normalizeFalsePrecisionDigits(cleaned: string): string {
+  const mantissa = cleaned.replace(/[eE].*$/, "");
+  const sigDigits = mantissa.replace(/\D/g, "").replace(/^0+/, "");
+  if (sigDigits.length <= 15) return cleaned;
+  const num = Number(cleaned);
+  if (!Number.isFinite(num)) return cleaned;
+  const rounded = Number(num.toPrecision(15));
+  const asStr = String(rounded);
+  if (/[eE]/.test(asStr)) {
+    return rounded.toFixed(15).replace(/0+$/, "").replace(/\.$/, "");
+  }
+  return asStr;
+}
+
 export function decimalPlacesOf(raw: string): number {
   const cleaned = raw.trim().replace(/^[^0-9.-]+|[^0-9.]+$/g, "");
-  const dot = cleaned.indexOf(".");
+  const normalized = normalizeFalsePrecisionDigits(cleaned);
+  const dot = normalized.indexOf(".");
   if (dot < 0) return 0;
-  const frac = cleaned.slice(dot + 1).replace(/\D.*$/, "");
-  return frac.length;
+  const frac = normalized.slice(dot + 1).replace(/\D.*$/, "");
+  return Math.min(15, frac.length);
 }
 
 export function halfUlpOf(raw: string): number {

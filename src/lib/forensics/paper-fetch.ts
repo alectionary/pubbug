@@ -252,7 +252,7 @@ async function checkRetractedReferences(referencedWorks: string[]): Promise<{
       typeof w.doi === "string"
         ? w.doi.replace("https://doi.org/", "")
         : undefined,
-    title: String(w.title ?? "Untitled retracted work"),
+    title: stripTitleMarkup(String(w.title ?? "")) || "Untitled retracted work",
     year:
       typeof w.publication_year === "number" ? w.publication_year : undefined,
   }));
@@ -319,6 +319,27 @@ function decodeHtmlEntities(s: string): string {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
+}
+
+// Strip Crossref/OpenAlex MathML and JATS/HTML face markup from paper titles
+// while preserving literal comparisons like "p < 0.05" and "<T> cells"
+// (adapted from The-Metascience-Observatory/fetchpdf @ 5a6427f).
+const TITLE_MATH_EDGE_RE = /<\/?(?:mml:)?math\b[^>]*>/gi;
+const TITLE_MATH_ANNOTATION_RE =
+  /<((?:mml:)?annotation(?:-xml)?)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const TITLE_FACE_TAG_RE =
+  /<\/?(?:mml:[a-z]+|jats:[a-z-]+|m(?:i|n|o|s|row|text|space|sub|sup|subsup|under|over|underover|frac|sqrt|root|style|error|padded|phantom|fenced|enclose|table|tr|td|multiscripts|prescripts)|none|semantics|i|b|u|em|strong|italic|bold|sub|sup|inf|sc|scp|tt|span|br)(?:\s[^>]*)?\/?>/gi;
+
+export function stripTitleMarkup(title: string): string {
+  let text = decodeHtmlEntities(title || "")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+  if (text.includes("<")) {
+    text = text.replace(TITLE_MATH_ANNOTATION_RE, "");
+    text = text.replace(TITLE_MATH_EDGE_RE, " ");
+    text = text.replace(TITLE_FACE_TAG_RE, "");
+  }
+  return text.replace(/\s+/g, " ").trim();
 }
 
 function jatsTableToTabLines(tableXml: string): string {
@@ -717,12 +738,11 @@ async function resolveDoiOrPmid(
     (cr?.message as Record<string, unknown> | undefined) ?? undefined;
 
   const crTitle = Array.isArray(crMsg?.title)
-    ? String(crMsg.title[0] ?? "")
+    ? stripTitleMarkup(String(crMsg.title[0] ?? ""))
     : "";
-  const title =
-    (typeof oa?.title === "string" && oa.title) ||
-    crTitle ||
-    `${source.toUpperCase()}: ${value}`;
+  const oaTitle =
+    typeof oa?.title === "string" ? stripTitleMarkup(oa.title) : "";
+  const title = oaTitle || crTitle || `${source.toUpperCase()}: ${value}`;
 
   const oaAuthors = Array.isArray(oa?.authorships)
     ? (oa.authorships as Array<{ author?: { display_name?: string } }>)
@@ -858,7 +878,9 @@ export async function lookupPaperMetadata(identifier: string) {
     | { source?: { display_name?: string } }
     | undefined;
   const paperTitle =
-    typeof oa.title === "string" ? oa.title.slice(0, 300) : undefined;
+    typeof oa.title === "string"
+      ? stripTitleMarkup(oa.title).slice(0, 300) || undefined
+      : undefined;
   const journal =
     typeof primaryLoc?.source?.display_name === "string"
       ? primaryLoc.source.display_name.slice(0, 140)
@@ -1164,9 +1186,11 @@ async function fetchPaperDossierUncached(
     (cr?.message as Record<string, unknown> | undefined) ?? undefined;
   if (!oa && !crMsg) return null;
   const crTitle = Array.isArray(crMsg?.title)
-    ? String(crMsg.title[0] ?? "")
+    ? stripTitleMarkup(String(crMsg.title[0] ?? ""))
     : "";
-  const title = (typeof oa?.title === "string" && oa.title) || crTitle || doi;
+  const oaTitle =
+    typeof oa?.title === "string" ? stripTitleMarkup(oa.title) : "";
+  const title = oaTitle || crTitle || doi;
   const oaAuthors = Array.isArray(oa?.authorships)
     ? (oa.authorships as Array<{ author?: { display_name?: string } }>)
         .map((a) => a.author?.display_name ?? "")

@@ -33,7 +33,8 @@ const SKIP_DIAG_COL_RE =
   /(?:\/|[Δ∆]|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
 const POOLED_DIAG_TABLE_RE =
   /\b(?:pooled|meta[\s-]?analys\w*|summary\s+(?:estimates|roc)|macro[\s-]?(?:avg|average)|micro[\s-]?(?:avg|average)|multi[\s-]?(?:class|label))\b/i;
-const CV_DIAG_TABLE_RE = /\b(?:cross[\s-]?validat\w*|\d+[\s-]?fold)\b/i;
+const CV_DIAG_TABLE_RE =
+  /\bcross[\s-]?validat\w*\b|(?<![\d.])\b\d+[\s-]?fold\b(?!\s+(?:\w+ly\s+)?(?:higher|lower|greater|larger|smaller|more|less|fewer|increas|decreas|reduc|chang|ris[ek]|excess|elevat|differen|coverage|dilution|enrich))/i;
 const BALANCED_ACC_HEAD_RE = /\bbalanced\s+acc(?:uracy|\.?)\b/i;
 const REG_B_HEAD_RE = /^(?:b|β|beta|unstandardized\s+b|std\.?\s*β|coef(?:f(?:icient)?)?)$/i;
 const REG_T_HEAD_RE =
@@ -288,19 +289,131 @@ function parseArmSize(raw: string): number | null {
   return v >= 5 && v <= 5_000_000 ? v : null;
 }
 
-function extractIndependentArms(headers: string[]): Array<[number, number]> {
-  const arms: Array<[number, number]> = [];
+const EVERYONE_HEADER_RE = /\b(?:overall|pooled|total|all|entire|whole|both|combined)\b/i;
+const STANDALONE_POOLED_ARM_RE =
+  /^\s*(?:overall|pooled(?:\s+cohort)?|total|all(?:\s+(?:patients|subjects|participants|cases|cohort))?|entire\s+cohort|whole\s+cohort)\b/i;
+const LEADING_COUNT_CELL_RE = /^\s*(\d[\d,]*)\s*(?:\(|$)/;
+
+function stripHeaderGroupN(head: string): string {
+  return head.replace(N_GROUP_RE, "").replace(/^[\s()[\],;:]+|[\s()[\],;:]+$/g, "");
+}
+
+function escapeRegExpLiteral(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function pooledColumnAddsUp(
+  rows: string[][],
+  pooledIdx: number,
+  colIndices: number[],
+): boolean {
+  let matched = 0;
+  let total = 0;
+  for (const row of rows) {
+    let sum = 0;
+    let pooledVal = 0;
+    let allMatched = true;
+    for (const c of colIndices) {
+      const m = LEADING_COUNT_CELL_RE.exec(row[c] ?? "");
+      if (!m?.[1]) {
+        allMatched = false;
+        break;
+      }
+      const val = Number(m[1].replace(/,/g, ""));
+      if (!Number.isFinite(val)) {
+        allMatched = false;
+        break;
+      }
+      sum += val;
+      if (c === pooledIdx) pooledVal = val;
+    }
+    if (!allMatched) continue;
+    total++;
+    const restSum = sum - pooledVal;
+    if (Math.abs(pooledVal - restSum) <= Math.max(1, 0.05 * pooledVal)) {
+      matched++;
+    }
+  }
+  return total >= 2 && matched * 2 >= total;
+}
+
+function extractIndependentArms(
+  headers: string[],
+  rows: string[][] = [],
+  statCol?: number,
+  minSize = 15,
+): Array<[number, number]> {
+  const allCandidates: Array<[number, number]> = [];
   for (let idx = 0; idx < headers.length; idx++) {
     const h = headers[idx] ?? "";
     const matches = [...h.matchAll(N_GROUP_RE)];
     if (!matches.length) continue;
     const firstSize = matches[0]?.[1];
-    if (matches.length !== 1 || !firstSize || POOLED_HEADER_RE.test(h)) return [];
+    if (matches.length !== 1 || !firstSize) return [];
     const size = parseArmSize(firstSize);
-    if (size === null || size < 15) return [];
-    arms.push([idx, size]);
+    if (size === null || size < minSize) return [];
+    allCandidates.push([idx, size]);
   }
-  return arms.length === 2 ? arms : [];
+  if (allCandidates.length < 2) return [];
+
+  let candidates =
+    statCol !== undefined
+      ? allCandidates.filter(([idx]) => idx < statCol)
+      : allCandidates;
+  if (candidates.length === 0) candidates = allCandidates;
+
+  const statHeader = statCol !== undefined ? (headers[statCol] ?? "") : "";
+  if (candidates.length > 2 && /\bvs\.?\b/i.test(statHeader)) {
+    const statLabelBody = statHeader.replace(/^\s*p(?:[\s-]*val(?:ue)?)?\b/i, "");
+    const named = candidates.filter(([idx]) => {
+      const name = stripHeaderGroupN(headers[idx] ?? "");
+      if (!name) return false;
+      return new RegExp(`\\b${escapeRegExpLiteral(name)}\\b`, "i").test(statLabelBody);
+    });
+    if (named.length === 2) {
+      candidates = named;
+    }
+  }
+
+  if (candidates.length > 2) {
+    const sumN = candidates.reduce((acc, [, n]) => acc + n, 0);
+    const colIndices = candidates.map(([idx]) => idx);
+    const pooledCols = candidates.filter(([idx, n]) => {
+      if (!EVERYONE_HEADER_RE.test(headers[idx] ?? "")) return false;
+      const restSum = sumN - n;
+      if (Math.abs(n - restSum) > 0.05 * n) return false;
+      return pooledColumnAddsUp(rows, idx, colIndices);
+    });
+    if (pooledCols.length === 1) {
+      const dropIdx = pooledCols[0]?.[0];
+      candidates = candidates.filter(([idx]) => idx !== dropIdx);
+    }
+  }
+
+  if (candidates.length !== 2) return [];
+  const firstCand = candidates[0];
+  const secondCand = candidates[1];
+  if (!firstCand || !secondCand) return [];
+  const c1 = firstCand[0];
+  const c2 = secondCand[0];
+  const h1 = (headers[c1] ?? "").trim();
+  const h2 = (headers[c2] ?? "").trim();
+
+  if (STANDALONE_POOLED_ARM_RE.test(h1) || STANDALONE_POOLED_ARM_RE.test(h2)) {
+    return [];
+  }
+
+  if (h1 === h2) {
+    const spanned = rows.slice(0, 3).some((row) => {
+      if (Math.max(c1, c2) >= row.length) return false;
+      const v1 = (row[c1] ?? "").trim();
+      const v2 = (row[c2] ?? "").trim();
+      return v1 !== v2 && !/^\d/.test(v1);
+    });
+    if (spanned) return [];
+  }
+
+  return candidates;
 }
 
 function consistentPrintedPercent(count: number, size: number, printed: string): boolean {
@@ -852,16 +965,25 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
 
   for (const tbl of tables) {
-    const arms = extractIndependentArms(tbl.headers);
+    const pCandidates = tbl.headers
+      .map((h, i) => (P_HEAD_RE.test(h) && !/\bn\s*=\s*\d/i.test(h) ? i : -1))
+      .filter((i) => i >= 0);
+    const firstPCol = pCandidates[0];
+    const arms = extractIndependentArms(tbl.headers, tbl.rows, firstPCol);
     const arm1 = arms[0];
     const arm2 = arms[1];
     if (!arm1 || !arm2) continue;
     const [c1, n1] = arm1;
     const [c2, n2] = arm2;
 
-    const pCandidates = tbl.headers
-      .map((h, i) => (P_HEAD_RE.test(h) && !/\bn\s*=\s*\d/i.test(h) ? i : -1))
-      .filter((i) => i >= 0);
+    const hasArmAfterFirstP =
+      firstPCol !== undefined &&
+      tbl.headers.some((h, i) => i > firstPCol && /\bn\s*=\s*\d/i.test(h));
+    const firstPNamesPair =
+      firstPCol !== undefined && /\bvs\.?\b/i.test(tbl.headers[firstPCol] ?? "");
+    const allowFirstP =
+      firstPCol !== undefined &&
+      (pCandidates.length === 1 || hasArmAfterFirstP || firstPNamesPair);
 
     const contextBlob = `${tbl.caption} ${tbl.headers[c1] ?? ""} ${tbl.headers[c2] ?? ""}`.toLowerCase();
     const skipContext =
@@ -869,10 +991,9 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
         contextBlob,
       );
 
-    const firstPCol = pCandidates[0];
     if (
       !skipContext &&
-      pCandidates.length === 1 &&
+      allowFirstP &&
       firstPCol !== undefined &&
       !/\b(?:adjusted|interaction|trend|stratified|multivariable|weighted|global|omnibus)\b/i.test(
         tbl.headers[firstPCol] ?? "",
@@ -1433,7 +1554,7 @@ export function scanCorrelationMatrices(
 
     if (certifiedFailure) {
       const signHint = singleSignFlipFix
-        ? ` Flipping the sign of a single entry (${labels[singleSignFlipFix.i] ?? singleSignFlipFix.i} × ${labels[singleSignFlipFix.j] ?? singleSignFlipFix.j}, printed ${singleSignFlipFix.reportedR}) restores positive semidefiniteness (min eig ${singleSignFlipFix.flippedMinEig.toFixed(3)}), consistent with a dropped or flipped minus sign.`
+        ? ` Flipping the sign of a single entry (${labels[singleSignFlipFix.i] ?? singleSignFlipFix.i} × ${labels[singleSignFlipFix.j] ?? singleSignFlipFix.j}, printed ${singleSignFlipFix.reportedR}) restores positive semidefiniteness (min eig ${singleSignFlipFix.flippedMinEig.toFixed(3)}), consistent with a dropped or flipped minus sign (caution: single-cell localization assumes a single sign-flip error and can point to a correct cell if multiple signs were flipped or columns shifted; compare the full table against its source).`
         : "";
       findings.push({
         id: `corr-psd-${tbl.id}`,
@@ -1453,34 +1574,48 @@ export function scanCorrelationMatrices(
         assumption:
           "Pairwise deletion of heavy missing data, polychoric/tetrachoric matrices, or mixed upper/lower triangles can leave the PSD cone; verify complete-case single-sample Pearson correlations.",
       });
-    } else if (
-      !nonPearsonCue &&
-      /\b(?:cronbach|alpha|α|reliabilit|composite\s+reliab|\bcr\b)\b/i.test(hint) &&
-      !AVE_RE.test(hint) &&
-      diag.every((d) => d !== null && d >= 0.3 && d <= 0.99)
-    ) {
-      const relVals = diag.map((d) => d ?? 1);
-      const disatt = checkDisattenuatedCorrelationBoxPsd(mat, deltaMat, relVals, diagDelta);
+    } else {
+      const relCount = diag.filter((d) => d !== null && d >= 0.3 && d <= 0.99).length;
+      const allValidDiag = diag.every(
+        (d) => d === null || Math.abs(d - 1) <= 1e-6 || (d >= 0.3 && d <= 0.99),
+      );
+      const hasCompositeSubscale = labels.some((lbl) =>
+        /(?:\btotal\b|\boverall\b|\bcomposite\b|\bglobal\b|\bfull[\s-]?scale\b)/i.test(lbl),
+      );
       if (
-        disatt &&
-        disatt.verdict === "inconsistent" &&
-        (disatt.maxMinAbsDisattenuated > 1.02 || disatt.bUpper < -0.05)
+        !nonPearsonCue &&
+        !hasCompositeSubscale &&
+        /\b(?:cronbach|alpha|α|reliabilit|composite\s+reliab|\bcr\b)\b/i.test(hint) &&
+        !AVE_RE.test(hint) &&
+        relCount >= 3 &&
+        allValidDiag
       ) {
-        const pairDesc = disatt.offendingPair
-          ? ` (${labels[disatt.offendingPair[0]] ?? disatt.offendingPair[0]} × ${labels[disatt.offendingPair[1]] ?? disatt.offendingPair[1]}: |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)})`
-          : "";
-        findings.push({
-          id: `corr-disatt-psd-${tbl.id}`,
-          detector: "corr_matrix",
-          label: "Reliability-disattenuated correlation matrix is non-PSD",
-          severity: "HIGH",
-          excerpt: `${k}×${k} matrix with diagonal reliabilities: disattenuated min eig = ${disatt.minEig.toFixed(4)}, B_upper = ${disatt.bUpper.toFixed(4)}${pairDesc}`,
-          reported: `Observed matrix PSD, but disattenuated box B_upper = ${disatt.bUpper.toFixed(4)}, max |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)}`,
-          computed: "Disattenuated construct correlations require |D_ij| ≤ 1 and B_upper ≥ 0",
-          explanation: `Applying Spearman's reliability disattenuation D_ij = R_ij / sqrt(ρ_i ρ_j) at the conservative upper rounding edges of the diagonal reliabilities (Hussey port) yields an impossible construct correlation matrix${pairDesc}.`,
-          assumption:
-            "Applies when the diagonal reports internal consistency reliabilities (Cronbach's α / CR) rather than √AVE; small samples with highly correlated constructs can also produce disattenuated values above 1 from sampling error.",
-        });
+        const relVals = diag.map((d) => (d === null || Math.abs(d - 1) <= 1e-6 ? 1 : d));
+        const relDeltas = diag.map((d, idx) =>
+          d === null || Math.abs(d - 1) <= 1e-6 ? 0 : (diagDelta[idx] ?? 0.005),
+        );
+        const disatt = checkDisattenuatedCorrelationBoxPsd(mat, deltaMat, relVals, relDeltas);
+        if (
+          disatt &&
+          disatt.verdict === "inconsistent" &&
+          (disatt.maxMinAbsDisattenuated > 1.02 || disatt.bUpper < -0.05)
+        ) {
+          const pairDesc = disatt.offendingPair
+            ? ` (${labels[disatt.offendingPair[0]] ?? disatt.offendingPair[0]} × ${labels[disatt.offendingPair[1]] ?? disatt.offendingPair[1]}: |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)})`
+            : "";
+          findings.push({
+            id: `corr-disatt-psd-${tbl.id}`,
+            detector: "corr_matrix",
+            label: "Reliability-disattenuated correlation matrix is non-PSD",
+            severity: "HIGH",
+            excerpt: `${k}×${k} matrix with diagonal reliabilities: disattenuated min eig = ${disatt.minEig.toFixed(4)}, B_upper = ${disatt.bUpper.toFixed(4)}${pairDesc}`,
+            reported: `Observed matrix PSD, but disattenuated box B_upper = ${disatt.bUpper.toFixed(4)}, max |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)}`,
+            computed: "Disattenuated construct correlations require |D_ij| ≤ 1 and B_upper ≥ 0",
+            explanation: `Applying Spearman's reliability disattenuation D_ij = R_ij / sqrt(ρ_i ρ_j) at the conservative upper rounding edges of the diagonal reliabilities (Hussey port) yields an impossible construct correlation matrix${pairDesc}.`,
+            assumption:
+              "Applies when the diagonal reports internal consistency reliabilities (Cronbach's α / CR) rather than √AVE and scales do not share items; small samples with highly correlated constructs can also produce disattenuated values above 1 from sampling error.",
+          });
+        }
       }
     }
 
@@ -1659,7 +1794,7 @@ export function scanCorrelationMatrices(
   return findings;
 }
 
-const halfUnit = (value: string) => 0.5 * 10 ** -(value.split(".")[1]?.length ?? 0);
+const halfUnit = (value: string) => halfUlpOf(value);
 
 const MEAN_PM_RE =
   /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)/;
@@ -3489,18 +3624,14 @@ export function scanSummaryTableChiSquare(
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
-    const nCols: Array<{ i: number; n: number; h: string }> = [];
-    let chiCol = -1;
-    for (let i = 0; i < tbl.headers.length; i++) {
-      const h = tbl.headers[i] ?? "";
-      const mn = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
-      if (mn?.[1]) nCols.push({ i, n: Number(mn[1].replace(/,/g, "")), h });
-      if (chiCol < 0 && SUMMARY_CHI2_HEAD_RE.test(h)) chiCol = i;
-    }
-    if (nCols.length !== 2 || chiCol < 0) continue;
-    const c1 = nCols[0];
-    const c2 = nCols[1];
-    if (!c1 || !c2 || c1.n < 10 || c2.n < 10) continue;
+    const chiCol = tbl.headers.findIndex((h) => SUMMARY_CHI2_HEAD_RE.test(h));
+    if (chiCol < 0) continue;
+    const arms = extractIndependentArms(tbl.headers, tbl.rows, chiCol, 10);
+    const arm1 = arms[0];
+    const arm2 = arms[1];
+    if (!arm1 || !arm2) continue;
+    const c1 = { i: arm1[0], n: arm1[1] };
+    const c2 = { i: arm2[0], n: arm2[1] };
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row) continue;
