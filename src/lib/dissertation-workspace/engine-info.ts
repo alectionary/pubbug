@@ -18,17 +18,26 @@ const ENGINE_HASH_INPUTS = [
   "src/lib/forensics/pdf-extract.ts",
 ] as const;
 
-export function findPubBugRepoRoot(startDir = process.cwd()): string {
-  let cur = resolve(startDir);
-  for (let i = 0; i < 6; i++) {
-    if (existsSync(join(cur, "package.json")) && existsSync(join(cur, "bin", "pubbug.mjs"))) {
-      return cur;
-    }
-    const parent = dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
+export function findPubBugRepoRoot(startDir?: string): string {
+  const candidates: string[] = [];
+  if (startDir) candidates.push(resolve(startDir));
+  if (typeof __dirname === "string" && __dirname) {
+    candidates.push(resolve(__dirname, "..", "..", ".."));
   }
-  return resolve(startDir);
+  candidates.push(resolve(process.cwd()));
+
+  for (const base of candidates) {
+    let cur = base;
+    for (let i = 0; i < 6; i++) {
+      if (existsSync(join(cur, "package.json")) && existsSync(join(cur, "bin", "pubbug.mjs"))) {
+        return cur;
+      }
+      const parent = dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+  return candidates[0] ?? resolve(process.cwd());
 }
 
 export async function computeEngineInfo(rootDir = findPubBugRepoRoot()): Promise<EngineInfo> {
