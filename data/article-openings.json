@@ -1278,5 +1278,10 @@
     "revision": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
     "title": "Seven liver cancer patients died, yet the survival table requires more than 2,400 deaths",
     "lead": "In a 2019 Cancers study of 72 liver cancer patients from Taipei Medical University, seven patients died during follow-up. Yet the survival model prints a cirrhosis confidence interval so narrow that standard binary survival math requires at least 2,425 deaths, and all 17 printed intervals break log-symmetry."
+  },
+  "BSN-P-F7E3616B": {
+    "revision": "62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f",
+    "title": "35 of 74 benchmark rows in a Nature Communications protein AI paper break F1 and MCC math",
+    "lead": "Shrestha and colleagues reported that their prompt-tuned GPT-2 model, PTMGPT2, outperforms established tools across 19 protein post-translational modification benchmarks. Recalculating Tables 1 and 2 from the published precision and recall columns shows that 35 of 74 numeric rows disagree with the binary F1 formula by more than half a percentage point, 11 place F1 outside both of its own inputs, and seven exceed the unconditional ceiling on Matthews correlation."
   }
 }

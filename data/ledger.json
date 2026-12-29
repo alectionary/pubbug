@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 255,
-    "paperCases": 231,
+    "totalCases": 256,
+    "paperCases": 232,
     "softwareCases": 24,
-    "p0Cases": 64,
+    "p0Cases": 65,
     "p1Cases": 122,
     "p2Cases": 69,
     "p3Cases": 0,
-    "withOpenScript": 255,
-    "withExactCoordinates": 251,
-    "withStamps": 231,
+    "withOpenScript": 256,
+    "withExactCoordinates": 252,
+    "withStamps": 232,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -55552,6 +55552,290 @@
           "detail": "none",
           "revision": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
           "date": "2026-12-29T11:08:35.113014+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-F7E3616B",
+      "type": "paper",
+      "slug": "shrestha-2024-ptmgpt2-impossible-metrics",
+      "publicSlug": "shrestha-2024-ptmgpt2-impossible-metrics",
+      "canonicalUrl": "https://bunsen.science/audits/shrestha-2024-ptmgpt2-impossible-metrics/",
+      "aliases": [
+        "/audits/shrestha-2024-ptmgpt2-impossible-metrics/"
+      ],
+      "doi": "10.1038/s41467-024-51071-9",
+      "pmcid": "PMC11303401",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-024-51071-9",
+          "pmcid": "PMC11303401",
+          "pmid": "39107330",
+          "shortCitation": "Shrestha et al. (2024)",
+          "title": "Post-translational modification prediction via prompt-based fine-tuning of a GPT-2 model",
+          "journal": "Nature Communications",
+          "year": 2024,
+          "citations": 91,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC11303401/",
+            "https://pubmed.ncbi.nlm.nih.gov/39107330/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-29",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "35 of 74 protein AI benchmark rows fail F1 and MCC math",
+      "summary": "Shrestha et al. (2024) benchmark their PTMGPT2 protein model against competing tools across 19 modification tasks. Checking Tables 1 and 2 shows 35 of 74 numeric rows disagree with the binary F1 formula by over 0.5 points, while 7 rows exceed the strict MCC ceiling. Five bolded F1 winners flip under recomputation.",
+      "claimRevisionHash": "62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Binary F1 harmonic mean identity",
+            "Unconditional MCC upper bound",
+            "Two-decimal rounding stress test (+/- 0.005 pp)",
+            "CapsNet hydroxylation row offset"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 91,
+          "citationsPerYear": 30.3
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.123,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Across Tables 1 and 2, 35 of 74 numeric rows disagree with F1 = 2PR/(P+R) by more than 0.50 points, 11 sit outside [min(P, R), max(P, R)], 7 exceed MCC <= sqrt(P*R) including two PTMGPT2 models, and 5 of 19 bolded Table 2 F1 winners flip under recomputation. Eighteen of 19 PTMGPT2 Table 2 rows match F1 within 0.05 points; raw binary prediction files are needed to verify which printed columns match model outputs.",
+        "xEligible": true,
+        "rationale": "headline-reversing in drug-or-diagnostics (91 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-F7E3616B/62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC11303401.1.xml",
+              "artifactSha256": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a",
+              "artifactType": "xml",
+              "location": "Tables 1 and 2, pp. 4 to 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 1 and 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC11303401.1.xml",
+              "artifactSha256": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a",
+              "artifactType": "xml",
+              "location": "Table 2, pp. 5 and 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 1 and 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC11303401.1.xml",
+              "artifactSha256": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a",
+              "artifactType": "xml",
+              "location": "Table 1 (p. 4) and Table 2 (pp. 5 to 6)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 1 and 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC11303401.1.xml",
+              "artifactSha256": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a",
+              "artifactType": "xml",
+              "location": "Table 2, pp. 5 and 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 1 and 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC11303401.1.xml",
+              "artifactSha256": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a",
+              "artifactType": "xml",
+              "location": "Table 2 (continued), p. 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 1 and 2",
+              "figurePanel": null,
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Across Tables 1 and 2, 35 of 74 numeric rows disagree with F1 = 2PR/(P+R) by more than 0.50 points, 11 sit outside [min(P, R), max(P, R)], 7 exceed MCC <= sqrt(P*R) including two PTMGPT2 models, and 5 of 19 bolded Table 2 F1 winners flip under recomputation. Eighteen of 19 PTMGPT2 Table 2 rows match F1 within 0.05 points; raw binary prediction files are needed to verify which printed columns match model outputs.",
+          "whatStillStands": "Eighteen of 19 PTMGPT2 benchmark rows in Table 2 match 2PR/(P+R) within 0.05 points, and 17 of 47 competitor rows match within 0.06 points. In Table 1, the authors' chosen 21-length prompt with custom tokens still leads both tests cleanly. From the printed tables alone, we cannot determine whether competitor F1 columns or precision, recall, and MCC values were miscopied. Publishing the raw binary prediction files for every model would settle which scores hold.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "35 of 74 protein AI benchmark rows fail F1 and MCC math",
+        "location": "Tables 1 and 2, pp. 4 to 6; Table 2, pp. 5 and 6; Table 1 (p. 4) and Table 2 (pp. 5 to 6); Table 2, pp. 5 and 6; Table 2 (continued), p. 6",
+        "whatStillStands": "Eighteen of 19 PTMGPT2 benchmark rows in Table 2 match 2PR/(P+R) within 0.05 points, and 17 of 47 competitor rows match within 0.06 points. In Table 1, the authors' chosen 21-length prompt with custom tokens still leads both tests cleanly. From the printed tables alone, we cannot determine whether competitor F1 columns or precision, recall, and MCC values were miscopied. Publishing the raw binary prediction files for every model would settle which scores hold.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11303401&retmode=xml",
+            "sha256": "7e73da39af7eeeb25ca9586fe1aba752d900602a4259622e5e0f5f58006338e5"
+          },
+          {
+            "name": "PMC11303401.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11303401.1/PMC11303401.1.pdf",
+            "sha256": "5cd1d65fa0a79e6e1797acd73cd091b39b77b4ae580306519b95807451ae2551"
+          },
+          {
+            "name": "PMC11303401.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11303401.1/PMC11303401.1.xml",
+            "sha256": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/shrestha-2024-ptmgpt2-impossible-metrics/comparison.jpg",
+            "sha256": "1110266544e8f1a3e9dfc9ab62a27f8b8ebb780ac5647d9ff40d1b1bd02898dc"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/shrestha-2024-ptmgpt2-impossible-metrics/comparison.mp4",
+            "sha256": "22c2471b1ac310d5039c7db822afd3dcea5a0a57b757da78635694bec4bf30b0"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/shrestha-2024-ptmgpt2-impossible-metrics/reproduce.py",
+            "sha256": "c0ba3497c174f120b51ea273e6baa022ac6d83316e80c8d3ef31d7c05c8c33b6"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F7E3616B/62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F7E3616B/62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "860a5f3d98df8dfac7a088033eafed9bebe2960bb1125bd135f0fb6684a5c1be",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-F7E3616B/62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f/proof.zip",
+        "sha256": "cbc84af536771fef52401f6cd3d736de5fa18ee4a3c68f59327a2ee9bee37287"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "35 of 74 protein AI benchmark rows fail F1 and MCC math",
+          "revision": "62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f",
+          "date": "2026-12-29T11:09:17.342534+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f",
+          "date": "2026-12-29T11:09:17.342534+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f",
+          "date": "2026-12-29T11:09:17.342534+00:00"
         }
       ]
     }

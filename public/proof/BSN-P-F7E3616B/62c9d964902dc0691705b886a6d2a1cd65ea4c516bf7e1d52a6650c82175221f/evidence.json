@@ -1,0 +1,535 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-29T11:06:41.682Z",
+  "findings": [
+    {
+      "location": "Tables 1 and 2, pp. 4 to 6",
+      "title": "35 of 74 benchmark rows disagree with the binary F1 formula",
+      "printLabel": "Published claim",
+      "published": "Tab 1 (51-len w/o tokens): P=85.02, R=33.56, F1=63.37",
+      "checkLabel": "Math requires",
+      "required": "2PR/(P+R) = 48.12 (35 of 74 rows off by > 0.50 pts)",
+      "delta": "35 of 74 rows fail F1 identity",
+      "explanation": "Every model in Tables 1 and 2 is scored on a binary protein modification label: modified or unmodified. All five inference notebooks in the authors' official GitHub repository call default binary scikit-learn functions for precision, recall, F1, and MCC, with no macro or weighted averaging. Under binary scoring, F1 is fixed by precision and recall through 2PR/(P+R).\n\nAcross the 74 numeric rows in both tables, 35 rows depart from 2PR/(P+R) by 0.56 to 34.29 points. That includes 4 of 8 rows in the authors' own Table 1 prompt ablation, led by the 51-length prompt without tokens at 63.37 instead of 48.12. Every clean row agrees within 0.06 points, leaving a sharp gap.",
+      "steps": [
+        "Take Table 1, Methylation (R), 51-length w/o tokens: printed Precision is 85.02 and Recall is 33.56.",
+        "Compute 2 * 85.02 * 33.56 / (85.02 + 33.56) = 48.12. The printed F1 is 63.37, an excess of 15.25 points.",
+        "Repeat across all 74 numeric rows (8 in Table 1 and 66 in Table 2; one Amidation row lists NR). Exactly 35 rows miss 2PR/(P+R) by more than 0.50 points, even across full +/-0.005 rounding intervals."
+      ],
+      "takeaway": "Because the official notebooks compute standard binary metrics on the same prediction vector, these 35 rows cannot come from a single uncorrupted binary confusion matrix."
+    },
+    {
+      "location": "Table 2, pp. 5 and 6",
+      "title": "11 benchmark rows place F1 strictly outside both precision and recall",
+      "printLabel": "Published claim",
+      "published": "GlyCopp F1=14.38 (P=50.85, R=46.67); LM-SuccSite F1=62.26",
+      "checkLabel": "Math requires",
+      "required": "F1 must lie in [min(P, R), max(P, R)] (48.67 and 48.89)",
+      "delta": "11 rows outside [min(P,R), max(P,R)]",
+      "explanation": "A binary F1 score is the harmonic mean of precision and recall. No matter how many proteins are tested or how rare the modification is, a harmonic mean can never sit above the larger input or below the smaller one.\n\nEleven rows in Table 2 break that basic bracket even after allowing full rounding error. Four competitor rows print F1 above both precision and recall, led by LM-SuccSite at 62.26 from 53.05 and 45.34. Seven rows print F1 below both inputs, including GlyCopp at 14.38 from 50.85 and 46.67.",
+      "steps": [
+        "For Succinylation (K), LM-SuccSite prints P = 53.05 and R = 45.34, so F1 must lie between 45.34 and 53.05. The printed F1 is 62.26.",
+        "For O-linked Glycosylation (S,T), GlyCopp prints P = 50.85 and R = 46.67, so F1 must lie between 46.67 and 50.85. The printed F1 is 14.38.",
+        "Counting across Table 2 gives 4 rows strictly above max(P, R) and 7 rows strictly below min(P, R)."
+      ],
+      "takeaway": "No threshold change, class imbalance, or rounding rule can put a binary harmonic mean outside both of its own inputs."
+    },
+    {
+      "location": "Table 1 (p. 4) and Table 2 (pp. 5 to 6)",
+      "title": "7 rows exceed the unconditional MCC ceiling, including two PTMGPT2 models",
+      "printLabel": "Published claim",
+      "published": "Tab 1 51-len MCC=58.25; Tab 2 Ami-PTMGPT2 MCC=80.78",
+      "checkLabel": "Math requires",
+      "required": "MCC <= sqrt(P*R): max 53.42 (Tab 1) and 76.05 (Ami-PTMGPT2)",
+      "delta": "7 rows violate MCC <= sqrt(P*R)",
+      "explanation": "For any binary confusion matrix, the Matthews correlation coefficient cannot exceed the geometric mean of precision and recall, sqrt(P * R). Because specificity and negative predictive value are bounded by 1, this ceiling holds at every sample size and class prevalence.\n\nSeven printed rows break this ceiling even at the most generous +/-0.005 rounding edges. Two belong to the authors' own models: Table 1's 51-length prompt without tokens prints MCC 58.25 against a 53.42 ceiling, and Table 2's Ami-PTMGPT2 prints 80.78 against a 76.05 ceiling. Five competitor rows also fail, peaking at plMSNOSite with 55.91 against 17.93.",
+      "steps": [
+        "Table 1, Methylation (R), 51-length w/o tokens: sqrt(0.8502 * 0.3356) = 53.42%. Printed MCC is 58.25 (+4.83 above the ceiling).",
+        "Table 2, Amidation (V), Ami-PTMGPT2: sqrt(0.6667 * 0.8676) = 76.05%. Printed MCC is 80.78 (+4.73 above the ceiling).",
+        "Table 2, S-Nitrosylation (C), plMSNOSite: sqrt(0.1474 * 0.2182) = 17.93%. Printed MCC is 55.91 (+37.98 above the ceiling), even though its F1 (17.60) matches 2PR/(P+R) = 17.59."
+      ],
+      "takeaway": "No 2x2 table of true and false predictions exists for these seven rows under any class balance, confirming the discrepancy reaches PTMGPT2's own reported metrics."
+    },
+    {
+      "location": "Table 2, pp. 5 and 6",
+      "title": "Five of 19 bolded Table 2 F1 winners flip when F1 is recomputed",
+      "printLabel": "Published claim",
+      "published": "PTMGPT2 bolded as F1 winner on 18 of 19 tasks",
+      "checkLabel": "Math requires",
+      "required": "5 bolded F1 winners flip under 2PR/(P+R) (4 away from PTMGPT2)",
+      "delta": "5 of 19 bolded F1 winners flip",
+      "explanation": "Table 2 prints top scores in bold across 19 protein modification benchmarks to support its claim that PTMGPT2 outperforms competing models. When every F1 cell is recomputed from the printed precision and recall on the same row, five of the 19 bolded F1 winners change.\n\nOne flip favors PTMGPT2 on Succinylation, where LM-SuccSite drops from 62.26 to 48.89 below Succ-PTMGPT2 at 60.73. Four flips move away from PTMGPT2: MethylSite leads Methyl Lysine, CapsNet leads Phosphorylation (Y) and Lysine Hydroxylation, and Musite-Web leads S-Palmitoylation.",
+      "steps": [
+        "Succinylation (K): printed winner LM-SuccSite (62.26) recomputes to 48.89, below Succ-PTMGPT2 (60.73).",
+        "Methyl Lysine (K): MethylSite recomputes from 35.54 to 49.53, above KMethyl-PTMGPT2 (36.35). Phosphorylation (Y): CapsNet recomputes from 46.61 to 47.61, above PhosphoY-PTMGPT2 (46.99).",
+        "S-Palmitoylation (C): Musite-Web recomputes from 47.82 to 61.06, above Palm-PTMGPT2 (48.34). Lysine Hydroxylation (K): CapsNet recomputes from 65.92 to 74.72, above LysHydroxy-PTMGPT2 (68.18)."
+      ],
+      "takeaway": "Printed Table 2 alone cannot show whether the F1 column or the precision and recall columns contain the error, so the true F1 ranking on these five tasks remains unverified."
+    },
+    {
+      "location": "Table 2 (continued), p. 6",
+      "title": "Two CapsNet hydroxylation rows differ by an exact 20.00-point shift",
+      "printLabel": "Published claim",
+      "published": "Lysine CapsNet: 58.87, 65.92, 74.66, 74.79",
+      "checkLabel": "Math requires",
+      "required": "Exact (-20.00, -20.00, -20.00, 0.00) shift from Proline CapsNet",
+      "delta": "Exact -20.00 across 3 columns",
+      "explanation": "Near the bottom of Table 2, the paper reports freshly retrained CapsNet models for two distinct amino acid modifications: Proline Hydroxylation and Lysine Hydroxylation. Comparing all four metrics across those two rows reveals an exact arithmetic offset.\n\nSubtracting Proline CapsNet from Lysine CapsNet yields exactly -20.00 on MCC, -20.00 on F1, -20.00 on precision, and 0.00 on recall. Because F1 is nonlinear in precision and recall, shifting precision and F1 by the same 20.00 points while holding recall at 74.79 breaks the Lysine row by 8.80 points and drops F1 below both precision and recall.",
+      "steps": [
+        "Proline Hydroxylation (P), CapsNet prints MCC 78.87, F1 85.92, Precision 94.66, Recall 74.79.",
+        "Lysine Hydroxylation (K), CapsNet prints MCC 58.87, F1 65.92, Precision 74.66, Recall 74.79.",
+        "Column differences (Lysine minus Proline) are exactly -20.00, -20.00, -20.00, and 0.00. On Lysine, 2PR/(P+R) = 74.72 rather than 65.92."
+      ],
+      "takeaway": "Independent retraining on two separate DBPTM datasets should not preserve all two-decimal digits across four metrics with an exact 20.00-point shift on three columns."
+    }
+  ],
+  "context": {
+    "about": "Cells attach chemical tags called post-translational modifications to proteins to switch signaling, cancer pathways, and drug targets on or off. Shrestha et al. (2024) fine-tuned a GPT-2 language model called PTMGPT2 to predict 19 modification types and reported winning results across Nature Communications benchmarks cited 91 times in OpenAlex.",
+    "whatWeChecked": "We checked all 74 numeric benchmark rows in Tables 1 and 2 of the published Nature Communications PDF (PMC11303401.1.pdf, pp. 4 to 6) and PMC XML against the exact binary F1 and Matthews correlation coefficient identities, and inspected all five inference notebooks in the official GitHub repository (pallucs/PTMGPT2, commit 0b34a66).",
+    "whatStillStands": "Eighteen of 19 PTMGPT2 benchmark rows in Table 2 match 2PR/(P+R) within 0.05 points, and 17 of 47 competitor rows match within 0.06 points. In Table 1, the authors' chosen 21-length prompt with custom tokens still leads both tests cleanly. From the printed tables alone, we cannot determine whether competitor F1 columns or precision, recall, and MCC values were miscopied. Publishing the raw binary prediction files for every model would settle which scores hold."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/shrestha-2024-ptmgpt2-impossible-metrics/",
+  "verdict": "35 of 74 benchmark rows fail binary F1 and MCC math",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Palistha Shrestha, Jeevan Kandel, Hilal Tayara, Kil To Chong",
+    "shortCitation": "Shrestha et al. (2024)",
+    "title": "Post-translational modification prediction via prompt-based fine-tuning of a GPT-2 model",
+    "journal": "Nature Communications",
+    "year": 2024,
+    "volume": "15",
+    "pages": "6699",
+    "publishedDate": "2024-08-07",
+    "doi": "10.1038/s41467-024-51071-9",
+    "pmid": "39107330",
+    "pmcid": "PMC11303401",
+    "citations": 91,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-29",
+    "institution": "Jeonbuk National University, Jeonju, Republic of Korea",
+    "sampleDesign": "Prompt-selection ablation across 8 rows (Table 1) and benchmark comparisons across 19 protein post-translational modification datasets from DBPTM spanning 67 rows (66 numeric, Table 2)",
+    "software": "PyTorch / HuggingFace Transformers and scikit-learn binary classification metrics (f1_score, matthews_corrcoef, precision_score, recall_score)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11303401&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "7e73da39af7eeeb25ca9586fe1aba752d900602a4259622e5e0f5f58006338e5",
+    "sourceXmlBytes": 168920
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-29T11:06:41.682Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 85,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 91,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4401405048"
+    }
+  },
+  "record": "On 29 December 2026, Crossref listed 85 citations and 0 linked corrections or retractions, OpenAlex listed 91 citations with is_retracted false, and PubPeer returned 0 posts for DOI 10.1038/s41467-024-51071-9. This check covers the archived PMC XML, PMC Open Access PDF, and official GitHub inference notebooks. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Nature Communications)",
+      "https://doi.org/10.1038/s41467-024-51071-9"
+    ],
+    [
+      "PubMed Central (PMC11303401)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11303401/"
+    ],
+    [
+      "PMC Open Access PDF (PMC11303401.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11303401.1/PMC11303401.1.pdf"
+    ],
+    [
+      "Official GitHub repository (pallucs/PTMGPT2)",
+      "https://github.com/pallucs/PTMGPT2/tree/0b34a66a73c893dec5ddfa1b6adfbba76459582b"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC11303401.1.pdf": "5cd1d65fa0a79e6e1797acd73cd091b39b77b4ae580306519b95807451ae2551",
+    "PMC11303401.1.xml": "e895bb411cc9cd7bc956d181d91d1bea6872ac4413792075ec9c5a42c43c899a",
+    "comparison.jpg": "1110266544e8f1a3e9dfc9ab62a27f8b8ebb780ac5647d9ff40d1b1bd02898dc",
+    "comparison.mp4": "22c2471b1ac310d5039c7db822afd3dcea5a0a57b757da78635694bec4bf30b0",
+    "reproduce.py": "c0ba3497c174f120b51ea273e6baa022ac6d83316e80c8d3ef31d7c05c8c33b6"
+  },
+  "tldr": {
+    "summary": "Shrestha et al. (2024) benchmark their PTMGPT2 protein model against competing tools across 19 modification tasks. Checking Tables 1 and 2 shows 35 of 74 numeric rows disagree with the binary F1 formula by over 0.5 points, while 7 rows exceed the strict MCC ceiling. Five bolded F1 winners flip under recomputation.",
+    "metrics": [
+      {
+        "value": "35 / 74",
+        "label": "Rows disagreeing with the F1 formula"
+      },
+      {
+        "value": "7 rows",
+        "label": "Exceed the strict MCC math ceiling"
+      },
+      {
+        "value": "5 / 19",
+        "label": "Bolded F1 winners flip when recomputed"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected verbatim rows from Tables 1 and 2 (Shrestha et al., 2024)",
+    "note": "Reproduced verbatim from Nature Communications (2024) 15:6699 (PMC11303401.1.pdf, pp. 4 to 6) and verified against PMC XML. Two clean PTMGPT2 control rows are included for comparison.",
+    "columns": [
+      "Table & PTM",
+      "Prompt / Model",
+      "MCC",
+      "F1Score",
+      "Precision",
+      "Recall"
+    ],
+    "rows": [
+      [
+        "Tab 1: Methylation (R)",
+        "21-length w/ tokens [Proposed]",
+        "80.51",
+        "81.32",
+        "95.14",
+        "71.01"
+      ],
+      [
+        "Tab 1: Methylation (R)",
+        "51-length w/o tokens",
+        "58.25",
+        "63.37",
+        "85.02",
+        "33.56"
+      ],
+      [
+        "Tab 1: Methylation (R)",
+        "51-length w/ tokens",
+        "60.85",
+        "66.98",
+        "89.34",
+        "45.77"
+      ],
+      [
+        "Tab 2: Succinylation (K)",
+        "LM-SuccSite",
+        "43.94",
+        "62.26",
+        "53.05",
+        "45.34"
+      ],
+      [
+        "Tab 2: Succinylation (K)",
+        "Succ-PTMGPT2",
+        "51.88",
+        "60.74",
+        "79.15",
+        "49.27"
+      ],
+      [
+        "Tab 2: Sumoylation (K)",
+        "GPS Sumo",
+        "61.02",
+        "65.76",
+        "70.38",
+        "25.67"
+      ],
+      [
+        "Tab 2: O-linked-Glycosylation (S,T)",
+        "GlyCopp",
+        "41.05",
+        "14.38",
+        "50.85",
+        "46.67"
+      ],
+      [
+        "Tab 2: S-Nitrosylation (C)",
+        "plMSNOSite",
+        "55.91",
+        "17.60",
+        "14.74",
+        "21.82"
+      ],
+      [
+        "Tab 2: Amidation (V)",
+        "Ami-PTMGPT2",
+        "80.78",
+        "76.59",
+        "66.67",
+        "86.76"
+      ],
+      [
+        "Tab 2: Proline Hydroxylation (P)",
+        "CapsNet",
+        "78.87",
+        "85.92",
+        "94.66",
+        "74.79"
+      ],
+      [
+        "Tab 2: Lysine Hydroxylation (K)",
+        "CapsNet",
+        "58.87",
+        "65.92",
+        "74.66",
+        "74.79"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table1-prompt-selection",
+      "title": "Check 1: Table 1 prompt-selection ablation (4 of 8 rows fail F1; 1 fails MCC ceiling)",
+      "description": "Every row in Table 1 is an own-model PTMGPT2 prompt test. Four rows agree with 2PR/(P+R) within 0.01 points; four diverge by 1.03 to 15.25 points.",
+      "columns": [
+        "PTM & Prompt",
+        "Printed F1",
+        "2PR/(P+R)",
+        "MCC vs sqrt(P*R)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Methylation (R): 21-len w/ tokens",
+            "81.32",
+            "81.32",
+            "80.51 <= 82.20",
+            "Consistent"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Methylation (R): 21-len k-mer w/o tokens",
+            "78.53",
+            "77.20",
+            "77.16 <= 78.59",
+            "F1 +1.33 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Methylation (R): 51-len w/o tokens",
+            "63.37",
+            "48.12",
+            "58.25 > 53.42",
+            "F1 +15.25; MCC impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Methylation (R): 51-len w/ tokens",
+            "66.98",
+            "60.53",
+            "60.85 <= 63.95",
+            "F1 +6.45 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Phosphorylation (Y): 21-len w/ tokens",
+            "46.98",
+            "46.99",
+            "48.83 <= 54.94",
+            "Consistent"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Phosphorylation (Y): 21-len w/o tokens",
+            "44.07",
+            "45.10",
+            "45.27 <= 52.13",
+            "F1 -1.03 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Phosphorylation (Y): 51-len w/o tokens",
+            "31.25",
+            "31.24",
+            "27.48 <= 37.05",
+            "Consistent"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Phosphorylation (Y): 51-len w/ tokens",
+            "32.76",
+            "32.76",
+            "31.01 <= 40.29",
+            "Consistent"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "mcc-ceiling-violations",
+      "title": "Check 2: All 7 rows exceeding the unconditional MCC <= sqrt(P*R) ceiling",
+      "description": "No binary 2x2 confusion matrix can satisfy these precision, recall, and MCC triples at any sample size or class prevalence, even across +/-0.005 rounding intervals.",
+      "columns": [
+        "Table & Model",
+        "Precision / Recall",
+        "Printed MCC",
+        "Max sqrt(P*R)",
+        "Excess"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Tab 1: Methylation (R), 51-len w/o tokens",
+            "85.02 / 33.56",
+            "58.25",
+            "53.42",
+            "+4.83 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 2: Sumoylation (K), Musite-Web",
+            "63.96 / 27.21",
+            "42.84",
+            "41.72",
+            "+1.12 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 2: Sumoylation (K), GPS Sumo",
+            "70.38 / 25.67",
+            "61.02",
+            "42.50",
+            "+18.52 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 2: N-linked Glycosylation, LMNglyPred",
+            "57.49 / 14.58",
+            "39.34",
+            "28.95",
+            "+10.39 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 2: Methyl Arginine (R), PRmePred",
+            "76.45 / 36.22",
+            "53.76",
+            "52.62",
+            "+1.14 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 2: S-Nitrosylation (C), plMSNOSite",
+            "14.74 / 21.82",
+            "55.91",
+            "17.93",
+            "+37.98 pts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 2: Amidation (V), Ami-PTMGPT2",
+            "66.67 / 86.76",
+            "80.78",
+            "76.05",
+            "+4.73 pts"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "winner-flips-and-capsnet",
+      "title": "Check 3: Five Table 2 bolded F1 winner flips and the CapsNet -20.00 shift",
+      "description": "Recomputing F1 = 2PR/(P+R) from each row's printed precision and recall flips 5 of 19 bolded Table 2 F1 winners. Lysine Hydroxylation CapsNet also equals Proline Hydroxylation CapsNet minus exactly 20.00 on MCC, F1, and Precision.",
+      "columns": [
+        "PTM Benchmark",
+        "Bolded F1 Winner",
+        "Recomputed F1 Winner",
+        "Direction"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Succinylation (K)",
+            "LM-SuccSite (62.26)",
+            "Succ-PTMGPT2 (60.73 vs 48.89)",
+            "Flips to PTMGPT2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Methyl Lysine (K)",
+            "KMethyl-PTMGPT2 (36.35)",
+            "MethylSite (49.53 vs 36.35)",
+            "Flips to competitor"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Phosphorylation (Y)",
+            "PhosphoY-PTMGPT2 (46.98)",
+            "CapsNet (47.61 vs 46.99)",
+            "Flips to competitor"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S-Palmitoylation (C)",
+            "Palm-PTMGPT2 (48.34)",
+            "Musite-Web (61.06 vs 48.34)",
+            "Flips to competitor"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Lysine Hydroxylation (K)",
+            "LysHydroxy-PTMGPT2 (68.18)",
+            "CapsNet (74.72 vs 68.18)",
+            "Flips to competitor (CapsNet -20.00 shift)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Binary F1 harmonic mean identity",
+      "expression": "F1 = 2 * P * R / (P + R)\nmin(P, R) <= F1 <= max(P, R) for all P, R > 0"
+    },
+    {
+      "name": "Unconditional MCC upper bound",
+      "expression": "MCC = (TP*TN - FP*FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN))\nMCC <= sqrt(P * R * Spec * NPV) <= sqrt(P * R)"
+    },
+    {
+      "name": "Two-decimal rounding stress test (+/- 0.005 pp)",
+      "expression": "F1_max = 2*(P+0.005)*(R+0.005) / (P+R+0.01)\nMCC_max = sqrt((P+0.005) * (R+0.005))"
+    },
+    {
+      "name": "CapsNet hydroxylation row offset",
+      "expression": "Proline (P) CapsNet: MCC=78.87, F1=85.92, P=94.66, R=74.79\nLysine  (K) CapsNet: MCC=58.87, F1=65.92, P=74.66, R=74.79\nLysine - Proline = (-20.00, -20.00, -20.00, 0.00)"
+    }
+  ],
+  "pythonScript": "import math\nrows = [\n    ('Tab1', 'Methylation (R)', '21-length w/ tokens [Proposed]', 80.51, 81.32, 95.14, 71.01, True),\n    ('Tab1', 'Methylation (R)', '21-length k-mer w/o tokens', 77.16, 78.53, 94.98, 65.03, False),\n    ('Tab1', 'Methylation (R)', '51-length w/o tokens', 58.25, 63.37, 85.02, 33.56, False),\n    ('Tab1', 'Methylation (R)', '51-length w/ tokens', 60.85, 66.98, 89.34, 45.77, False),\n    ('Tab1', 'Phosphorylation (Y)', '21-length w/ tokens [Proposed]', 48.83, 46.98, 30.95, 97.51, True),\n    ('Tab1', 'Phosphorylation (Y)', '21-length w/o tokens', 45.27, 44.07, 30.04, 90.47, False),\n    ('Tab1', 'Phosphorylation (Y)', '51-length w/o tokens', 27.48, 31.25, 20.32, 67.56, False),\n    ('Tab1', 'Phosphorylation (Y)', '51-length w/ tokens', 31.01, 32.76, 20.71, 78.37, False),\n    ('Tab2', 'Succinylation (K)', 'LM-SuccSite', 43.94, 62.26, 53.05, 45.34, True),\n    ('Tab2', 'Succinylation (K)', 'Psuc-EDBAM', 43.15, 58.23, 51.03, 47.8, False),\n    ('Tab2', 'Succinylation (K)', 'SuccinSite', 15.87, 34.47, 64.95, 23.46, False),\n    ('Tab2', 'Succinylation (K)', 'Deep SuccinylSite', 39.77, 59.4, 70.51, 48.32, False),\n    ('Tab2', 'Succinylation (K)', 'Deep-KSuccSite', 36.88, 55.89, 47.41, 48.06, False),\n    ('Tab2', 'Succinylation (K)', 'Succ-PTMGPT2', 51.88, 60.74, 79.15, 49.27, False),\n    ('Tab2', 'Sumoylation (K)', 'Musite-Web', 42.84, 41.73, 63.96, 27.21, False),\n    ('Tab2', 'Sumoylation (K)', 'CapsNet', 37.05, 33.35, 68.75, 20.45, False),\n    ('Tab2', 'Sumoylation (K)', 'ResSumo', 21.07, 25.59, 15.56, 61.97, False),\n    ('Tab2', 'Sumoylation (K)', 'GPS Sumo', 61.02, 65.76, 70.38, 25.67, False),\n    ('Tab2', 'Sumoylation (K)', 'Sumoy-PTMGPT2', 66.93, 69.21, 75.87, 63.63, True),\n    ('Tab2', 'N-linked Glycosylation (N)', 'Musite-Web', 65.3, 68.56, 61.42, 87.08, False),\n    ('Tab2', 'N-linked Glycosylation (N)', 'CapsNet', 50.38, 56.18, 66.04, 45.65, False),\n    ('Tab2', 'N-linked Glycosylation (N)', 'LMNglyPred', 39.34, 35.17, 57.49, 14.58, False),\n    ('Tab2', 'N-linked Glycosylation (N)', 'N-linked-PTMGPT2', 70.92, 74.21, 64.35, 87.65, True),\n    ('Tab2', 'Methyl Arginine (R)', 'Musite-Web', 67.77, 68.99, 85.41, 57.86, False),\n    ('Tab2', 'Methyl Arginine (R)', 'CapsNet', 65.39, 65.12, 90.03, 51.08, False),\n    ('Tab2', 'Methyl Arginine (R)', 'DeepRMethylSite', 34.02, 52.49, 79.89, 39.08, False),\n    ('Tab2', 'Methyl Arginine (R)', 'PRmePred', 53.76, 54.33, 76.45, 36.22, False),\n    ('Tab2', 'Methyl Arginine (R)', 'CNNArginineMe', 34.55, 36.98, 97.42, 22.82, False),\n    ('Tab2', 'Methyl Arginine (R)', 'RMethyl-PTMGPT2', 80.51, 81.32, 95.14, 71.01, True),\n    ('Tab2', 'Lysine Acetylation (K)', 'Musite-Web', 21.63, 36.14, 94.86, 22.32, False),\n    ('Tab2', 'Lysine Acetylation (K)', 'CapsNet', 21.62, 36.54, 93.46, 22.71, False),\n    ('Tab2', 'Lysine Acetylation (K)', 'GPS-PAIL', 12.35, 16.14, 72.63, 9.07, False),\n    ('Tab2', 'Lysine Acetylation (K)', 'KAcetyl-PTMGPT2', 22.09, 40.51, 96.06, 25.67, True),\n    ('Tab2', 'Ubiquitination (K)', 'Musite-Web', 26.24, 27.67, 75.67, 16.93, False),\n    ('Tab2', 'Ubiquitination (K)', 'DL-Ubiq', 10.91, 33.37, 36.67, 23.76, False),\n    ('Tab2', 'Ubiquitination (K)', 'Ubiq-PTMGPT2', 31.25, 35.74, 80.46, 22.97, True),\n    ('Tab2', 'O-linked-Glycosylation (S,T)', 'Musite-Web', 49.89, 50.29, 61.64, 40.38, False),\n    ('Tab2', 'O-linked-Glycosylation (S,T)', 'OGlyThr', 41.6, 50.71, 52.82, 60.78, False),\n    ('Tab2', 'O-linked-Glycosylation (S,T)', 'GlyCopp', 41.05, 14.38, 50.85, 46.67, False),\n    ('Tab2', 'O-linked-Glycosylation (S,T)', 'O-linked-PTMGPT2', 58.97, 61.8, 58.79, 65.14, True),\n    ('Tab2', 'S-Nitrosylation (C)', 'PCysMod', 48.53, 66.67, 62.5, 71.42, False),\n    ('Tab2', 'S-Nitrosylation (C)', 'DeepNitro', 59.45, 62.5, 79.55, 45.45, False),\n    ('Tab2', 'S-Nitrosylation (C)', 'PresSNO', 69.52, 74.21, 84.19, 72.72, False),\n    ('Tab2', 'S-Nitrosylation (C)', 'plMSNOSite', 55.91, 17.6, 14.74, 21.82, False),\n    ('Tab2', 'S-Nitrosylation (C)', 'SNitro-PTMGPT2', 73.61, 80.49, 84.3, 77.01, True),\n    ('Tab2', 'Malonylation (K)', 'DL-Malosite', 69.78, 77.12, 72.83, 81.94, False),\n    ('Tab2', 'Malonylation (K)', 'Maloy-PTMGPT2', 73.03, 78.14, 82.95, 73.85, True),\n    ('Tab2', 'Methyl Lysine (K)', 'Musite-Web', 14.97, 10.13, 72.44, 5.44, False),\n    ('Tab2', 'Methyl Lysine (K)', 'MethylSite', 38.6, 35.54, 39.41, 66.66, False),\n    ('Tab2', 'Methyl Lysine (K)', 'KMethyl-PTMGPT2', 41.07, 36.35, 88.68, 22.86, True),\n    ('Tab2', 'Phosphorylation (S, T)', 'Musite-Web', 17.73, 12.22, 6.67, 72.74, False),\n    ('Tab2', 'Phosphorylation (S, T)', 'CapsNet', 16.23, 12.28, 6.71, 71.94, False),\n    ('Tab2', 'Phosphorylation (S, T)', 'PhosphoST-PTMGPT2', 16.37, 15.35, 9.14, 46.97, True),\n    ('Tab2', 'Phosphorylation (Y)', 'Musite-Web', 40.83, 43.03, 29.82, 77.27, False),\n    ('Tab2', 'Phosphorylation (Y)', 'CapsNet', 43.85, 46.61, 36.58, 68.18, False),\n    ('Tab2', 'Phosphorylation (Y)', 'PhosphoY-PTMGPT2', 48.83, 46.98, 30.95, 97.51, True),\n    ('Tab2', 'Glutathionylation (C)', 'DeepGSH', 70.77, 75.85, 74.23, 75.28, False),\n    ('Tab2', 'Glutathionylation (C)', 'Glutathio-PTMGPT2', 78.28, 82.37, 90.07, 75.89, True),\n    ('Tab2', 'Glutarylation (K)', 'ProtTrans-Glutar', 62.99, 59.45, 68.09, 79.16, False),\n    ('Tab2', 'Glutarylation (K)', 'Glutary-PTMGPT2', 69.47, 73.78, 71.02, 76.76, True),\n    ('Tab2', 'Amidation (V)', 'Ami-PTMGPT2', 80.78, 76.59, 66.67, 86.76, True),\n    ('Tab2', 'S-Palmitoylation (C)', 'Musite-Web', 35.69, 47.82, 79.78, 49.45, False),\n    ('Tab2', 'S-Palmitoylation (C)', 'CapsNet', 39.81, 47.67, 73.89, 43.94, False),\n    ('Tab2', 'S-Palmitoylation (C)', 'GPS-Palm', 24.05, 28.49, 16.69, 97.19, False),\n    ('Tab2', 'S-Palmitoylation (C)', 'Palm-PTMGPT2', 41.37, 48.34, 42.73, 55.64, True),\n    ('Tab2', 'Proline Hydroxylation (P)', 'Musite-Web', 78.08, 80.58, 98.32, 67.47, False),\n    ('Tab2', 'Proline Hydroxylation (P)', 'CapsNet', 78.87, 85.92, 94.66, 74.79, False),\n    ('Tab2', 'Proline Hydroxylation (P)', 'ProHydroxy-PTMGPT2', 89.89, 92.3, 96.18, 88.73, True),\n    ('Tab2', 'Lysine Hydroxylation (K)', 'Musite-Web', 57.67, 63.76, 76.33, 72.12, False),\n    ('Tab2', 'Lysine Hydroxylation (K)', 'CapsNet', 58.87, 65.92, 74.66, 74.79, False),\n    ('Tab2', 'Lysine Hydroxylation (K)', 'LysHydroxy-PTMGPT2', 66.45, 68.18, 88.23, 55.56, True),\n    ('Tab2', 'Formylation (K)', 'CapsNet', 40.19, 33.33, 24.09, 68.34, False),\n    ('Tab2', 'Formylation (K)', 'Musite-Web', 39.55, 28.47, 23.24, 88.88, False),\n    ('Tab2', 'Formylation (K)', 'Formy-PTMGPT2', 44.58, 39.97, 26.92, 77.78, True),\n]\nf1_fail = [r for r in rows if abs(r[4] - 2*r[5]*r[6]/(r[5]+r[6])) > 0.50]\nt1_fail = [r for r in f1_fail if r[0] == 'Tab1']\nt2_fail = [r for r in f1_fail if r[0] == 'Tab2']\noutside = [r for r in rows if r[4] - 0.005 > max(r[5], r[6]) + 0.005 or r[4] + 0.005 < min(r[5], r[6]) - 0.005]\nmcc_fail = [r for r in rows if (r[3] - 0.005) > math.sqrt((r[5]+0.005)*(r[6]+0.005))]\nprint(f'Total numeric rows: {len(rows)} (Tab1=8, Tab2=66)')\nprint(f'F1 violations (>0.50 pts): {len(f1_fail)}/{len(rows)} (Tab1={len(t1_fail)}/8, Tab2={len(t2_fail)}/66)')\nprint(f'F1 strictly outside [min(P,R), max(P,R)]: {len(outside)}')\nprint(f'MCC > sqrt(P*R) unconditionally: {len(mcc_fail)}')\nfor r in mcc_fail:\n    ceil = math.sqrt(r[5]*r[6])\n    print(f'  {r[0]} | {r[1]} | {r[2]}: MCC={r[3]:.2f} > sqrt(P*R)={ceil:.2f} (+{r[3]-ceil:.2f})')\ngroups = {}\nfor r in rows:\n    if r[0] == 'Tab2': groups.setdefault(r[1], []).append(r)\nflips = 0\nfor ptm, grp in groups.items():\n    pub_w = max(grp, key=lambda x: (x[7], x[4]))\n    rec_w = max(grp, key=lambda x: 2*x[5]*x[6]/(x[5]+x[6]))\n    if pub_w[2] != rec_w[2]:\n        flips += 1\n        print(f'Flip {flips}: {ptm} | printed={pub_w[2]} ({pub_w[4]:.2f}) vs recomputed={rec_w[2]} ({2*rec_w[5]*rec_w[6]/(rec_w[5]+rec_w[6]):.2f})')\npro = [r for r in rows if r[1] == 'Proline Hydroxylation (P)' and r[2] == 'CapsNet'][0]\nlys = [r for r in rows if r[1] == 'Lysine Hydroxylation (K)' and r[2] == 'CapsNet'][0]\ndiffs = tuple(round(lys[i]-pro[i], 2) for i in (3, 4, 5, 6))\nprint(f'CapsNet Lys - Pro shift (MCC, F1, P, R): {diffs}')",
+  "pythonVerificationStdout": "Total numeric rows: 74 (Tab1=8, Tab2=66)\nF1 violations (>0.50 pts): 35/74 (Tab1=4/8, Tab2=31/66)\nF1 strictly outside [min(P,R), max(P,R)]: 11\nMCC > sqrt(P*R) unconditionally: 7\n  Tab1 | Methylation (R) | 51-length w/o tokens: MCC=58.25 > sqrt(P*R)=53.42 (+4.83)\n  Tab2 | Sumoylation (K) | Musite-Web: MCC=42.84 > sqrt(P*R)=41.72 (+1.12)\n  Tab2 | Sumoylation (K) | GPS Sumo: MCC=61.02 > sqrt(P*R)=42.50 (+18.52)\n  Tab2 | N-linked Glycosylation (N) | LMNglyPred: MCC=39.34 > sqrt(P*R)=28.95 (+10.39)\n  Tab2 | Methyl Arginine (R) | PRmePred: MCC=53.76 > sqrt(P*R)=52.62 (+1.14)\n  Tab2 | S-Nitrosylation (C) | plMSNOSite: MCC=55.91 > sqrt(P*R)=17.93 (+37.98)\n  Tab2 | Amidation (V) | Ami-PTMGPT2: MCC=80.78 > sqrt(P*R)=76.05 (+4.73)\nFlip 1: Succinylation (K) | printed=LM-SuccSite (62.26) vs recomputed=Succ-PTMGPT2 (60.73)\nFlip 2: Methyl Lysine (K) | printed=KMethyl-PTMGPT2 (36.35) vs recomputed=MethylSite (49.53)\nFlip 3: Phosphorylation (Y) | printed=PhosphoY-PTMGPT2 (46.98) vs recomputed=CapsNet (47.61)\nFlip 4: S-Palmitoylation (C) | printed=Palm-PTMGPT2 (48.34) vs recomputed=Musite-Web (61.06)\nFlip 5: Lysine Hydroxylation (K) | printed=LysHydroxy-PTMGPT2 (68.18) vs recomputed=CapsNet (74.72)\nCapsNet Lys - Pro shift (MCC, F1, P, R): (-20.0, -20.0, -20.0, 0.0)"
+}
