@@ -2062,8 +2062,16 @@ const DISPERSION_TABLE_RE =
   /\b(?:standard\s+deviation|std\.?\s*dev|variance|dispersion|\bsd\s+test\b)\b/i;
 const PREC_COL_RE = /\b(?:precision|ppv)\b/i;
 const REC_COL_RE = /\b(?:recall|sensitivity|tpr)\b/i;
+const SPEC_ML_COL_RE = /\b(?:specificity|spec\.?|tnr)\b/i;
 const F1_COL_RE = /\b(?:f1(?:\s*[- ]?(?:score|index|measure))?|f-measure)\b/i;
 const KAPPA_COL_RE = /\b(?:kappa|cohen['’]?s?\s*kappa|κ)\b/i;
+const ABBREV_ML_ACC_RE = /^(?:ac|acc\.?)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+const ABBREV_ML_PREC_RE = /^(?:pr|pre\.?)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+const ABBREV_ML_REC_RE = /^(?:sn|sn\s*\/\s*re|rec\.?)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+const ABBREV_ML_SPEC_RE = /^(?:sp)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+const ABBREV_ML_F1_RE = /^(?:f1s)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+const ML_AVG_OR_CV_TABLE_RE =
+  /\b(?:k-?fold|\d+-?fold|cross-?validation|macro(?:-|\s)?avg|weighted(?:-|\s)?avg|multi-?class|one-?vs-?rest|ovr\b|balanced\s+acc)/i;
 
 export function scanMlClassificationTables(
   tables: ParsedTextTable[],
@@ -2071,17 +2079,50 @@ export function scanMlClassificationTables(
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
     if (DISPERSION_TABLE_RE.test(tbl.caption)) continue;
+    const normHeaders = tbl.headers.map((h) => h.replace(/_/g, " ").trim());
+    const isSlashSensRec = (nh: string) =>
+      ABBREV_ML_REC_RE.test(nh) || /\b(?:sensitivity|sens\.?)\s*\/\s*(?:recall|rec\.?)\b/i.test(nh);
+    let abbrevHits = 0;
+    for (let i = 0; i < tbl.headers.length; i++) {
+      const rawH = tbl.headers[i] ?? "";
+      const nh = normHeaders[i] ?? "";
+      if (SKIP_DIAG_COL_RE.test(rawH) && !isSlashSensRec(nh)) continue;
+      if (
+        ACC_RE.test(nh) ||
+        PREC_COL_RE.test(nh) ||
+        REC_COL_RE.test(nh) ||
+        SPEC_ML_COL_RE.test(nh) ||
+        F1_COL_RE.test(nh) ||
+        /\bmcc\b/i.test(nh) ||
+        ABBREV_ML_ACC_RE.test(nh) ||
+        ABBREV_ML_PREC_RE.test(nh) ||
+        ABBREV_ML_REC_RE.test(nh) ||
+        ABBREV_ML_SPEC_RE.test(nh) ||
+        ABBREV_ML_F1_RE.test(nh)
+      ) {
+        abbrevHits++;
+      }
+    }
+    const allowAbbrev = abbrevHits >= 3;
+
     const colMap: Record<string, number> = {};
     tbl.headers.forEach((h, i) => {
-      if (SKIP_DIAG_COL_RE.test(h)) return;
-      if (colMap.acc === undefined && ACC_RE.test(h)) colMap.acc = i;
-      else if (colMap.prec === undefined && PREC_COL_RE.test(h)) colMap.prec = i;
-      else if (colMap.rec === undefined && REC_COL_RE.test(h)) colMap.rec = i;
-      else if (colMap.f1 === undefined && F1_COL_RE.test(h)) colMap.f1 = i;
-      else if (
+      const nh = normHeaders[i] ?? "";
+      if (SKIP_DIAG_COL_RE.test(h) && !isSlashSensRec(nh)) return;
+      if (colMap.acc === undefined && (ACC_RE.test(nh) || (allowAbbrev && ABBREV_ML_ACC_RE.test(nh)))) {
+        colMap.acc = i;
+      } else if (colMap.prec === undefined && (PREC_COL_RE.test(nh) || (allowAbbrev && ABBREV_ML_PREC_RE.test(nh)))) {
+        colMap.prec = i;
+      } else if (colMap.rec === undefined && (REC_COL_RE.test(nh) || (allowAbbrev && ABBREV_ML_REC_RE.test(nh)))) {
+        colMap.rec = i;
+      } else if (colMap.spec === undefined && (SPEC_ML_COL_RE.test(nh) || (allowAbbrev && ABBREV_ML_SPEC_RE.test(nh)))) {
+        colMap.spec = i;
+      } else if (colMap.f1 === undefined && (F1_COL_RE.test(nh) || (allowAbbrev && ABBREV_ML_F1_RE.test(nh)))) {
+        colMap.f1 = i;
+      } else if (
         colMap.kappa === undefined &&
-        KAPPA_COL_RE.test(h) &&
-        !/\b(?:weighted|quadratic|linear|fleiss|krippendorff|gwet|kw|κw|κ_w)\b/i.test(h)
+        KAPPA_COL_RE.test(nh) &&
+        !/\b(?:weighted|quadratic|linear|fleiss|krippendorff|gwet|kw|κw|κ_w)\b/i.test(nh)
       ) {
         colMap.kappa = i;
       }
@@ -2092,46 +2133,147 @@ export function scanMlClassificationTables(
       colMap.f1 !== undefined;
     const hasKappaAcc =
       colMap.kappa !== undefined && colMap.acc !== undefined;
-    if (!hasF1Triplet && !hasKappaAcc) continue;
+    const hasAbbrevAccSensSpec =
+      allowAbbrev &&
+      colMap.acc !== undefined &&
+      colMap.rec !== undefined &&
+      colMap.spec !== undefined;
+    if (!hasF1Triplet && !hasKappaAcc && !hasAbbrevAccSensSpec) continue;
+
+    const metricCols = [colMap.acc, colMap.prec, colMap.rec, colMap.spec, colMap.f1].filter(
+      (c): c is number => c !== undefined,
+    );
+    const anyHdrPct = metricCols.some((c) => /%/.test(tbl.headers[c] ?? ""));
+    const rawSamples: Array<{ value: number; isPct: boolean }> = [];
+    for (const row of tbl.rows) {
+      for (const c of metricCols) {
+        const p = parseFirstProbability(row[c] ?? "");
+        if (p) rawSamples.push(p);
+      }
+    }
+    const tableIsPct =
+      anyHdrPct ||
+      rawSamples.some((p) => p.isPct) ||
+      rawSamples.filter((p) => p.value > 10 && p.value <= 100.5).length >= 2;
 
     const sampleAccs: number[] = [];
     for (const row of tbl.rows) {
       if (colMap.acc !== undefined) {
         const p = parseFirstProbability(row[colMap.acc] ?? "");
-        if (p) sampleAccs.push(p.isPct || p.value > 1.05 ? p.value / 100 : p.value);
+        if (p) sampleAccs.push(p.isPct || tableIsPct || p.value > 1.05 ? p.value / 100 : p.value);
       }
     }
     if (sampleAccs.length >= 2 && sampleAccs.every((v) => v < 0.25)) continue;
+
+    const tableMeta = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    const isCvOrMultiTable = ML_AVG_OR_CV_TABLE_RE.test(tableMeta);
 
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row) continue;
       const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 60);
 
-      const getProbWithHalf = (col: number | undefined): { v: number; h: number } | null => {
+      // Flag out-of-range [0, 1] / [0, 100%] ML classification metrics instead of silently dropping them
+      const oobChecks: Array<[string, number | undefined]> = [
+        ["Accuracy", colMap.acc],
+        ["Precision", colMap.prec],
+        ["Recall/Sensitivity", colMap.rec],
+        ["Specificity", colMap.spec],
+        ["F1", colMap.f1],
+      ];
+      for (const [mName, col] of oobChecks) {
+        if (col === undefined || col >= row.length) continue;
+        const rawCell = (row[col] ?? "").trim();
+        const p = parseFirstProbability(rawCell);
+        if (!p) continue;
+        const colPct = tableIsPct || p.isPct || /%/.test(tbl.headers[col] ?? "");
+        const upper = colPct ? 100.5 : 1.005;
+        const maxPlausible = colPct ? 1000 : 10;
+        if ((p.value > upper && p.value < maxPlausible) || p.value < -0.005) {
+          findings.push({
+            id: `ml-tbl-oob-${tbl.id}-${rIdx}-${col}`,
+            detector: "ml_metrics",
+            label: `Table ${mName} outside valid ${colPct ? "[0%, 100%]" : "[0, 1]"} range`,
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: ${tbl.headers[col] ?? mName}=${rawCell}`,
+            reported: `${mName} = ${rawCell}`,
+            computed: colPct ? `${mName} ∈ [0%, 100%]` : `${mName} ∈ [0, 1]`,
+            explanation: `${mName} is a bounded classification ratio restricted strictly to ${colPct ? "[0%, 100%]" : "[0, 1]"}; printed value ${rawCell} is mathematically impossible.`,
+            assumption: `Applies when ${tbl.headers[col] ?? mName} reports a standard ${colPct ? "percentage" : "unit-interval"} classification metric.`,
+          });
+        }
+      }
+
+      const getProbWithHalf = (col: number | undefined): { v: number; h: number; raw: string } | null => {
         if (col === undefined || col >= row.length) return null;
         const rawCell = row[col] ?? "";
         const p = parseFirstProbability(rawCell);
         if (!p) return null;
-        const isPct = p.isPct || p.value > 1.05;
+        const isPct = p.isPct || tableIsPct || /%/.test(tbl.headers[col] ?? "");
         const scale = isPct ? 100 : 1;
         const v = p.value / scale;
         if (v < -1 || v > 1.005) return null;
         const rawNum = cellPrefix(rawCell, ["±", "(", "["]).replace(/%$/, "").trim();
         const h = roundingHalfStep(rawNum) / scale;
-        return { v, h };
+        return { v, h, raw: rawNum };
       };
 
       const accP = getProbWithHalf(colMap.acc);
       const precP = getProbWithHalf(colMap.prec);
       const recP = getProbWithHalf(colMap.rec);
+      const specP = getProbWithHalf(colMap.spec);
       const f1P = getProbWithHalf(colMap.f1);
       const kappaP = getProbWithHalf(colMap.kappa);
       const acc = accP?.v ?? null;
       const prec = precP?.v ?? null;
       const rec = recP?.v ?? null;
+      const spec = specP?.v ?? null;
       const f1 = f1P?.v ?? null;
       const kappa = kappaP?.v ?? null;
+
+      if (prec !== null && rec !== null && rec === 0 && prec > 0.05) {
+        findings.push({
+          id: `ml-tbl-zrec-${tbl.id}-${rIdx}`,
+          detector: "ml_metrics",
+          label: "Table reports positive Precision alongside zero Recall",
+          severity: "CRITICAL",
+          excerpt: `${rowLabel}: P=${precP?.raw ?? prec.toFixed(3)}, R=${recP?.raw ?? "0"}`,
+          reported: `Precision = ${precP?.raw ?? prec.toFixed(3)}, Recall = ${recP?.raw ?? "0"}`,
+          computed: "Recall = 0 implies TP = 0, forcing Precision = 0 (or undefined 0/0)",
+          explanation: `A recall of 0 requires zero true positives (TP = 0), which mathematically prevents positive precision (${prec.toFixed(3)} > 0) on the same evaluation set.`,
+          assumption:
+            "Applies when Precision and Recall evaluate the same classifier predictions and Recall = 0 is exact (not a tiny non-zero rate rounded to 0).",
+        });
+      }
+
+      if (
+        hasAbbrevAccSensSpec &&
+        !isCvOrMultiTable &&
+        acc !== null &&
+        rec !== null &&
+        spec !== null &&
+        rec > 0.05 &&
+        spec > 0.05
+      ) {
+        const lo = Math.min(rec, spec);
+        const hi = Math.max(rec, spec);
+        if (acc > hi + 0.015 || acc < lo - 0.015) {
+          const sc = tableIsPct ? 100 : 1;
+          const u = tableIsPct ? "%" : "";
+          findings.push({
+            id: `ml-tbl-acc-range-${tbl.id}-${rIdx}`,
+            detector: "clinical_bayes",
+            label: "Table diagnostic accuracy outside [Sens, Spec]",
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: Sens=${(rec * sc).toFixed(2)}${u}, Spec=${(spec * sc).toFixed(2)}${u}, Acc=${(acc * sc).toFixed(2)}${u}`,
+            reported: `${(acc * sc).toFixed(2)}${u}`,
+            computed: `[${(lo * sc).toFixed(2)}${u}, ${(hi * sc).toFixed(2)}${u}]`,
+            explanation: `On any single binary confusion matrix, accuracy is a convex combination of sensitivity and specificity and cannot lie outside [${(lo * sc).toFixed(2)}${u}, ${(hi * sc).toFixed(2)}${u}].`,
+            assumption:
+              "Applies to single-evaluation binary classification accuracy, sensitivity, and specificity.",
+          });
+        }
+      }
 
       if (
         precP !== null &&
@@ -2188,6 +2330,66 @@ export function scanMlClassificationTables(
           assumption:
             "Applies to standard unweighted Cohen's kappa on the same evaluation set as Accuracy.",
         });
+      }
+    }
+  }
+  return findings;
+}
+
+const STRICT_PVAL_COL_RE =
+  /^(?:p[\s._-]*val(?:ue)?s?|adj(?:usted)?\.?\s*p[\s._-]*val(?:ue)?s?|p[\s._-]*adj|sig\.?\s*\(\s*p\s*\))(?:\s*\([^)]*\))?$/i;
+const SKIP_PVAL_COL_RE = /(?:log|%|×\s*10|x\s*10|10\s*[\^−-]|rank|count|score|index)/i;
+const SKIP_PVAL_ROW_RE = /\b(?:total|sum|overall\s+n|sample\s+size|df|degrees?\s+of\s+freedom)\b/i;
+
+export function scanTabularOutOfRangePValues(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const pCols: number[] = [];
+    for (let c = 0; c < tbl.headers.length; c++) {
+      const h = (tbl.headers[c] ?? "").trim();
+      if (!h || SKIP_PVAL_COL_RE.test(h)) continue;
+      if (STRICT_PVAL_COL_RE.test(h)) pCols.push(c);
+    }
+    if (!pCols.length) continue;
+
+    for (const col of pCols) {
+      const colHeader = (tbl.headers[col] ?? "p-Value").trim();
+      const parsedNums: Array<{ rIdx: number; val: number; raw: string; hasDot: boolean }> = [];
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || col >= row.length) continue;
+        const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).trim();
+        if (SKIP_PVAL_ROW_RE.test(rowLabel)) continue;
+        const raw = (row[col] ?? "").trim().replace(/[*†‡§]+$/g, "").trim();
+        if (!raw || /[%eE±<>≤≥,/×]/.test(raw)) continue;
+        const normRaw = raw.replace(/\u2212/g, "-");
+        if (!/^[+-]?\d+(?:\.\d+)?$/.test(normRaw)) continue;
+        const val = Number(normRaw);
+        if (!Number.isFinite(val)) continue;
+        parsedNums.push({ rIdx, val, raw: normRaw, hasDot: normRaw.includes(".") });
+      }
+      // Guard against misparsed integer-only columns or scientific-notation columns scaled by 10^-k
+      if (!parsedNums.some((x) => x.hasDot && x.val >= 0 && x.val <= 1)) continue;
+
+      for (const item of parsedNums) {
+        if ((item.val > 1.005 && item.val < 100 && item.hasDot) || item.val < -0.001) {
+          const row = tbl.rows[item.rIdx];
+          const rowLabel = (row?.[0] ?? `Row ${item.rIdx + 1}`).slice(0, 60);
+          findings.push({
+            id: `tbl-pval-oob-${tbl.id}-${item.rIdx}-${col}`,
+            detector: "clinical_ci_p",
+            label: `Table p-value outside [0, 1] (${rowLabel})`,
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: ${colHeader}=${item.raw}`,
+            reported: `${colHeader} = ${item.raw}`,
+            computed: "p ∈ [0, 1]",
+            explanation: `A statistical p-value is a probability strictly bounded in [0, 1]; reported ${colHeader} = ${item.raw} in a column containing decimal probabilities is mathematically impossible.`,
+            assumption:
+              "Applies when the column reports standard p-values on [0, 1] rather than −log10(p) or scaled percentages.",
+          });
+        }
       }
     }
   }
@@ -5288,6 +5490,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanBoundedScaleVariance(tables),
           ...scanPrePostTriangleInequality(tables),
           ...scanMlClassificationTables(tables),
+          ...scanTabularOutOfRangePValues(tables),
           ...scanCiPContradictions(tables),
           ...scanMeanDiffCiPContradictions(tables),
           ...scanRegressionSignConflicts(tables),

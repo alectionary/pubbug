@@ -125,30 +125,36 @@ function parseIntCell(raw: string): number | null {
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
+function isPipeRow(ln: string): boolean {
+  const t = ln.trim();
+  if (!t.includes("|")) return false;
+  const pipes = (t.match(/\|/g) ?? []).length;
+  return pipes >= 2;
+}
+
+function isPipeSep(cells: string[]): boolean {
+  return cells.length >= 2 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
+function splitPipeRow(ln: string): string[] {
+  const t = ln.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return t.split("|").map((c) => c.trim());
+}
+
 function extractTabTables(text: string): ParsedTabTable[] {
   const lines = text.split(/\r?\n/);
   const tables: ParsedTabTable[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i] ?? "";
-    if (!line.includes("\t")) {
-      i++;
-      continue;
-    }
-    const blockStart = i;
+  const usedLine = new Set<number>();
+
+  const pushBlock = (blockStart: number, rawRows: string[][]) => {
+    if (rawRows.length < 2) return;
     const capParts: string[] = [];
     for (let k = Math.max(0, blockStart - 3); k < blockStart; k++) {
       const prev = (lines[k] ?? "").trim();
-      if (prev && !prev.includes("\t") && prev.length < 360) {
+      if (prev && !prev.includes("\t") && !prev.includes("|") && prev.length < 360) {
         capParts.push(prev);
       }
     }
-    const rawRows: string[][] = [];
-    while (i < lines.length && (lines[i] ?? "").includes("\t")) {
-      rawRows.push((lines[i] ?? "").split("\t").map((c) => c.trim()));
-      i++;
-    }
-    if (rawRows.length < 2) continue;
 
     let hdrIdx = 0;
     const firstRow = rawRows[0] ?? [];
@@ -187,7 +193,41 @@ function extractTabTables(text: string): ParsedTabTable[] {
         startLine: blockStart,
       });
     }
+  };
+
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) {
+      i++;
+      continue;
+    }
+    const blockStart = i;
+    const rawRows: string[][] = [];
+    while (i < lines.length && (lines[i] ?? "").includes("\t")) {
+      usedLine.add(i);
+      rawRows.push((lines[i] ?? "").split("\t").map((c) => c.trim()));
+      i++;
+    }
+    pushBlock(blockStart, rawRows);
   }
+
+  let p = 0;
+  while (p < lines.length) {
+    if (usedLine.has(p) || !isPipeRow(lines[p] ?? "")) {
+      p++;
+      continue;
+    }
+    const blockStart = p;
+    const rawRows: string[][] = [];
+    while (p < lines.length && !usedLine.has(p) && isPipeRow(lines[p] ?? "")) {
+      const cells = splitPipeRow(lines[p] ?? "");
+      if (!isPipeSep(cells)) rawRows.push(cells);
+      p++;
+    }
+    pushBlock(blockStart, rawRows);
+  }
+
   return tables;
 }
 
@@ -659,12 +699,12 @@ export function scanMlMccGmeanFbeta(
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const norm = preNorm ?? normalizeText(text);
-  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
+  const tables =
+    preTables ?? (norm.includes("\t") || norm.includes("|") ? extractTabTables(norm) : []);
   const docIsCvOrAvg = CV_OR_AVG_CUE_RE.test(norm);
 
   for (const tbl of tables) {
     const tblContext = `${tbl.caption} ${tbl.headers.join(" ")}`;
-    if (!ML_CLASSIF_CTX_RE.test(tblContext)) continue;
     if (/\b(?:standard\s+deviation|variance|dispersion|correlation\s+matrix)\b/i.test(tbl.caption)) {
       continue;
     }
@@ -677,15 +717,52 @@ export function scanMlMccGmeanFbeta(
     let gmeanCol = -1;
     const fbetaCols: Array<{ col: number; beta: number; hdr: string }> = [];
 
+    const ABBREV_SENS_RE = /^(?:sn|sn\s*\/\s*re|rec\.?)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+    const ABBREV_SPEC_RE = /^(?:sp)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+    const ABBREV_PREC_RE = /^(?:pr|pre\.?)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+    const ABBREV_ACC_OR_F1_RE = /^(?:ac|acc\.?|f1s)(?:\s*\([^)]*\))?(?:\s*%)?$/i;
+
+    const normHdrs = tbl.headers.map((h) => cleanHdr(h.replace(/_/g, " ")));
+    let abbrevMlHits = 0;
     for (let c = 0; c < tbl.headers.length; c++) {
       const h = tbl.headers[c] ?? "";
       if (SKIP_ML_COL_RE.test(h)) continue;
-      const hl = cleanHdr(h);
-      if (sensCol === -1 && /\b(?:sensitivity|sens\.?|recall|tpr)\b/i.test(hl)) sensCol = c;
-      else if (specCol === -1 && /\b(?:specificity|spec\.?|tnr)\b/i.test(hl)) specCol = c;
-      else if (precCol === -1 && /\b(?:precision|prec\.?|ppv)\b/i.test(hl)) precCol = c;
-      else if (npvCol === -1 && /\b(?:npv|negative\s+predictive\s+value)\b/i.test(hl)) npvCol = c;
-      else if (
+      const hl = normHdrs[c] ?? "";
+      if (
+        /\b(?:sensitivity|sens\.?|recall|tpr|specificity|spec\.?|tnr|precision|prec\.?|ppv|npv|accuracy|acc\.?|f1(?:-?score)?|mcc|matthews|g-?mean|auroc|auc)\b/i.test(hl) ||
+        ABBREV_SENS_RE.test(hl) ||
+        ABBREV_SPEC_RE.test(hl) ||
+        ABBREV_PREC_RE.test(hl) ||
+        ABBREV_ACC_OR_F1_RE.test(hl)
+      ) {
+        abbrevMlHits++;
+      }
+    }
+    const allowAbbrev = abbrevMlHits >= 3;
+    if (!ML_CLASSIF_CTX_RE.test(tblContext) && !allowAbbrev) continue;
+
+    for (let c = 0; c < tbl.headers.length; c++) {
+      const h = tbl.headers[c] ?? "";
+      if (SKIP_ML_COL_RE.test(h)) continue;
+      const hl = normHdrs[c] ?? "";
+      if (
+        sensCol === -1 &&
+        (/\b(?:sensitivity|sens\.?|recall|tpr)\b/i.test(hl) || (allowAbbrev && ABBREV_SENS_RE.test(hl)))
+      ) {
+        sensCol = c;
+      } else if (
+        specCol === -1 &&
+        (/\b(?:specificity|spec\.?|tnr)\b/i.test(hl) || (allowAbbrev && ABBREV_SPEC_RE.test(hl)))
+      ) {
+        specCol = c;
+      } else if (
+        precCol === -1 &&
+        (/\b(?:precision|prec\.?|ppv)\b/i.test(hl) || (allowAbbrev && ABBREV_PREC_RE.test(hl)))
+      ) {
+        precCol = c;
+      } else if (npvCol === -1 && /\b(?:npv|negative\s+predictive\s+value)\b/i.test(hl)) {
+        npvCol = c;
+      } else if (
         mccCol === -1 &&
         /\b(?:matthews\s+correlation(?:\s+coefficient)?|mcc)\b/i.test(hl) &&
         !/\b(?:nmcc|norm\w*)\b/i.test(hl)
@@ -757,6 +834,49 @@ export function scanMlMccGmeanFbeta(
         }
 
         if (isMultiClass || mccNum.hasSpread) continue;
+        if (sensCol !== -1 && specCol !== -1 && !isCvTable) {
+          const sNumSign = parseLeadingNum(row[sensCol] ?? "");
+          const spNumSign = parseLeadingNum(row[specCol] ?? "");
+          if (sNumSign && spNumSign && !sNumSign.hasSpread && !spNumSign.hasSpread) {
+            const signScaleObj = normalizeUnitScale(
+              [sNumSign, spNumSign],
+              /%/.test(tbl.headers[sensCol] ?? "") || /%/.test(tbl.headers[specCol] ?? ""),
+            );
+            if (signScaleObj) {
+              const sVal = sNumSign.val / signScaleObj.scale;
+              const spVal = spNumSign.val / signScaleObj.scale;
+              const sHalf = sNumSign.halfUlp / signScaleObj.scale;
+              const spHalf = spNumSign.halfUlp / signScaleObj.scale;
+              const mccHalf = mccNum.halfUlp / mccScale;
+              const negForced = sVal + sHalf + spVal + spHalf < 0.985 && mccScaled - mccHalf > 0.015;
+              const posForced = sVal - sHalf + spVal - spHalf > 1.015 && mccScaled + mccHalf < -0.015;
+              if (negForced || posForced) {
+                const key = `mcc-sign:${tbl.startLine}:${r}:${mccNum.raw}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  const sumDisp = ((sVal + spVal) * signScaleObj.scale).toFixed(2);
+                  const unitDisp = signScaleObj.scale === 100 ? "%" : "";
+                  const threshDisp = signScaleObj.scale === 100 ? "100%" : "1.0";
+                  findings.push({
+                    id: `ml-mcc-sign-${findings.length + 1}`,
+                    detector: "ml_mcc_gmean_fbeta",
+                    label: `MCC sign contradicts Sensitivity + Specificity (${rowLabel})`,
+                    severity: "CRITICAL",
+                    excerpt: `${rowLabel}: ${tbl.headers[sensCol]}=${row[sensCol]}, ${tbl.headers[specCol]}=${row[specCol]}, ${mccHdr}=${row[mccCol]}`,
+                    reported: `MCC = ${mccNum.raw}${mccUnit}`,
+                    computed: negForced
+                      ? `MCC < 0 (Sens + Spec = ${sumDisp}${unitDisp} < ${threshDisp})`
+                      : `MCC > 0 (Sens + Spec = ${sumDisp}${unitDisp} > ${threshDisp})`,
+                    explanation: `In any binary confusion matrix, the MCC numerator satisfies TP·TN − FP·FN = P·N·(Sensitivity + Specificity − 1), so sign(MCC) equals sign(Sens + Spec − 1) independently of class prevalence. Because Sens + Spec = ${sumDisp}${unitDisp} is strictly ${negForced ? "below" : "above"} ${threshDisp}, MCC must be ${negForced ? "negative" : "positive"}, contradicting reported MCC = ${mccNum.raw}${mccUnit}.`,
+                    assumption:
+                      "Applies to single-evaluation binary classification where Sensitivity, Specificity, and MCC come from the same 2×2 confusion matrix.",
+                  });
+                }
+                continue;
+              }
+            }
+          }
+        }
         if (sensCol !== -1 && specCol !== -1 && precCol !== -1 && npvCol !== -1) {
           const sNum = parseLeadingNum(row[sensCol] ?? "");
           const spNum = parseLeadingNum(row[specCol] ?? "");
@@ -2162,7 +2282,8 @@ export function scanMlConfusionMatrix(
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const norm = preNorm ?? normalizeText(text);
-  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
+  const tables =
+    preTables ?? (norm.includes("\t") || norm.includes("|") ? extractTabTables(norm) : []);
 
   const checkDerivedFromCounts = (
     tp: number,
@@ -2175,6 +2296,7 @@ export function scanMlConfusionMatrix(
       computed: number;
       hdrPct: boolean;
       allowNeg?: boolean;
+      exactUnity?: boolean;
     }>,
     ctxLabel: string,
     excerpt: string,
@@ -2194,21 +2316,29 @@ export function scanMlConfusionMatrix(
       const rep = m.val.val / scale;
       if (!m.allowNeg && (rep < 0 || rep > 1.005)) continue;
       if (m.allowNeg && (rep < -1.005 || rep > 1.005)) continue;
+      const isExactUnityViolation =
+        Boolean(m.exactUnity) &&
+        Math.abs(m.computed - 1) < 1e-12 &&
+        rep < 1 - m.val.halfUlp / scale - 0.001;
       const slack = m.val.halfUlp / scale + 0.012;
       const gap = Math.abs(rep - m.computed);
-      if (gap > slack) {
+      if (gap > slack || isExactUnityViolation) {
         const key = `${keyPrefix}:${m.name}:${tp}:${fp}:${tn}:${fn}:${m.val.raw}`;
         if (seen.has(key)) continue;
         seen.add(key);
         findings.push({
           id: `ml-cm-${findings.length + 1}`,
           detector: "ml_confusion_matrix",
-          label: `Confusion matrix counts contradict ${m.name} (${ctxLabel})`,
-          severity: gap > 0.04 ? "CRITICAL" : "HIGH",
+          label: isExactUnityViolation
+            ? `Zero-error confusion matrix counts force 100% ${m.name} (${ctxLabel})`
+            : `Confusion matrix counts contradict ${m.name} (${ctxLabel})`,
+          severity: isExactUnityViolation || gap > 0.04 ? "CRITICAL" : "HIGH",
           excerpt: excerpt.slice(0, 220),
           reported: `${m.name} = ${m.val.raw}${unit}`,
           computed: `${m.name} = ${(m.computed * scale).toFixed(3)}${unit} from (TP=${tp}, FP=${fp}, TN=${tn}, FN=${fn})`,
-          explanation: `Exact replay of the printed confusion matrix (TP=${tp}, FP=${fp}, TN=${tn}, FN=${fn}, N=${n}) yields ${m.name} = ${(m.computed * scale).toFixed(3)}${unit}, contradicting reported ${m.val.raw}${unit} by ${(gap * scale).toFixed(2)}${unit}.`,
+          explanation: isExactUnityViolation
+            ? `With zero errors in the printed confusion matrix (TP=${tp}, FP=${fp}, TN=${tn}, FN=${fn}, N=${n}), ${m.name} is identically ${(m.computed * scale).toFixed(1)}${unit} and cannot round down to ${m.val.raw}${unit}.`
+            : `Exact replay of the printed confusion matrix (TP=${tp}, FP=${fp}, TN=${tn}, FN=${fn}, N=${n}) yields ${m.name} = ${(m.computed * scale).toFixed(3)}${unit}, contradicting reported ${m.val.raw}${unit} by ${(gap * scale).toFixed(2)}${unit}.`,
           assumption:
             "Applies when TP, FP, TN, FN are exact integer counts for the same binary confusion matrix as the derived metrics.",
         });
@@ -2276,6 +2406,7 @@ export function scanMlConfusionMatrix(
             computed: number;
             hdrPct: boolean;
             allowNeg?: boolean;
+            exactUnity?: boolean;
           }> = [];
           const isPooledOvr =
             fp === fn &&
@@ -2323,15 +2454,17 @@ export function scanMlConfusionMatrix(
             computed: number,
             allowNeg = false,
             altCands: number[] = [],
+            exactUnity = false,
           ) => {
             if (col === -1) return;
             const v = parseLeadingNum(row[col] ?? "");
             if (!v) return;
             const hdrPct = /%/.test(tbl.headers[col] ?? "");
-            if (altCands.length > 0 && matchesAny(v, hdrPct, altCands)) return;
-            checks.push({ name, val: v, computed, hdrPct, allowNeg });
+            if (altCands.length > 0 && !exactUnity && matchesAny(v, hdrPct, altCands)) return;
+            checks.push({ name, val: v, computed, hdrPct, allowNeg, exactUnity });
           };
-          pushIf(accCol, "Accuracy", m.accuracy, false, isPooledOvr ? [m.sensitivity] : []);
+          const zeroAllErr = fp === 0 && fn === 0 && tp > 0 && tn > 0;
+          pushIf(accCol, "Accuracy", m.accuracy, false, isPooledOvr ? [m.sensitivity] : [], zeroAllErr);
           const sensHdr = tbl.headers[sensCol] ?? "";
           const sensIsGenericRecall =
             sensCol !== -1 &&
@@ -2344,8 +2477,9 @@ export function scanMlConfusionMatrix(
             sensIsGenericRecall
               ? [m.specificity, m.accuracy, m.balancedAccuracy]
               : [],
+            fn === 0 && tp > 0,
           );
-          pushIf(specCol, "Specificity", m.specificity);
+          pushIf(specCol, "Specificity", m.specificity, false, [], fp === 0 && tn > 0);
           const precHdr = tbl.headers[precCol] ?? "";
           const precIsGeneric = precCol !== -1 && !/\b(?:ppv)\b/i.test(precHdr);
           pushIf(
@@ -2354,10 +2488,11 @@ export function scanMlConfusionMatrix(
             m.precision,
             false,
             precIsGeneric ? [m.npv, wPrec, macroPrec] : [],
+            fp === 0 && tp > 0,
           );
-          pushIf(npvCol, "NPV", m.npv);
-          pushIf(f1Col, "F1-score", m.f1, false, [f1Neg, wF1, macroF1]);
-          pushIf(mccCol, "MCC", m.mcc, true);
+          pushIf(npvCol, "NPV", m.npv, false, [], fn === 0 && tn > 0);
+          pushIf(f1Col, "F1-score", m.f1, false, [f1Neg, wF1, macroF1], zeroAllErr);
+          pushIf(mccCol, "MCC", m.mcc, true, [], zeroAllErr);
           pushIf(kappaCol, "Cohen's kappa", m.kappa, true);
           checkDerivedFromCounts(
             tp,
@@ -2555,9 +2690,118 @@ export function scanMlConfusionMatrix(
   return findings;
 }
 
+const BOUNDED_ML_METRIC_SPECS: Array<{
+  name: string;
+  re: RegExp;
+  min: number;
+  max: number;
+}> = [
+  { name: "SSIM", re: /\b(?:ms-?)?ssim\b/i, min: -1, max: 1 },
+  { name: "Dice", re: /\b(?:dice(?:\s*(?:score|coeff\w*|index|similarity))?|dsc)\b/i, min: 0, max: 1 },
+  { name: "IoU", re: /\b(?:m?iou|jaccard(?:\s*(?:index|score|coeff\w*))?)\b/i, min: 0, max: 1 },
+  { name: "AUROC", re: /\b(?:auroc|auc[\s-]*roc|roc[\s-]*auc)\b/i, min: 0, max: 1 },
+];
+
+export function scanMlBoundedMetricVariance(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const norm = preNorm ?? normalizeText(text);
+  const tables =
+    preTables ?? (norm.includes("\t") || norm.includes("|") ? extractTabTables(norm) : []);
+
+  for (const tbl of tables) {
+    const tblHeaderText = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    if (/\b(?:sem|s\.?e\.?m\.?|standard\s+error|variance|delta|diff(?:erence)?|change)\b/i.test(tblHeaderText)) {
+      continue;
+    }
+    const capN = tblHeaderText.match(/\bn\s*=\s*(\d{1,6})\b/i);
+    const parsedCapN = capN?.[1] ? Number(capN[1]) : null;
+    const nCol = tbl.headers.findIndex((h) => /^n$/i.test(cleanHdr(h)));
+
+    const metricCols: Array<{ col: number; spec: (typeof BOUNDED_ML_METRIC_SPECS)[number]; hdr: string }> = [];
+    for (let c = 0; c < tbl.headers.length; c++) {
+      const h = tbl.headers[c] ?? "";
+      if (/%/.test(h) || SKIP_ML_COL_RE.test(h)) continue;
+      const spec = BOUNDED_ML_METRIC_SPECS.find((s) => s.re.test(h));
+      if (spec) metricCols.push({ col: c, spec, hdr: h });
+    }
+    if (metricCols.length === 0) continue;
+
+    for (let r = 0; r < tbl.rows.length; r++) {
+      const row = tbl.rows[r] ?? [];
+      const rowLabel = (row[0] ?? `Row ${r + 1}`).slice(0, 60);
+      if (isSummaryOrDispersionRow(rowLabel)) continue;
+      let nVal = parsedCapN && parsedCapN >= 5 ? parsedCapN : null;
+      if (nCol !== -1) {
+        const rn = parseIntCell(row[nCol] ?? "");
+        if (rn !== null && rn >= 5) nVal = rn;
+      }
+      // Conservative sample multiplier: exact sqrt(n/(n-1)) when n>=5 is known, else sqrt(5/4) assuming n>=5.
+      const sampleN = nVal ?? 5;
+      const sampleFactor = Math.sqrt(sampleN / (sampleN - 1));
+
+      for (const { col, spec, hdr } of metricCols) {
+        const rawCell = (row[col] ?? "").trim();
+        if (!rawCell || /%/.test(rawCell)) continue;
+        const pmM = rawCell.match(
+          /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?|\.\d+)(?:\s*[*†‡a-c]+)?$/,
+        );
+        if (!pmM?.[1] || !pmM[2]) continue;
+        const meanStr = pmM[1].replace(/^\+/, "");
+        const sdStr = pmM[2];
+        const mean = Number(meanStr);
+        const sd = Number(sdStr);
+        if (!Number.isFinite(mean) || !Number.isFinite(sd) || sd <= 0) continue;
+        if (mean < spec.min || mean > spec.max) continue;
+
+        const mDot = meanStr.indexOf(".");
+        const hMean = 0.5 * 10 ** -(mDot === -1 ? 0 : meanStr.length - mDot - 1);
+        const sDot = sdStr.indexOf(".");
+        const hSd = 0.5 * 10 ** -(sDot === -1 ? 0 : sdStr.length - sDot - 1);
+
+        const muLo = Math.max(spec.min, mean - hMean);
+        const muHi = Math.min(spec.max, mean + hMean);
+        if (muLo > muHi) continue;
+        const mid = (spec.min + spec.max) / 2;
+        const muWorst = Math.min(Math.max(mid, muLo), muHi);
+        const popMax = Math.sqrt(Math.max(0, (spec.max - muWorst) * (muWorst - spec.min)));
+        const maxSd = popMax * sampleFactor;
+        const sdLo = Math.max(0, sd - hSd);
+        if (sdLo > maxSd * 1.05 + 0.005) {
+          const key = `ml-bd:${tbl.startLine}:${r}:${col}:${meanStr}:${sdStr}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          findings.push({
+            id: `ml-bd-${findings.length + 1}`,
+            detector:
+              spec.name === "SSIM"
+                ? "ml_vision_lm_benchmarks"
+                : spec.name === "AUROC"
+                  ? "ml_metrics"
+                  : "ml_segmentation_overlap",
+            label: `${spec.name} dispersion exceeds Bhatia–Davis ceiling (${rowLabel})`,
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: ${hdr}=${rawCell}`,
+            reported: `${spec.name} = ${meanStr} ± ${sdStr}`,
+            computed: `SD ≤ ${maxSd.toFixed(4)} on [${spec.min}, ${spec.max}]${nVal ? ` (n=${nVal})` : " (n≥5)"}`,
+            explanation: `By the Bhatia–Davis inequality on [${spec.min}, ${spec.max}], a variable with displayed mean ${meanStr} (worst-case μ = ${muWorst.toFixed(4)} within rounding) has population SD ≤ ${popMax.toFixed(4)} and sample SD ≤ ${maxSd.toFixed(4)}${nVal ? ` (n=${nVal})` : " (for n ≥ 5)"}, contradicting reported ± ${sdStr}.`,
+            assumption: `Applies when ${spec.name} lies in [${spec.min}, ${spec.max}], the ± value is a standard deviation (not a scaled percentage or 95% CI half-width), and the evaluation set has n ≥ ${sampleN}.`,
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanFieldMlBenchmarks(text: string): AdvancedFinding[] {
   const norm = normalizeText(text);
-  const tables = norm.includes("\t") ? extractTabTables(norm) : [];
+  const tables =
+    norm.includes("\t") || norm.includes("|") ? extractTabTables(norm) : [];
   return [
     ...scanMlSegmentationOverlap(text, norm, tables),
     ...scanMlMccGmeanFbeta(text, norm, tables),
@@ -2565,5 +2809,6 @@ export function scanFieldMlBenchmarks(text: string): AdvancedFinding[] {
     ...scanMlRegressionMetrics(text, norm, tables),
     ...scanMlVisionLmBenchmarks(text, norm, tables),
     ...scanMlConfusionMatrix(text, norm, tables),
+    ...scanMlBoundedMetricVariance(text, norm, tables),
   ];
 }

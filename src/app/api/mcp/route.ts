@@ -26,6 +26,7 @@ import {
   scanXlsxMatlabPrng,
 } from "@/lib/forensics/matlab-ziggurat-prng";
 import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
+import { scanFieldMlBenchmarks } from "@/lib/forensics/field-ml-benchmarks";
 import {
   scanAnovaEta,
   scanCarlisleBaseline,
@@ -718,6 +719,7 @@ async function runTool(
       existingFindings: report.existingFindings,
       contextGuardrails: report.contextGuardrails,
       advancedChecks: report.advancedChecks,
+      logicChecks: report.logicChecks,
       numberChecks: report.numberChecks,
       statChecks: report.statChecks,
       grimChecks: report.grimChecks,
@@ -862,6 +864,7 @@ async function runTool(
     const tableScan = scanClinicalAndMatrixTables(text);
     const advanced = [
       ...scanMlMetrics(text),
+      ...scanFieldMlBenchmarks(text),
       ...scanAnovaEta(text),
       ...scanRegressionCi(text),
       ...scanCarlisleBaseline(text),
