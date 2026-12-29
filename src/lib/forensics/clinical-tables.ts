@@ -2538,6 +2538,155 @@ export function scanPrePostTriangleInequality(
   return findings;
 }
 
+const GAIN_MEAN_EXCL_RE =
+  /\b(?:adjusted|ancova|ls[- ]?mean|least[- ]?squares?|estimated\s+marginal|emm|%\s*change|percent(?:age)?\s+change|relative\s+change|fold[- ]?change|effect\s+size|cohen|hedges|standardized|z[- ]?score|log\s*2|geometric|median|iqr)\b/i;
+const GAIN_BASE_HEAD_RE = /\b(?:pre[- ]?test|baseline|pre[- ]?intervention|pre)\b/i;
+const GAIN_END_HEAD_RE = /\b(?:post[- ]?test|follow[- ]?up|post[- ]?intervention|post)\b/i;
+const GAIN_DIFF_HEAD_RE = /\b(?:mean\s+diff\w*|diff(?:erence)?|change|gain|delta|Δ)\b/i;
+
+function parsePlainCellMean(raw: string): { val: number; half: number; raw: string } | null {
+  const cleaned = raw.trim().replace(/[−–—]/g, "-");
+  if (!cleaned || /%/.test(cleaned)) return null;
+  const m = cleaned.match(/^(-?\d+(?:\.\d+)?)(?:\s*(?:±|\(\s*\d|\[\s*-?\d))?/);
+  if (!m?.[1]) return null;
+  const val = Number(m[1]);
+  if (!Number.isFinite(val)) return null;
+  return { val, half: roundingHalfStep(m[1]), raw: m[1] };
+}
+
+export function scanPrePostGainMeanClosure(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const headerBlob = `${tbl.caption} ${tbl.notes ?? ""} ${tbl.headers.join(" ")} ${(tbl.rows[0] ?? []).join(" ")}`;
+    if (GAIN_MEAN_EXCL_RE.test(headerBlob)) continue;
+
+    // Detect either direct [Pre, Post, Gain] columns OR paired [Pre M, Pre SD, Post M, Post SD, Gain M, Gain SD]
+    const hdr = tbl.headers;
+    const sub = tbl.rows[0] ?? [];
+    const candidates: Array<{
+      cPre: number;
+      cPost: number;
+      cGain: number;
+      startRow: number;
+    }> = [];
+
+    for (let c = 1; c + 2 < hdr.length; c++) {
+      if (
+        GAIN_BASE_HEAD_RE.test(hdr[c] ?? "") &&
+        GAIN_END_HEAD_RE.test(hdr[c + 1] ?? "") &&
+        GAIN_DIFF_HEAD_RE.test(hdr[c + 2] ?? "")
+      ) {
+        candidates.push({ cPre: c, cPost: c + 1, cGain: c + 2, startRow: 0 });
+      }
+    }
+
+    // Two-row header: e.g. Pretest | (blank) | Posttest | (blank) | Gain | (blank) over M | SD | M | SD | M | SD
+    if (sub.length >= 6) {
+      let cPre = -1;
+      let cPost = -1;
+      let cGain = -1;
+      for (let c = 0; c < hdr.length; c++) {
+        const h = (hdr[c] ?? "").trim();
+        if (cPre === -1 && GAIN_BASE_HEAD_RE.test(h)) cPre = c;
+        else if (cPre >= 0 && cPost === -1 && GAIN_END_HEAD_RE.test(h)) cPost = c;
+        else if (cPost >= 0 && cGain === -1 && GAIN_DIFF_HEAD_RE.test(h)) cGain = c;
+      }
+      const isMeanSub = (idx: number) =>
+        /^(?:m|mean)$/i.test((sub[idx] ?? "").trim());
+      if (cPre >= 0 && cPost > cPre && cGain > cPost && isMeanSub(cPre) && isMeanSub(cPost) && isMeanSub(cGain)) {
+        candidates.push({ cPre, cPost, cGain, startRow: 1 });
+      } else if (sub.length >= 7) {
+        // Also handle when top header has fewer cells because M/SD span pairs (e.g. Pretest, Posttest, Gain over M SD M SD M SD)
+        const meanCols: number[] = [];
+        for (let c = 0; c + 1 < sub.length; c++) {
+          if (/^(?:m|mean)$/i.test((sub[c] ?? "").trim()) && /^(?:sd|s\.d\.|se|sem)$/i.test((sub[c + 1] ?? "").trim())) {
+            meanCols.push(c);
+          }
+        }
+        if (
+          meanCols.length === 3 &&
+          GAIN_BASE_HEAD_RE.test(hdr.join(" ")) &&
+          GAIN_END_HEAD_RE.test(hdr.join(" ")) &&
+          GAIN_DIFF_HEAD_RE.test(hdr.join(" "))
+        ) {
+          const [m0, m1, m2] = meanCols;
+          if (m0 !== undefined && m1 !== undefined && m2 !== undefined) {
+            candidates.push({ cPre: m0, cPost: m1, cGain: m2, startRow: 1 });
+          }
+        }
+      }
+    }
+
+    for (const cand of candidates) {
+      let consistentRows = 0;
+      const mismatches: Array<{
+        r: number;
+        label: string;
+        pre: { val: number; half: number; raw: string };
+        post: { val: number; half: number; raw: string };
+        gain: { val: number; half: number; raw: string };
+        expected: number;
+        delta: number;
+      }> = [];
+
+      for (let r = cand.startRow; r < tbl.rows.length; r++) {
+        const row = tbl.rows[r];
+        if (!row) continue;
+        const pre = parsePlainCellMean(row[cand.cPre] ?? "");
+        const post = parsePlainCellMean(row[cand.cPost] ?? "");
+        const gain = parsePlainCellMean(row[cand.cGain] ?? "");
+        if (!pre || !post || !gain) continue;
+        const diffPostMinusPre = post.val - pre.val;
+        const diffPreMinusPost = pre.val - post.val;
+        const tol = Math.max(
+          0.05,
+          2 * (pre.half + post.half + gain.half) + 0.02 * Math.max(Math.abs(pre.val), Math.abs(post.val)),
+        );
+        const err1 = Math.abs(diffPostMinusPre - gain.val);
+        const err2 = Math.abs(diffPreMinusPost - gain.val);
+        if (Math.min(err1, err2) <= tol) {
+          consistentRows += 1;
+        } else {
+          const label = [row[0], row[1]]
+            .map((x) => (x ?? "").trim())
+            .filter((x) => x && parsePlainCellMean(x) === null)
+            .join(" / ")
+            .slice(0, 60) || `Row ${r + 1}`;
+          mismatches.push({
+            r,
+            label,
+            pre,
+            post,
+            gain,
+            expected: diffPostMinusPre,
+            delta: err1,
+          });
+        }
+      }
+
+      // Require >= 1 consistent sibling row in the same table to prove Gain = Post - Pre on raw means
+      if (consistentRows < 1) continue;
+      for (const mm of mismatches) {
+        findings.push({
+          id: `clin-gain-${tbl.id}-${mm.r}-${cand.cGain}`,
+          detector: "clinical_ci_p",
+          label: `Pretest/Posttest/Gain mean mismatch (${mm.label})`,
+          severity: mm.delta >= 0.25 ? "CRITICAL" : "HIGH",
+          excerpt: `${mm.label}: Pre=${mm.pre.raw}, Post=${mm.post.raw}, Gain=${mm.gain.raw}`,
+          reported: `Gain = ${mm.gain.raw} (with Pre = ${mm.pre.raw}, Post = ${mm.post.raw})`,
+          computed: `Post − Pre = ${mm.expected.toFixed(2)} (Δ = ${mm.delta.toFixed(2)})`,
+          explanation: `In ${tbl.id} (${mm.label}), Posttest (${mm.post.raw}) minus Pretest (${mm.pre.raw}) equals ${mm.expected.toFixed(2)}, contradicting printed Gain = ${mm.gain.raw} while ${consistentRows} sibling row(s) in the same table satisfy Gain = Post − Pre.`,
+          assumption:
+            "Applies when Pretest, Posttest, and Gain columns report unadjusted means for the same complete paired sample (check for attrition between pre and post).",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanTablePointOutsideCi(
   tables: ParsedTextTable[],
 ): AdvancedFinding[] {
@@ -5505,6 +5654,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanProbabilityCiBounds(tables),
           ...scanBoundedScaleVariance(tables),
           ...scanPrePostTriangleInequality(tables),
+          ...scanPrePostGainMeanClosure(tables),
           ...scanMlClassificationTables(tables),
           ...scanTabularOutOfRangePValues(tables),
           ...scanCiPContradictions(tables),

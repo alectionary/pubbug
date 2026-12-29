@@ -396,6 +396,41 @@ function normalizeLatexStatDelimiters(text: string): string {
   return out;
 }
 
+const RANK_ROBUST_ANOVA_CUE =
+  /\b(?:rank[- ]?based\s+robust\s+anova|robust\s+anova|aligned\s+rank\s+transform|art\s+anova|wrs2|rfit|yuen['’]?s?\s+test|trimmed\s+means?|permutation\s+t[- ]?test)\b/i;
+
+function isLikelySampleSizeInParensR(
+  normalized: string,
+  matchIndex: number,
+  df: number,
+  statRaw: string,
+  stat: number,
+  op: "=" | "<" | ">" | "<=" | ">=",
+  repP: number,
+  places: number,
+  isDecisionError: boolean,
+): boolean {
+  if (isDecisionError || df < 5) return false;
+  const dfAlt = df - 2;
+  const compAlt = pFromR(stat, dfAlt);
+  const half = statHalfStep(statRaw);
+  const absStat = Math.abs(stat);
+  const pMinAlt = absStat + half >= 1 ? 0 : pFromR(absStat + half, dfAlt);
+  const pMaxAlt = pFromR(Math.max(0, absStat - half), dfAlt);
+  if (![compAlt, pMinAlt, pMaxAlt].every(Number.isFinite)) return false;
+  const altCheck = checkInconsistency(compAlt, pMinAlt, pMaxAlt, repP, op, places);
+  if (altCheck.isError) return false;
+  const wideCtx = normalized.slice(
+    Math.max(0, matchIndex - 2500),
+    Math.min(normalized.length, matchIndex + 600),
+  );
+  const nRe = new RegExp(
+    String.raw`(?:\b[Nn]\s*=\s*${df}\b|\b${df}\s+(?:participants?|students?|subjects?|patients?|individuals?|learners?|respondents?|cases?|samples?)\b)`,
+    "i",
+  );
+  return nRe.test(wideCtx);
+}
+
 export function runStatCheckSummary(
   text: string,
   visit?: (reading: StatisticReading, position: number) => void,
@@ -455,6 +490,9 @@ export function runStatCheckSummary(
     const pMin = pFromT(absStat + half, df);
     const pMax = pFromT(Math.max(0, absStat - half), df);
     if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (RANK_ROBUST_ANOVA_CUE.test(tCtx)) {
+      continue;
+    }
     if ((op === "=" || op === ">" || op === ">=") && repP > compP && MULTI_TEST_ADJ_CUE.test(tCtx)) {
       continue;
     }
@@ -714,6 +752,22 @@ export function runStatCheckSummary(
       places,
     );
     if (isError && SPEARMAN_R_CUE.test(rCtx)) {
+      continue;
+    }
+    if (
+      isError &&
+      isLikelySampleSizeInParensR(
+        normalized,
+        m.index,
+        df,
+        statRaw,
+        stat,
+        op,
+        repP,
+        places,
+        isDecisionError,
+      )
+    ) {
       continue;
     }
     const reading: StatisticReading = {
