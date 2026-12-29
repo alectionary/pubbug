@@ -1,3 +1,5 @@
+import { rechecks } from "@/lib/rechecks";
+import { replays } from "@/lib/domain/blacklight";
 import { observationCatalog } from "@/lib/paper-observations";
 import { library } from "@/lib/mirror";
 import type { MetadataRoute } from "next";
@@ -58,6 +60,7 @@ const staticRoutes: readonly {
     changeFrequency: "weekly",
     priority: 0.85,
   },
+  { path: "/great-ai-audit", changeFrequency: "weekly", priority: 0.95 },
   { path: "/investigations/rechecks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/investigations", changeFrequency: "daily", priority: 0.9 },
   {
@@ -225,6 +228,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const work of item.works) {
       addDoi(work.doi, { lastModified: lastMod, hasFinding: true });
     }
+  }
+
+  for (const paper of [...rechecks, ...replays]) {
+    addDoi(paper.doi, { hasFinding: true });
   }
 
   for (const paper of observed.papers) {

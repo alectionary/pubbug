@@ -691,6 +691,7 @@ function compactCitation(
 }
 
 export function paperSeoTitle(input: {
+  rechecked?: boolean;
   paperTitle: string;
   shortCitation?: string | null | undefined;
   journal?: string | undefined;
@@ -733,6 +734,8 @@ export function paperSeoTitle(input: {
       obsCount === 1
         ? "Statistical observation"
         : `${obsCount} statistical observations`;
+  } else if (input.rechecked) {
+    suffix = "Audit recheck";
   } else if (passedCount > 0) {
     suffix = `${passedCount} ${passedCount === 1 ? "check" : "checks"} passed`;
   }

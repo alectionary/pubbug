@@ -171,6 +171,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/preprints">Browse preprints</a>
               <a href="/cases">Findings</a>
               <a href="/scans">Scanned papers</a>
+              <a href="/great-ai-audit">Great AI Audit findings</a>
               <a href="/investigations/rechecks">Research paper audits</a>
               <a href="/outcomes">Corrections</a>
               <a href="/methodology">How checks work</a>

@@ -20,6 +20,12 @@ type CardSpec = {
 };
 
 const staticCards: Record<string, CardSpec> = {
+  "great-ai-audit": {
+    id: "The Great AI Audit of Science",
+    title: "What did the audits find? Search by paper and check the numbers.",
+    journal: "Independent rechecks · PubBug",
+    year: 2026,
+  },
   blacklight: {
     id: "Three source files checked",
     title: "Two numerical matches held throughout. One had 11 exceptions. What explains them?",

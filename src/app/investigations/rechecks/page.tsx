@@ -101,7 +101,8 @@ export default async function Rechecks({ searchParams }: Props) {
         <p>
           Search {reportDirectory.length.toLocaleString("en")} papers across{" "}
           {reportSources.length} sources. A report alone doesn’t establish an
-          error. <a href="#rechecks">See what PubBug checked ↓</a>
+          error. <a href="/great-ai-audit">What did the Great AI Audit find?</a>{" "}
+          <a href="#rechecks">See what PubBug checked ↓</a>
         </p>
         <Directory initial={results} version={version} />
         <details>

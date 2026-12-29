@@ -234,7 +234,11 @@ function buildPaperSeoContext(input: {
   const corrected = Boolean(
     input.casesForPaper.some((c) => c.corrected || c.status === "corrected"),
   );
+  const recheck = !firstCase && !input.observed
+    ? externalReports(input.canonicalDoi)?.recheck
+    : null;
   const seoTitle = paperSeoTitle({
+    rechecked: Boolean(recheck),
     paperTitle: input.paperTitle,
     shortCitation: input.shortCitation,
     journal: input.journal,
@@ -256,7 +260,7 @@ function buildPaperSeoContext(input: {
     retracted,
     corrected,
     caseCount: input.casesForPaper.length,
-    findingSummary,
+    findingSummary: findingSummary || recheck?.title,
     observationLocation: input.observed?.notes[0]?.location,
     observationText: input.observed?.notes[0]?.text,
     observationCount: input.observed?.notes.length,
@@ -267,6 +271,7 @@ function buildPaperSeoContext(input: {
     ? `${input.observed.notes.length > 1 ? `${input.observed.notes.length} statistical observations. ` : ""}${input.observed.notes[0].location ? `${input.observed.notes[0].location}: ` : ""}${input.observed.notes[0].text}`
     : findingSummary
       ? `${statusLabel}${input.casesForPaper.length > 1 ? `${input.casesForPaper.length} findings: ` : ""}${findingSummary}`
+      : recheck ? seoDescription
       : input.saved && input.saved.matches.length > 0
         ? `${input.saved.matches.length} compatibility ${input.saved.matches.length === 1 ? "check" : "checks"} passed in ${input.paperTitle} with no discrepancies flagged.`
         : `${statusLabel}Post-publication check and evidence record for ${input.paperTitle}${input.journal ? ` (${input.journal}${input.year ? `, ${input.year}` : ""})` : ""}.`;
@@ -339,6 +344,7 @@ function resolveLocalPaperData(identifier: string) {
   const hasContent =
     cases.length > 0 ||
     Boolean(observed) ||
+    Boolean(reports?.recheck) ||
     Boolean(scanRecord) ||
     Boolean(saved && saved.matches.length > 0);
   return {
@@ -482,6 +488,7 @@ const resolvePaperContext = cache(async (identifier: string) => {
   const hasContent =
     casesForPaper.length > 0 ||
     Boolean(observed) ||
+    Boolean(reports?.recheck) ||
     Boolean(scanRecord) ||
     Boolean(saved && saved.matches.length > 0) ||
     paperComments.length > 0;

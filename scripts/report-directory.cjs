@@ -3,6 +3,30 @@ const { chromium } = require("playwright");
 const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
 const url = base + "/investigations/rechecks#directory";
 
+async function auditGuide(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+    javaScriptEnabled: false,
+  });
+  await page.goto(base + "/great-ai-audit");
+  assert.match(await page.title(), /Great AI Audit of Science/);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://pubbug.org/great-ai-audit");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.locator("#audit-query").fill("PMC11718251");
+  await page.locator('form[role="search"] button').click();
+  const result = page.locator("#directory ol h3 a");
+  await result.waitFor();
+  assert.match(await result.innerText(), /Bioinspired self-flowing wood/);
+  await result.click();
+  await page.locator("#external-reports").waitFor();
+  assert.match(await page.locator("#external-reports").innerText(), /80 wood strength values/);
+  assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 0);
+  await page.goto(base + "/paper/10.1038%2Fs41467-024-48851-8");
+  assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 0);
+  assert.match(await page.locator("#external-reports").innerText(), /median stays the same/);
+  await page.close();
+}
+
 async function offline(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   let calls = 0;
@@ -97,6 +121,7 @@ async function fallback(browser) {
 (async () => {
   const browser = await chromium.launch();
   try {
+    await auditGuide(browser);
     await offline(browser);
     await fallback(browser);
   } finally {

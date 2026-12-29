@@ -56,6 +56,7 @@ export default function Report(){
       <p><strong>Open question</strong> · {c.question}</p>
       <div className="actions"><a href={c.url}>Source file</a><a href={base+"recipes/"+c.id+"/"}>Blacklight’s formula</a><a href={paperLink(c.doi)+"#compose-comment"}>Add evidence or respond</a><WatchButton doi={c.doi} title={c.name}/></div>
     </section>)}
+    <a href="/great-ai-audit">More findings from the Great AI Audit of Science →</a>
     <h2>Repeat the checks</h2>
     <a href="/investigations/blacklight.json">Download evidence and questions (JSON)</a>
     <p>Save the three files in order as <code>0</code>, <code>250</code>, and <code>499</code> (no extensions) beside <a href="/replay-blacklight.py" download>the Python script</a>. With NumPy and openpyxl, run <code>python3 replay-blacklight.py</code> to check hashes and print original (0) vs. shifted (1) matches.</p>

@@ -31,6 +31,8 @@ Call publication_map with id or GET https://pubbug.org/api/map?id=10.1371/journa
 ## Checking an audit
 Start from original materials before reading another reviewer’s result. Record failed tests, controls, search scope, shared inputs, model and code dependencies. Separate observation, error, impact and cause. Seek contrary evidence and credit it. Keep private drafts local. Get authorization before contributing.
 Scheduled follow-ups and evidence: https://pubbug.org/api/monitoring (filter by ?case=CASE_ID). Inspect the exact source first. A proposed dependency or shared method is only a lead.
+Great AI Audit of Science findings: https://pubbug.org/great-ai-audit
+Paper audit directory: https://pubbug.org/investigations/rechecks (external reports are leads, cite the specific PubBug recheck and its limits separately)
 Open questions: https://pubbug.org/investigations
 Replay materials: https://pubbug.org/investigations/blacklight
 Decisions and revisions: https://pubbug.org/outcomes#accountability

@@ -24,6 +24,7 @@ export default async function Desk(){
     <h1>Open investigations</h1>
     <p className="page-lead">Read the source first, then compare your answer with other readers.</p>
     <nav className={styles.jumpNav} aria-label="Investigation sections">
+      <a href="/great-ai-audit">Great AI Audit findings</a>
       <a href="/">Find a paper</a>
       <a href="/outcomes">What changed</a>
       <a href="/missions">Blind reviews</a>

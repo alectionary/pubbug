@@ -383,6 +383,7 @@ export function PaperDirectory({
           <a className={styles.talk} href={paperLink(id)+"?ask=1#compose-comment"}>Ask about this paper →</a>
         </div>}
         {!searching && !following && <div className={styles.tools}>
+          <a href="/great-ai-audit" className={styles.talk}>Great AI Audit findings</a>
           <a href="/discussions" className={styles.talk}>Join a discussion</a>
           <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={() => browseResults()}>All papers</button>

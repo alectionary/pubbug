@@ -30,7 +30,7 @@ const sitemap = require("../src/app/sitemap.ts").default;
 const { calculators } = require("../src/lib/tools.ts");
 const { unifiedCases } = require("../src/lib/ledger.ts");
 const { scopeOfFinding } = require("../src/lib/domain/accountability.ts");
-const { observationCatalog } = require("../src/lib/paper-observations.ts");
+const { observationCatalog, observationsFor } = require("../src/lib/paper-observations.ts");
 const checks = require("../data/checks.json");
 
 const appRoot = path.resolve(import.meta.dirname, "..", "src", "app");
@@ -312,6 +312,8 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
     for (const required of [
       "/",
       "/audit",
+      "/great-ai-audit",
+      "/investigations/rechecks",
       "/cases",
       "/observations",
       "/literature",
@@ -355,6 +357,14 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
             `missing companion work DOI ${work.doi}`,
           );
         }
+      }
+    }
+    const { reportDirectory } = require("@/lib/external-reports");
+    const { replayFor } = require("@/lib/rechecks");
+    for (const { doi } of reportDirectory) {
+      if (replayFor(doi)) {
+        const canonical = observationsFor(doi)?.doi ?? doi;
+        assert.ok(byUrl.has(SITE_URL + "/paper/" + encodeURIComponent(canonical)), "missing recheck " + canonical);
       }
     }
     for (const paper of observationCatalog().papers) {

@@ -3050,6 +3050,58 @@
     "kind": "check"
   },
   {
+    "id": "CHK-gao-2022-poly-protac-stitched-mice",
+    "doi": "10.1038/s41467-022-32050-4",
+    "paperTitle": "Engineered bioorthogonal POLY-PROTAC nanoparticles for tumour-specific protein degradation and precise cancer therapy",
+    "keys": [
+      "10.1038/s41467-022-32050-4",
+      "pmid:35882867",
+      "pmc9325692"
+    ],
+    "title": "All 20 mice in Figure 6b match two other sheets except nine round-number shifts",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-miyamoto-2019-gut-microbiota-pufa-formulas",
+    "doi": "10.1038/s41467-019-11978-0",
+    "paperTitle": "Gut microbiota confers host resistance to obesity by metabolizing dietary polyunsaturated fatty acids",
+    "keys": [
+      "10.1038/s41467-019-11978-0",
+      "pmid:31488836",
+      "pmc6728375"
+    ],
+    "title": "Ten live 0.9x and 1.1x formulas sit inside a mouse obesity workbook's insulin rows",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-ma-2019-col1a1-hcc-shifting-cohort",
+    "doi": "10.3390/cancers11060786",
+    "paperTitle": "Collagen 1A1 (COL1A1) Is a Reliable Biomarker and Putative Therapeutic Target for Hepatocellular Carcinogenesis and Metastasis",
+    "keys": [
+      "10.3390/cancers11060786",
+      "pmid:31181620",
+      "pmc6627889"
+    ],
+    "title": "Seven liver cancer patients died, yet the survival table requires more than 2,400 deaths",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-shrestha-2024-ptmgpt2-impossible-metrics",
+    "doi": "10.1038/s41467-024-51071-9",
+    "paperTitle": "Post-translational modification prediction via prompt-based fine-tuning of a GPT-2 model",
+    "keys": [
+      "10.1038/s41467-024-51071-9",
+      "pmid:39107330",
+      "pmc11303401"
+    ],
+    "title": "35 of 74 benchmark rows in a Nature Communications protein AI paper break F1 and MCC math",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
