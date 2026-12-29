@@ -56,10 +56,27 @@ export interface CodeAuditFinding {
     | "stata_hardcoded_row_replace"
     | "stata_presplit_egen"
     | "stata_seed_loop"
+    | "stata_honestdid_negative_index"
+    | "stata_honestdid_csdid_base_period"
+    | "stata_merge_mm"
+    | "stata_hardcoded_id_drops"
+    | "stata_poisson_log_outcome"
     | "r_as_numeric_factor"
     | "r_presplit_preprocess"
     | "r_omics_raw_pvalue_as_fdr"
     | "r_seed_scan_loop"
+    | "r_fixest_silent_vcov_fix"
+    | "r_honestdid_did_base_period"
+    | "r_poisson_log_outcome"
+    | "r_variadic_mean"
+    | "r_uncentered_r2_through_origin"
+    | "r_overlap_pvalue_excludes_observation"
+    | "overlap_pvalue_excludes_observation"
+    | "scanpy_raw_count_expm1_dge_overflow"
+    | "uncentered_or_inverted_r2"
+    | "metric_assignment_mismatch"
+    | "test_threshold_tuning"
+    | "target_in_features"
     | "matlab_presplit_preprocess"
     | "matlab_presplit_filtfilt"
     | "matlab_circular_roi_selection"
@@ -101,6 +118,7 @@ export interface CodeAuditReport {
 export interface ParsedNotebook {
   code: string;
   executionCounts: number[];
+  stderrStreams?: Array<{ cellIndex: number; line: number; text: string }>;
 }
 
 export function parseNotebook(raw: string): ParsedNotebook | null {
@@ -110,23 +128,47 @@ export function parseNotebook(raw: string): ParsedNotebook | null {
         cell_type?: string;
         source?: string[] | string;
         execution_count?: number | null;
+        outputs?: Array<{
+          output_type?: string;
+          name?: string;
+          text?: string[] | string;
+        }>;
       }>;
     };
     if (!Array.isArray(nb.cells)) return null;
     const codeParts: string[] = [];
     const executionCounts: number[] = [];
-    for (const cell of nb.cells) {
-      if (cell.cell_type !== "code") continue;
-      codeParts.push(
-        Array.isArray(cell.source) ? cell.source.join("") : cell.source || "",
-      );
+    const stderrStreams: Array<{ cellIndex: number; line: number; text: string }> = [];
+    let currentLine = 1;
+    for (let ci = 0; ci < nb.cells.length; ci++) {
+      const cell = nb.cells[ci];
+      if (!cell || cell.cell_type !== "code") continue;
+      const cellCode = Array.isArray(cell.source) ? cell.source.join("") : cell.source || "";
+      const cellStartLine = currentLine;
+      codeParts.push(cellCode);
+      currentLine += cellCode.split(/\r?\n/).length + 1;
       if (typeof cell.execution_count === "number") {
         executionCounts.push(cell.execution_count);
+      }
+      if (Array.isArray(cell.outputs)) {
+        for (const out of cell.outputs) {
+          if (
+            out &&
+            out.output_type === "stream" &&
+            (out.name === undefined || out.name === "stderr")
+          ) {
+            const msg = Array.isArray(out.text) ? out.text.join("") : out.text || "";
+            if (msg) {
+              stderrStreams.push({ cellIndex: ci + 1, line: cellStartLine, text: msg });
+            }
+          }
+        }
       }
     }
     return {
       code: codeParts.join("\n\n"),
       executionCounts,
+      stderrStreams,
     };
   } catch {
     return null;
@@ -156,6 +198,34 @@ function checkNotebookExecutionOrder(
         snippet: `execution_count sequence: [${counts.slice(0, 12).join(", ")}${counts.length > 12 ? ", ..." : ""}] (cell ${i + 1}: ${curr} < ${prev})`,
         explanation:
           "Code cells were executed non-monotonically (eyadstein/leaklens rule). Out-of-order execution can leave stale in-memory state, hidden leakage, or irreproducible figures.",
+      };
+    }
+  }
+  return null;
+}
+
+function checkNotebookScanpyOverflow(
+  fileName: string,
+  streams: Array<{ cellIndex: number; line: number; text: string }> | undefined,
+): CodeAuditFinding | null {
+  if (!streams || streams.length === 0) return null;
+  const ctxRe = /(?:scanpy[/\\]tools[/\\]_rank_genes_groups\.py|rank_genes_groups\b)/;
+  const ovfRe = /RuntimeWarning:\s*overflow encountered in expm1\b/;
+  for (const s of streams) {
+    if (ctxRe.test(s.text) && ovfRe.test(s.text)) {
+      const m =
+        s.text.match(
+          /(?:scanpy[/\\]tools[/\\]_rank_genes_groups\.py|rank_genes_groups\b)[^\n]*\s*RuntimeWarning:\s*overflow encountered in expm1\b|RuntimeWarning:\s*overflow encountered in expm1\b[^\n]*(?:scanpy[/\\]tools[/\\]_rank_genes_groups\.py|rank_genes_groups\b)/,
+        ) ?? s.text.match(ovfRe);
+      return {
+        id: `scanpy-expm1-${fileName}-${s.cellIndex}`,
+        file: fileName,
+        line: s.line,
+        rule: "scanpy_raw_count_expm1_dge_overflow",
+        severity: "CRITICAL",
+        title: "Saved Scanpy DGE stderr reports `overflow encountered in expm1`",
+        snippet: (m?.[0] ?? s.text).trim().slice(0, 160),
+        explanation: `Cell ${s.cellIndex} stderr shows a Scanpy \`_rank_genes_groups\` \`expm1\` overflow warning, indicating raw unlogged counts were passed to a log-normalized differential-expression routine (marcusbuffett/science-audit rule).`,
       };
     }
   }
@@ -231,6 +301,11 @@ export function auditMlCodeFiles(
           parsed.executionCounts,
         );
         if (nbOrder) findings.push(nbOrder);
+        const scanpyHit = checkNotebookScanpyOverflow(
+          file.name,
+          parsed.stderrStreams,
+        );
+        if (scanpyHit) findings.push(scanpyHit);
         text = parsed.code;
       }
     }
@@ -300,11 +375,321 @@ export function auditMlCodeFiles(
     const groupSplitters = new Set<string>();
     const timeSortedVars = new Set<string>();
     const groupbyTargetMaps = new Set<string>();
+    const overlapCountVars = new Set<string>();
+    const uncenteredDenomVars = new Map<string, number>();
+    const testCurveVars = new Set<string>();
+    const testLabelVars = new Set<string>();
+    const pendingHypergeomSf = new Map<
+      string,
+      { line: number; kExpr: string; snippet: string }
+    >();
+
+    const TEST_LABEL_NAME_RE =
+      /^(?:(?:y|targets?|labels?)_?(?:test|holdout)|(?:test|holdout)_?(?:y|targets?|labels?))$/i;
+    const FEATURE_NAME_RE = /^(?:x|features?)(?:_.*)?$/i;
+    const R2_DEST_RE = /^(?:.*_)?(?:r_?2|r_squared|rsquared)(?:_.*)?$/i;
+    const THRESH_DEST_RE = /^.*(?:thresh|cut_?off)/i;
+    const UNCENTERED_Y_SUM_RE =
+      /(?:(?:np|numpy|jnp|torch)\.)?sum\s*\(\s*(?:(?:np|numpy|torch)\.square\s*\(\s*(y(?:_?(?:true|test|actual|obs))?|target|actual|observed)\s*\)|(y(?:_?(?:true|test|actual|obs))?|target|actual|observed)\s*\*\*\s*2)\s*\)|(?:y(?:_?(?:true|test|actual|obs))?|target|actual|observed)\s*\*\*\s*2\s*\)\s*\.sum\s*\(\s*\)/i;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
+      const codeOnly = trimmed.replace(/#.*$/, "").trim();
+      if (!codeOnly) continue;
+
+      // Track test labels returned as 4th element of train_test_split
+      const splitUnpack = codeOnly.match(
+        /^(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*=\s*train_test_split\s*\(/,
+      );
+      if (splitUnpack?.[4]) {
+        testLabelVars.add(splitUnpack[4]);
+      }
+
+      // Track overlap counts: k = len(a & b) or k = len(a.intersection(b))
+      const ovAssign = codeOnly.match(
+        /^(\w+)\s*=\s*len\s*\(\s*(?:[^)]+&[^)]+|[^)]+\.intersection\s*\([^)]*\))\s*\)\s*$/,
+      );
+      if (ovAssign?.[1]) {
+        overlapCountVars.add(ovAssign[1]);
+      }
+
+      // Check deferred hypergeom.pmf addition on next line: p += hypergeom.pmf(k, ...)
+      const pmfAug = codeOnly.match(
+        /^(\w+)\s*\+=\s*(?:[\w.]*\.)?hypergeom\.pmf\s*\(\s*([^,)]+)/,
+      );
+      if (pmfAug?.[1]) {
+        pendingHypergeomSf.delete(pmfAug[1]);
+      }
+
+      // Rule: overlap_pvalue_excludes_observation
+      const sfMatch = codeOnly.match(
+        /(?:^(\w+)\s*=\s*)?.*?\bhypergeom\.sf\s*\(\s*((?:[^,()]|\([^()]*\))+)\s*,/,
+      );
+      if (sfMatch?.[2]) {
+        const destVar = sfMatch[1] ?? "";
+        const kExpr = sfMatch[2].replace(/^k\s*=\s*/, "").trim();
+        const isDirectOverlap =
+          /^len\s*\(\s*(?:[^)]+&[^)]+|[^)]+\.intersection\s*\([^)]*\))\s*\)$/.test(
+            kExpr,
+          );
+        const isTrackedOverlap = overlapCountVars.has(kExpr);
+        const subtractsOne = /-\s*1\b/.test(kExpr);
+        const hasInlinePmf = /\+\s*(?:[\w.]*\.)?hypergeom\.pmf\s*\(/.test(codeOnly);
+        if ((isDirectOverlap || isTrackedOverlap) && !subtractsOne && !hasInlinePmf) {
+          if (destVar) {
+            pendingHypergeomSf.set(destVar, {
+              line: i + 1,
+              kExpr,
+              snippet: codeOnly.slice(0, 160),
+            });
+          } else {
+            findings.push({
+              id: `py-hypergeom-sf-${file.name}-${i + 1}`,
+              file: file.name,
+              line: i + 1,
+              rule: "overlap_pvalue_excludes_observation",
+              severity: "CRITICAL",
+              title: "`hypergeom.sf(overlap, ...)` excludes the observed overlap (off-by-one)",
+              snippet: codeOnly.slice(0, 160),
+              explanation:
+                "SciPy `hypergeom.sf(k, ...)` computes P(X > k) rather than P(X >= k). Pass `k - 1` or add `hypergeom.pmf(k, ...)` so the observed overlap is included in the enrichment p-value (marcusbuffett/science-audit rule).",
+            });
+          }
+        }
+      }
+
+      // Rule: uncentered_or_inverted_r2
+      const assignParts = codeOnly.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
+      if (assignParts?.[1] && assignParts[2]) {
+        const dest = assignParts[1];
+        const rhs = assignParts[2].trim();
+        if (UNCENTERED_Y_SUM_RE.test(rhs)) {
+          uncenteredDenomVars.set(dest, i + 1);
+        }
+        if (R2_DEST_RE.test(dest)) {
+          const isUncenteredDirect =
+            /^1(?:\.0)?\s*-\s*.+\/\s*(?:\(?\s*(?:(?:np|numpy|jnp|torch)\.)?sum\s*\(\s*(?:(?:np|numpy|torch)\.square\s*\(\s*(?:y(?:_?(?:true|test|actual|obs))?|target|actual|observed)\s*\)|(?:y(?:_?(?:true|test|actual|obs))?|target|actual|observed)\s*\*\*\s*2)\s*\)|\(?[^/]+\)?\s*\/\s*([A-Za-z_]\w*))/i.test(
+              rhs,
+            );
+          const divMatch = rhs.match(/^1(?:\.0)?\s*-\s*[^/]+\/\s*\(?\s*([A-Za-z_]\w*)\s*\)?$/);
+          const usesUncenteredVar =
+            divMatch?.[1] !== undefined && uncenteredDenomVars.has(divMatch[1]);
+          if (
+            (/^1(?:\.0)?\s*-/.test(rhs) && UNCENTERED_Y_SUM_RE.test(rhs)) ||
+            (isUncenteredDirect && usesUncenteredVar) ||
+            usesUncenteredVar
+          ) {
+            findings.push({
+              id: `py-uncentered-r2-${file.name}-${i + 1}`,
+              file: file.name,
+              line: i + 1,
+              rule: "uncentered_or_inverted_r2",
+              severity: "HIGH",
+              title: "Uncentered R² denominator sums `y**2` without subtracting mean",
+              snippet: codeOnly.slice(0, 160),
+              explanation: `R² assigned to \`${dest}\` divides residual sum of squares by uncentered \`sum(y**2)\` instead of centered \`sum((y - y.mean())**2)\` (marcusbuffett/science-audit rule).`,
+            });
+          } else if (
+            /^1(?:\.0)?\s*\+\s*[\w.]*(?:res|sse|rss)[\w.]*\s*\//i.test(rhs) ||
+            /^[\w.]*(?:res|sse|rss)[\w.]*\s*\/\s*[\w.]+\s*-\s*1(?:\.0)?$/i.test(rhs)
+          ) {
+            findings.push({
+              id: `py-inverted-r2-${file.name}-${i + 1}`,
+              file: file.name,
+              line: i + 1,
+              rule: "uncentered_or_inverted_r2",
+              severity: "CRITICAL",
+              title: "Inverted sign in R² formula (`1 + sse / sst` or `sse / sst - 1`)",
+              snippet: codeOnly.slice(0, 160),
+              explanation: `R² assigned to \`${dest}\` uses an inverted sign on the residual ratio instead of \`1 - sse / sst\` (marcusbuffett/science-audit rule).`,
+            });
+          }
+        }
+
+        // Rule: metric_assignment_mismatch (wrong metric function or negated score)
+        const negMetricMatch = rhs.match(
+          /^-\s*(?:[\w.]*\.)?(accuracy_score|roc_auc_score|f1_score|r2_score)\s*\(/,
+        );
+        if (
+          negMetricMatch?.[1] &&
+          /^(?:.*_)?(?:scores?|results?|acc(?:uracy)?|auc|auroc|r2|f1)(?:_.*)?$/i.test(
+            dest,
+          )
+        ) {
+          findings.push({
+            id: `py-neg-metric-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "metric_assignment_mismatch",
+            severity: "HIGH",
+            title: `Negated evaluation score (\`-${negMetricMatch[1]}\`) assigned to \`${dest}\``,
+            snippet: codeOnly.slice(0, 160),
+            explanation: `Assigning \`-${negMetricMatch[1]}(...)\` directly to \`${dest}\` negates an evaluation metric rather than storing the score (marcusbuffett/science-audit rule).`,
+          });
+        }
+        const metricCallMatch = rhs.match(
+          /^(?:[\w.]*\.)?(accuracy_score|roc_auc_score|f1_score|r2_score)\s*\(/,
+        );
+        if (metricCallMatch?.[1]) {
+          const actual = metricCallMatch[1].replace(/_score$/, "");
+          const destLow = dest.toLowerCase();
+          const expected =
+            destLow === "auc" || destLow === "auroc"
+              ? "roc_auc"
+              : destLow === "acc"
+                ? "accuracy"
+                : destLow;
+          if (
+            (expected === "accuracy" ||
+              expected === "roc_auc" ||
+              expected === "f1" ||
+              expected === "r2") &&
+            actual !== expected
+          ) {
+            findings.push({
+              id: `py-metric-mismatch-${file.name}-${i + 1}`,
+              file: file.name,
+              line: i + 1,
+              rule: "metric_assignment_mismatch",
+              severity: "CRITICAL",
+              title: `Metric mismatch: \`${metricCallMatch[1]}()\` assigned to \`${dest}\``,
+              snippet: codeOnly.slice(0, 160),
+              explanation: `\`${metricCallMatch[1]}()\` computes \`${actual}\` but is assigned to variable \`${dest}\` (expected \`${expected}\`) (marcusbuffett/science-audit rule).`,
+            });
+          }
+        }
+
+        // Rule: test_threshold_tuning
+        const usesTestLabels = (() => {
+          const idents = rhs.match(/\b[A-Za-z_]\w*\b/g) ?? [];
+          return idents.some(
+            (id) => TEST_LABEL_NAME_RE.test(id) || testLabelVars.has(id),
+          );
+        })();
+        const usesTestCurve = (() => {
+          const idents = rhs.match(/\b[A-Za-z_]\w*\b/g) ?? [];
+          return idents.some((id) => testCurveVars.has(id));
+        })();
+        if (
+          (usesTestLabels || usesTestCurve) &&
+          /\b(?:roc_curve|precision_recall_curve)\s*\(/.test(rhs)
+        ) {
+          testCurveVars.add(dest);
+        }
+        if (
+          THRESH_DEST_RE.test(dest) &&
+          (usesTestLabels || usesTestCurve) &&
+          (/\b(?:argmax|argmin|idxmax|idxmin|max|min)\s*\(/.test(rhs) ||
+            (usesTestCurve && /\[[^\]]+\]/.test(rhs)))
+        ) {
+          findings.push({
+            id: `py-test-thresh-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "test_threshold_tuning",
+            severity: "CRITICAL",
+            title: "Decision threshold selected directly from held-out test labels",
+            snippet: codeOnly.slice(0, 160),
+            explanation: `Threshold variable \`${dest}\` is optimized using held-out test labels/ROC curve at line ${i + 1}, leaking test-set outcomes into the classification cutoff (marcusbuffett/science-audit rule).`,
+          });
+        }
+
+        // Rule: target_in_features (with lambda-parameter exclusion & no bare `y`)
+        const lambdaParams = new Set<string>();
+        for (const lm of rhs.matchAll(/\blambda\s+([^:]+):/g)) {
+          const paramList = lm[1] ?? "";
+          for (const rawP of paramList.split(",")) {
+            const pName = rawP.replace(/=.*$/, "").replace(/^\*+/, "").trim();
+            if (/^[A-Za-z_]\w*$/.test(pName)) lambdaParams.add(pName);
+          }
+        }
+        const rhsNoStrings = rhs.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, "''");
+        const rhsIdents = (rhsNoStrings.match(/\b[A-Za-z_]\w*\b/g) ?? []).filter(
+          (id) => !lambdaParams.has(id),
+        );
+        const hasTargetIdent = rhsIdents.some(
+          (id) =>
+            TEST_LABEL_NAME_RE.test(id) ||
+            testLabelVars.has(id) ||
+            id === "target" ||
+            id === "labels" ||
+            id === "y_train" ||
+            id === "y_test",
+        );
+        const hasLabelSubscript = /\[\s*['"](?:y|target|label|y_test)['"]\s*\]/.test(rhs);
+        if (
+          FEATURE_NAME_RE.test(dest) &&
+          (hasTargetIdent || hasLabelSubscript) &&
+          /\b(?:concat|concatenate|column_stack|hstack|stack|cat|assign)\s*\(/.test(rhs)
+        ) {
+          findings.push({
+            id: `py-target-feat-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "target_in_features",
+            severity: "CRITICAL",
+            title: "Target/label vector concatenated directly into feature matrix",
+            snippet: codeOnly.slice(0, 160),
+            explanation: `Feature matrix \`${dest}\` at line ${i + 1} concatenates target/label data directly into predictors, causing direct target leakage (marcusbuffett/science-audit rule).`,
+          });
+        }
+      }
+
+      // Tuple unpacking for roc_curve / precision_recall_curve on test labels
+      const tupleCurve = codeOnly.match(
+        /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=\s*(?:[\w.]*\.)?(?:roc_curve|precision_recall_curve)\s*\((.+)\)$/,
+      );
+      if (tupleCurve?.[1] && tupleCurve[2]) {
+        const argIdents = tupleCurve[2].match(/\b[A-Za-z_]\w*\b/g) ?? [];
+        if (argIdents.some((id) => TEST_LABEL_NAME_RE.test(id) || testLabelVars.has(id))) {
+          for (const tv of tupleCurve[1].split(",")) {
+            const v = tv.trim();
+            if (v && v !== "_") testCurveVars.add(v);
+          }
+        }
+      }
+
+      // Subscript feature column derived directly from labels: X["leak"] = y_test / df["target"]
+      const subFeatAssign = codeOnly.match(/^([A-Za-z_]\w*)\s*\[[^\]]+\]\s*=\s*(.+)$/);
+      if (subFeatAssign?.[1] && subFeatAssign[2] && FEATURE_NAME_RE.test(subFeatAssign[1])) {
+        const rhs = subFeatAssign[2];
+        const lambdaParams = new Set<string>();
+        for (const lm of rhs.matchAll(/\blambda\s+([^:]+):/g)) {
+          const paramList = lm[1] ?? "";
+          for (const rawP of paramList.split(",")) {
+            const pName = rawP.replace(/=.*$/, "").replace(/^\*+/, "").trim();
+            if (/^[A-Za-z_]\w*$/.test(pName)) lambdaParams.add(pName);
+          }
+        }
+        const rhsNoStrings = rhs.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, "''");
+        const rhsIdents = (rhsNoStrings.match(/\b[A-Za-z_]\w*\b/g) ?? []).filter(
+          (id) => !lambdaParams.has(id),
+        );
+        const hasTargetIdent = rhsIdents.some(
+          (id) =>
+            TEST_LABEL_NAME_RE.test(id) ||
+            testLabelVars.has(id) ||
+            id === "target" ||
+            id === "labels" ||
+            id === "y_train" ||
+            id === "y_test",
+        );
+        const hasLabelSubscript = /\[\s*['"](?:y|target|label|y_test)['"]\s*\]/.test(rhs);
+        if (hasTargetIdent || hasLabelSubscript) {
+          findings.push({
+            id: `py-target-feat-col-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "target_in_features",
+            severity: "CRITICAL",
+            title: "Feature column derived directly from target/labels",
+            snippet: codeOnly.slice(0, 160),
+            explanation: `Feature column on \`${subFeatAssign[1]}\` at line ${i + 1} is computed directly from label/target values, causing target leakage (marcusbuffett/science-audit rule).`,
+          });
+        }
+      }
 
       const overInit = trimmed.match(
         /^(\w+)\s*=\s*(?:SMOTE|ADASYN|BorderlineSMOTE|SVMSMOTE|RandomOverSampler|SMOTETomek|SMOTEENN)\s*\(/,
@@ -666,6 +1051,19 @@ export function auditMlCodeFiles(
             "X_test/y_test is passed directly to training validation or early stopping, turning the held-out test set into a tuning set.",
         });
       }
+    }
+
+    for (const [, pending] of pendingHypergeomSf) {
+      findings.push({
+        id: `py-hypergeom-sf-${file.name}-${pending.line}`,
+        file: file.name,
+        line: pending.line,
+        rule: "overlap_pvalue_excludes_observation",
+        severity: "CRITICAL",
+        title: "`hypergeom.sf(overlap, ...)` excludes the observed overlap (off-by-one)",
+        snippet: pending.snippet,
+        explanation: `SciPy \`hypergeom.sf(${pending.kExpr}, ...)\` computes P(X > k) rather than P(X >= k) without subtracting 1 or adding \`hypergeom.pmf(${pending.kExpr}, ...)\` (marcusbuffett/science-audit rule).`,
+      });
     }
   }
 

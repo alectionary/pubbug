@@ -79,16 +79,22 @@ const EXPECTED_FIELD_IDS = [
   "field_bayesian_trials",
 ];
 
-test("scanner-registry: single source of truth contains all 10 core + 16 psych + 18 field + genomics_accessions scanners and is browser-clean", () => {
+test("scanner-registry: single source of truth contains all 10 core + 16 psych + 19 field + genomics_accessions + peer_closures scanners and is browser-clean", () => {
   const ids = TEXT_ADVANCED_SCANNERS.map((s) => s.id);
   const idSet = new Set(ids);
   assert.equal(idSet.size, ids.length, "Duplicate scanner IDs in TEXT_ADVANCED_SCANNERS");
   assert.equal(
     ids.length,
-    EXPECTED_CORE_IDS.length + EXPECTED_PSYCH_IDS.length + EXPECTED_FIELD_IDS.length + 1,
-    `Expected 45 registered scanners, got ${ids.length}`,
+    EXPECTED_CORE_IDS.length + EXPECTED_PSYCH_IDS.length + EXPECTED_FIELD_IDS.length + 2,
+    `Expected 47 registered scanners, got ${ids.length}`,
   );
-  for (const id of [...EXPECTED_CORE_IDS, ...EXPECTED_PSYCH_IDS, ...EXPECTED_FIELD_IDS, "genomics_accessions"]) {
+  for (const id of [
+    ...EXPECTED_CORE_IDS,
+    ...EXPECTED_PSYCH_IDS,
+    ...EXPECTED_FIELD_IDS,
+    "genomics_accessions",
+    "peer_closures",
+  ]) {
     assert.ok(idSet.has(id), `Missing scanner '${id}' in TEXT_ADVANCED_SCANNERS`);
   }
 

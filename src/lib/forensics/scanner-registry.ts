@@ -48,6 +48,7 @@ import { scanFieldPhysicsAstro } from "./field-physics-astro";
 import { scanFieldEeChemeSys } from "./field-ee-cheme-sys";
 import { scanFieldBayesianTrials } from "./field-bayesian-trials";
 import { scanGenomicsAccessions } from "./genomics-qc";
+import { scanPeerClosures } from "./peer-closures";
 
 export interface RegisteredAdvancedScanner {
   readonly id: string;
@@ -285,6 +286,11 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
     id: "genomics_accessions",
     scan: scanGenomicsAccessions,
     cue: /\b(?:(?:srr|err|drr|srp|erp|drp|srx|erx|drx|srs|ers|drs|crs|crx|gse|gsm|gpl|prjna|prjeb|prjdb|samn|samd|samea|sameg|encsr|encbs|encdo)(?:[\dx?]|tbd|nnn)|e-(?:mtab|geod)-)|\b(?:geo|sra|ena|ddbj|encode|bioproject|biosample|accessions?|deposited)\b/i,
+  },
+  {
+    id: "peer_closures",
+    scan: scanPeerClosures,
+    cue: /\t|\||\b(?:wilcoxon|exclu\w*|remov\w*|missing|incomplete|cram[eé]r|phi)\b|φ|χ\s*[²2]|chi[-\s]?square/i,
   },
 ];
 

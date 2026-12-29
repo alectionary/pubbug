@@ -286,6 +286,9 @@ const MULTI_TEST_ADJ_CUE =
 const ONE_TAILED_CUE =
   /\b(?:one[- ]?(?:tail(?:ed)?|sided)|directional\s+(?:test|hypothesis)|1[- ]?tail(?:ed)?)\b/i;
 
+const SPEARMAN_R_CUE =
+  /\b(?:spearman(?:'s|’s)?|rank[- ]?order\s+correlat|rank\s+correlat|kendall(?:'s|’s)?|polyserial|polychoric|tetrachoric|bicor|biweight\s+midcorrelat|r_?s|rho)\b|ρ/i;
+
 const EXACT_OR_PERM_CHI2_CUE =
   /\b(?:monte\s+carlo|permut(?:ation|ational|ed)|exact\s+test|fisher'?s?\s+exact|yates'?s?\s+continuity|simulated\s+p|bootstrap(?:ped)?\s+p)\b/i;
 
@@ -679,12 +682,30 @@ export function runStatCheckSummary(
     const { value: repP, places } = parsedP;
     const key = `r:${df}:${statRaw}:${op}:${repP}:${places}`;
     if (df <= 0 || !Number.isFinite(df) || repP > 1 || Math.abs(stat) >= 1) continue;
+    const rCtx = normalized.slice(
+      Math.max(0, m.index - 220),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
     const compP = pFromR(stat, df);
     const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = absStat + half >= 1 ? 0 : pFromR(absStat + half, df);
     const pMax = pFromR(Math.max(0, absStat - half), df);
     if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if ((op === "=" || op === ">" || op === ">=") && repP > compP && MULTI_TEST_ADJ_CUE.test(rCtx)) {
+      continue;
+    }
+    if (ONE_TAILED_CUE.test(rCtx)) {
+      const oneTail = checkInconsistency(
+        compP / 2,
+        pMin / 2,
+        pMax / 2,
+        repP,
+        op,
+        places,
+      );
+      if (!oneTail.isError) continue;
+    }
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -693,6 +714,9 @@ export function runStatCheckSummary(
       op,
       places,
     );
+    if (isError && SPEARMAN_R_CUE.test(rCtx)) {
+      continue;
+    }
     const reading: StatisticReading = {
       rawMatch: text.slice(m.index, m.index + m[0].length),
       testType: "r",

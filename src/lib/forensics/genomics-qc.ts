@@ -2453,3 +2453,380 @@ export function auditBarcodeFile(file: {
   }
   return findings;
 }
+
+export interface GeoSexMismatchSample {
+  sample: string;
+  annotated: "M" | "F";
+  inferred: "M" | "F";
+  xistZ: number;
+  yZ: number;
+}
+
+export interface GeoSexMismatchFinding {
+  rule: "geo_sex_label_mismatch";
+  severity: "CRITICAL" | "HIGH";
+  evaluated: number;
+  mismatchCount: number;
+  systematicSwap: boolean;
+  probes: string[];
+  gaps: {
+    XIST: { gap: number; withinGroupSd: number };
+    Y: { gap: number; withinGroupSd: number };
+    contrast: { gap: number; withinGroupSd: number };
+  };
+  mismatches: GeoSexMismatchSample[];
+  explanation: string;
+}
+
+const GEO_SEX_PROBES: Record<string, readonly string[]> = {
+  XIST: [
+    "XIST",
+    "214218_S_AT",
+    "221728_X_AT",
+    "224588_AT",
+    "224589_AT",
+    "224590_AT",
+    "227671_AT",
+    "235446_AT",
+    "243712_AT",
+    "ILMN_1764573",
+  ],
+  RPS4Y1: ["RPS4Y1", "201909_AT", "ILMN_1783142"],
+  DDX3Y: [
+    "DDX3Y",
+    "1570359_AT",
+    "1570360_S_AT",
+    "205000_AT",
+    "205001_S_AT",
+    "ILMN_1732039",
+  ],
+  KDM5D: ["KDM5D", "206700_S_AT", "ILMN_1685690"],
+  UTY: [
+    "UTY",
+    "208067_X_AT",
+    "210322_X_AT",
+    "211149_AT",
+    "ILMN_1651456",
+    "ILMN_1739587",
+    "ILMN_2264634",
+  ],
+  EIF1AY: [
+    "EIF1AY",
+    "204409_S_AT",
+    "204410_AT",
+    "ILMN_1755537",
+    "ILMN_2228976",
+  ],
+};
+
+const GEO_SEX_MARKER_MAP = new Map<string, string>();
+for (const [gene, probes] of Object.entries(GEO_SEX_PROBES)) {
+  for (const p of probes) GEO_SEX_MARKER_MAP.set(p, gene);
+}
+
+const GEO_SEX_LABEL_RE =
+  /^(?:(?:donor |patient |subject |biological )?(?:sex|gender)\s*[:=]\s*)?(male|female|m|f)$/i;
+const GEO_SEX_HEADER_TOKEN_RE =
+  /(?:^|[\s_.-])(male|female)(?:$|[\s_.-])|(?:^|[_-])sex[:=_-]?(m|f)(?:$|[_-])/i;
+const GEO_TECH_RE =
+  /\btechnical\b|\b(?:tech|array|sequencing|platform)[\s_-]*(?:rep|dup)|\bre-?(?:hybridi[zs]|sequenc|run)|\baliquot\b/i;
+
+function unquoteCell(raw: string): string {
+  return raw.trim().replace(/^"+|"+$/g, "").replace(/""/g, '"').trim();
+}
+
+function medianOf(values: number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[mid] ?? 0;
+  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+}
+
+function zScoreVector(vec: number[]): number[] | null {
+  const n = vec.length;
+  if (n < 2) return null;
+  let sum = 0;
+  for (const v of vec) {
+    if (!Number.isFinite(v)) return null;
+    sum += v;
+  }
+  const mean = sum / n;
+  let ss = 0;
+  for (const v of vec) {
+    const d = v - mean;
+    ss += d * d;
+  }
+  const sd = Math.sqrt(ss / n);
+  if (!Number.isFinite(sd) || sd <= 0) return null;
+  return vec.map((v) => (v - mean) / sd);
+}
+
+/**
+ * Offline GEO `series_matrix.txt` or expression TSV sex-label mismatch detector
+ * (ported from marcusbuffett/science-audit `audit_geo_sra_genomics.py`, MIT).
+ */
+export function scanGeoSexMismatch(text: string): GeoSexMismatchFinding | null {
+  if (!text || text.length < 40) return null;
+  const lines = text.split(/\r?\n/);
+
+  let samples: string[] = [];
+  const sampleSexSets: Array<Set<"M" | "F">> = [];
+  const sampleMetaText: string[] = [];
+  const geneRows = new Map<string, number[]>();
+
+  const isSeriesMatrix =
+    lines.some((l) => l.startsWith("!Sample_") || l.startsWith("!series_matrix_table_begin"));
+
+  if (isSeriesMatrix) {
+    const metaRows: Array<{ key: string; vals: string[] }> = [];
+    let inTable = false;
+    for (const rawLine of lines) {
+      if (!rawLine) continue;
+      if (rawLine.startsWith("!series_matrix_table_end")) break;
+      if (rawLine.startsWith("!series_matrix_table_begin")) {
+        inTable = true;
+        continue;
+      }
+      const fields = rawLine.split("\t");
+      const key = unquoteCell(fields[0] ?? "");
+      if (!inTable && samples.length === 0) {
+        if (
+          key === "!Sample_characteristics_ch1" ||
+          key === "!Sample_title" ||
+          key === "!Sample_source_name_ch1" ||
+          key === "!Sample_geo_accession"
+        ) {
+          metaRows.push({ key, vals: fields.slice(1).map(unquoteCell) });
+        } else if (key === "ID_REF") {
+          samples = fields.slice(1).map(unquoteCell);
+          inTable = true;
+        }
+        continue;
+      }
+      if (inTable && samples.length === 0) {
+        if (key === "ID_REF" || key.toLowerCase() === "gene" || key.toLowerCase() === "symbol") {
+          samples = fields.slice(1).map(unquoteCell);
+        }
+        continue;
+      }
+      if (samples.length > 0 && fields.length === samples.length + 1 && key) {
+        const upperKey = key.toUpperCase();
+        if (!GEO_SEX_MARKER_MAP.has(upperKey) || geneRows.has(upperKey)) continue;
+        const nums: number[] = [];
+        let ok = true;
+        for (let c = 1; c < fields.length; c++) {
+          const s = unquoteCell(fields[c] ?? "");
+          const v = Number(s);
+          if (!s || !Number.isFinite(v)) {
+            ok = false;
+            break;
+          }
+          nums.push(v);
+        }
+        if (ok) geneRows.set(upperKey, nums);
+      }
+    }
+    if (samples.length < 10) return null;
+    for (let i = 0; i < samples.length; i++) {
+      sampleSexSets.push(new Set<"M" | "F">());
+      sampleMetaText.push("");
+    }
+    for (const row of metaRows) {
+      if (row.vals.length !== samples.length) continue;
+      for (let i = 0; i < samples.length; i++) {
+        const val = row.vals[i] ?? "";
+        if (row.key === "!Sample_characteristics_ch1") {
+          const m = val.match(GEO_SEX_LABEL_RE);
+          if (m?.[1]) {
+            sampleSexSets[i]?.add(m[1][0]?.toUpperCase() === "F" ? "F" : "M");
+          }
+          sampleMetaText[i] = `${sampleMetaText[i] ?? ""} ${val}`;
+        } else if (row.key === "!Sample_title" || row.key === "!Sample_source_name_ch1") {
+          sampleMetaText[i] = `${sampleMetaText[i] ?? ""} ${val}`;
+        }
+      }
+    }
+  } else {
+    // Generic expression TSV: header row with sample IDs, optional sex/gender metadata row, gene rows
+    const nonEmpty = lines.filter((l) => l.trim().length > 0 && !l.trim().startsWith("#"));
+    if (nonEmpty.length < 3) return null;
+    const headerFields = (nonEmpty[0] ?? "").split("\t").map(unquoteCell);
+    if (headerFields.length < 11) return null;
+    samples = headerFields.slice(1);
+    for (let i = 0; i < samples.length; i++) {
+      sampleSexSets.push(new Set<"M" | "F">());
+      sampleMetaText.push(samples[i] ?? "");
+    }
+    let hasExplicitSexRow = false;
+    for (let r = 1; r < nonEmpty.length; r++) {
+      const fields = (nonEmpty[r] ?? "").split("\t").map(unquoteCell);
+      if (fields.length !== samples.length + 1) continue;
+      const key = fields[0] ?? "";
+      if (/^(?:sex|gender|biological_sex)$/i.test(key)) {
+        hasExplicitSexRow = true;
+        for (let i = 0; i < samples.length; i++) {
+          const m = (fields[i + 1] ?? "").match(GEO_SEX_LABEL_RE);
+          if (m?.[1]) {
+            sampleSexSets[i]?.add(m[1][0]?.toUpperCase() === "F" ? "F" : "M");
+          }
+        }
+        continue;
+      }
+      const upperKey = key.toUpperCase();
+      if (!GEO_SEX_MARKER_MAP.has(upperKey) || geneRows.has(upperKey)) continue;
+      const nums: number[] = [];
+      let ok = true;
+      for (let c = 1; c < fields.length; c++) {
+        const s = fields[c] ?? "";
+        const v = Number(s);
+        if (!s || !Number.isFinite(v)) {
+          ok = false;
+          break;
+        }
+        nums.push(v);
+      }
+      if (ok) geneRows.set(upperKey, nums);
+    }
+    if (!hasExplicitSexRow) {
+      for (let i = 0; i < samples.length; i++) {
+        const m = (samples[i] ?? "").match(GEO_SEX_HEADER_TOKEN_RE);
+        const tok = m?.[1] ?? m?.[2];
+        if (tok) {
+          sampleSexSets[i]?.add(tok[0]?.toUpperCase() === "F" ? "F" : "M");
+        }
+      }
+    }
+  }
+
+  const useIndices: number[] = [];
+  const annotatedSex: Array<"M" | "F"> = [];
+  for (let i = 0; i < samples.length; i++) {
+    const sexSet = sampleSexSets[i];
+    if (!sexSet || sexSet.size !== 1) continue;
+    const meta = (sampleMetaText[i] ?? "").replace(/_/g, " ");
+    if (GEO_TECH_RE.test(meta)) continue;
+    const sex = [...sexSet][0];
+    if (sex) {
+      useIndices.push(i);
+      annotatedSex.push(sex);
+    }
+  }
+
+  if (useIndices.length < 10) return null;
+  if (new Set(annotatedSex).size !== 2) return null;
+
+  const markerVectors = new Map<string, number[][]>();
+  const probes: string[] = [];
+  for (const [probe, allVals] of geneRows) {
+    const symbol = GEO_SEX_MARKER_MAP.get(probe);
+    if (!symbol) continue;
+    const sub = useIndices.map((idx) => allVals[idx] ?? Number.NaN);
+    const z = zScoreVector(sub);
+    if (!z) continue;
+    const list = markerVectors.get(symbol) ?? [];
+    list.push(z);
+    markerVectors.set(symbol, list);
+    probes.push(probe);
+  }
+
+  const xistRows = markerVectors.get("XIST");
+  if (!xistRows || markerVectors.size < 2) return null;
+
+  const n = useIndices.length;
+  const xAxis: number[] = [];
+  for (let p = 0; p < n; p++) {
+    xAxis.push(medianOf(xistRows.map((row) => row[p] ?? 0)));
+  }
+
+  const yGeneMedians: number[][] = [];
+  for (const [symbol, rows] of markerVectors) {
+    if (symbol === "XIST") continue;
+    const medRow: number[] = [];
+    for (let p = 0; p < n; p++) {
+      medRow.push(medianOf(rows.map((row) => row[p] ?? 0)));
+    }
+    yGeneMedians.push(medRow);
+  }
+  const yAxis: number[] = [];
+  for (let p = 0; p < n; p++) {
+    yAxis.push(medianOf(yGeneMedians.map((row) => row[p] ?? 0)));
+  }
+
+  const contrast = xAxis.map((xv, idx) => xv - (yAxis[idx] ?? 0));
+  const order = Array.from({ length: n }, (_, i) => i).toSorted(
+    (a, b) => (contrast[a] ?? 0) - (contrast[b] ?? 0),
+  );
+
+  let bestGap = -Infinity;
+  let cut = 1;
+  for (let k = 1; k < n; k++) {
+    const diff = (contrast[order[k] ?? 0] ?? 0) - (contrast[order[k - 1] ?? 0] ?? 0);
+    if (diff > bestGap) {
+      bestGap = diff;
+      cut = k;
+    }
+  }
+  if (Math.min(cut, n - cut) < 2) return null;
+
+  const maleIdx = order.slice(0, cut);
+  const femaleIdx = order.slice(cut);
+
+  const axisStats = (axis: number[]): { gap: number; withinGroupSd: number } | null => {
+    const low = maleIdx.map((i) => axis[i] ?? 0);
+    const high = femaleIdx.map((i) => axis[i] ?? 0);
+    const lowMean = low.reduce((s, v) => s + v, 0) / low.length;
+    const highMean = high.reduce((s, v) => s + v, 0) / high.length;
+    let ss = 0;
+    for (const v of low) ss += (v - lowMean) ** 2;
+    for (const v of high) ss += (v - highMean) ** 2;
+    const pooled = Math.sqrt(ss / (n - 2));
+    const gap = Math.min(...high) - Math.max(...low);
+    if (!Number.isFinite(gap) || !Number.isFinite(pooled) || gap <= 0 || gap < 2.5 * pooled) {
+      return null;
+    }
+    return { gap, withinGroupSd: pooled };
+  };
+
+  const xStats = axisStats(xAxis);
+  const yStats = axisStats(yAxis.map((v) => -v));
+  const cStats = axisStats(contrast);
+  if (!xStats || !yStats || !cStats) return null;
+
+  const femaleMinContrast = Math.min(...femaleIdx.map((i) => contrast[i] ?? 0));
+  const mismatches: GeoSexMismatchSample[] = [];
+  for (let pos = 0; pos < n; pos++) {
+    const sampleIdx = useIndices[pos] ?? 0;
+    const ann = annotatedSex[pos] ?? "M";
+    const inferred: "M" | "F" = (contrast[pos] ?? 0) >= femaleMinContrast ? "F" : "M";
+    if (inferred !== ann) {
+      mismatches.push({
+        sample: samples[sampleIdx] ?? `sample_${sampleIdx + 1}`,
+        annotated: ann,
+        inferred,
+        xistZ: xAxis[pos] ?? 0,
+        yZ: yAxis[pos] ?? 0,
+      });
+    }
+  }
+
+  if (mismatches.length < 3 || 5 * mismatches.length < n) return null;
+  const systematicSwap = mismatches.length === n;
+
+  return {
+    rule: "geo_sex_label_mismatch",
+    severity: systematicSwap || mismatches.length >= 5 ? "CRITICAL" : "HIGH",
+    evaluated: n,
+    mismatchCount: mismatches.length,
+    systematicSwap,
+    probes,
+    gaps: {
+      XIST: xStats,
+      Y: yStats,
+      contrast: cStats,
+    },
+    mismatches,
+    explanation: systematicSwap
+      ? `All ${n} sex-annotated samples have inverted XIST vs. Y-chromosome marker expression (gap/SD = ${(cStats.gap / Math.max(1e-9, cStats.withinGroupSd)).toFixed(2)}), indicating a systematic M/F label swap.`
+      : `${mismatches.length} of ${n} (${((100 * mismatches.length) / n).toFixed(1)}%) sex-annotated samples contradict bimodal XIST vs. Y-chromosome marker expression (contrast gap/SD = ${(cStats.gap / Math.max(1e-9, cStats.withinGroupSd)).toFixed(2)}).`,
+  };
+}
