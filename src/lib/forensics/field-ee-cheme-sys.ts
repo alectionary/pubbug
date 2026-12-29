@@ -2144,6 +2144,7 @@ function scanEngChemeReactorBalanceImpl(shared: SharedEeContext): AdvancedFindin
               const row = tbl.rows[r] ?? [];
               const lbl = (row[0] ?? `Row ${r + 1}`).trim() || `Row ${r + 1}`;
               if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl)) continue;
+              if (totalColIdx === -1 && /^total\b/i.test(lbl)) continue;
               if (totalColIdx === -1 && SINGLE_SPECIES_ROW_RE.test(lbl)) continue;
               let sum = 0;
               let sumH = 0;

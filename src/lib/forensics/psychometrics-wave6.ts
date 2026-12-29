@@ -726,6 +726,11 @@ export function scanMlIcReplay(text: string): AdvancedFinding[] {
     const isReml = /\breml\b|restricted\s*maximum\s*likelihood/i.test(tblCtx);
     const isLrtDiffTable = hasTestStatOrP;
 
+    const hdrFirstIsNumericCol =
+      /^(?:npar|k|df|aic|bic|log[\s-]*likelihood|loglik|ll|llr|deviance)$/i.test(
+        cleanHdr[0] ?? "",
+      );
+
     for (let r = i + 1; r < Math.min(lines.length, i + 60); r++) {
       const rl = lines[r] ?? "";
       if (!rl.includes("\t")) break;
@@ -733,10 +738,52 @@ export function scanMlIcReplay(text: string): AdvancedFinding[] {
       const rowLabel = cells[0] || `Row ${r - i}`;
       if (/^Δ|^delta\b|^diff/i.test(rowLabel)) continue;
 
-      const llNum = llCol !== -1 ? parseLeadingNum(cells[llCol] ?? "") : null;
-      const devNum = devCol !== -1 ? parseLeadingNum(cells[devCol] ?? "") : null;
-      const aicNum = parseLeadingNum(cells[aicCol] ?? "");
-      const kNum = kCol !== -1 ? parseLeadingNum(cells[kCol] ?? "") : null;
+      // R anova(null, full) prints headers without a leading "Model" column name
+      // ("npar\tAIC\tBIC\tlogLik\tdeviance...") while data rows start with the model name ("Null\t11\t...").
+      const rowShift =
+        hdrFirstIsNumericCol && !parseLeadingNum(cells[0] ?? "") ? 1 : 0;
+      const effLlCol = llCol !== -1 ? llCol + rowShift : -1;
+      const effDevCol = devCol !== -1 ? devCol + rowShift : -1;
+      const effAicCol = aicCol + rowShift;
+      const effKCol = kCol !== -1 ? kCol + rowShift : -1;
+
+      let llNum = effLlCol !== -1 ? parseLeadingNum(cells[effLlCol] ?? "") : null;
+      let devNum = effDevCol !== -1 ? parseLeadingNum(cells[effDevCol] ?? "") : null;
+      const aicNum = parseLeadingNum(cells[effAicCol] ?? "");
+      const kNum = effKCol !== -1 ? parseLeadingNum(cells[effKCol] ?? "") : null;
+
+      // Reconcile ±1 PDF tab column-shift on adjacent (logLik, deviance) columns
+      // (e.g. an extra blank tab between BIC and logLik shifting logLik/deviance left by 1 in data rows).
+      if (effLlCol !== -1 && effDevCol === effLlCol + 1) {
+        const currentDevOk =
+          llNum && devNum && Math.abs(devNum.val - -2 * llNum.val) <= devNum.halfUlp + 2 * llNum.halfUlp + 0.15;
+        const currentAicOk =
+          !aicNum ||
+          !llNum ||
+          !kNum ||
+          Math.abs(aicNum.val - computeAicFromNeg2Ll(devNum ? devNum.val : -2 * llNum.val, kNum.val)) <=
+            aicNum.halfUlp + (devNum ? devNum.halfUlp : 2 * llNum.halfUlp) + 0.4;
+        if (!currentDevOk || !currentAicOk) {
+          for (const delta of [-1, 1]) {
+            const sLl = parseLeadingNum(cells[effLlCol + delta] ?? "");
+            const sDev = parseLeadingNum(cells[effDevCol + delta] ?? "");
+            if (!sLl || !sDev) continue;
+            const sDevTol = sDev.halfUlp + 2 * sLl.halfUlp + 0.15;
+            if (Math.abs(sDev.val - -2 * sLl.val) > sDevTol) continue;
+            if (aicNum) {
+              const sDiff = aicNum.val - sDev.val;
+              const sTol = aicNum.halfUlp + sDev.halfUlp + 0.4;
+              const kMatches =
+                kNum && Number.isInteger(kNum.val) && Math.abs(aicNum.val - computeAicFromNeg2Ll(sDev.val, kNum.val)) <= sTol;
+              const evenMatches = sDiff >= 1.5 && Math.abs(sDiff - Math.round(sDiff / 2) * 2) <= sTol;
+              if (!kMatches && !evenMatches) continue;
+            }
+            llNum = sLl;
+            devNum = sDev;
+            break;
+          }
+        }
+      }
 
       if (llNum && devNum) {
         const expDev = -2 * llNum.val;

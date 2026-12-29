@@ -879,6 +879,16 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
+      if (
+        (/\b(?:forward|fwd|sense)\b/i.test(prevLead) &&
+          /\b(?:reverse|rev|antisense)\b/i.test(currLead) &&
+          /\b(?:primer|oligo)\b/i.test(`${prevLead} ${currLead}`)) ||
+        (/\b(?:reverse|rev|antisense)\b/i.test(prevLead) &&
+          /\b(?:forward|fwd|sense)\b/i.test(currLead) &&
+          /\b(?:primer|oligo)\b/i.test(`${prevLead} ${currLead}`))
+      ) {
+        continue;
+      }
 
       if (i - prev.lineNo <= 35) {
         if (
@@ -1314,6 +1324,44 @@ function scanExcelOverflowCells(text: string): LogicFinding[] {
   return findings;
 }
 
+function scanNonzeroPrevalenceZeroMean(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+  const re =
+    /\b([1-9]\d{0,3})\s*\/\s*([1-9]\d{0,3})\s*\(\s*0(?:\.0+)?\s*(?:±|\+\/-)\s*0(?:\.0+)?\s*\)/g;
+  const posMetricCtx =
+    /\b(?:viremi\w*|viral\s+load|titer|titre|copies|cfu|pfu|log\s*10|genomic\s+equivalents?|shedding|concentration|load|pcv\d*|prrs\w*|elisa|pcr|positive|shedders?|lesion|score)\b/i;
+  const signedCtx =
+    /\b(?:change|diff(?:erence)?|delta|Δ|gain|loss|residual|z[- ]?score|log2\s*fc|fold[- ]change|bias|error)\b/i;
+  for (const m of text.matchAll(re)) {
+    const k = Number(m[1]);
+    const n = Number(m[2]);
+    if (!Number.isInteger(k) || !Number.isInteger(n) || k < 1 || n < 3 || k > n) {
+      continue;
+    }
+    const idx = m.index ?? 0;
+    const ctx = text.slice(Math.max(0, idx - 220), Math.min(text.length, idx + 220));
+    if (!posMetricCtx.test(ctx) || signedCtx.test(ctx)) continue;
+    const key = `${k}/${n}:${m[0]}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `logic-pos-zeromean-${findings.length + 1}`,
+      detector: "impossible_metric_bound",
+      label: `Nonzero positive count (${k}/${n}) paired with 0.00 ± 0.0 mean`,
+      severity: "CRITICAL",
+      excerpt: m[0],
+      reported: m[0],
+      expected: `Positive mean and nonzero dispersion when ${k}/${n} samples are positive`,
+      explanation: `Cell reports ${k} of ${n} positive samples (${((100 * k) / n).toFixed(1)}%) alongside an exact mean and SD/SE of 0.00 ± 0.0, which is impossible for a strictly positive-valued viral load, titer, or concentration.`,
+      assumption:
+        "Applies to non-negative measurements (viral load, titer, copies, concentration, score) where positive detections have strictly positive magnitude.",
+    });
+    if (findings.length >= 6) break;
+  }
+  return findings;
+}
+
 export function runLogicChecks(text: string): LogicFinding[] {
   if (!text || text.trim().length < 6) return [];
   return [
@@ -1326,5 +1374,6 @@ export function runLogicChecks(text: string): LogicFinding[] {
     ...scanIcDefinitionSlips(text),
     ...scanAttritionInflation(text),
     ...scanExcelOverflowCells(text),
+    ...scanNonzeroPrevalenceZeroMean(text),
   ];
 }
