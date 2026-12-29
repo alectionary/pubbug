@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 252,
-    "paperCases": 228,
+    "totalCases": 253,
+    "paperCases": 229,
     "softwareCases": 24,
     "p0Cases": 63,
-    "p1Cases": 120,
+    "p1Cases": 121,
     "p2Cases": 69,
     "p3Cases": 0,
-    "withOpenScript": 252,
-    "withExactCoordinates": 248,
-    "withStamps": 228,
+    "withOpenScript": 253,
+    "withExactCoordinates": 249,
+    "withStamps": 229,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -54709,6 +54709,289 @@
           "detail": "none",
           "revision": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
           "date": "2026-12-27T17:49:30.278695+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-9BDDE9C3",
+      "type": "paper",
+      "slug": "gao-2022-poly-protac-stitched-mice",
+      "publicSlug": "gao-2022-poly-protac-stitched-mice",
+      "canonicalUrl": "https://bunsen.science/audits/gao-2022-poly-protac-stitched-mice/",
+      "aliases": [
+        "/audits/gao-2022-poly-protac-stitched-mice/"
+      ],
+      "doi": "10.1038/s41467-022-32050-4",
+      "pmcid": "PMC9325692",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-022-32050-4",
+          "pmcid": "PMC9325692",
+          "pmid": "35882867",
+          "shortCitation": "Gao et al. (2022)",
+          "title": "Engineered bioorthogonal POLY-PROTAC nanoparticles for tumour-specific protein degradation and precise cancer therapy",
+          "journal": "Nature Communications",
+          "year": 2022,
+          "citations": 265,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC9325692/",
+            "https://pubmed.ncbi.nlm.nih.gov/35882867/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-29",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "All 20 Fig. 6b mice match two sheets; 9 shifts flip P",
+      "summary": "Researchers tested bioorthogonal nanoparticles against breast tumors in mice and reported a significant gain over standard nanoparticles in Figure 6b. Across all 20 mice, every reading matches two other figures except nine round-integer changes. Reverting those nine numbers moves the paper's printed t-test from P = 0.0492 to P = 0.0686.",
+      "claimRevisionHash": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Source Data sheets Fig. 6b (B3:U16), Fig. 4f (B3:P16), and Fig. 6g (E3:U16)",
+            "Main Fig. 6b plot label (P = 0.0492) and Source Data sheets Fig. 6b, Fig. 4f, and Fig. 6g",
+            "Main Fig. 6b green triangle curve at Day 27 (Fig. 6b!L16:P16 vs Fig. 4f!L16:P16)",
+            "Source Data Fig. 4g vs Fig. 6c, and clean control sheets Fig. 6i, Supp. Fig. 40, Figs. 4l, 6m, 6o"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact 14-time-point unpaired equal-variance t-test (reproducing printed P = 0.0492)",
+            "PGD7 Day 27 standard deviation collapse",
+            "Day 27 endpoint-only sensitivity check (raw Fig. 4f vs Fig. 6g)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 265,
+          "citationsPerYear": 53
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.092,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All 20 Fig. 6b mice match two sheets; 9 shifts flip P",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (265 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/gao-2022-poly-protac-stitched-mice/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "ae5b8b95ae6108fbf84e912fcb85bb5913b2d0ba81818ab49fb4f4bb6f3081dd",
+              "artifactType": "jats-xml",
+              "location": "Source Data sheets Fig. 6b (B3:U16), Fig. 4f (B3:P16), and Fig. 6g (E3:U16)",
+              "sheet": null,
+              "cellRange": "B3:U16",
+              "tableRef": null,
+              "figurePanel": "Fig. 6b"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "ae5b8b95ae6108fbf84e912fcb85bb5913b2d0ba81818ab49fb4f4bb6f3081dd",
+              "artifactType": "jats-xml",
+              "location": "Main Fig. 6b plot label (P = 0.0492) and Source Data sheets Fig. 6b, Fig. 4f, and Fig. 6g",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 6b"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "ae5b8b95ae6108fbf84e912fcb85bb5913b2d0ba81818ab49fb4f4bb6f3081dd",
+              "artifactType": "jats-xml",
+              "location": "Main Fig. 6b green triangle curve at Day 27 (Fig. 6b!L16:P16 vs Fig. 4f!L16:P16)",
+              "sheet": null,
+              "cellRange": "L16:P16",
+              "tableRef": null,
+              "figurePanel": "Fig. 6b"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "ae5b8b95ae6108fbf84e912fcb85bb5913b2d0ba81818ab49fb4f4bb6f3081dd",
+              "artifactType": "jats-xml",
+              "location": "Source Data Fig. 4g vs Fig. 6c, and clean control sheets Fig. 6i, Supp. Fig. 40, Figs. 4l, 6m, 6o",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 4g"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The combination photodynamic therapy experiment in Fig. 6g (PED + N3@PGDA7 + Laser vs PED + N3@PGD7, printed P = 0.0001) shows no cross-sheet overlap with Fig. 4f. Clean internal controls across Fig. 6i body weights, Supplementary Fig. 40, and Figs. 4l, 6m, and 6o show normal trailing digits and zero cross-sheet overlap. Evaluating unmodified Fig. 4f vs Fig. 6g values strictly at Day 27 yields P = 0.0211 (equal variance) or P = 0.0378 (Welch). Primary caliper notebooks are needed to verify cohort assignments.",
+          "whatStillStands": "The combination photodynamic therapy experiment in Fig. 6g (PED + N3@PGDA7 + Laser vs PED + N3@PGD7, printed P = 0.0001) shows no cross-sheet overlap with Fig. 4f. Clean internal controls across Fig. 6i body weights, Supplementary Fig. 40, and Figs. 4l, 6m, and 6o show normal trailing digits and zero cross-sheet overlap. Evaluating unmodified Fig. 4f vs Fig. 6g values strictly at Day 27 yields P = 0.0211 (equal variance) or P = 0.0378 (Welch). Primary caliper notebooks are needed to verify cohort assignments.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All 20 Fig. 6b mice match two sheets; 9 shifts flip P",
+        "location": "Source Data sheets Fig. 6b (B3:U16), Fig. 4f (B3:P16), and Fig. 6g (E3:U16); Main Fig. 6b plot label (P = 0.0492) and Source Data sheets Fig. 6b, Fig. 4f, and Fig. 6g; Main Fig. 6b green triangle curve at Day 27 (Fig. 6b!L16:P16 vs Fig. 4f!L16:P16); Source Data Fig. 4g vs Fig. 6c, and clean control sheets Fig. 6i, Supp. Fig. 40, Figs. 4l, 6m, 6o",
+        "whatStillStands": "The combination photodynamic therapy experiment in Fig. 6g (PED + N3@PGDA7 + Laser vs PED + N3@PGD7, printed P = 0.0001) shows no cross-sheet overlap with Fig. 4f. Clean internal controls across Fig. 6i body weights, Supplementary Fig. 40, and Figs. 4l, 6m, and 6o show normal trailing digits and zero cross-sheet overlap. Evaluating unmodified Fig. 4f vs Fig. 6g values strictly at Day 27 yields P = 0.0211 (equal variance) or P = 0.0378 (Welch). Primary caliper notebooks are needed to verify cohort assignments.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=9325692&retmode=xml",
+            "sha256": "ae5b8b95ae6108fbf84e912fcb85bb5913b2d0ba81818ab49fb4f4bb6f3081dd"
+          },
+          {
+            "name": "41467_2022_32050_MOESM5_ESM.xlsx",
+            "url": null,
+            "sha256": "a9af1c5d6c7ec55109757cca63cbc70f07c3cef2e83465cec2a70cf5358a889f"
+          },
+          {
+            "name": "PMC9325692.1.pdf",
+            "url": null,
+            "sha256": "5e3f13ef843e584886dd924651aef44b907a018eadbb5d77fcc5aef56f880f14"
+          },
+          {
+            "name": "PMC9325692.1.xml",
+            "url": null,
+            "sha256": "de80e514f63ed6d690618838e77e7c6aa4bb546a6cf28dfd582db134abd0886f"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "a866ba960d123bb53d27c8c2a1fa0eac9d3df40a5bef7d5326e427cb25c1f293"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "efb99ef2a9e5cec12238e69eaa36b3ce5970d8d7fb40a9faa69710aeaa94d7a9"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "4c9c0bb036587ec2a2b5acc238b69159464a98984796f058e6c21a14c87c7af6"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-9BDDE9C3/279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-9BDDE9C3/279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "d2b2b82b73e5ef01407be36be715eb8b26cd570da39f583d740bdfb09668ce4b",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-9BDDE9C3/279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b/proof.zip",
+        "sha256": "22ef134607f142e058f96b1e178f01275fe2c79321881b94cd98707d23ddc49e"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "All 20 Fig. 6b mice match two sheets; 9 shifts flip P",
+          "revision": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
+          "date": "2026-12-29T11:06:41.900567+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
+          "date": "2026-12-29T11:06:41.900567+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
+          "date": "2026-12-29T11:06:41.900567+00:00"
         }
       ]
     }

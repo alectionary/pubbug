@@ -1263,5 +1263,10 @@
     "revision": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
     "title": "A lymphoma study lists 156 patients, then counts 191",
     "lead": "A study of whole-body MRI after lymphoma treatment gives an enrollment total of 156 in Section 3.2. The same passage divides patients into 33 with a positive scan and 158 with negative scans. Those groups add to 191."
+  },
+  "BSN-P-9BDDE9C3": {
+    "revision": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
+    "title": "All 20 mice in Figure 6b match two other sheets except nine round-number shifts",
+    "lead": "In a Nature Communications breast cancer study, researchers reported that bioorthogonal nanoparticles slowed tumor growth significantly better than standard nanoparticles (P = 0.0492). In the published Source Data workbook, every one of the 20 animals in Figure 6b matches an animal in Figure 4f or Figure 6g across all 14 days, except nine cells shifted by exact multiples of 10 cubic millimeters."
   }
 }

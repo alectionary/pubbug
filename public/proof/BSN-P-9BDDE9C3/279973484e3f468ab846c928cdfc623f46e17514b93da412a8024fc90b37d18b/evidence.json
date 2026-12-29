@@ -1,0 +1,328 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-29T11:05:29.928Z",
+  "findings": [
+    {
+      "title": "All 20 mice in Figure 6b match Figures 4f and 6g, except nine directional round-integer shifts",
+      "location": "Source Data sheets Fig. 6b (B3:U16), Fig. 4f (B3:P16), and Fig. 6g (E3:U16)",
+      "published": "20 mice across 4 treatment arms over 14 time points (280 cells)",
+      "required": "271/280 cells match Figs. 4f and 6g verbatim; 9 cells shift by exact round integers",
+      "delta": "20/20 mice matched; 9/9 shifts favor treatment",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Breast tumors in separate mice grow along distinct paths over four weeks. Yet every one of the 20 mice in Figure 6b matches an animal in either Figure 4f or Figure 6g across all 14 measurement days. Earlier work on audit.science noted that 11 of 15 control and comparator mice match Figure 4f. Tracing the remaining nine animals to Figure 6g accounts for all 20 mice, including all five animals in the bioorthogonal treatment arm.\n\nAcross 280 numeric entries with zero spreadsheet formulas, 271 values match verbatim to two decimal places. The only nine differing cells keep identical two-decimal tails while shifting by exact multiples of ten cubic millimeters. All four shifts in the control and comparator arms are positive, such as 540.28 rising by 100 to 640.28. All five shifts in the main treatment arm are negative, such as 621.14 falling by 200 to 421.14.",
+      "steps": [
+        "Open 41467_2022_32050_MOESM5_ESM.xlsx and map all 20 columns of Fig. 6b (B through U, rows 3 through 16) against Fig. 4f and Fig. 6g.",
+        "Confirm 11 mice match Fig. 4f (PBS B, D, F; ARV771 G, H, I; all five PGD7 L through P) and 9 mice match Fig. 6g (PBS E, F; ARV771 J, K; all five PED + N3@PGD7 Q through U).",
+        "Subtract each source cell from Fig. 6b: 271 cells equal 0.00, four PBS/PGD7 cells shift by +30, +200, +100, and +50 mm3, and five PED + N3@PGD7 cells shift by -20, -50, -90, -200, and -50 mm3."
+      ],
+      "takeaway": "Every animal trajectory in Figure 6b comes from two other sheets in the same workbook, and all nine differences push controls up or treatment down."
+    },
+    {
+      "title": "Reverting the nine integer shifts flips the printed Figure 6b P = 0.0492 to P = 0.0686",
+      "location": "Main Fig. 6b plot label (P = 0.0492) and Source Data sheets Fig. 6b, Fig. 4f, and Fig. 6g",
+      "published": "Two-sided unpaired t-test printed on Fig. 6b: P = 0.0492 (significant)",
+      "required": "Same test on unmodified Fig. 4f vs Fig. 6g values: P = 0.0686 (not significant)",
+      "delta": "P = 0.0492 reverses to P = 0.0686 (ns)",
+      "printLabel": "Published claim",
+      "checkLabel": "Unshifted test shows",
+      "explanation": "Figure 6b carries a single statistical headline comparing the bioorthogonal nanoparticle arm against standard PGD7 nanoparticles: P = 0.0492. Checking both Figure 4f and Figure 6b shows that the authors ran a two-sided unpaired equal-variance t-test across the 14 daily group means over time. Applying that exact formula to the published Figure 6b table reproduces t = 2.0633 and P = 0.049203.\n\nReverting the nine round-integer shifts back to the unmodified Figure 4f and Figure 6g values drops t to 1.8999 and raises P to 0.068596. Even reverting only the five negative shifts in the treatment arm yields P = 0.068178. Under the paper's own statistical test, the headline difference crosses the 0.05 cutoff only after those integer shifts.",
+      "steps": [
+        "Compute the 14 daily means for PGD7 (L3:P16) and PED + N3@PGD7 (Q3:U16) in Fig. 6b and run a two-sided equal-variance t-test (df = 26): t = 2.0633, P = 0.049203 (printed 0.0492).",
+        "Verify the same 15-mean method reproduces Fig. 4f printed tests verbatim: PBS vs ARV771 P = 0.3737, PBS vs PGD7 P = 0.0083, ARV771 vs PGD7 P = 0.0487.",
+        "Repeat the 14-mean test using unmodified Fig. 4f PGD7 and Fig. 6g PED + N3@PGD7 values: t = 1.8999, df = 26, P = 0.068596 (ns)."
+      ],
+      "takeaway": "The bioorthogonal efficacy claim in Figure 6b crosses the printed P < 0.05 threshold only with the nine round-integer shifts in place."
+    },
+    {
+      "title": "Two Day 27 shifts shrink the PGD7 error bar by 62.3% in both the workbook and the printed plot",
+      "location": "Main Fig. 6b green triangle curve at Day 27 (Fig. 6b!L16:P16 vs Fig. 4f!L16:P16)",
+      "published": "Fig. 6b Day 27 PGD7 mean = 641.19 mm3, SD = 16.96 mm3 (shorter than Day 25)",
+      "required": "Unshifted Fig. 4f Day 27 PGD7 mean = 611.19 mm3, SD = 44.95 mm3",
+      "delta": "PGD7 Day 27 spread collapses 62.3%",
+      "printLabel": "Published figure",
+      "checkLabel": "Unshifted spread",
+      "explanation": "Tumor sizes normally spread wider as untreated or partially treated tumors grow larger. In Figure 4f at Day 27, the five PGD7 tumors span 540.28 to 655.80 cubic millimeters with a standard deviation of 44.95. Adding 100 to the smallest mouse and 50 to the second smallest pulls all five animals into a tight band between 613.32 and 655.80.\n\nThat shift cuts the Day 27 standard deviation by 62.3%, down to 16.96 cubic millimeters. On Day 25 of the same curve, the standard deviation is 40.51. In the published Figure 6b graph, the green Day 27 error bar visibly shrinks to less than half the height of Day 25, confirming the shifted workbook values directly generated the printed figure.",
+      "steps": [
+        "Read Day 27 PGD7 tumors in Fig. 4f (L16:P16): 642.85, 613.32, 540.28, 655.80, 603.71 (mean 611.19, SD 44.95 mm3).",
+        "Read Day 27 PGD7 tumors in Fig. 6b (L16:P16): 642.85, 613.32, 640.28 (+100), 655.80, 653.71 (+50) (mean 641.19, SD 16.96 mm3, -62.3%).",
+        "Inspect published Fig. 6b (41467_2022_32050_Fig6_HTML.jpg) at Day 25 vs Day 27: the green PGD7 error bar visibly contracts from SD 40.51 to 16.96 mm3."
+      ],
+      "takeaway": "Visual inspection of the published Figure 6b error bar rules out a post-publication spreadsheet export mistake."
+    },
+    {
+      "title": "PGD7 survival times repeat identically in Figure 6c, while clean internal controls pass",
+      "location": "Source Data Fig. 4g vs Fig. 6c, and clean control sheets Fig. 6i, Supp. Fig. 40, Figs. 4l, 6m, 6o",
+      "published": "Independent survival curves in Fig. 4g and Fig. 6c (n = 5 mice per arm)",
+      "required": "All five PGD7 death days match (37, 39, 39, 41, 41); clean sheets show 0 overlap",
+      "delta": "5/5 PGD7 death days repeat; controls clean",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Survival curves track the day each mouse reaches its humane endpoint. In Figure 4g and Figure 6c, the PBS and ARV771 control cohorts record different death days between the two panels. Yet all five mice in the PGD7 arm die on the exact same five days in both sheets: days 37, 39, 39, 41, and 41.\n\nOther datasets in the same 57-sheet workbook act as clean internal controls. Mouse body weights in Figure 6i, the laser combination cohort in Figure 6g, Supplementary Figure 40, and Figures 4l, 6m, and 6o display normal trailing-digit distributions and zero cross-sheet overlap with Figure 4f.",
+      "steps": [
+        "Compare Fig. 4g and Fig. 6c death days: PBS differs (29, 29, 29, 31, 33 vs 27, 27, 29, 29, 29) and ARV771 differs (29, 29, 29, 35, 37 vs 27, 29, 29, 31, 37), while PGD7 matches identically (37, 39, 39, 41, 41).",
+        "Audit trailing digits and cross-sheet overlap on Fig. 6i (416 body weights), Fig. 6g (390 values), Supp. Fig. 40 (252 values), and Figs. 4l, 6m, and 6o: all show normal trailing-digit uniformity and zero stitching from Fig. 4f."
+      ],
+      "takeaway": "The overlap is localized to Figure 6b and the PGD7 arm of Figure 6c rather than reflecting a workbook-wide export artifact."
+    }
+  ],
+  "context": {
+    "about": "A 2022 Nature Communications study with 265 citations introduced bioorthogonal POLY-PROTAC nanoparticles designed to accumulate inside breast tumors and degrade the cancer protein BRD4. Main Figure 6b reports a 27-day mouse xenograft experiment showing that pretargeted bioorthogonal nanoparticles slowed tumor growth more than standard nanoparticles.",
+    "whatWeChecked": "We audited all 57 worksheets of the Version of Record Source Data workbook (41467_2022_32050_MOESM5_ESM.xlsx, SHA-256 verified against PMC OA S3), the article PDF and XML, published figure panels, and the August 2022 Author Correction (PMC9411121). Earlier work on audit.science flagged a partial 11-of-15 mouse overlap between Figs. 4f and 6b; we traced the remaining 9 mice to Fig. 6g, isolated all 9 integer shifts, checked the printed Day 27 error bars, and reproduced the exact statistical tests.",
+    "whatStillStands": "The combination photodynamic therapy experiment in Fig. 6g (PED + N3@PGDA7 + Laser vs PED + N3@PGD7, printed P = 0.0001) shows no cross-sheet overlap with Fig. 4f. Clean internal controls across Fig. 6i body weights, Supplementary Fig. 40, and Figs. 4l, 6m, and 6o show normal trailing digits and zero cross-sheet overlap. Evaluating unmodified Fig. 4f vs Fig. 6g values strictly at Day 27 yields P = 0.0211 (equal variance) or P = 0.0378 (Welch). Primary caliper notebooks are needed to verify cohort assignments."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/gao-2022-poly-protac-stitched-mice/",
+  "verdict": "All 20 Figure 6b mice match two other sheets, with nine directional integer shifts",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Jing Gao, Bo Hou, Qiwen Zhu, Lei Yang, Xingyu Jiang, Zhifeng Zou, Xutong Li, Tianfeng Xu, Mingyue Zheng, Yi-Hung Chen, Zhiai Xu, Huixiong Xu, Haijun Yu",
+    "shortCitation": "Gao et al. (2022)",
+    "title": "Engineered bioorthogonal POLY-PROTAC nanoparticles for tumour-specific protein degradation and precise cancer therapy",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "volume": "13",
+    "pages": "4318",
+    "publishedDate": "2022-07-26",
+    "doi": "10.1038/s41467-022-32050-4",
+    "pmcid": "PMC9325692",
+    "pmid": "35882867",
+    "citations": 265,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-29",
+    "institution": "Shanghai Institute of Materia Medica (CAS), Tongji University, and East China Normal University",
+    "sampleDesign": "MDA-MB-231 breast tumour xenografts in BALB/c nude mice (n = 5 per group across Figs. 4f, 6b, and 6g; 14 to 15 time points)",
+    "software": "GraphPad Prism 6.01; verified against official PMC OA Version of Record Source Data workbook (57 sheets, zero Excel formulas)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=9325692&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "ae5b8b95ae6108fbf84e912fcb85bb5913b2d0ba81818ab49fb4f4bb6f3081dd",
+    "sourceXmlBytes": 125062
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-29T11:05:29.928Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 235,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1038/s41467-022-32722-1",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2022,
+                8,
+                25
+              ]
+            ],
+            "date-time": "2022-08-25T00:00:00Z",
+            "timestamp": 1661385600000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 265,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4287958717"
+    }
+  },
+  "record": "On 29 December 2026 OpenAlex listed 265 citations (Crossref 235) and is_retracted = false for DOI 10.1038/s41467-022-32050-4. Crossref lists one Author Correction (10.1038/s41467-022-32722-1, 25 August 2022, PMC9411121) covering only duplicated microscopy panels in Figs. 6k and 6l, with no mention of Figs. 4f, 6b, 6g, or Source Data. Search indexing showed zero PubPeer posts (direct HTTP requests were Cloudflare-challenged). Earlier work on audit.science flagged a partial 11/15 overlap between Figs. 4f and 6b. File timestamps (2022-04-16) do not establish responsibility, and we make no claim of intent.",
+  "references": [
+    [
+      "Gao et al. (2022), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-022-32050-4"
+    ],
+    [
+      "Author Correction (25 August 2022, Figs. 6k and 6l only)",
+      "https://doi.org/10.1038/s41467-022-32722-1"
+    ],
+    [
+      "Official Source Data Workbook (41467_2022_32050_MOESM5_ESM.xlsx)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC9325692.1/41467_2022_32050_MOESM5_ESM.xlsx"
+    ],
+    [
+      "PubMed Central Version of Record (PMC9325692)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9325692/"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2022_32050_MOESM5_ESM.xlsx": "a9af1c5d6c7ec55109757cca63cbc70f07c3cef2e83465cec2a70cf5358a889f",
+    "PMC9325692.1.pdf": "5e3f13ef843e584886dd924651aef44b907a018eadbb5d77fcc5aef56f880f14",
+    "PMC9325692.1.xml": "de80e514f63ed6d690618838e77e7c6aa4bb546a6cf28dfd582db134abd0886f",
+    "comparison.jpg": "a866ba960d123bb53d27c8c2a1fa0eac9d3df40a5bef7d5326e427cb25c1f293",
+    "comparison.mp4": "efb99ef2a9e5cec12238e69eaa36b3ce5970d8d7fb40a9faa69710aeaa94d7a9",
+    "reproduce.py": "4c9c0bb036587ec2a2b5acc238b69159464a98984796f058e6c21a14c87c7af6"
+  },
+  "tldr": {
+    "summary": "Researchers tested bioorthogonal nanoparticles against breast tumors in mice and reported a significant gain over standard nanoparticles in Figure 6b. Across all 20 mice, every reading matches two other figures except nine round-integer changes. Reverting those nine numbers moves the paper's printed t-test from P = 0.0492 to P = 0.0686.",
+    "metrics": [
+      {
+        "value": "20 / 20",
+        "label": "Figure 6b mice matching two other sheets"
+      },
+      {
+        "value": "9 of 9",
+        "label": "Integer shifts favoring the main treatment"
+      },
+      {
+        "value": "0.0686 to 0.0492",
+        "label": "Printed test probability with those nine shifts"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "All nine differing cells between Main Fig. 6b and their source sheets (Figs. 4f and 6g)",
+    "columns": [
+      "Group, mouse, and day",
+      "Source cell (4f or 6g)",
+      "Published Fig. 6b cell",
+      "Exact difference"
+    ],
+    "rows": [
+      [
+        "PBS mouse 2, Day 19",
+        "Fig. 6g!E12 = 769.66",
+        "Fig. 6b!C12 = 799.66",
+        "+30.00 mm3"
+      ],
+      [
+        "PBS mouse 4, Day 27",
+        "Fig. 6g!F16 = 1522.43",
+        "Fig. 6b!E16 = 1722.43",
+        "+200.00 mm3"
+      ],
+      [
+        "PGD7 mouse 3, Day 27",
+        "Fig. 4f!N16 = 540.28",
+        "Fig. 6b!N16 = 640.28",
+        "+100.00 mm3"
+      ],
+      [
+        "PGD7 mouse 5, Day 27",
+        "Fig. 4f!P16 = 603.71",
+        "Fig. 6b!P16 = 653.71",
+        "+50.00 mm3"
+      ],
+      [
+        "PED + N3@PGD7 mouse 1, Day 27",
+        "Fig. 6g!Q16 = 430.93",
+        "Fig. 6b!Q16 = 410.93",
+        "-20.00 mm3"
+      ],
+      [
+        "PED + N3@PGD7 mouse 4, Day 23",
+        "Fig. 6g!T14 = 352.28",
+        "Fig. 6b!T14 = 302.28",
+        "-50.00 mm3"
+      ],
+      [
+        "PED + N3@PGD7 mouse 4, Day 25",
+        "Fig. 6g!T15 = 441.82",
+        "Fig. 6b!T15 = 351.82",
+        "-90.00 mm3"
+      ],
+      [
+        "PED + N3@PGD7 mouse 4, Day 27",
+        "Fig. 6g!T16 = 621.14",
+        "Fig. 6b!T16 = 421.14",
+        "-200.00 mm3"
+      ],
+      [
+        "PED + N3@PGD7 mouse 5, Day 25",
+        "Fig. 6g!U15 = 380.39",
+        "Fig. 6b!U15 = 330.39",
+        "-50.00 mm3"
+      ]
+    ],
+    "note": "All 271 remaining numeric cells in Fig. 6b (B3:U16) match Figs. 4f or 6g verbatim. Zero Excel formulas appear in Figs. 4f, 6b, 6g, or 6i. Workbook file dates (2022-04-16) are reported neutrally and do not establish individual responsibility."
+  },
+  "comparisons": [
+    {
+      "id": "gao-2022-fig6b-impact",
+      "title": "Published Fig. 6b versus unmodified source series (Figs. 4f and 6g)",
+      "description": "Every value comes directly from official Nature Communications Version of Record Source Data (41467_2022_32050_MOESM5_ESM.xlsx).",
+      "columns": [
+        "Comparison",
+        "Published Fig. 6b",
+        "Unmodified 4f / 6g source",
+        "Effect"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "All 20 mice (280 cells, Days 1 to 27)",
+            "4 arms plotted as standalone study",
+            "11 mice from Fig. 4f + 9 mice from Fig. 6g",
+            "271/280 verbatim; 9 exact round-integer shifts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Printed t-test: PGD7 vs PED + N3@PGD7 (14 means)",
+            "t = 2.0633, df = 26, P = 0.049203 (printed 0.0492)",
+            "t = 1.8999, df = 26, P = 0.068596 (ns)",
+            "Crosses P = 0.05 cutoff only with shifts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 27 PGD7 group mean and SD (n = 5)",
+            "Mean 641.19 mm3, SD 16.96 mm3",
+            "Mean 611.19 mm3, SD 44.95 mm3",
+            "SD shrinks 62.3% (visible on Fig. 6b plot)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 27 PED + N3@PGD7 group mean and SD (n = 5)",
+            "Mean 367.54 mm3, SD 94.11 mm3",
+            "Mean 411.54 mm3, SD 149.43 mm3",
+            "SD shrinks 37.0%; inhibition rises 72.4% to 76.0%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Survival sheet Fig. 6c vs Fig. 4g (PGD7 arm)",
+            "Death days: 37, 39, 39, 41, 41",
+            "Death days: 37, 39, 39, 41, 41",
+            "5/5 identical (PBS and ARV771 arms differ)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Internal controls (Fig. 6g PDT, Fig. 6i, Supp. Fig. 40)",
+            "Fig. 6g PDT arm vs 4#: P = 0.0001 (reproduced 0.000090)",
+            "Normal trailing digits; 0 overlap with Fig. 4f",
+            "Clean internal control sheets"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 14-time-point unpaired equal-variance t-test (reproducing printed P = 0.0492)",
+      "expression": "Published Fig. 6b (14 daily means, df = 26): t = 2.0633, P = 0.049203\nUnshifted Fig. 4f vs Fig. 6g (df = 26): t = 1.8999, P = 0.068596 (ns)"
+    },
+    {
+      "name": "PGD7 Day 27 standard deviation collapse",
+      "expression": "Fig. 4f: [642.85, 613.32, 540.28, 655.80, 603.71] -> SD = 44.95 mm3\nFig. 6b (+100, +50): [642.85, 613.32, 640.28, 655.80, 653.71] -> SD = 16.96 (-62.3%)"
+    },
+    {
+      "name": "Day 27 endpoint-only sensitivity check (raw Fig. 4f vs Fig. 6g)",
+      "expression": "Equal-variance unpaired t-test (df = 8): t = 2.8609, P = 0.0211\nWelch unpaired t-test (df = 4.72): t = 2.8609, P = 0.0378"
+    }
+  ],
+  "pythonScript": "import math, statistics\npgd_4f_d27 = [642.85, 613.32, 540.28, 655.80, 603.71]\npgd_6b_d27 = [642.85, 613.32, 640.28, 655.80, 653.71]\nsd_raw = statistics.stdev(pgd_4f_d27)\nsd_pub = statistics.stdev(pgd_6b_d27)\ndrop = (sd_raw - sd_pub) / sd_raw * 100\nprint(f'PGD7 Day 27 SD: {sd_raw:.2f} -> {sd_pub:.2f} mm3 (-{drop:.1f}%)')\nassert abs(sd_raw - 44.95) < 0.02 and abs(sd_pub - 16.96) < 0.02\npgd_6b = [98.49, 107.51, 111.016, 118.13, 162.422, 197.33, 208.272, 251.666, 275.18, 319.62, 411.692, 498.916, 573.03, 641.192]\nped_6b = [74.682, 97.138, 87.716, 105.962, 128.638, 143.71, 146.578, 153.766, 154.744, 194.97, 215.212, 251.568, 305.01, 367.544]\npgd_raw = pgd_6b[:-1] + [pgd_6b[-1] - 150 / 5]\nped_raw = ped_6b[:-3] + [ped_6b[-3] + 50 / 5, ped_6b[-2] + 140 / 5, ped_6b[-1] + 220 / 5]\ndef ttest_p(a, b):\n    n1, n2 = len(a), len(b)\n    sp = math.sqrt(((n1 - 1) * statistics.variance(a) + (n2 - 1) * statistics.variance(b)) / (n1 + n2 - 2))\n    t = (statistics.mean(a) - statistics.mean(b)) / (sp * math.sqrt(1 / n1 + 1 / n2))\n    df = n1 + n2 - 2\n    x, aa, bb, steps = df / (df + t * t), df / 2, 0.5, 20000\n    B = math.gamma(aa) * math.gamma(bb) / math.gamma(aa + bb)\n    h = x / steps\n    f = lambda u: (u ** (aa - 1)) * ((1 - u) ** (bb - 1))\n    s = 0.5 * (f(1e-12) + f(x)) + sum(f(k * h) for k in range(1, steps))\n    return t, s * h / B\nt_pub, p_pub = ttest_p(pgd_6b, ped_6b)\nt_raw, p_raw = ttest_p(pgd_raw, ped_raw)\nprint(f'Published Fig. 6b (14 means): t={t_pub:.4f}, P={p_pub:.6f}')\nprint(f'Unshifted 4f/6g  (14 means): t={t_raw:.4f}, P={p_raw:.6f}')\nassert abs(p_pub - 0.049203) < 1e-4 and abs(p_raw - 0.068596) < 1e-4\n",
+  "pythonVerificationStdout": "PGD7 Day 27 SD: 44.95 -> 16.96 mm3 (-62.3%)\nPublished Fig. 6b (14 means): t=2.0633, P=0.049203\nUnshifted 4f/6g  (14 means): t=1.8999, P=0.068596"
+}
