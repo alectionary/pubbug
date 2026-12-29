@@ -3,6 +3,9 @@
 import dynamic from "next/dynamic";
 import Requests from "./Requests";
 const Handoff = dynamic(() => import("./Handoff"), { ssr: false });
+const DissertationWorkspacePanel = dynamic(() => import("./DissertationWorkspacePanel"), {
+  ssr: false,
+});
 import type { inspectScripts as InspectScriptsFn, projectChecks as ProjectChecksFn } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
@@ -194,6 +197,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
   } | null>(null);
   const showSeqRef = useRef(0);
   const controller = useRef<AbortController | null>(null);
+  const [showDissertationWorkspace, setShowDissertationWorkspace] = useState(false);
   const [cache, setCache] = useState(new Map<string, string>());
   function applySession(next: CompanionSession | null) {
     pairingEpoch.current++;
@@ -1486,6 +1490,15 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                     <div className={s.actions}>
                       <button className={s.textButton} onClick={() => void quickCheck("example")}>Try a sample manuscript</button>
                       <button className={s.textButton} onClick={() => picker.current?.click()}>Add files for advanced review</button>
+                      <button
+                        type="button"
+                        className={s.textButton}
+                        onClick={() => setShowDissertationWorkspace((open) => !open)}
+                      >
+                        {showDissertationWorkspace
+                          ? "Hide dissertation workspace"
+                          : "Dissertation workspace"}
+                      </button>
                     </div>
                     <small>
                       <a href="/author-review/benchmark">
@@ -1842,11 +1855,28 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                 )
               )}
               {!!manuscript.text && (
-                <button className={s.soft} onClick={abandon}>
-                  Clear review
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={s.soft}
+                    onClick={() => setShowDissertationWorkspace((open) => !open)}
+                  >
+                    {showDissertationWorkspace
+                      ? "Hide dissertation workspace"
+                      : "Dissertation workspace"}
+                  </button>
+                  <button className={s.soft} onClick={abandon}>
+                    Clear review
+                  </button>
+                </>
               )}
             </div>
+            {showDissertationWorkspace && (
+              <DissertationWorkspacePanel
+                sources={files}
+                onClose={() => setShowDissertationWorkspace(false)}
+              />
+            )}
             <small>
               Files stay on this device until you approve sharing. For a single
               calculation, use the <a href="/notebook">private notebook</a>.
