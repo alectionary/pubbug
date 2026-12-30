@@ -9,18 +9,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const data = await community().catch(() => null);
-  if (!data) {
-    return Response.json(
-      bundled.map((r) => ({
-        ...r,
-        challenged: false,
-        status: r.corrected ? "corrected" : "open",
-        revision: "",
-      })),
-      { headers: { "Cache-Control": "public, s-maxage=60" } },
-    );
-  }
-  const { queue, comments } = data;
+  const queue = data?.queue || [];
+  const comments = data?.comments || [];
   const caseMeta = new Map<string, { status: string; revision: string; challenged: boolean }>();
   for (const c of unifiedCases(data)) {
     const extId = c.pbId || (c.origin === "community" ? c.caseId : "CHK-" + c.slug);
@@ -87,6 +77,6 @@ export async function GET() {
     [...bundledRows, ...rows, ...commentRows].map((r) =>
       Object.assign({}, r, { challenged: Boolean(caseMeta.get(r.id)?.challenged) }),
     ),
-    { headers: { "Cache-Control": "public, s-maxage=300" } },
+    { headers: { "Cache-Control": data ? "public, s-maxage=300" : "public, s-maxage=60", "X-PubBug-Index": data ? "full" : "partial" } },
   );
 }

@@ -75,6 +75,7 @@ run_reading_pages() {
   run_parallel 4 \
     scripts/ideas-browser.cjs \
     scripts/site.cjs \
+    scripts/zotero-browser.cjs \
     scripts/first-audit.cjs \
     scripts/launch.cjs \
     scripts/comments.cjs || status=1
@@ -93,6 +94,7 @@ run_reading_all() {
     scripts/header.cjs \
     scripts/site.cjs \
     scripts/ideas-browser.cjs \
+    scripts/zotero-browser.cjs \
     scripts/first-audit.cjs \
     scripts/launch.cjs \
     scripts/comments.cjs || status=1

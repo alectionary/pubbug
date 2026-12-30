@@ -189,6 +189,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="footer-col">
               <strong>Resources</strong>
               <a href="/tools">Tools &amp; calculators</a>
+              <a href="/zotero">PubBug for Zotero</a>
               <a href="/agents">AI and open data</a>
               <a href="/feed.xml">RSS feed</a>
               <a href="/directory">All pages and tools</a>

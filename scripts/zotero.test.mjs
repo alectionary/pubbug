@@ -17,8 +17,10 @@ const rows = [
 ];
 
 test("Zotero package uses the checked source and the shared icon",()=>{
-  for (const path of ["bootstrap.js","manifest.json","locale/en-US/pubbug.ftl"])
+  for (const path of ["manifest.json","locale/en-US/pubbug.ftl"])
     assert.ok(source("zotero/"+path).equals(archive[path]));
+  assert.ok(code.startsWith(source("zotero/match.mjs").toString().replaceAll("export function ","function ")+"\nvar PubBugSnapshot = "));
+  assert.ok(code.endsWith(source("zotero/bootstrap.js").toString()));
   assert.ok(source("extension/icon32.png").equals(archive["icon.png"]));
   assert.equal(Object.keys(archive).length,4);
   const manifest = JSON.parse(strFromU8(archive["manifest.json"]));
@@ -64,4 +66,34 @@ test("Zotero matches offline, separates posts from checks, never sends library d
   await plugin.load();
   assert.equal(plugin.failed,true);
   assert.equal(plugin.badge(item("10.1000/a")),"1 post · 2 checks");
+});
+
+test("Bundled Zotero sample flags retractions and corrections offline and sends checks to canonical evidence",()=>{
+  const {PubBug,matchReferences}=runInNewContext(code+"\n;({PubBug,matchReferences})");
+  const check=(doi,extra)=>matchReferences(PubBug.index,PubBug.ids(item(doi,extra)));
+  const trial=check("https://doi.org/10.1016%2FS0140-6736(07)60669-2","PMID: 17467513");
+  assert.equal(trial.checks.length,1);
+  assert.equal(trial.label,"Retracted");
+  assert.equal(trial.checks[0].path,"/cases/mochizuki-2007-jikei-heart");
+  assert.equal(check("","PMCID: PMC7573523").label,"Correction");
+  assert.equal(check("","DOI: 10.1055/A-2870-7457").checks[0].path,"/cases/PB-003");
+  assert.equal(check("10.1038/s41591-020-1124-9","PMID: 17467513").label,"Check identifiers");
+  assert.equal(check("","").label,"Missing ID");
+  assert.equal(check("10.1000/unmatched").label,"No match");
+});
+
+test("A partial response cannot replace a complete index and matches are deduplicated across aliases",async()=>{
+  const Zotero={
+    HTTP:{request:async()=>({response:rows})},
+    ItemTreeManager:{refreshColumns:()=>{}},
+  };
+  const plugin=runInNewContext(code+"\nPubBug",{Zotero});
+  plugin.active=true;
+  await plugin.load();
+  const index=plugin.index;
+  Zotero.HTTP.request=async()=>({response:rows.slice(0,1),getResponseHeader:()=> "partial"});
+  await plugin.load();
+  assert.equal(plugin.failed,true);
+  assert.equal(plugin.index,index);
+  assert.equal(plugin.badge(item("10.1000/a","PMID: 12345678")),"1 post · 2 checks");
 });

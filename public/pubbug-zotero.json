@@ -3,9 +3,9 @@
     "discussion@pubbug.org": {
       "updates": [
         {
-          "version": "1.0.0",
+          "version": "1.1.0",
           "update_link": "https://pubbug.org/pubbug-zotero.xpi",
-          "update_hash": "sha256:f12fd85bbb48809eaff031e524ab7b61cd6ce49d7e31544fe3eefdc05712e79a",
+          "update_hash": "sha256:664431579d2ba1175be4280ea71737543de243a7ea30b846efef1d7992d35f89",
           "applications": {
             "zotero": {
               "strict_min_version": "11.0",

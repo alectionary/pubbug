@@ -81,8 +81,8 @@ export default function Page() {
           <a className="run" href="#install">
             Install steps
           </a>
-          <a className={styles.subtleLink} href="#zotero">
-            <span>Get PubBug for Zotero</span>
+          <a className={styles.subtleLink} href="/zotero">
+            <span>Try PubBug for Zotero</span>
             <ArrowRight size={14} aria-hidden="true" />
           </a>
         </div>
@@ -179,8 +179,9 @@ export default function Page() {
 
       <div className={styles.infoGrid}>
         <section className={styles.infoCard} id="zotero" aria-labelledby="zotero-heading">
-          <h2 id="zotero-heading">See discussions in Zotero 11</h2>
-          <p>See checks across your library, or open an item’s PubBug pane to read and ask.</p>
+          <h2 id="zotero-heading">Check references in Zotero 11</h2>
+          <p>Select papers and right-click <b>Check references with PubBug</b> to see indexed retractions, corrections and discussions.</p>
+          <p><a href="/zotero">Try four real references before installing →</a></p>
           <p><a className="cta" href="/pubbug-zotero.xpi" download><Download size={15} aria-hidden="true"/> Download for Zotero</a></p>
           <p>Install via Tools → Plugins (gear menu), then right-click a column header to enable PubBug counts.</p>
           <p>Refreshes the public index at startup and hourly; matches stay local in Zotero until you open a paper.</p>
