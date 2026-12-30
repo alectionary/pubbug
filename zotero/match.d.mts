@@ -18,3 +18,4 @@ export function matchReferences(index:Map<string,ReferenceRecord[]>, ids:string[
   checks:ReferenceRecord[]
   posts:ReferenceRecord[]
 }
+export function reviewText(groups:ReturnType<typeof matchReferences>[],source:string):string

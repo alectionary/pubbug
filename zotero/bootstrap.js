@@ -161,12 +161,27 @@ var PubBug = {
     const summary=[rows.length+" selected",matched.length+" matched",(rows.length-matched.length-skipped)+" no match"];
     if (skipped) summary.push(skipped+(skipped===1?" needs":" need")+" an ID check");
     this.make(body,"strong",summary.join(" · "),"font-weight:600;clear:both");
-    this.make(body,"p","Your list stays in Zotero. Only links you open send an ID. A paper with no match may never have been checked.");
+    this.make(body,"p","Matching stays in Zotero. Opening a link sends its ID to PubBug. A paper with no match may never have been checked.");
     if (!this.lastRead || this.failed) this.freshness(body);
-    if (matched.length && matched.length<rows.length) this.action(body,view.onlyMatches?"Show all references":"Show matches only",()=>{
-      view.onlyMatches=!view.onlyMatches;
-      this.drawList(view);
-    });
+    if (matched.length) {
+      const actions=this.make(body,"div","","display:flex;align-items:center;gap:8px;flex-wrap:wrap");
+      if (matched.length<rows.length) this.action(actions,view.onlyMatches?"Show all references":"Show matches only",()=>{
+        view.onlyMatches=!view.onlyMatches;
+        this.drawList(view);
+      });
+      const copy=this.action(actions,"Copy public matches",()=>{
+        const source=this.lastRead ? "Index updated " + this.lastRead.toISOString().slice(0,10) : "Limited bundled index";
+        try {
+          Zotero.Utilities.Internal.copyTextToClipboard(reviewText(matched,source));
+          feedback.textContent="Copied evidence links and public titles.";
+        } catch {
+          feedback.textContent="Couldn’t copy. Open the evidence to copy a link.";
+        }
+      });
+      copy.title="Copy public titles and evidence links. Your notes and library fields stay private.";
+      const feedback=this.make(body,"small","");
+      feedback.setAttribute("role","status");
+    }
     const visible=view.onlyMatches?matched:rows;
     for (const row of visible.slice(0,view.limit)) {
       const section=this.make(body,"div","","border-top:1px solid GrayText;padding:8px 0");

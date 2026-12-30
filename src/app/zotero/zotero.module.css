@@ -85,3 +85,18 @@
 }
 .transfer {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--dim)}
 .transfer span {flex:1 1 270px}
+.watch {display:inline-flex;align-items:center;gap:7px;margin-top:12px;font:600 15px/1.5 var(--sans)}
+.movie {padding:0;margin:auto;max-width:min(96vw,1060px);width:100%;max-height:92dvh;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-card)}
+.movie::backdrop {background:#001e1bcc}
+.movie video {display:block;width:100%;max-height:64dvh;aspect-ratio:8/5;background:#071e1c}
+.movieBar {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;font:500 14px/1.45 var(--sans)}
+.movieBar strong {flex:1;font-size:16px}
+.movieBar span {user-select:all}
+.movie details {margin:0 18px 16px;font-size:14px}
+.movie details p {font-size:15px;margin-top:12px;max-width:70ch}
+.movie summary,.skipped summary {cursor:pointer}
+.skipped {margin:12px 0;font:500 14px/1.6 var(--sans)}
+.skipped ul {padding-left:22px}
+.heading {flex-wrap:wrap}
+.bottom button,.heading button {font-size:13px}
+.bottom textarea {width:100%;background:var(--canvas);color:var(--ink);font:400 14px/1.5 var(--sans)}
