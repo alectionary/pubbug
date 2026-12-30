@@ -1,5 +1,5 @@
 import { referenceIds } from "@/lib/domain/reference-input";
-import { parseReferenceFile } from "@/lib/forensics/bibtex";
+import { bibtexEntries } from "@/lib/forensics/bibtex";
 
 export function readReferences(raw:string) {
   const titles = new Map<string,string>();
@@ -29,9 +29,12 @@ export function readReferences(raw:string) {
       add(title,doi || referenceIds(field("UR"))[0] || pmid || referenceIds(accession.match(/^pmid\b.+/i)?.[0] || "")[0]);
     });
   } else if (/^\s*@[a-z]+\s*[{(]/im.test(text)) {
-    for (const ref of parseReferenceFile(text).references) {
-      const id = ref.doi || (ref.pmid ? "PMID:"+ref.pmid : ref.arxiv ? "arXiv:"+ref.arxiv : "");
-      add(ref.title,referenceIds(id)[0]);
+    for (const {key,getField} of bibtexEntries(text)) {
+      const doi=referenceIds(getField("doi")).find(id=>id.startsWith("10."));
+      const pmid=referenceIds(getField("pmid")).find(id=>id.startsWith("PMID:"));
+      const prefix=getField("archiveprefix") || getField("eprinttype");
+      const preprint=referenceIds(prefix+":"+getField("eprint"))[0];
+      add(getField("title") || key,doi || pmid || preprint || referenceIds(getField("url"))[0]);
     }
   } else return {ids:referenceIds(text),titles,skipped};
   return {ids:found,titles,skipped};

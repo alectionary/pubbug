@@ -86,6 +86,19 @@ async function run() {
     await button(/Local paper/).click();
     await page.getByText("1 ID · 1 matched").waitFor();
     await button("Edit list").click();
+    await field.fill([
+      "@article{a, title={Preprint}, url={https://arxiv.org/abs/2402.01000}}",
+      "@article{b, title={Encoded}, doi={https://doi.org/10.1016%2FS0140-6736(07)60669-2}}",
+      "@article{c, title={PubMed}, url={https://pubmed.ncbi.nlm.nih.gov/17467513/}}",
+      "@article{d, title={Second preprint}, archivePrefix={arXiv}, eprint={2501.01234v2}}"
+    ].join("\n"));
+    await page.getByText("4 unique IDs").waitFor();
+    await check.click();
+    await button(/Preprint.*10\.48550\/arXiv\.2402\.01000/).waitFor();
+    await button(/Encoded.*Retracted/).waitFor();
+    await button(/PubMed.*PMID:17467513/).waitFor();
+    await button(/Second preprint.*10\.48550\/arXiv\.2501\.01234/).waitFor();
+    await button("Edit list").click();
     assert.ok(!JSON.stringify(requests).includes("Private Zotero control"));
     await field.fill(Array.from({length:101},(_,i)=>"10.1000/test"+i).join("\n"));
     assert.equal(await check.isDisabled(),true);
