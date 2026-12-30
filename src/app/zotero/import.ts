@@ -4,12 +4,12 @@ import { parseReferenceFile } from "@/lib/forensics/bibtex";
 export function readReferences(raw:string) {
   const titles = new Map<string,string>();
   const skipped:{title:string;entry:number}[] = [];
-  let entry=0;
+  let position=0;
   const found:string[] = [];
   function add(title:string, id?:string) {
-    entry++;
+    position++;
     if (!id) {
-      skipped.push({title,entry});
+      skipped.push({title,entry:position});
       return;
     }
     if (!titles.has(id.toLowerCase())) {
