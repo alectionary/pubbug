@@ -161,7 +161,7 @@ export function LibraryDemo({records}:{records:unknown[]}) {
     {own && parsed.skipped.length>0 && <details className={s.skipped}>
       <summary>{parsed.skipped.length} {parsed.skipped.length===1?"reference":"references"} skipped · No supported ID</summary>
       <p>Add a DOI, PMID or arXiv ID in Zotero, then export these items again.</p>
-      <ul>{parsed.skipped.slice(0,100).map((title,i)=><li key={i}>{title}</li>)}</ul>
+      <ul>{parsed.skipped.slice(0,100).map(({title,entry})=><li key={entry}>{title}</li>)}</ul>
       {parsed.skipped.length>100 && <p>Showing the first 100 skipped titles.</p>}
     </details>}
     {own && !checked ? <form className={s.entry} onSubmit={e=>{
@@ -193,12 +193,14 @@ export function LibraryDemo({records}:{records:unknown[]}) {
         </div>
         <div className={s.rows}>
           {visible.map(i=>{
-            const row=rows[i]!;
+            const row=rows[i];
+            const rowId=ids[i];
+            if (!row || !rowId) return null;
             const example=own ? null : examples[i];
-            const paperTitle=(own && parsed.titles.get(ids[i]!.toLowerCase())) || row.checks[0]?.paperTitle || row.posts[0]?.paperTitle;
-            return <button className={s.row} type="button" aria-pressed={selected===i} key={ids[i]} onClick={()=>open(i)}>
-              <span>{example?.short || paperTitle || ids[i]}
-                <small>{example ? example.author+" · "+example.year : paperTitle ? ids[i] : "No title available"}</small>
+            const paperTitle=(own && parsed.titles.get(rowId.toLowerCase())) || row.checks[0]?.paperTitle || row.posts[0]?.paperTitle;
+            return <button className={s.row} type="button" aria-pressed={selected===i} key={rowId} onClick={()=>open(i)}>
+              <span>{example?.short || paperTitle || rowId}
+                <small>{example ? example.author+" · "+example.year : paperTitle ? rowId : "No title available"}</small>
               </span>
               <span className={s.status} data-priority={row.priority}>{row.label}</span>
             </button>;
@@ -218,7 +220,7 @@ export function LibraryDemo({records}:{records:unknown[]}) {
           <div className={s.kicker}>{own ? current.label : examples[selected]?.author+" · "+current.label}</div>
           <Evidence match={current} key={id}/>
           <small>{id}</small>
-          {visible.length>1 && <button className={s.next} onClick={()=>open(visible[(visible.indexOf(selected)+1)%visible.length]!)}>{selected===visible.at(-1)?"Back to first":"Next reference"} →</button>}
+          {visible.length>1 && <button className={s.next} onClick={()=>open(visible[(visible.indexOf(selected)+1)%visible.length] ?? selected)}>{selected===visible.at(-1)?"Back to first":"Next reference"} →</button>}
         </>}
       </div>
     </div>}

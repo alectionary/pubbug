@@ -11,6 +11,7 @@ export function Walkthrough() {
   const player = useRef<HTMLVideoElement>(null);
   const [feedback,setFeedback] = useState("");
   useEffect(()=>{
+    dialog.current?.setAttribute("closedby","any");
     function sync() {
       if (location.hash==="#walkthrough") dialog.current?.showModal();
       else dialog.current?.close();
@@ -27,9 +28,7 @@ export function Walkthrough() {
       dialog.current?.showModal();
       void player.current?.play().catch(()=>{});
     }}><CirclePlay aria-hidden="true" size={18}/> Watch the 30-second demo</a>
-    <dialog className={s.movie} ref={dialog} aria-labelledby="movie-title" onClick={e=>{
-      if (e.target===dialog.current) dialog.current?.close();
-    }} onClose={()=>{
+    <dialog className={s.movie} ref={dialog} aria-labelledby="movie-title" onClose={()=>{
       player.current?.pause();
       if (player.current) player.current.currentTime=0;
       if (location.hash==="#walkthrough") history.replaceState(null,"",location.pathname+location.search);
