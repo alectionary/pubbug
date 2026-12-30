@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
 import { buildMetadata, webApplicationJsonLd } from "@/lib/seo";
+import { extensionCaseId } from "@/lib/domain/extension-case";
 import { unifiedCases } from "@/lib/ledger";
 import manifest from "../../../zotero/manifest.json";
 import { LibraryDemo } from "./library";
@@ -14,7 +15,7 @@ export const metadata = buildMetadata({ title, description, path: "/zotero" });
 export default function ZoteroPage() {
   const cases = unifiedCases(null);
   const records = examples.flatMap(({doi})=>cases.filter(c=>c.doi.toLowerCase()===doi).map(c=>({
-    id:c.pbId || c.caseId, keys:[doi], doi, title:c.title, status:c.status, paperTitle:c.paperTitle
+    id:extensionCaseId(c), keys:[doi], doi, title:c.title, status:c.status, paperTitle:c.paperTitle
   })));
   return <div className={s.page}>
     <JsonLd data={webApplicationJsonLd({

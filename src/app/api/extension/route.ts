@@ -1,3 +1,4 @@
+import { extensionCaseId } from "@/lib/domain/extension-case";
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
@@ -21,7 +22,7 @@ export async function GET() {
   const comments = data?.comments || [];
   const caseMeta = new Map<string, { status: string; revision: string; challenged: boolean }>();
   for (const c of unifiedCases(data)) {
-    const extId = c.pbId || (c.origin === "community" ? c.caseId : "CHK-" + c.slug);
+    const extId = extensionCaseId(c);
     caseMeta.set(extId, {
       status: c.status,
       revision: c.claimRevisionHash || "",
