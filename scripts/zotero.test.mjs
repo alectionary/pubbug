@@ -123,3 +123,15 @@ test("Zotero menu receives the event first and collects only regular items",asyn
   menu.onCommand(event,context);
   assert.deepEqual(selected,[paper]);
 });
+
+test("Cross-paper checks retain the evidence and identity of each cited paper",()=>{
+  const {PubBug,matchReferences}=runInNewContext(code+"\n;({PubBug,matchReferences})");
+  const check=(...ids)=>matchReferences(PubBug.index,ids);
+  const copper=check("10.1038/s41467-019-08653-9");
+  assert.equal(copper.checks[0].path,"/cases/zhu-2019-copper-auger-cross-paper-duplication");
+  assert.equal(copper.checks[0].paperTitle,"");
+  const ages=check("10.2147/ott.s262661","pmid:32904666","pmc7457553");
+  assert.equal(ages.checks.length,1);
+  assert.equal(ages.checks[0].doi,"10.2147/ott.s262661");
+  assert.equal(check("10.2147/ott.s262661","pmid:33061446").conflict,true);
+});

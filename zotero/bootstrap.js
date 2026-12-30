@@ -115,7 +115,7 @@ var PubBug = {
       if (group.priority===5) this.make(body,"p","No public record matched. This paper may never have been checked.");
       if (group.checks.length) {
         this.make(body,"p","Open a check to see its scope and evidence.");
-        for (const row of group.checks.slice(0,3)) this.action(body,row.title,()=>Zotero.launchURL("https://pubbug.org"+row.path));
+        for (const row of group.checks.slice(0,3)) this.action(body,row.status==="retracted"?"Inspect retraction evidence ↗":row.title,()=>Zotero.launchURL("https://pubbug.org"+row.path));
       }
       if (group.posts.length) this.make(body,"strong","Reader discussion");
       for (const row of group.posts.slice(0,3)) this.action(body,row.title,()=>Zotero.launchURL("https://pubbug.org"+row.path));

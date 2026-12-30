@@ -1,3 +1,15 @@
+export function paperAliases(keys, primary) {
+  const aliases = new Map();
+  let doi = primary;
+  for (const id of keys) {
+    if (typeof id !== "string" || !id) continue;
+    const key = id.toLowerCase();
+    if (key.startsWith("10.")) doi = key;
+    aliases.set(key,doi);
+  }
+  return aliases;
+}
+
 export function buildIndex(rows) {
   if (!Array.isArray(rows)) throw Error("Index unavailable");
   const index = new Map();
@@ -16,11 +28,9 @@ export function buildIndex(rows) {
       status: post ? "published" : row.status || (row.corrected ? "corrected" : "open"),
       challenged: row.challenged === true
     };
-    for (const id of row.keys) {
-      if (typeof id !== "string" || !id) continue;
-      const key = id.toLowerCase();
+    for (const [key,doi] of paperAliases(row.keys,record.doi)) {
       if (!index.has(key)) index.set(key,[]);
-      index.get(key).push(record);
+      index.get(key).push(doi===record.doi ? record : {...record,doi,paperTitle:""});
     }
   }
   if (!index.size) throw Error("No records");
@@ -29,11 +39,16 @@ export function buildIndex(rows) {
 
 export function matchReferences(index, ids) {
   const unique = new Map();
-  for (const key of ids) {
-    for (const row of index.get(key.toLowerCase()) || []) unique.set(row.id,row);
+  const dois = new Set();
+  for (const id of ids) {
+    const key=id.toLowerCase();
+    if (key.startsWith("10.")) dois.add(key);
+    for (const row of index.get(key) || []) {
+      if (row.doi.startsWith("10.")) dois.add(row.doi);
+      unique.set(row.id,row);
+    }
   }
   const rows = [...unique.values()];
-  const dois = new Set([...ids.map(key=>key.toLowerCase()), ...rows.map(row=>row.doi)].filter(key=>key.startsWith("10.")));
   const rank = row => row.status === "retracted" ? 0 : row.status === "corrected" ? 1 :
     row.status === "disputed" || row.challenged ? 2 : row.number ? 4 : 3;
   const checks = rows.filter(row=>!row.discussion && !["overturned","withdrawn"].includes(row.status)).sort((a,b)=>rank(a)-rank(b));

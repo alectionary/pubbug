@@ -1,3 +1,4 @@
+export function paperAliases(keys:string[],primary:string):Map<string,string>
 export type ReferenceRecord = {
   id:string
   number:number
