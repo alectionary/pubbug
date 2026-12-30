@@ -11,6 +11,7 @@ const MCP_MODULES = [
   "grim",
   "partial-series",
   "count-forensics",
+  "xlsx-stream",
   "xray-sheet",
   "supplement",
   "windowed-noise",

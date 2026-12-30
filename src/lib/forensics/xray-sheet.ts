@@ -8,6 +8,7 @@ import {
   rozenasCoarseFractionTest,
 } from "./count-forensics";
 import { pFromT } from "./statcheck";
+import { LARGE_SHEET_UNCOMPRESSED_BYTES } from "./xlsx-stream";
 
 export interface SheetCell {
   ref: string;
@@ -761,6 +762,7 @@ async function unzipEntries(buffer: ArrayBuffer): Promise<Map<string, string>> {
     if (view.getUint32(ptr, true) !== 0x02014b50) break;
     const method = view.getUint16(ptr + 10, true);
     const compSize = view.getUint32(ptr + 20, true);
+    const uncompSize = view.getUint32(ptr + 24, true);
     const nameLen = view.getUint16(ptr + 28, true);
     const extraLen = view.getUint16(ptr + 30, true);
     const commentLen = view.getUint16(ptr + 32, true);
@@ -774,7 +776,7 @@ async function unzipEntries(buffer: ArrayBuffer): Promise<Map<string, string>> {
     ) {
       continue;
     }
-    if (compSize > 12_000_000) continue;
+    if (compSize > 12_000_000 || uncompSize > LARGE_SHEET_UNCOMPRESSED_BYTES) continue;
 
     if (view.getUint32(localOffset, true) !== 0x04034b50) continue;
     const lNameLen = view.getUint16(localOffset + 26, true);
