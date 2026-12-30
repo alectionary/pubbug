@@ -97,3 +97,29 @@ test("A partial response cannot replace a complete index and matches are dedupli
   assert.equal(plugin.index,index);
   assert.equal(plugin.badge(item("10.1000/a","PMID: 12345678")),"1 post · 2 checks");
 });
+
+test("Zotero menu receives the event first and collects only regular items",async()=>{
+  let menu;
+  const Zotero={
+    getMainWindows:()=>[],
+    MenuManager:{registerMenu:options=>{menu=options.menus[0];}},
+    ItemPaneManager:{registerSection:()=>{}},
+    ItemTreeManager:{registerColumn:()=>{}},
+  };
+  const {PubBug,startup}=runInNewContext(code+"\n;({PubBug,startup})",{Zotero});
+  PubBug.load=()=>{};
+  await startup({id:"discussion@pubbug.org",rootURI:""});
+  const win={};
+  const event={target:{ownerDocument:{defaultView:win}}};
+  let visible,selected;
+  const context={items:[{isRegularItem:()=>false}],setVisible:value=>{visible=value;}};
+  menu.onShowing(event,context);
+  assert.equal(visible,false);
+  const paper=item("10.1000/a");
+  context.items.push(paper);
+  menu.onShowing(event,context);
+  assert.equal(visible,true);
+  PubBug.selection=(window,items)=>{assert.equal(window,win);selected=items;};
+  menu.onCommand(event,context);
+  assert.deepEqual(selected,[paper]);
+});

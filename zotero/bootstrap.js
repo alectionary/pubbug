@@ -132,7 +132,7 @@ var PubBug = {
     this.dialogs.get(win)?.dialog.close();
     const doc = win.document;
     const dialog = doc.createElementNS("http://www.w3.org/1999/xhtml","dialog");
-    dialog.style.cssText="font:menu;color:CanvasText;background:Canvas;border:1px solid GrayText;border-radius:10px;padding:20px;width:min(640px,80vw);max-height:80vh;overflow:auto;box-shadow:0 12px 50px #0004";
+    dialog.style.cssText="position:fixed;inset:0;margin:auto;box-sizing:border-box;font:menu;color:CanvasText;background:Canvas;border:1px solid GrayText;border-radius:10px;padding:22px 26px;width:min(720px,88vw);max-height:80vh;overflow:auto;box-shadow:0 12px 50px #0004";
     dialog.setAttribute("aria-label","PubBug reference check");
     doc.documentElement.append(dialog);
     this.action(dialog,"Close",()=>dialog.close()).style.float="right";
@@ -158,9 +158,11 @@ var PubBug = {
     })).sort((a,b)=>a.priority-b.priority);
     const matched = rows.filter(row=>row.priority<5);
     const skipped = rows.filter(row=>row.priority===6).length;
-    this.make(body,"strong",rows.length+" selected · "+matched.length+" matched · "+(rows.length-matched.length-skipped)+" no match · "+skipped+" need an ID check","font-weight:600;clear:both");
+    const summary=[rows.length+" selected",matched.length+" matched",(rows.length-matched.length-skipped)+" no match"];
+    if (skipped) summary.push(skipped+(skipped===1?" needs":" need")+" an ID check");
+    this.make(body,"strong",summary.join(" · "),"font-weight:600;clear:both");
     this.make(body,"p","Your list stays in Zotero. Only links you open send an ID. A paper with no match may never have been checked.");
-    this.freshness(body);
+    if (!this.lastRead || this.failed) this.freshness(body);
     if (matched.length && matched.length<rows.length) this.action(body,view.onlyMatches?"Show all references":"Show matches only",()=>{
       view.onlyMatches=!view.onlyMatches;
       this.drawList(view);
@@ -168,16 +170,22 @@ var PubBug = {
     const visible=view.onlyMatches?matched:rows;
     for (const row of visible.slice(0,view.limit)) {
       const section=this.make(body,"div","","border-top:1px solid GrayText;padding:8px 0");
-      this.make(section,"strong",row.label,"font-weight:650");
-      this.make(section,"p",row.title);
+      const color=["#b12525","#935200","#935200","#00645e","#00645e"][row.priority];
+      this.make(section,"strong",row.label,"font-weight:650;"+(color?"color:light-dark("+color+",#ffdcac)":""));
+      this.make(section,"p",row.title,"font-weight:500");
       const first=row.checks[0] || row.posts[0];
-      if (first) this.action(section,first.title,()=>Zotero.launchURL("https://pubbug.org"+first.path));
+      if (first) {
+        const open=this.action(section,first.discussion?"Read discussion ↗":"Inspect evidence ↗",()=>Zotero.launchURL("https://pubbug.org"+first.path));
+        open.title=first.title;
+        open.setAttribute("aria-label",open.textContent+" — "+row.title);
+      }
       if (row.conflict) this.make(section,"p","Review conflicting DOI and Extra fields.");
     }
     if (visible.length>view.limit) this.action(body,"Show more",()=>{
       view.limit+=50;
       this.drawList(view);
     });
+    if (this.lastRead && !this.failed) this.freshness(body);
   }
 };
 
@@ -204,7 +212,7 @@ async function startup({id, rootURI}) {
     pluginID:id, menuID:"pubbug-selection", target:"main/library/item",
     menus:[{
       menuType:"menuitem",l10nID:"pubbug-selection",icon:rootURI+"icon.png",
-      onShowing:ctx=>ctx.setVisible(ctx.items?.some(item=>item.isRegularItem()) || false),
+      onShowing:(_event,ctx)=>ctx.setVisible(ctx.items?.some(item=>item.isRegularItem()) || false),
       onCommand:(event,ctx)=>PubBug.selection(event.target.ownerDocument.defaultView || Zotero.getMainWindow(),ctx.items.filter(item=>item.isRegularItem()))
     }]
   });

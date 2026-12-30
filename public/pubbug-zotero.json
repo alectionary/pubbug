@@ -5,7 +5,7 @@
         {
           "version": "1.1.0",
           "update_link": "https://pubbug.org/pubbug-zotero.xpi",
-          "update_hash": "sha256:664431579d2ba1175be4280ea71737543de243a7ea30b846efef1d7992d35f89",
+          "update_hash": "sha256:fff77df5dda438bd2b4b174c765f2fcb35b8730919df6ab57a40f1760f89cb17",
           "applications": {
             "zotero": {
               "strict_min_version": "11.0",

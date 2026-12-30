@@ -16,9 +16,9 @@ async function run() {
     const link = name=>page.getByRole("link",{name});
     await page.getByText("4 references · 3 matched").waitFor();
     await button("52 patients").click();
-    assert.match(await page.locator("output").innerText(),/100\.0%/);
+    assert.match(await page.locator("output[aria-live]").innerText(),/100\.0%/);
     await button("51 patients").click();
-    assert.match(await page.locator("output").innerText(),/98\.1%/);
+    assert.match(await page.locator("output[aria-live]").innerText(),/98\.1%/);
     for (const [label,path] of [["Vaccine acceptance","PB-014"],["Jikei","mochizuki-2007-jikei-heart"],["Discomfort during","PB-003"]]) {
       await button(new RegExp(label)).click();
       assert.equal(await link("Inspect the evidence").getAttribute("href"),"/cases/"+path);
@@ -42,7 +42,7 @@ async function run() {
     const file=await sample.body();
     assert.equal(file.toString().match(/TY  - JOUR/g)?.length,4);
     await button("My references").click();
-    await page.locator('input[type="file"]').setInputFiles({name:"sample.ris",mimeType:"text/plain",buffer:file});
+    await page.locator('form input[type="file"]').setInputFiles({name:"sample.ris",mimeType:"text/plain",buffer:file});
     await page.getByText("4 unique IDs").waitFor();
     const check=button("Check on this device");
     await check.click();
@@ -60,12 +60,13 @@ async function run() {
     assert.match(await page.locator("#screener-list-input").inputValue(),/private-zotero-probe/);
     assert.ok(!JSON.stringify(requests).toLowerCase().includes("private-zotero-probe"));
     assert.ok(!requests.some(([url])=>url.includes("/api/lookup")));
-    await page.route("**/api/extension",route=>route.abort(),{times:1});
+    await page.route("**/api/extension",route=>route.fulfill({status:503,body:"Unavailable"}));
     await page.goto("/zotero");
     await page.getByText(/Live index unavailable/).waitFor();
     await button("My references").click();
     await field.fill("10.1000/offline");
     assert.equal(await check.isDisabled(),true);
+    await page.unroute("**/api/extension");
     await button("Retry").click();
     await page.getByText("Public index loaded").waitFor();
     assert.equal(await check.isEnabled(),true);
