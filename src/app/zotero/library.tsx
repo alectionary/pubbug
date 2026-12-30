@@ -80,7 +80,7 @@ export function LibraryDemo({records}:{records:unknown[]}) {
     let live=true;
     async function refresh() {
       try {
-        const res=await fetch("/api/extension",{credentials:"omit",signal:controller.signal});
+        const res=await fetch("/api/extension",{credentials:"omit",cache:load ? "reload" : "default",signal:controller.signal});
         if (!res.ok || res.headers.get("X-PubBug-Index")==="partial") throw Error();
         const next=buildIndex(await res.json());
         if (live) setIndex(next);
@@ -164,9 +164,10 @@ export function LibraryDemo({records}:{records:unknown[]}) {
         <div className={s.rows}>
           {rows.map((row,i)=>{
             const example=own ? null : examples[i];
+            const paperTitle=row.checks[0]?.paperTitle || row.posts[0]?.paperTitle;
             return <button className={s.row} type="button" aria-pressed={selected===i} key={ids[i]} onClick={()=>open(i)}>
-              <span>{example?.short || row.checks[0]?.paperTitle || ids[i]}
-                <small>{example ? example.author+" · "+example.year : ids[i]}</small>
+              <span>{example?.short || paperTitle || ids[i]}
+                <small>{example ? example.author+" · "+example.year : paperTitle ? ids[i] : "No title available"}</small>
               </span>
               <span className={s.status} data-priority={row.priority}>{row.label}</span>
             </button>;
