@@ -3,6 +3,7 @@ import { existsSync, statSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { collectLeanAuditFiles } from "./document-loader";
 import { DEFAULT_DOSSIER_FILENAME, exportDossier } from "./dossier";
 import { InProcessPubBugEngineAdapter } from "./engine-adapter";
 import {
@@ -10,6 +11,7 @@ import {
   evaluateChapterStaleness,
   hashFilesCombined,
   sha256File,
+  sha256Text,
 } from "./hash-graph";
 import { attachUpstreamStaleness, hashJobInputsAndCommand } from "./lineage";
 import { loadManifest, saveManifest, STATE_DIRNAME, validateManifest } from "./manifest";
@@ -245,12 +247,21 @@ export async function runChecks(
     const isSkipped =
       ch.status === "planned" || (ch.sources.length === 0 && ch.supplements.length === 0);
     const checksList = ch.checks ?? ["inventory", "audit"];
+    const leanInputs = [];
+    if (!isSkipped && engineInfo.capabilities.includes("lean-audit")) {
+      for (const dir of ch.lean_dirs || []) {
+        const path = resolve(rootDir, dir);
+        const files = existsSync(path) ? await collectLeanAuditFiles(path) : null;
+        leanInputs.push([dir, sha256Text(JSON.stringify(files))]);
+      }
+    }
     const cacheKey = isSkipped
       ? ""
       : computeChapterCacheKey({
           chapterId: ch.id,
           sourcesSha256: staleness.sourcesCombinedSha256,
           supplementsSha256: staleness.supplementsCombinedSha256,
+          leanSha256: leanInputs.length ? sha256Text(JSON.stringify(leanInputs)) : undefined,
           checks: checksList,
           engineHash: engineInfo.engineHash,
           rootDocSha256: ch.segment_id ? rootDocSha256 : "",

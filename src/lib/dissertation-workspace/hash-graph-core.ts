@@ -22,6 +22,7 @@ export interface ChapterCacheKeyParams {
   supplementsSha256: string;
   checks?: string[] | undefined;
   engineHash: string;
+  leanSha256?: string | undefined;
   rootDocSha256?: string | undefined;
 }
 
@@ -115,7 +116,11 @@ export async function evaluateChapterStalenessFromStore(
   const sourceInfo = await hashFilesCombinedFromStore(store, chapter.sources || []);
   const supplementInfo = await hashFilesCombinedFromStore(store, chapter.supplements || []);
 
-  const isStale = staleCount > 0 || chapter.status === "stale";
+  const sourceChanged = Boolean(
+    chapter.verified_source_sha256 &&
+      chapter.verified_source_sha256 !== sourceInfo.combinedSha256,
+  );
+  const isStale = sourceChanged || staleCount > 0 || chapter.status === "stale";
   return {
     chapterId: chapter.id,
     sourcesCombinedSha256: sourceInfo.combinedSha256,
@@ -136,6 +141,7 @@ export function buildChapterCacheKeyPayload({
   supplementsSha256,
   checks,
   engineHash,
+  leanSha256,
   rootDocSha256 = "",
 }: ChapterCacheKeyParams): string {
   const normalizedChecks = [...(checks || [])].toSorted().join(",");
@@ -145,6 +151,7 @@ export function buildChapterCacheKeyPayload({
     supplementsSha256,
     checks: normalizedChecks,
     engineHash,
+    leanSha256,
     rootDocSha256,
   });
 }

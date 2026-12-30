@@ -337,3 +337,46 @@ test("createProjectFromUrl supports opt-in OpenAlex + fetchpdf recovery and resp
     assert.equal(res.manifest.doi, "10.1234/oa-test.2026");
   });
 });
+
+test("verification follows the pinned draft", async () => {
+  await withTempDir("pubbug-pin-", async (dir) => {
+    const draft = join(dir, "draft.md");
+    writeFileSync(draft, "# Initial draft");
+    await initProject(dir, { mode: "author_draft" });
+    const { manifest } = await loadManifest(dir);
+    await verifyChapter(dir, manifest.chapters[0].id);
+    assert.equal((await getProjectStatus(dir)).summary.verified, 1);
+    writeFileSync(draft, "# Revised draft");
+    const status = await getProjectStatus(dir);
+    assert.equal(status.summary.verified, 0);
+    assert.equal(status.chapters[0].status, "stale");
+    assert.equal(status.chapters[0].staleness.isStale, true);
+  });
+});
+
+test("a proof edit invalidates cached chapter checks", async () => {
+  await withTempDir("pubbug-proof-", async (dir) => {
+    writeFileSync(join(dir, "draft.md"), "# Draft");
+    mkdirSync(join(dir, "proofs"));
+    const proof = join(dir, "proofs", "Example.lean");
+    writeFileSync(proof, "example : True := by trivial");
+    await initProject(dir, { mode: "author_draft" });
+    const { manifest } = await loadManifest(dir);
+    manifest.chapters[0].lean_dirs = ["proofs"];
+    await saveManifest(dir, manifest);
+    const adapter = new InProcessPubBugEngineAdapter();
+    let audits = 0;
+    adapter.leanAudit = async () => {
+      audits += 1;
+      return { exitCode: 0, report: { findings: audits === 1 ? [] : [{ rule: "missing proof" }] } };
+    };
+    const check = async () => (await runChecks(dir, { adapter, useCache: true })).chapters[0];
+    assert.equal((await check()).cached, false);
+    assert.equal((await check()).cached, true);
+    writeFileSync(proof, "example : True := by sorry");
+    const changed = await check();
+    assert.equal(changed.cached, false);
+    assert.ok(changed.findings.some((f) => f.label === "missing proof"));
+    assert.equal(audits, 2);
+  });
+});

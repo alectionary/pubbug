@@ -51,6 +51,9 @@ test("3. logic-checks: catches explicit significance claim paired with non-signi
   assert.equal(tpHits.length, 1, `Expected 1 polarity contradiction on Tukey p = 0.178, got: ${JSON.stringify(tpHits)}`);
 
   const cleanText = [
+    "The effect was statistically significant (p = 0.178e-3).",
+    "The effect was statistically significant (p = 0.178 × 10^-3).",
+    "The effect was statistically significant (p = 0.178 × 10⁻³).",
     "There was no statistically significant difference between the groups (mean difference = 1.20, p = 0.34).",
     "A chi-square test showed that there were no\nstatistically significant differences between the groups, χ2(3, N = 113) = 5.95, p = .114.",
     "Post hoc Tukey tests (at p < 0.05) showed a significant difference for group A (p = 0.029), whereas group B did not differ (p = 0.188).",

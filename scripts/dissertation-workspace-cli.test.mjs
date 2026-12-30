@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createInterface } from "node:readline";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -116,4 +117,27 @@ test("pubbug dissertation ui invokes startServer with DI without spawning a live
   assert.equal(received.opts.startOnHub, true);
   assert.equal(received.opts.port, 4455);
   assert.match(res.stdout, /127\.0\.0\.1:4455/);
+});
+
+test("the public CLI keeps the dissertation server running", { timeout: 30000 }, async () => {
+  await withTempDir("pubbug-ui-", async (dir) => {
+    const child = spawn(process.execPath, [PUBBUG_CLI, "dissertation", "app", "--port", "0"], {
+      cwd: dir,
+      stdio: ["ignore", "pipe", "inherit"],
+      timeout: 25000,
+    });
+    try {
+      for await (const line of createInterface({ input: child.stdout })) {
+        const url = line.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+        if (!url) continue;
+        const response = await fetch(url);
+        assert.equal(response.status, 200);
+        assert.match(await response.text(), /<!doctype html/i);
+        return;
+      }
+      assert.fail("Workspace exited before reporting its address");
+    } finally {
+      child.kill();
+    }
+  });
 });

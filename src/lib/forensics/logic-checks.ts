@@ -1200,7 +1200,7 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
   }
 
   const explicitSigClauseRe =
-    /(?:\(\s*at\s+p\s*[<≤]\s*0?\.0[15]\s*\)|statistically\s+significant(?:ly)?(?:\s+(?:difference|effect|higher|lower|greater|better|worse|more|less|increase|decrease|improvement|reduction))?)((?:\.\d|[^.?!;\n]){0,180}?)(?:\b|\()p\s*=\s*(0?\.\d{2,4})(?!\d|\s*%)/gi;
+    /(?:\(\s*at\s+p\s*[<≤]\s*0?\.0[15]\s*\)|statistically\s+significant(?:ly)?(?:\s+(?:difference|effect|higher|lower|greater|better|worse|more|less|increase|decrease|improvement|reduction))?)((?:\.\d|[^.?!;\n]){0,180}?)(?:\b|\()p\s*=\s*(0?\.\d{2,4})(?!\d|\s*(?:%|e\s*[+−-]?\s*\d|[×x·*]\s*10))/gi;
   const polarityNegationOrExceptionRe =
     /\b(?:no|not|non[- ]?significan\w*|neither|nor|without|fail(?:ed|s|ing)?|did\s+not|was\s+not|were\s+not|didn['’]t|wasn['’]t|weren['’]t|however|whereas|while|although|though|but|unlike|except|ns|n\.s\.|trend|marginal(?:ly)?|borderline|respectively|versus|vs\.?|bonferroni|holm|sidak|šidák|fdr|equivalence|tost|non[- ]?inferiority|goodness[- ]of[- ]fit|shapiro|levene|hosmer|mauchly|box['’]s|bartlett|heterogeneity)\b/i;
   const seenPolarity = new Set<string>();
