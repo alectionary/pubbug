@@ -1,8 +1,3 @@
-/**
- * In-process PubBug engine adapter implementing the 7-method dissertation
- * workspace contract directly against PubBug's TypeScript forensics modules
- * with zero child-process spawning.
- */
 import { readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {

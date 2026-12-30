@@ -167,9 +167,6 @@ async function executeRehearsalOnce(
   };
 }
 
-/**
- * Clean twice-run determinism rehearsal for a declared compute job.
- */
 export async function rehearseJobDeterminism(
   projectDir: string,
   job: ComputeJob,

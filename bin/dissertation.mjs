@@ -148,7 +148,6 @@ export async function runDissertationCli(
 
   const { require } = await import("../scripts/load-engine.mjs");
 
-  // --- Original single-file deterministic inspection subcommands ---
   if (
     cmd === "inventory" ||
     cmd === "audit" ||
@@ -338,7 +337,6 @@ export async function runDissertationCli(
     return 0;
   }
 
-  // --- Stateful dissertation workspace & ad hoc self-audit subcommands ---
   const manifestMod = require("../src/lib/dissertation-workspace/manifest.ts");
   const orchestratorMod = require("../src/lib/dissertation-workspace/orchestrator.ts");
   const adapterMod = require("../src/lib/dissertation-workspace/engine-adapter.ts");

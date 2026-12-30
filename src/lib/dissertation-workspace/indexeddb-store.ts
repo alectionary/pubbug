@@ -1,9 +1,3 @@
-/**
- * Browser-pure Tier 1 WorkspaceStore backed by IndexedDB (`pubbug.dissertation.workspace.v1`).
- * Persists large multi-chapter drafts, scripts, and outputs locally across reloads
- * with zero network traffic. Gracefully falls back to MemoryWorkspaceStore when
- * IndexedDB is unavailable (e.g., restricted private-browsing contexts or tests).
- */
 import type { WorkspaceStore } from "./types";
 import {
   MemoryWorkspaceStore,
@@ -147,17 +141,16 @@ export class IndexedDbWorkspaceStore implements WorkspaceStore {
     const clean = resolveContainedRelPath(relPath);
     if (!clean) return;
     const db = await this.getDb();
-    if (!db) return;
+    if (!db) {
+      this.fallback.deleteFile(clean);
+      return;
+    }
     const key = this.makeKey(clean);
-    await new Promise<void>((resolvePromise) => {
-      try {
-        const tx = db.transaction(IDB_STORE_NAME, "readwrite");
-        tx.objectStore(IDB_STORE_NAME).delete(key);
-        tx.addEventListener("complete", () => resolvePromise());
-        tx.addEventListener("error", () => resolvePromise());
-      } catch {
-        resolvePromise();
-      }
+    await new Promise<void>((done, reject) => {
+      const tx = db.transaction(IDB_STORE_NAME, "readwrite");
+      tx.objectStore(IDB_STORE_NAME).delete(key);
+      tx.addEventListener("complete", () => done());
+      tx.addEventListener("abort", () => reject(tx.error));
     });
   }
 
@@ -171,7 +164,7 @@ export class IndexedDbWorkspaceStore implements WorkspaceStore {
   async listFiles(): Promise<string[]> {
     const db = await this.getDb();
     if (!db) return this.fallback.listFiles();
-    return new Promise((resolvePromise) => {
+    return new Promise((resolvePromise, reject) => {
       try {
         const tx = db.transaction(IDB_STORE_NAME, "readonly");
         const index = tx.objectStore(IDB_STORE_NAME).index("byProject");
@@ -184,9 +177,9 @@ export class IndexedDbWorkspaceStore implements WorkspaceStore {
           }
           resolvePromise(out.toSorted());
         });
-        req.addEventListener("error", () => resolvePromise([]));
-      } catch {
-        resolvePromise([]);
+        req.addEventListener("error", () => reject(req.error));
+      } catch (error) {
+        reject(error);
       }
     });
   }

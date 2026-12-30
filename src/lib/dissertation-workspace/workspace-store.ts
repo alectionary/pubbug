@@ -1,10 +1,3 @@
-/**
- * Browser-pure WorkspaceStore contract, Web Crypto SHA-256 helpers, pure POSIX
- * relative-path utilities, and in-memory MemoryWorkspaceStore implementation.
- *
- * ZERO `node:*` imports and ZERO `Buffer` dependencies — runs identically in
- * browsers (IndexedDB / OPFS / FileSystemAccess adapters) and Node.js 22+.
- */
 import type { WorkspaceStore } from "./types";
 
 const textEncoder = new TextEncoder();
@@ -20,10 +13,6 @@ export function normalizeRelPath(relPath: string | null | undefined): string {
     .replace(/\/$/, "");
 }
 
-/**
- * Resolves a project-relative POSIX path strictly inside the workspace root.
- * Returns null if the path is empty, absolute, contains NUL bytes, or escapes root via `..`.
- */
 export function resolveContainedRelPath(relPath: unknown): string | null {
   const raw = String(relPath ?? "").trim();
   if (!raw || raw.includes("\0")) return null;
@@ -75,7 +64,6 @@ export function utf8ByteLength(text: unknown): number {
 export async function sha256Bytes(bytes: Uint8Array | ArrayBuffer | string): Promise<string> {
   let view: Uint8Array<ArrayBuffer>;
   if (bytes instanceof Uint8Array) {
-    // Copy into an exact ArrayBuffer-backed Uint8Array so subtle.digest hashes only the slice
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);
     view = copy;
@@ -115,10 +103,6 @@ export type InitialFilesInput =
   | Map<string, string | Uint8Array | ArrayBuffer>
   | Record<string, string | Uint8Array | ArrayBuffer>;
 
-/**
- * Pure in-memory WorkspaceStore (mirrors browser Tier 1 IndexedDB / Tier 2
- * FileSystemDirectoryHandle snapshots with zero Node.js dependencies).
- */
 export class MemoryWorkspaceStore implements WorkspaceStore {
   private readonly files = new Map<string, Uint8Array>();
 

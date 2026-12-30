@@ -1,8 +1,3 @@
-/**
- * Node.js filesystem WorkspaceStore adapter implementing the same contract as
- * MemoryWorkspaceStore (and browser IndexedDB / FileSystemAccess stores),
- * with strict root-directory and symlink containment.
- */
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";

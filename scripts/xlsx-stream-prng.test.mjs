@@ -151,7 +151,6 @@ test("Streams >50 MB uncompressed .xlsx sheet to detect MATLAB MT19937(5489) and
   const numpyCol = generatePrngSequence("numpy_rand", 42, 250).map((u) =>
     Number((10 + 5 * u).toFixed(6)),
   );
-  // Clean non-PRNG measurements duplicated across C and D to verify streamedPrefix skips pairHits
   const cleanCol = Array.from({ length: 250 }, (_, i) =>
     Number((50 + 0.17 * i + Math.sin(i * 0.37) * 3.1 + Math.cos(i * 0.13) * 1.4).toFixed(4)),
   );
@@ -207,14 +206,12 @@ test("Streams >50 MB uncompressed .xlsx sheet to detect MATLAB MT19937(5489) and
     sheetCount: parsed.sheetCount,
     streamedSheets: parsed.streamedSheets,
   });
-  // Streamed prefix columns must not produce speculative full-column pairHits
   assert.equal(report.pairHits.length, 0);
   const numpyHit = report.prngHits.find(
     (h) => h.column === "NumPy_Col" && h.family === "numpy_rand" && h.seed === 42,
   );
   assert.ok(numpyHit, "Must detect NumPy seed=42 in >50 MB streamed sheet");
 
-  // Detect MATLAB MT19937(5489) via both pre-parsed columns and standalone scanXlsxMatlabPrng
   const matlabHitsWithCols = await scanXlsxMatlabPrng(xlsxAb, parsed.columns);
   const combined = mergePrngHits(report.prngHits, matlabHitsWithCols);
   const matlabHit = combined.find(
@@ -239,7 +236,6 @@ test("Streams >50 MB uncompressed .xlsx sheet to detect MATLAB MT19937(5489) and
     "Clean columns must not trigger PRNG false positives",
   );
 
-  // Full-grid xray-sheet skips >50 MB uncompressed sheet cleanly without throwing
   const xray = await analyzeXlsxBuffer(xlsxAb, "oversized_prng.xlsx");
   assert.equal(xray.sheets.length, 0);
 });
@@ -312,7 +308,6 @@ test("streamXlsxWorksheetRows handles tiny chunk boundaries, self-closing rows, 
   assert.equal(res.sampledRows, 35);
   assert.equal(res.truncated, true);
   assert.ok(seenRows[0].includes('r="1"'));
-  // Self-closing <row r="2"/> is skipped; next non-empty row is r="3"
   assert.ok(seenRows[1].includes('r="3"'));
 
   const parsed = await parseXlsxBuffer(xlsxAb, {

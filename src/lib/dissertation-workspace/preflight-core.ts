@@ -1,7 +1,3 @@
-/**
- * Browser-pure static, zero-execution script portability preflight scanner
- * (7 rules across .r, .py, .do, .jl, .mjs, .js, .inp; ZERO `node:*` imports).
- */
 import type {
   PreflightFinding,
   ProjectPreflightReport,
@@ -281,9 +277,6 @@ function isPureHelperModule(codeLines: CodeLine[], ext: string): boolean {
   return false;
 }
 
-/**
- * Browser-pure static, zero-execution script preflight scanner adapted from reproai & repkit repscan.
- */
 export function scanScriptPreflightPure(
   relPath: string,
   content: unknown,
@@ -484,9 +477,6 @@ export function scanScriptPreflightPure(
   return findings;
 }
 
-/**
- * Browser-pure project script preflight scanner backed by any WorkspaceStore.
- */
 export async function scanProjectPreflightFromStore(
   store: WorkspaceStore,
   relPaths: readonly string[] | undefined,
@@ -542,9 +532,6 @@ export async function scanProjectPreflightFromStore(
   return { scannedFiles, findings, summary };
 }
 
-/**
- * Construct a clean, deterministic environment object for rehearsal runs.
- */
 export function buildCleanRehearsalEnv(
   baseEnv: Record<string, string | undefined> = {},
 ): Record<string, string | undefined> {

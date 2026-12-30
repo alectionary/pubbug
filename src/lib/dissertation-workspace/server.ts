@@ -538,18 +538,14 @@ async function persistAiRun(dir: string | null, runObj: AiRunState | null): Prom
     const stateDir = join(dir, STATE_DIRNAME);
     await mkdir(stateDir, { recursive: true });
     await writeFile(join(stateDir, "ai-run.json"), JSON.stringify(runObj, null, 2), "utf8");
-  } catch {
-    // non-fatal
-  }
+  } catch {}
 }
 
 async function clearPersistedAiRun(dir: string | null): Promise<void> {
   if (!dir) return;
   try {
     await rm(join(dir, STATE_DIRNAME, "ai-run.json"), { force: true });
-  } catch {
-    // non-fatal
-  }
+  } catch {}
 }
 
 async function loadPersistedAiRun(dir: string | null): Promise<AiRunState | null> {
@@ -1399,9 +1395,7 @@ export function createWorkbenchHandler(
         if (activeAiChild) {
           try {
             activeAiChild.kill("SIGTERM");
-          } catch {
-            // ignore
-          }
+          } catch {}
           activeAiChild = null;
         }
         if (activeAiRun && activeAiRun.state === "running") {

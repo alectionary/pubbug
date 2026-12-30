@@ -474,9 +474,7 @@ export async function initProject(
         }
         chapters = mapped;
       }
-    } catch {
-      // Fall back to single-chapter entry below
-    }
+    } catch {}
   }
 
   if (chapters.length === 0) {

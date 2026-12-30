@@ -130,9 +130,7 @@ export async function saveSettings(
   await writeFile(settingsPath, JSON.stringify(next, null, 2), "utf8");
   try {
     await chmod(settingsPath, 0o600);
-  } catch {
-    // Windows ignores POSIX chmod
-  }
+  } catch {}
   return next;
 }
 
@@ -167,9 +165,7 @@ async function getFullSearchPath(): Promise<string> {
         timeout: 2500,
       });
       shellPath = stdout.trim();
-    } catch {
-      // ignore if login shell unavailable
-    }
+    } catch {}
   }
 
   const parts = [
@@ -529,9 +525,7 @@ export function runSpawnWithStdin(
               finalResponseFromJson = String(ev.result.response);
               options.onProgress?.("Received analysis — updating report...");
             }
-          } catch {
-            // ignore non-json lines
-          }
+          } catch {}
         }
       } else {
         const preview = chunkStr.trim().split(/\r?\n/).pop() || "";

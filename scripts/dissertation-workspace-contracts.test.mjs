@@ -178,14 +178,12 @@ test("Ad hoc no-DOI self-audit, stateful chapter verification, determinism rehea
       "utf8",
     );
 
-    // 1. Ad hoc check without thesis.yaml or DOI leaves workspace completely clean
     const adhoc = await runAdHocFileCheck(draftPath);
     assert.equal(adhoc.adhoc, true);
     assert.equal(adhoc.mode, "author_draft");
     assert.ok(adhoc.totalFlags >= 1);
     assert.equal(existsSync(join(dir, "thesis.yaml")), false);
 
-    // 2. Full project init, check, job run + rehearsal, verify, dossier & CODECHECK/SSDE exports
     writeFileSync(
       join(dir, "compute.mjs"),
       'import { writeFileSync, mkdirSync } from "node:fs"; mkdirSync("outputs", { recursive: true }); writeFileSync("outputs/summary.csv", "a,b\\n1,2\\n");\n',
@@ -235,7 +233,6 @@ test("Ad hoc no-DOI self-audit, stateful chapter verification, determinism rehea
     const ssde = await exportStandardArtifact(dir, { format: "ssde-readme" });
     assert.match(ssde.content, /Data Availability|Computational/i);
 
-    // 3. Opt-in handoff stays blocked without a DOI, and validates against PubBug's live Zod decoders with a DOI
     const status = await getProjectStatus(dir);
     const finding = report.chapters[0]?.findings?.[0];
     const blockedHandoff = buildPubBugHandoff({
@@ -319,7 +316,6 @@ test("createProjectFromUrl supports opt-in OpenAlex + fetchpdf recovery and resp
       return new Response("Forbidden", { status: 403 });
     };
 
-    // Offline lock blocks OpenAlex recovery
     await assert.rejects(() =>
       createProjectFromUrl({
         workspaceDir: dir,
@@ -330,7 +326,6 @@ test("createProjectFromUrl supports opt-in OpenAlex + fetchpdf recovery and resp
       }),
     );
 
-    // Explicit opt-in DOI import recovers via OpenAlex
     const res = await createProjectFromUrl({
       workspaceDir: dir,
       inputUrl: "10.1234/oa-test.2026",

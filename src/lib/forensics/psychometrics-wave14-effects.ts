@@ -901,16 +901,11 @@ function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
       ) {
         continue;
       }
-      // Guard against unlabeled one-sample or paired-samples t-tests where d = t / sqrt(df + 1)
       const oneSampleD = Math.abs(t.val) / Math.sqrt(df + 1);
       const absRep = Math.abs(d.val);
       if (Math.abs(absRep - oneSampleD) <= Math.max(0.08, 0.12 * oneSampleD)) {
         continue;
       }
-      // Imbalance-proof Cauchy-Schwarz / AM-GM lower bound:
-      // For ANY two-group equal-variance Student t-test with n1 + n2 - 2 = df,
-      // sqrt(1/n1 + 1/n2) >= 2 / sqrt(df + 2) (equality at balanced n1 = n2),
-      // so |d| >= 2|t| / sqrt(df + 2) and Hedges' |g| >= J(df) * 2|t| / sqrt(df + 2).
       const tAbsLo = Math.max(0, Math.abs(t.val) - t.halfUlp);
       const j = computeHedgesJ(df);
       const dFloor = (2 * tAbsLo) / Math.sqrt(df + 2);

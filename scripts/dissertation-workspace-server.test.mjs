@@ -86,7 +86,6 @@ test("Local dissertation UI server enforces 127.0.0.1 + CSRF token and serves wo
     assert.equal(htmlRes.status, 200);
     assert.match(htmlRes.text, new RegExp(`<meta name="pubbug-csrf" content="${csrfToken}"`));
 
-    // Mutating route without CSRF token must be rejected (403)
     const noToken = await invokeHandler(handler, {
       method: "POST",
       url: "/api/check",
@@ -95,21 +94,18 @@ test("Local dissertation UI server enforces 127.0.0.1 + CSRF token and serves wo
     });
     assert.equal(noToken.status, 403);
 
-    // Non-loopback Host header must be rejected (403)
     const badHost = await invokeHandler(handler, {
       url: "/api/state",
       headers: { host: "evil.example.com:4321" },
     });
     assert.equal(badHost.status, 403);
 
-    // Cross-site request must be rejected (403)
     const crossSite = await invokeHandler(handler, {
       url: "/api/state",
       headers: { "sec-fetch-site": "cross-site" },
     });
     assert.equal(crossSite.status, 403);
 
-    // Authorized POST /api/check succeeds
     const checkRes = await invokeHandler(handler, {
       method: "POST",
       url: "/api/check",
@@ -119,7 +115,6 @@ test("Local dissertation UI server enforces 127.0.0.1 + CSRF token and serves wo
     assert.equal(checkRes.status, 200);
     assert.ok(checkRes.json().rollup.totalFlags >= 1);
 
-    // Authorized POST /api/pubbug/screen-references returns citation-ID-only /screen URL
     const screenRes = await invokeHandler(handler, {
       method: "POST",
       url: "/api/pubbug/screen-references",
@@ -131,11 +126,9 @@ test("Local dissertation UI server enforces 127.0.0.1 + CSRF token and serves wo
     assert.equal(screenData.ok, true);
     assert.ok(screenData.url.startsWith("https://pubbug.org/screen?ids="));
 
-    // Path traversal on /api/preview is blocked (403)
     const trav = await invokeHandler(handler, { url: "/api/preview?path=../../etc/passwd" });
     assert.equal(trav.status, 403);
 
-    // Export CODECHECK YAML succeeds
     const expRes = await invokeHandler(handler, { url: "/api/export?format=codecheck-yml" });
     assert.equal(expRes.status, 200);
     assert.equal(expRes.json().filename, "codecheck.yml");

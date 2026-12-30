@@ -1,8 +1,3 @@
-/**
- * Shared browser-pure dissertation workspace constants and TypeScript interfaces.
- * Zero `node:*` imports, zero `Buffer`, zero `process.*` — shared by `/author-review`
- * (IndexedDB / FileSystemDirectoryHandle) and `pubbug dissertation` (Node CLI).
- */
 
 export const MANIFEST_FILENAME = "thesis.yaml";
 export const STATE_DIRNAME = ".thesis-workbench";

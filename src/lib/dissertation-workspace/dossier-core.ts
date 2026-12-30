@@ -1,7 +1,3 @@
-/**
- * Browser-pure 6-section VERIFICATION-APPENDIX.md Markdown renderer
- * (ZERO `node:*` imports; runs identically in browser and Node.js).
- */
 import type { WorkspaceStatus } from "./types";
 import { buildAiDisclosure } from "./exporters-core";
 import { scanOutboundEgress } from "./gates-core";

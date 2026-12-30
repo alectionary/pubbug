@@ -677,9 +677,7 @@ async function refreshExistingDossierIfPresent(rootDir: string): Promise<void> {
   if (!existsSync(dossierPath)) return;
   try {
     await exportDossier(rootDir, DEFAULT_DOSSIER_FILENAME);
-  } catch {
-    // Non-fatal
-  }
+  } catch {}
 }
 
 export async function runAdHocFileCheck(

@@ -1,9 +1,3 @@
-/**
- * Public barrel for PubBug's dissertation workspace (Model 4 unified core + Node workflow).
- * Browser code should import only from browser-pure modules (*-core.ts, types.ts,
- * workspace-store.ts, yaml.ts, provenance.ts, pubbug-handoff.ts, indexeddb-store.ts,
- * fs-access-store.ts) so Next.js never bundles Node builtins into the client chunk.
- */
 export * from "./types";
 export * from "./workspace-store";
 export * from "./node-workspace-store";

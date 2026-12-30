@@ -82,7 +82,6 @@
     .meta { font-size: 12.5px; color: var(--muted); }
     code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
 
-    /* START HUB — calm, centered, zero clutter */
     .hub-wrap { max-width: 720px; margin: 44px auto 72px; padding: 0 24px; display: none; }
     .hub-wrap.active { display: block; }
     main.hidden { display: none; }
@@ -140,7 +139,6 @@
     .proj-row strong { font-size: 14.5px; display: block; }
     .hub-footer { text-align: center; margin-top: 28px; font-size: 12.5px; color: var(--muted); }
 
-    /* MAIN WORKSPACE — compact chrome, 85% content */
     main { max-width: 1140px; margin: 0 auto; padding: 16px 24px 64px; }
     .subbar {
       display: flex; justify-content: space-between; align-items: center;
@@ -197,7 +195,6 @@
     tr:last-child td { border-bottom: none; }
     td:first-child code { white-space: nowrap; }
 
-    /* DISAGREEMENT CARDS */
     .dis-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
     .dis-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
@@ -317,7 +314,6 @@
       font-size: 13px; font-family: inherit; background: #fff; color: var(--text);
     }
 
-    /* MODALS */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(9, 9, 11, 0.55);
       backdrop-filter: blur(4px);
@@ -342,7 +338,6 @@
     .preview-table-wrap th, .preview-table-wrap td { white-space: nowrap; font-size: 12px; padding: 7px 10px; }
     .pdf-frame { width: 100%; height: 72vh; border: 1px solid var(--border); border-radius: 8px; }
 
-    /* SIMPLE 2-STEP AI POPOVER */
     .ai-step-row { margin-bottom: 16px; }
     .ai-step-row:last-child { margin-bottom: 0; }
     .ai-step-label { font-size: 13px; font-weight: 650; margin-bottom: 8px; }
@@ -451,7 +446,6 @@
     </div>
   </header>
 
-  <!-- PERSISTENT LIVE AI RUN BANNER (VISIBLE ACROSS BOTH START SCREEN & PROJECT WORKSPACE, SURVIVES TAB CLOSE/REOPEN) -->
   <div class="ai-progress-wrap">
     <div class="ai-progress-bar" id="ai-progress-bar">
       <div class="ai-progress-head">
@@ -477,7 +471,6 @@
     </div>
   </div>
 
-  <!-- START SCREEN -->
   <section class="hub-wrap" id="hub-view">
     <div class="hub-title">
       <h2>Check a dissertation on your laptop.</h2>
@@ -507,7 +500,6 @@
     <div class="hub-footer">Works on Mac &amp; Windows · Built-in statistical checks + one-click AI analysis</div>
   </section>
 
-  <!-- MAIN WORKSPACE -->
   <main id="project-main">
     <div class="subbar">
       <div class="tabs">
@@ -661,7 +653,6 @@
     </section>
   </main>
 
-  <!-- CLEAN LOCAL AI HARNESS PICKER (USES YOUR INSTALLED CLAUDE / CODEX / GEMINI / GROKBUILD — NO API KEY NEEDED!) -->
   <div class="modal-backdrop" id="ai-helper-modal" role="dialog" aria-modal="true">
     <div class="modal-card compact">
       <div class="modal-header">
@@ -705,7 +696,6 @@
     </div>
   </div>
 
-  <!-- FILE / CSV / IMAGE PREVIEW MODAL -->
   <div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -1286,7 +1276,6 @@
         lbl.textContent = "Copied!";
         setToast("Copied prompt — watching .thesis-workbench/inbox/ for auto-sync...");
         setTimeout(() => { lbl.textContent = "Copy"; }, 2200);
-        // Keep a light background poll watching for the external client's output
         if (!aiPollTimer) aiPollTimer = setInterval(pollAiStatus, 2500);
       } catch (e) {
         const msg = document.getElementById("ai-msg");
@@ -1321,7 +1310,6 @@
           await loadDossier();
         }
       } catch {
-        // ignore transient poll error
       }
     }
 
@@ -1359,7 +1347,6 @@
         try {
           await api("/api/ai/dismiss", { method: "POST" });
         } catch {
-          // already hidden locally
         }
         return;
       }
@@ -1535,7 +1522,6 @@
       document.getElementById("dis-chapter").innerHTML = opts;
       document.getElementById("blk-chapter").innerHTML = opts;
 
-      // 1. Chapters
       document.getElementById("chapters-grid").innerHTML = chapters.map((ch) => {
         const run = runsById.get(ch.id);
         const inv = run?.inventory?.summary;
@@ -1560,7 +1546,6 @@
         `;
       }).join("");
 
-      // 1b. Latest AI Analysis summary card on Chapters page (visible whenever AI has updated this project)
       const aiHist = Array.isArray(manifest.ai_history) ? manifest.ai_history : [];
       const aiCard = document.getElementById("ai-summary-card");
       if (aiHist.length > 0) {
@@ -1597,7 +1582,6 @@
         aiCard.innerHTML = "";
       }
 
-      // 2. Staleness & Jobs
       const bindings = chapters.flatMap((ch) => ch.staleness.bindings.map((b) => ({ chapterId: ch.id, ...b })));
       document.getElementById("staleness-body").innerHTML = bindings.length
         ? bindings.map((b) => `
@@ -1657,7 +1641,6 @@
         pfSection.style.display = "none";
       }
 
-      // 3. Disagreements, Findings & Blockers + PubBug DOI bar
       const currentDoi = String(manifest.doi || "").trim();
       const hasValidDoi = /^10\.\d{4,9}\/\S+$/i.test(currentDoi);
       const doiBar = document.getElementById("pubbug-doi-bar");
@@ -2074,7 +2057,6 @@
         await loadDossier();
       }
       await pollAiStatus();
-      // Light 3s background watch so files dropped into .thesis-workbench/inbox/ auto-refresh the page
       if (!aiPollTimer) aiPollTimer = setInterval(pollAiStatus, 3000);
     })();
   </script>

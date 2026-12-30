@@ -1,7 +1,3 @@
-/**
- * PubBug DOI normalization, 1-click pre-filled Contribute/Studio handoff URL builder,
- * and citation-ID-only `/screen` reference screener handoff (ZERO `node:*` imports).
- */
 import type { CheckFinding, DisagreementEntry, WorkspaceStore } from "./types";
 import { scanOutboundEgress } from "./gates-core";
 import { toBase64UrlUtf8 } from "./workspace-store";
@@ -129,9 +125,6 @@ function normalizeReportedDecimal(raw: unknown): string {
   return s;
 }
 
-/**
- * Parses a verified statcheck or arithmetic finding into a PubBug typed Proof.
- */
 export function buildTypedProofFromFinding(finding: unknown): TypedProof | null {
   if (!finding || typeof finding !== "object") return null;
   const f = finding as Record<string, unknown>;
@@ -237,10 +230,6 @@ function resolveSafePubBugOrigin(origin: unknown): string | null {
   }
 }
 
-/**
- * Builds a 1-click pre-filled PubBug submission handoff URL for a confirmed
- * finding or disagreement on a dissertation that has a valid DOI.
- */
 export function buildPubBugHandoff({
   doi = "",
   title = "",
@@ -399,11 +388,6 @@ function trimCitationId(value: string): string {
   return id.replace(/[.,;:]+$/, "");
 }
 
-/**
- * Extracts unique published citation identifiers (DOIs, PMIDs, arXiv IDs) from
- * BibTeX, RIS, or manuscript reference text. Returns ONLY public identifiers —
- * never draft prose, titles, or local paths.
- */
 export function extractReferenceIdentifiers(
   rawText: unknown,
   {
@@ -446,10 +430,6 @@ function refFilePriority(relPath: string): number {
   return 1;
 }
 
-/**
- * Scans a WorkspaceStore for bibliography and text source files and extracts
- * ONLY public reference identifiers (DOIs, PMIDs, arXiv IDs).
- */
 export async function extractProjectReferenceIdentifiersFromStore(
   store: WorkspaceStore | null | undefined,
   {
@@ -526,10 +506,6 @@ export async function extractProjectReferenceIdentifiersFromStore(
   };
 }
 
-/**
- * Builds an opt-in PubBug `/screen` reference-screening handoff URL containing
- * ONLY public citation identifiers (DOIs, PMIDs, arXiv IDs).
- */
 export function buildPubBugScreenHandoff({
   identifiers = [],
   text = "",

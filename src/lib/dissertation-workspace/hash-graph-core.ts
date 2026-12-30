@@ -1,7 +1,3 @@
-/**
- * Browser-pure exhibit hashing, chapter staleness, and cache-key computation
- * built on WorkspaceStore + Web Crypto SHA-256 (ZERO `node:*` imports).
- */
 import type {
   BindingState,
   ChapterEntry,

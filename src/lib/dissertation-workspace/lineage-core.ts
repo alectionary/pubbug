@@ -1,7 +1,3 @@
-/**
- * Browser-pure upstream compute-lineage DAG evaluator built on WorkspaceStore
- * + Web Crypto SHA-256 (ZERO `node:*` imports).
- */
 import type {
   ChapterStaleness,
   ComputeJob,

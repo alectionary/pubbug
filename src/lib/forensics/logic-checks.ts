@@ -883,8 +883,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
-      // In single-label multiclass classification, weighted-average and micro-average Recall
-      // are algebraically identical to Accuracy (sum_c (n_c/N)*(TP_c/n_c) = sum_c TP_c / N).
       if (
         ((/\baccuracy\b/i.test(prevLead) && /\brecall\b/i.test(currLead)) ||
           (/\brecall\b/i.test(prevLead) && /\baccuracy\b/i.test(currLead))) &&
@@ -1201,8 +1199,6 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
     });
   }
 
-  // High-precision polarity contradiction: explicit "(at p < 0.05)" / "statistically significant"
-  // claim paired in the same unnegated clause with a clearly non-significant bare p >= 0.10.
   const explicitSigClauseRe =
     /(?:\(\s*at\s+p\s*[<≤]\s*0?\.0[15]\s*\)|statistically\s+significant(?:ly)?(?:\s+(?:difference|effect|higher|lower|greater|better|worse|more|less|increase|decrease|improvement|reduction))?)((?:\.\d|[^.?!;\n]){0,180}?)(?:\b|\()p\s*=\s*(0?\.\d{2,4})(?!\d|\s*%)/gi;
   const polarityNegationOrExceptionRe =

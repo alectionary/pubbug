@@ -176,13 +176,6 @@ export function sliceZipEntryPayload(
   return bytes.subarray(dataStart, dataEnd);
 }
 
-/**
- * Incrementally decompresses a worksheet XML ZIP entry using the standard
- * Web Streams DecompressionStream API (zero external dependencies; works in
- * browsers, Next.js, and standalone pubbug-mcp) and invokes `onRow` for each
- * complete `<row ...>...</row>` element inside `<sheetData>`, stopping as soon
- * as `maxRows` rows or `maxUncompressedBytes` of inflated XML are processed.
- */
 export async function streamXlsxWorksheetRows(
   buffer: ArrayBuffer,
   entry: XlsxZipEntry,

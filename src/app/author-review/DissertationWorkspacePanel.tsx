@@ -164,17 +164,11 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     [pinnedHashes, title, doi],
   );
 
-  // Sync any uploaded files from /author-review into the Tier 1 IndexedDB store and scan
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    setBusy(true);
     void (async () => {
-      if (storageTier === "indexeddb") {
-        for (const src of sources) {
-          if (!src.text.trim()) continue;
-          const rel = sanitizeRelName(src.name || "manuscript.txt");
-          await idbStore.writeText(rel, src.text);
-        }
-      }
       const snap = await computeSnapshot(activeStore);
       if (cancelled) return;
       setStoredFiles(snap.files);
@@ -182,11 +176,15 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
       setPreflight(snap.preflightRes);
       setExtractedRefs(snap.refs);
       setLastCheckedAt(snap.checkedAt);
-    })();
+    })().catch(() => {
+      if (!cancelled) setStatusMessage("Could not read the workspace. Check access and try again.");
+    }).finally(() => {
+      if (!cancelled) setBusy(false);
+    });
     return () => {
       cancelled = true;
     };
-  }, [sources, storageTier, idbStore, activeStore, computeSnapshot]);
+  }, [revision, activeStore, computeSnapshot]);
 
   const bindings: ExhibitBinding[] = useMemo(() => {
     const outFiles = storedFiles.filter((f) => OUTPUT_FILE_RE.test(f) && !isSupportedScript(f));
@@ -212,19 +210,9 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     };
   }, [storedFiles, title, staleness, pinnedHashes, bindings]);
 
-  const refreshAnalysis = useCallback(async () => {
-    setBusy(true);
-    try {
-      const snap = await computeSnapshot(activeStore);
-      setStoredFiles(snap.files);
-      setStaleness(snap.staleRes);
-      setPreflight(snap.preflightRes);
-      setExtractedRefs(snap.refs);
-      setLastCheckedAt(snap.checkedAt);
-    } finally {
-      setBusy(false);
-    }
-  }, [activeStore, computeSnapshot]);
+  function refreshAnalysis() {
+    setRevision((value) => value + 1);
+  }
 
   const coverageWarning = useMemo(() => {
     if (totalPages <= 0) return null;
@@ -336,24 +324,26 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     });
   }, [doi, title, disagreements]);
 
-  async function handleAddFiles(fileList: FileList | null) {
-    if (!fileList || fileList.length === 0) return;
-    setStorageTier("indexeddb");
-    for (const file of Array.from(fileList)) {
-      const rel = sanitizeRelName(
-        (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
-      );
-      const buf = new Uint8Array(await file.arrayBuffer());
-      await idbStore.writeBytes(rel, buf);
+  async function handleAddFiles(files: File[]) {
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      for (const file of files) {
+        const rel = sanitizeRelName(file.webkitRelativePath || file.name);
+        await idbStore.writeBytes(rel, new Uint8Array(await file.arrayBuffer()));
+      }
+      setStatusMessage("Added files to this browser. Reset the workspace to remove them.");
+    } catch {
+      setStatusMessage("Could not save all files. Check the available browser storage.");
+    } finally {
+      refreshAnalysis();
     }
-    setStatusMessage(`Saved ${fileList.length} file(s) locally in browser IndexedDB (never uploaded).`);
-    await refreshAnalysis();
   }
 
   async function handleLinkFolder() {
     const handle = await pickLocalDirectoryHandle();
     if (!handle) {
-      setStatusMessage("Folder picker cancelled or unsupported — continuing in IndexedDB Tier 1.");
+      setStatusMessage("No folder selected.");
       return;
     }
     const nextStore = new FsAccessWorkspaceStore(handle);
@@ -417,14 +407,31 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
 
   async function handleClearWorkspace() {
     if (storageTier === "indexeddb") {
-      await idbStore.clearProject();
+      try {
+        await idbStore.clearProject();
+      } catch {
+        setStatusMessage("Could not clear the saved files. Check browser storage and try again.");
+        return;
+      }
     }
     setFsStore(null);
     setStorageTier("indexeddb");
     setPinnedHashes({});
     setDisagreements([]);
     setStoredFiles([]);
-    setStatusMessage("Cleared browser dissertation workspace.");
+    setTitle("Untitled Dissertation Draft");
+    setAuthor("");
+    setDoi("");
+    setTotalPages(0);
+    setSkippedPages(0);
+    setNewReported("");
+    setNewComputed("");
+    setNewH1("");
+    setNewH2("");
+    setNewExhibit("Table 1.1");
+    setMode("author_draft");
+    setStatusMessage(fsStore ? "Folder disconnected. Local files are unchanged." : "Cleared browser dissertation workspace.");
+    refreshAnalysis();
   }
 
   const scriptCount = storedFiles.filter((f) => isSupportedScript(f)).length;
@@ -435,18 +442,17 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     <section className={ws.panel} aria-label="Dissertation Workspace">
       <div className={ws.header}>
         <div>
-          <h2>Dissertation &amp; Reproducibility Workspace</h2>
+          <h2>Dissertation workspace</h2>
           <small>
-            Offline-by-default pre-submission self-audit · no DOI or public submission required ·
-            runs 100% locally in your browser.
+            Check your draft without uploading it. Files you add here stay in this browser until you reset the workspace. Clearing the manuscript review leaves saved files here.
           </small>
         </div>
         <div className={ws.badgeRow}>
           <span className={`${ws.badge} ${ws.badgeGood}`}>
             <ShieldCheck size={14} />
             {storageTier === "fs-access" && fsStore
-              ? `Tier 2 · Live folder (${fsStore.rootName})`
-              : "Tier 1 · Browser IndexedDB"}
+              ? `Linked folder (${fsStore.rootName})`
+              : "Browser storage"}
           </span>
           {onClose && (
             <button type="button" className={s.soft} onClick={onClose}>
@@ -459,10 +465,19 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
       <div className={ws.toolbar}>
         <button
           type="button"
+          disabled={busy || !!fsStore}
           onClick={() => fileInputRef.current?.click()}
         >
           <FolderOpen size={16} /> Add draft, scripts &amp; outputs
         </button>
+        {!fsStore && sources.some((src) => src.text.trim()) && (
+          <button type="button" className={s.soft} disabled={busy}
+            onClick={() => void handleAddFiles(sources.filter((src) => src.text.trim()).map(
+              (src) => new File([src.text], src.name || "manuscript.txt"),
+            ))}>
+            Save review text in this browser
+          </button>
+        )}
         <input
           ref={fileInputRef}
           hidden
@@ -470,26 +485,25 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
           multiple
           aria-label="Add dissertation workspace files"
           onChange={(e) => {
-            void handleAddFiles(e.target.files);
+            void handleAddFiles(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />
-        {fsSupported ? (
-          <button type="button" className={s.soft} onClick={() => void handleLinkFolder()}>
+        {fsSupported && !fsStore && (
+          <button type="button" className={s.soft} disabled={busy} onClick={() => void handleLinkFolder()}>
             Link local folder (Chrome/Edge)
           </button>
-        ) : (
-          <span className={ws.badge}>IndexedDB fallback active (all browsers)</span>
+
         )}
-        <button type="button" className={s.soft} onClick={() => void refreshAnalysis()} disabled={busy}>
+        <button type="button" className={s.soft} onClick={refreshAnalysis} disabled={busy}>
           <RefreshCw size={15} /> {busy ? "Scanning…" : "Re-scan hashes & scripts"}
         </button>
         <button type="button" className={s.soft} onClick={handlePinCurrentHashes}>
           <FileCheck2 size={15} /> Pin exhibit SHA-256 hashes
         </button>
-        {storedFiles.length > 0 && (
-          <button type="button" className={s.soft} onClick={() => void handleClearWorkspace()}>
-            <Trash2 size={15} /> Reset workspace
+        {(storedFiles.length > 0 || fsStore) && (
+          <button type="button" className={s.soft} disabled={busy} onClick={() => void handleClearWorkspace()}>
+            <Trash2 size={15} /> {fsStore ? "Disconnect folder" : "Reset workspace"}
           </button>
         )}
       </div>

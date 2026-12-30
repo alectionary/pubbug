@@ -248,9 +248,7 @@ export function extractBundleFromText(rawText: string): IncomingBundle {
           return parsed as IncomingBundle;
         }
       }
-    } catch {
-      // try earlier fence
-    }
+    } catch {}
   }
 
   if (text.startsWith("{")) {
@@ -259,9 +257,7 @@ export function extractBundleFromText(rawText: string): IncomingBundle {
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         return parsed as IncomingBundle;
       }
-    } catch {
-      // fall through
-    }
+    } catch {}
   }
 
   const rMatch = text.match(/```(?:r|R)\s*\n([\s\S]*?)```/);
@@ -535,9 +531,7 @@ export async function applyBundle(
     ];
     await mkdir(resolve(rootDir, STATE_DIRNAME), { recursive: true });
     await writeFile(resolve(rootDir, STATE_DIRNAME, "ai-last-output.md"), outLines.join("\n"), "utf8");
-  } catch {
-    // non-fatal
-  }
+  } catch {}
 
   const report = await runChecks(rootDir, {
     ...(options.pubbugBin ? { pubbugBin: options.pubbugBin } : {}),

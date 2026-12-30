@@ -1,8 +1,3 @@
-/**
- * Shared Node.js dissertation document loader and Lean project file collector.
- * Supports PDF (via PubBug's pdf-extract), contained recursive LaTeX (\input/\include/\subfile),
- * Word .docx (via PubBug's fflate-based extractLocalDocxText), and Markdown/Quarto/plain text.
- */
 import { createHash } from "node:crypto";
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";

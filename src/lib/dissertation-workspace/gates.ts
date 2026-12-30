@@ -23,10 +23,6 @@ function alwaysFalse(_outRel: string): boolean {
   return false;
 }
 
-/**
- * Audits an incoming THESIS_WORKBENCH_BUNDLE_V1 payload before application.
- * Accepts either a filesystem projectDir string or a WorkspaceStore with hasSync().
- */
 export function auditIncomingBundle(
   projectDirOrStore: string | WorkspaceStore | null | undefined,
   bundle: IncomingBundle,

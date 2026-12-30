@@ -168,9 +168,6 @@ function maskSecretSample(token: string): string {
   return `${token.slice(0, 6)}…`;
 }
 
-/**
- * Deterministic outbound privacy and secret scanner for prompts and exports.
- */
 export function scanOutboundEgress(
   text: unknown,
   { allowedDomains = DEFAULT_ALLOWED_DOMAINS }: { allowedDomains?: string[] | undefined } = {},
@@ -295,9 +292,6 @@ function isSubstantiveOutcome(outcome: unknown): boolean {
   return true;
 }
 
-/**
- * Evaluates a disagreement entry against the Two-Hypothesis Rule rubric.
- */
 export function evaluateTwoHypothesisRubric(
   disagreement: unknown,
   { strict = true }: { strict?: boolean | undefined } = {},
@@ -396,9 +390,6 @@ function findReferencedOutputs(
   return matched;
 }
 
-/**
- * Browser-pure audit of an incoming THESIS_WORKBENCH_BUNDLE_V1 payload.
- */
 export function auditIncomingBundlePure(
   bundle: unknown,
   manifest: Partial<ThesisManifest> = {},
@@ -585,10 +576,6 @@ export function auditIncomingBundlePure(
   };
 }
 
-/**
- * Browser-pure async bundle audit for any WorkspaceStore (including async-only
- * IndexedDB / FileSystemDirectoryHandle adapters without hasSync()).
- */
 export async function auditIncomingBundleFromStore(
   store: WorkspaceStore | null | undefined,
   bundle: unknown,

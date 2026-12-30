@@ -1,9 +1,3 @@
-/**
- * Browser-pure Tier 2 WorkspaceStore backed by the File System Access API
- * (`window.showDirectoryPicker()`). Enables zero-copy live folder monitoring
- * on Chromium-based browsers while cleanly reporting capability support on
- * Safari/Firefox so callers fall back to Tier 1 IndexedDbWorkspaceStore.
- */
 import type { WorkspaceStore } from "./types";
 import { resolveContainedRelPath, sha256Bytes } from "./workspace-store";
 

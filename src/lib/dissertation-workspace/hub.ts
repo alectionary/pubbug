@@ -96,9 +96,7 @@ export async function listHubProjects(
         badge,
         active: activeDir ? resolve(activeDir) === abs : false,
       });
-    } catch {
-      // Skip unreadable manifests cleanly
-    }
+    } catch {}
   };
 
   if (examplesDir) {
@@ -247,9 +245,7 @@ export function discoverPdfFromHtml(
       const rawHref = m[1].replace(/&amp;/g, "&").trim();
       try {
         return { pdfUrl: new URL(rawHref, baseUrl).href, title };
-      } catch {
-        // continue
-      }
+      } catch {}
     }
   }
   return { pdfUrl: null, title };
@@ -674,9 +670,7 @@ export async function createProjectFromUrl(options: {
           extractDispositionFilename(res.headers?.get?.("content-disposition")) || dispositionName;
         recoverySource = candidate.source;
         break;
-      } catch {
-        // Try next candidate cleanly
-      }
+      } catch {}
     }
   }
 

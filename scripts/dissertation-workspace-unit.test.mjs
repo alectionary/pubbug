@@ -92,7 +92,6 @@ test("browser-pure core modules enforce zero node:*, zero Buffer, zero process.*
     }
   }
 
-  // Also ensure zero import.meta across all TS files in dissertation-workspace
   for (const f of readdirSync(wsDir).filter((name) => name.endsWith(".ts"))) {
     const src = readFileSync(join(wsDir, f), "utf8");
     assert.equal(/\bimport\.meta\b/.test(src), false, `${f} must not use import.meta`);
@@ -251,4 +250,14 @@ test("gates, 7-rule script preflight, exporters, dossier, and opt-in DOI + /scre
   assert.match(renderStandardArtifact(status, { format: "codecheck-yml" }).content, /codecheck\.org\.uk\/spec\/config\/2\.0/);
   assert.match(renderStandardArtifact(status, { format: "codecheck-html" }).content, /<!DOCTYPE html>/);
   assert.match(renderStandardArtifact(status, { format: "ssde-readme" }).content, /# Replication Package README/);
+});
+
+test("clearing a workspace forgets files when browser storage is unavailable", async () => {
+  const { IndexedDbWorkspaceStore } = loadTs("@/lib/dissertation-workspace/indexeddb-store");
+  const store = new IndexedDbWorkspaceStore("private");
+  await store.writeText("draft.md", "unpublished");
+  assert.deepEqual(await store.listFiles(), ["draft.md"]);
+  await store.clearProject();
+  assert.deepEqual(await store.listFiles(), []);
+  assert.equal(await store.readText("draft.md"), null);
 });

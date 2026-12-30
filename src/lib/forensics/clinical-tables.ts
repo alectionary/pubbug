@@ -2616,7 +2616,6 @@ export function scanPrePostGainMeanClosure(
     const headerBlob = `${tbl.caption} ${tbl.notes ?? ""} ${tbl.headers.join(" ")} ${(tbl.rows[0] ?? []).join(" ")}`;
     if (GAIN_MEAN_EXCL_RE.test(headerBlob)) continue;
 
-    // Detect either direct [Pre, Post, Gain] columns OR paired [Pre M, Pre SD, Post M, Post SD, Gain M, Gain SD]
     const hdr = tbl.headers;
     const sub = tbl.rows[0] ?? [];
     const candidates: Array<{
@@ -2636,7 +2635,6 @@ export function scanPrePostGainMeanClosure(
       }
     }
 
-    // Two-row header: e.g. Pretest | (blank) | Posttest | (blank) | Gain | (blank) over M | SD | M | SD | M | SD
     if (sub.length >= 6) {
       let cPre = -1;
       let cPost = -1;
@@ -2652,7 +2650,6 @@ export function scanPrePostGainMeanClosure(
       if (cPre >= 0 && cPost > cPre && cGain > cPost && isMeanSub(cPre) && isMeanSub(cPost) && isMeanSub(cGain)) {
         candidates.push({ cPre, cPost, cGain, startRow: 1 });
       } else if (sub.length >= 7) {
-        // Also handle when top header has fewer cells because M/SD span pairs (e.g. Pretest, Posttest, Gain over M SD M SD M SD)
         const meanCols: number[] = [];
         for (let c = 0; c + 1 < sub.length; c++) {
           if (/^(?:m|mean)$/i.test((sub[c] ?? "").trim()) && /^(?:sd|s\.d\.|se|sem)$/i.test((sub[c + 1] ?? "").trim())) {
@@ -2720,7 +2717,6 @@ export function scanPrePostGainMeanClosure(
         }
       }
 
-      // Require >= 1 consistent sibling row in the same table to prove Gain = Post - Pre on raw means
       if (consistentRows < 1) continue;
       for (const mm of mismatches) {
         findings.push({

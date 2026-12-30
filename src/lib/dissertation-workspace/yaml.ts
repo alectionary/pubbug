@@ -1,5 +1,3 @@
-// Zero-dependency YAML 1.2 subset parser and serializer for thesis.yaml
-// and REPLICATION-PLAN.yaml / DISAGREEMENTS.yaml manifests.
 
 interface YamlLine {
   indent: number;
@@ -464,9 +462,7 @@ export function parseYaml(text: unknown): unknown {
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
       return JSON.parse(trimmed) as unknown;
-    } catch {
-      // Fall through to YAML block parser
-    }
+    } catch {}
   }
   const lines = tokenizeLines(trimmed);
   const first = lines[0];

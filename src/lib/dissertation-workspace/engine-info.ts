@@ -1,7 +1,3 @@
-/**
- * Shared PubBug engine version, deterministic hash, and capability discovery.
- * Used by both `bin/pubbug.mjs version --json` and `InProcessPubBugEngineAdapter`.
- */
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -53,9 +49,7 @@ export async function computeEngineInfo(rootDir = findPubBugRepoRoot()): Promise
       };
       if (pkg.name) pkgName = String(pkg.name);
       if (pkg.version) pkgVersion = String(pkg.version);
-    } catch {
-      // keep defaults
-    }
+    } catch {}
   }
 
   const hasher = createHash("sha256");

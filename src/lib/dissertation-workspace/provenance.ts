@@ -108,11 +108,6 @@ function formatPrefixedKey(prefix: string | undefined, kind: string, id: string)
   return `${normKind} ${normId}`;
 }
 
-/**
- * Normalize an exhibit label (e.g. "Table 3.2: Refined Fit", "Fig. 1")
- * into a canonical key (e.g. "table 3.2", "figure 1") for matching
- * detected inventory exhibits against declared chapter bindings.
- */
 export function normalizeExhibitLabel(label: unknown): string {
   const cleaned = cleanRawLabel(label);
   if (!cleaned) return "";
@@ -180,9 +175,6 @@ function extractItemLabel(item: Record<string, unknown>): string {
   return String(raw).trim();
 }
 
-/**
- * Compute exhibit binding coverage for a single chapter against its detected inventory.
- */
 export function computeChapterBindingCoverage(
   chapter: unknown,
   inventory: unknown,
@@ -269,9 +261,6 @@ function resolveInventoryForChapter(
   return null;
 }
 
-/**
- * Roll up exhibit binding coverage across all chapters in a dissertation project.
- */
 export function computeProjectBindingCoverage(
   chapters: unknown[] = [],
   chapterRuns: unknown[] | Map<string, unknown> = [],
@@ -363,9 +352,6 @@ function extractSegmentSpan(seg: unknown): ExtractedSpan | null {
   };
 }
 
-/**
- * Extract page-level scan coverage from a single PubBug dissertation audit report.
- */
 export function extractAuditPageCoverage(
   report: unknown,
   { source = "" }: { source?: string | undefined } = {},
@@ -478,9 +464,6 @@ export function extractAuditPageCoverage(
   };
 }
 
-/**
- * Aggregate page coverage across one or more audited source documents (deduplicated by source path).
- */
 export function aggregatePageCoverage(entries: unknown[] = []): PageCoverageSummary {
   const bySource = new Map<string, PageCoverageSummary>();
   let anonIdx = 0;
@@ -545,9 +528,6 @@ export function aggregatePageCoverage(entries: unknown[] = []): PageCoverageSumm
   };
 }
 
-/**
- * Emit a structured plain-English warning whenever skipped pages exceed the threshold (>40% by default).
- */
 export function buildCoverageWarning(
   coverage: unknown,
   { threshold = SKIPPED_PAGES_WARNING_THRESHOLD }: { threshold?: number | undefined } = {},
