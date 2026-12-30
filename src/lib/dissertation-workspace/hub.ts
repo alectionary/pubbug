@@ -314,7 +314,7 @@ export async function resolveOpenAlexPdfCandidates(
 
   const opts: RequestInit = {
     headers: {
-      "User-Agent": "ThesisWorkbench/0.1 (local academic reproducibility check)",
+      "User-Agent": "DissertationWorkspace/0.1 (local academic reproducibility check)",
       Accept: "application/json",
     },
     redirect: "follow",
@@ -490,7 +490,7 @@ export async function createProjectFromUrl(options: {
   }
 
   const headers = {
-    "User-Agent": "ThesisWorkbench/0.1 (local academic reproducibility check)",
+    "User-Agent": "DissertationWorkspace/0.1 (local academic reproducibility check)",
     Accept: "application/pdf,text/html;q=0.9,*/*;q=0.8",
   };
   const makeBrowserErr = (msg: string, openUrl: string): BrowserDownloadError => {
@@ -740,7 +740,7 @@ export async function deleteLocalProject(options: {
     rel.includes("../") ||
     rel.includes("..\\")
   ) {
-    throw new Error("Only local projects inside your Thesis Workbench workspace can be deleted.");
+    throw new Error("Only local projects inside your Dissertation Workspace folder can be deleted.");
   }
   await rm(abs, { recursive: true, force: true });
   return { deleted: abs };

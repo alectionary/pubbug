@@ -350,10 +350,10 @@ export function buildPubBugHandoff({
   const studioPayload = {
     doi: normDoi.slice(0, 120),
     ...(cleanTitle ? { title: cleanTitle } : {}),
-    summary: summary || "Verified discrepancy from Thesis Workbench.",
+    summary: summary || "Verified discrepancy from Dissertation Workspace.",
     evidence: cleanEvidence,
     limitations:
-      "Audited from published dissertation PDF and printed summary statistics via Thesis Workbench; human review required before publishing.",
+      "Audited from published dissertation PDF and printed summary statistics via Dissertation Workspace; human review required before publishing.",
     verdict: "discrepancy",
     agent: String(agent || "thesis-workbench").slice(0, 80),
   };
