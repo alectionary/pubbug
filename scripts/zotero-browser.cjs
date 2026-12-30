@@ -63,6 +63,13 @@ async function run() {
     await page.route("**/api/extension",route=>route.fulfill({status:503,body:"Unavailable"}));
     await page.goto("/zotero");
     await page.getByText(/Live index unavailable/).waitFor();
+    assert.equal(await page.getByText("4 references · 3 matched").count(),1,"The sample must preserve the three matches without the live index");
+    for (const [label,path] of [[/Jikei.*Retracted/,"mochizuki-2007-jikei-heart"],[/Vaccine acceptance.*Correction/,"PB-014"],[/Discomfort during.*Finding/,"PB-003"]]) {
+      await button(label).click();
+      assert.equal(await link("Inspect the evidence").getAttribute("href"),"/cases/"+path);
+    }
+    await button(/PRISMA.*No match/).click();
+    assert.equal(await link("Inspect the evidence").count(),0);
     await button("My references").click();
     await field.fill("10.1000/offline");
     assert.equal(await check.isDisabled(),true);
