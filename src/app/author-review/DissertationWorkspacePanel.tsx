@@ -85,8 +85,8 @@ function sanitizeRelName(raw: string): string {
 export default function DissertationWorkspacePanel({ sources, onClose }: Props) {
   const [idbStore] = useState(() => new IndexedDbWorkspaceStore("author-review-default"));
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [fsStore, setFsStore] = useState<FsAccessWorkspaceStore | null>(null);
-  const [storageTier, setStorageTier] = useState<"indexeddb" | "fs-access">("indexeddb");
+  const [scan, setScan] = useState<{ store: WorkspaceStore }>({ store: idbStore });
+  const fsStore = scan.store instanceof FsAccessWorkspaceStore ? scan.store : null;
   const [fsSupported] = useState(() => isFsAccessSupported());
   const [lastCheckedAt, setLastCheckedAt] = useState("");
 
@@ -115,12 +115,7 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
   const [newH1, setNewH1] = useState("");
   const [newH2, setNewH2] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const activeStore: WorkspaceStore = useMemo(() => {
-    if (storageTier === "fs-access" && fsStore) return fsStore;
-    return idbStore;
-  }, [storageTier, fsStore, idbStore]);
+  const [busy, setBusy] = useState(true);
 
   const computeSnapshot = useCallback(
     async (store: WorkspaceStore) => {
@@ -164,12 +159,10 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     [pinnedHashes, title, doi],
   );
 
-  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    setBusy(true);
     void (async () => {
-      const snap = await computeSnapshot(activeStore);
+      const snap = await computeSnapshot(scan.store);
       if (cancelled) return;
       setStoredFiles(snap.files);
       setStaleness(snap.staleRes);
@@ -184,7 +177,7 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     return () => {
       cancelled = true;
     };
-  }, [revision, activeStore, computeSnapshot]);
+  }, [scan, computeSnapshot]);
 
   const bindings: ExhibitBinding[] = useMemo(() => {
     const outFiles = storedFiles.filter((f) => OUTPUT_FILE_RE.test(f) && !isSupportedScript(f));
@@ -211,7 +204,8 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
   }, [storedFiles, title, staleness, pinnedHashes, bindings]);
 
   function refreshAnalysis() {
-    setRevision((value) => value + 1);
+    setBusy(true);
+    setScan({ store: scan.store });
   }
 
   const coverageWarning = useMemo(() => {
@@ -347,8 +341,9 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
       return;
     }
     const nextStore = new FsAccessWorkspaceStore(handle);
-    setFsStore(nextStore);
-    setStorageTier("fs-access");
+    setBusy(true);
+    setPinnedHashes({});
+    setScan({ store: nextStore });
     setStatusMessage(`Linked local folder "${handle.name}" (read-only live browser access).`);
   }
 
@@ -406,16 +401,17 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
   }
 
   async function handleClearWorkspace() {
-    if (storageTier === "indexeddb") {
+    setBusy(true);
+    if (!fsStore) {
       try {
         await idbStore.clearProject();
       } catch {
+        setBusy(false);
         setStatusMessage("Could not clear the saved files. Check browser storage and try again.");
         return;
       }
     }
-    setFsStore(null);
-    setStorageTier("indexeddb");
+    setScan({ store: idbStore });
     setPinnedHashes({});
     setDisagreements([]);
     setStoredFiles([]);
@@ -431,7 +427,6 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
     setNewExhibit("Table 1.1");
     setMode("author_draft");
     setStatusMessage(fsStore ? "Folder disconnected. Local files are unchanged." : "Cleared browser dissertation workspace.");
-    refreshAnalysis();
   }
 
   const scriptCount = storedFiles.filter((f) => isSupportedScript(f)).length;
@@ -450,7 +445,7 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
         <div className={ws.badgeRow}>
           <span className={`${ws.badge} ${ws.badgeGood}`}>
             <ShieldCheck size={14} />
-            {storageTier === "fs-access" && fsStore
+            {fsStore
               ? `Linked folder (${fsStore.rootName})`
               : "Browser storage"}
           </span>
@@ -493,7 +488,6 @@ export default function DissertationWorkspacePanel({ sources, onClose }: Props) 
           <button type="button" className={s.soft} disabled={busy} onClick={() => void handleLinkFolder()}>
             Link local folder (Chrome/Edge)
           </button>
-
         )}
         <button type="button" className={s.soft} onClick={refreshAnalysis} disabled={busy}>
           <RefreshCw size={15} /> {busy ? "Scanning…" : "Re-scan hashes & scripts"}
