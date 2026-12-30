@@ -2673,7 +2673,7 @@ function isMortHdr(h: string): boolean {
   return (
     !STAT_OR_DIFF_HEADER_RE.test(h) &&
     !VIAB_CONC_OR_PROSE_HDR_RE.test(h) &&
-    !/\b(?:change|diff|delta|Δ|log|hazard|odds|ratio|index)\b/i.test(h) &&
+    !/\b(?:change|diff|delta|Δ|log|hazard|odds|ratio|index|deaths|count|number|observed|expected|excess|cases|rate\s+per\s+10)\b/i.test(h) &&
     /\b(?:mortalit\w*|cell\s+death|dead\s+cells?|death\s+rate|lethality)\b/i.test(h)
   );
 }
@@ -2749,12 +2749,22 @@ export function scanMolbioViabilityElisaBounds(text: string): AdvancedFinding[] 
     const viabCol = hdrs.findIndex(
       (h, i) => !VIAB_CONC_OR_PROSE_HDR_RE.test(h) && (isViabHdr(leafs[i] ?? "") || isViabHdr(h)),
     );
-    const mortCol = hdrs.findIndex(
+    const rawMortCol = hdrs.findIndex(
       (h, i) => i !== viabCol && !VIAB_CONC_OR_PROSE_HDR_RE.test(h) && (isMortHdr(leafs[i] ?? "") || isMortHdr(h)),
     );
     const cytoCol = hdrs.findIndex(
       (h, i) => i !== viabCol && !VIAB_CONC_OR_PROSE_HDR_RE.test(h) && (isCytoInhibHdr(leafs[i] ?? "") || isCytoInhibHdr(h)),
     );
+    const mortHdrStr = rawMortCol >= 0 ? `${hdrs[rawMortCol] ?? ""} ${leafs[rawMortCol] ?? ""}` : "";
+    const mortIsPctOrBioassay =
+      rawMortCol >= 0 &&
+      (/%|\bpercent(?:age)?\b/i.test(mortHdrStr) ||
+        viabCol >= 0 ||
+        cytoCol >= 0 ||
+        /\b(?:cell\s+death|dead\s+cells?|mtt|cck-?8|ldh|trypan|apoptos\w*|necrosis|larva\w*|insect|fish|zebrafish|daphnia|mice|mouse|rat|rats|in\s+vitro|assay)\b/i.test(
+          tblCtx,
+        ));
+    const mortCol = mortIsPctOrBioassay ? rawMortCol : -1;
     const compCol = mortCol >= 0 ? mortCol : cytoCol;
 
     const dualAssayGuard =
@@ -2769,7 +2779,9 @@ export function scanMolbioViabilityElisaBounds(text: string): AdvancedFinding[] 
       const mRaw = mortCol >= 0 ? (row[mortCol] ?? "") : "";
       const cRaw = cytoCol >= 0 ? (row[cytoCol] ?? "") : "";
       const vNum = viabCol >= 0 && !isNarrativeOrConcCell(vRaw) ? parseLeadingNum(vRaw) : null;
-      const mNum = mortCol >= 0 && !isNarrativeOrConcCell(mRaw) ? parseLeadingNum(mRaw) : null;
+      const mIsCountPct = /^\s*\d[\d,]*\s*\(\s*\d+(?:\.\d+)?\s*%\s*\)/.test(mRaw);
+      const mNum =
+        mortCol >= 0 && !isNarrativeOrConcCell(mRaw) && !mIsCountPct ? parseLeadingNum(mRaw) : null;
       const cNum = cytoCol >= 0 && !isNarrativeOrConcCell(cRaw) ? parseLeadingNum(cRaw) : null;
 
       if (vNum) {
@@ -2791,7 +2803,7 @@ export function scanMolbioViabilityElisaBounds(text: string): AdvancedFinding[] 
 
       if (mNum) {
         const upperLimit = mNum.sd !== undefined ? 100 + Math.max(2.0, 1.5 * mNum.sd) : 100.5;
-        if (mNum.val - mNum.halfUlp > upperLimit) {
+        if (mNum.val - mNum.halfUlp > upperLimit && mNum.val < 1000) {
           pushFinding(`mort-over:${tIdx}:${r}`, {
             id: `molbio-mort-over-${findings.length + 1}`,
             detector: "molbio_viability_elisa_bounds",
