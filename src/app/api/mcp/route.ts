@@ -749,7 +749,7 @@ async function runTool(
 
     if (typeof args.url === "string" && args.url.trim()) {
       try {
-        const fetched = await fetchPublicBytes(args.url.trim());
+        const fetched = await fetchPublicBytes(args.url.trim(), 30 * 1024 * 1024);
         filename = filename || fetched.filename || "source_data.xlsx";
         const isZip =
           fetched.bytes.length >= 4 &&
@@ -790,6 +790,7 @@ async function runTool(
         ? analyzeColumns(supParsed.columns, {
             fileName: filename,
             sheetCount: supParsed.sheetCount,
+            streamedSheets: supParsed.streamedSheets,
           })
         : { prngHits: [], pairHits: [] };
       const matlabPrngHits = await scanXlsxMatlabPrng(
@@ -826,6 +827,9 @@ async function runTool(
         partialMatches: xray.partialMatches,
         prngHits: combinedPrngHits,
         pairHits: prng.pairHits,
+        ...(supParsed?.streamedSheets?.length
+          ? { streamedSheets: supParsed.streamedSheets }
+          : {}),
         spectraSweeps,
       });
     }
