@@ -60,6 +60,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
         pSciAfterRe.test(afterClean) ||
         (raw === "10" && pBareTenExpAfterRe.test(after)) ||
         /^\s*%/.test(after) ||
+        /^\s*\/\s*\d+/.test(after) ||
         /^\s*[×x*]\s*(?:e\s*x\s*p|\(|[A-Za-z])/.test(after) ||
         /^\s*,\s*p\s*[<≤]/i.test(after)
       ) {
@@ -882,6 +883,18 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
+      // In single-label multiclass classification, weighted-average and micro-average Recall
+      // are algebraically identical to Accuracy (sum_c (n_c/N)*(TP_c/n_c) = sum_c TP_c / N).
+      if (
+        ((/\baccuracy\b/i.test(prevLead) && /\brecall\b/i.test(currLead)) ||
+          (/\brecall\b/i.test(prevLead) && /\baccuracy\b/i.test(currLead))) &&
+        nums.every((s) => {
+          const v = Number(s);
+          return Number.isFinite(v) && v >= 0 && v <= 100;
+        })
+      ) {
+        continue;
+      }
       if (
         (/\b(?:forward|fwd|sense)\b/i.test(prevLead) &&
           /\b(?:reverse|rev|antisense)\b/i.test(currLead) &&
@@ -1183,6 +1196,52 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
       explanation: `The threshold in "${hit.firstExpr}" is ${literalProb.toFixed(4)} as a probability. A threshold of ${hit.rawVal} without the percent sign equals ${intendedPct}%, which is 100 times larger. Compare the caption with the methods or analysis plan to see which threshold applies.`,
       assumption:
         "A deliberately chosen percentage can be valid. This check flags a possible unit mix-up.",
+    });
+  }
+
+  // High-precision polarity contradiction: explicit "(at p < 0.05)" / "statistically significant"
+  // claim paired in the same unnegated clause with a clearly non-significant bare p >= 0.10.
+  const explicitSigClauseRe =
+    /(?:\(\s*at\s+p\s*[<≤]\s*0?\.0[15]\s*\)|statistically\s+significant(?:ly)?(?:\s+(?:difference|effect|higher|lower|greater|better|worse|more|less|increase|decrease|improvement|reduction))?)((?:\.\d|[^.?!;\n]){0,180}?)(?:\b|\()p\s*=\s*(0?\.\d{2,4})(?!\d|\s*%)/gi;
+  const polarityNegationOrExceptionRe =
+    /\b(?:no|not|non[- ]?significan\w*|neither|nor|without|fail(?:ed|s|ing)?|did\s+not|was\s+not|were\s+not|didn['’]t|wasn['’]t|weren['’]t|however|whereas|while|although|though|but|unlike|except|ns|n\.s\.|trend|marginal(?:ly)?|borderline|respectively|versus|vs\.?|bonferroni|holm|sidak|šidák|fdr|equivalence|tost|non[- ]?inferiority|goodness[- ]of[- ]fit|shapiro|levene|hosmer|mauchly|box['’]s|bartlett|heterogeneity)\b/i;
+  const seenPolarity = new Set<string>();
+  for (const m of text.matchAll(explicitSigClauseRe)) {
+    const between = m[1] ?? "";
+    const pRaw = m[2];
+    if (!pRaw) continue;
+    const pVal = Number(pRaw);
+    if (!Number.isFinite(pVal) || pVal < 0.1 || pVal >= 1) continue;
+    const idx = m.index ?? 0;
+    const preRaw = text.slice(Math.max(0, idx - 90), idx);
+    const lastSentEnd = Math.max(
+      preRaw.lastIndexOf("."),
+      preRaw.lastIndexOf("?"),
+      preRaw.lastIndexOf("!"),
+      preRaw.lastIndexOf("\n\n"),
+    );
+    const preClause = lastSentEnd >= 0 ? preRaw.slice(lastSentEnd + 1) : preRaw;
+    if (
+      polarityNegationOrExceptionRe.test(between) ||
+      /\b(?:no|not|non[- ]?significan\w*|neither|nor|without|fail(?:ed|s|ing)?|did\s+not|was\s+not|were\s+not|didn['’]t|wasn['’]t|weren['’]t|never|lack(?:ed|ing|s)?|absence\s+of|whether|if|unless|expect(?:ed|ing)?|predict(?:ed|ing)?)\b/i.test(
+        preClause,
+      )
+    ) {
+      continue;
+    }
+    const key = `pol:${pRaw}:${between.trim().slice(0, 30)}`;
+    if (seenPolarity.has(key)) continue;
+    seenPolarity.add(key);
+    findings.push({
+      id: `logic-sigpol-${findings.length + 1}`,
+      detector: "threshold_contradiction",
+      label: `Non-significant p = ${pRaw} reported under an explicit significance claim`,
+      severity: "CRITICAL",
+      excerpt: snippetAt(text, idx, m[0].length),
+      reported: `p = ${pRaw} alongside explicit significance claim`,
+      expected: "p < 0.05 for a statistically significant result",
+      explanation: `The clause reports p = ${pRaw} (well above α = 0.05) directly under an explicit significance claim without negation, indicating a narrative/p-value polarity contradiction or transcription error.`,
+      assumption: `Verify in the source PDF whether p = ${pRaw} belongs to a different comparison or reflects a dropped zero (e.g. 0.0178 → 0.178).`,
     });
   }
 
