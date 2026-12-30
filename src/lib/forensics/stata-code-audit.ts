@@ -416,5 +416,435 @@ export function auditStataCodeFile(file: {
     }
   }
 
+  findings.push(...auditStataHighRoiPatterns(file.name, statements));
+
+  return findings;
+}
+
+/* -------------------------------------------------------------------------- */
+/* High-ROI Stata Reproducibility & Silent Data-Corruption Detectors          */
+/* -------------------------------------------------------------------------- */
+
+const STATA_EXEC_PREFIX_RE =
+  /^\s*(?:(?:quietly|quietl|quiet|quie|qui|capture|captur|captu|capt|cap|noisily|noisil|noisi|nois|noi)(?:\s*:\s*|\s+))+/i;
+
+const STATA_PROGRAM_DEF_RE =
+  /^pr(?:ogram)?(?:\s+def(?:ine)?)?\s+(?!drop\b|dir\b|list\b)[a-zA-Z_]\w*/i;
+
+const STATA_ORDER_DEP_EXPR_RE =
+  /\b_n\b|\b[a-zA-Z_]\w*\s*\[\s*(?:1|_n\s*[+-]\s*\d+)\s*\]/;
+
+const STATA_SORT_BARRIER_RE =
+  /^(?:so(?:rt?)?|gsort|bys(?:o(?:rt?)?)?|use|sysuse|webuse|clear|merge|append|joinby|cross|collapse|contract|preserve|restore|import|insheet|program|end|\})\b/i;
+
+const STATA_STOCHASTIC_CMD_RE =
+  /^(?:bootstrap|bstrap|bsample|sample(?!\s*=)|drawnorm|splitsample|permute|simulate)\b/i;
+
+const STATA_STOCHASTIC_FN_RE = /\b(?:runiform|rnormal|uniform)\s*\(/i;
+
+const STATA_INLINE_SEED_OPT_RE = /\b(?:r?seed)\s*\([^)]*\S[^)]*\)/i;
+
+const STATA_LARGE_ID_VAR_RE =
+  /^(?:id|.*_id|.*(?:fips|permno|gvkey|cusip|hhid|personid|firmid|individ).*|(?:.*_)?(?:tract|ssn|ein|npi)(?:$|_|id|code|no|num|\d).*|.*(?:census|geo)tract.*)$/i;
+
+function stripStataStrings(s: string): string {
+  let out = "";
+  let i = 0;
+  let compoundDepth = 0;
+  let inDouble = false;
+  while (i < s.length) {
+    const ch = s[i] ?? "";
+    const next = s[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 2;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 2;
+        if (compoundDepth === 0) out += '""';
+      } else {
+        i += 1;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"') {
+        inDouble = false;
+        out += '""';
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 2;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      i += 1;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function stripStataExecPrefixes(code: string): string {
+  return code.replace(STATA_EXEC_PREFIX_RE, "").trim().replace(/;$/, "").trim();
+}
+
+function splitTopLevelColon(code: string): { prefix: string; body: string } | null {
+  let depth = 0;
+  let compoundDepth = 0;
+  let inDouble = false;
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i] ?? "";
+    const next = code[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 1;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+    else if (ch === ":" && depth === 0) {
+      return {
+        prefix: code.slice(0, i).trim(),
+        body: code.slice(i + 1).trim(),
+      };
+    }
+  }
+  return null;
+}
+
+function stripTrailingIfInQualifier(rhs: string): string {
+  let depth = 0;
+  let compoundDepth = 0;
+  let inDouble = false;
+  for (let i = 0; i < rhs.length; i++) {
+    const ch = rhs[i] ?? "";
+    const next = rhs[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 1;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      depth += 1;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (depth === 0 && /\s/.test(ch)) {
+      const rest = rhs.slice(i);
+      if (/^\s+(?:if|in)\s+/i.test(rest)) {
+        return rhs.slice(0, i).trim();
+      }
+    }
+  }
+  return rhs.trim();
+}
+
+function hasLargeIntegerMultiplier(expr: string): boolean {
+  for (let i = 0; i < expr.length; i++) {
+    if (expr[i] !== "*") continue;
+    const after = expr.slice(i + 1).replace(/^\s*\(?\s*/, "");
+    const afterMatch = after.match(
+      /^(?:10\s*\^\s*(\d+)|(\d+(?:\.\d+)?(?:e[+-]?\d+)?))(?!\w)/i,
+    );
+    if (afterMatch) {
+      const val = afterMatch[1]
+        ? Math.pow(10, Number(afterMatch[1]))
+        : Number(afterMatch[2]);
+      if (Number.isFinite(val) && val >= 100000) return true;
+    }
+    const before = expr.slice(0, i).replace(/\s*\)?\s*$/, "");
+    const beforeMatch = before.match(
+      /(?:^|[^\w.])(?:10\s*\^\s*(\d+)|(\d+(?:\.\d+)?(?:e[+-]?\d+)?))$/i,
+    );
+    if (beforeMatch) {
+      const val = beforeMatch[1]
+        ? Math.pow(10, Number(beforeMatch[1]))
+        : Number(beforeMatch[2]);
+      if (Number.isFinite(val) && val >= 100000) return true;
+    }
+  }
+  return false;
+}
+
+interface ParsedUnstableSort {
+  kind: "sort" | "bysort" | "gsort";
+  inlineBody: string | null;
+}
+
+function parseUnstableSortStatement(cmd: string): ParsedUnstableSort | null {
+  const split = splitTopLevelColon(cmd);
+  if (split) {
+    const { prefix, body } = split;
+    if (/^bys(?:o(?:rt?)?)?\s+/i.test(prefix)) {
+      const opts = stripParenContents(stataOptionsAfterComma(prefix));
+      if (!/\bstable\b/i.test(opts)) {
+        return { kind: "bysort", inlineBody: body };
+      }
+      return null;
+    }
+    if (/^by\s+/i.test(prefix)) {
+      const opts = stripParenContents(stataOptionsAfterComma(prefix));
+      if (/\bsort\b/i.test(opts) && !/\bstable\b/i.test(opts)) {
+        return { kind: "bysort", inlineBody: body };
+      }
+      return null;
+    }
+  }
+
+  if (/^gsort\s+\S/i.test(cmd)) {
+    return { kind: "gsort", inlineBody: null };
+  }
+
+  if (/^so(?:rt?)?\s+[^=\s]/i.test(cmd)) {
+    const opts = stripParenContents(stataOptionsAfterComma(cmd));
+    if (!/\bstable\b/i.test(opts)) {
+      return { kind: "sort", inlineBody: null };
+    }
+  }
+
+  return null;
+}
+
+function isSortLookaheadBarrier(cmd: string): boolean {
+  if (STATA_SORT_BARRIER_RE.test(cmd)) return true;
+  if (/^isid\b/i.test(cmd) && /\bsort\b/i.test(stataOptionsAfterComma(cmd))) {
+    return true;
+  }
+  const split = splitTopLevelColon(cmd);
+  if (split && /^by\s+/i.test(split.prefix)) {
+    const opts = stripParenContents(stataOptionsAfterComma(split.prefix));
+    if (/\bsort\b/i.test(opts)) return true;
+  }
+  return false;
+}
+
+function stripOptionalByPrefix(cmd: string): string {
+  const split = splitTopLevelColon(cmd);
+  if (split && /^by(?:s(?:o(?:rt?)?)?)?\s+/i.test(split.prefix)) {
+    return stripStataExecPrefixes(split.body);
+  }
+  return cmd;
+}
+
+function auditStataHighRoiPatterns(
+  fileName: string,
+  statements: readonly StataLogicalStatement[],
+): CodeAuditFinding[] {
+  const findings: CodeAuditFinding[] = [];
+  let hasSortSeed = false;
+  let hasAnySeed = false;
+  let hasSetTypeDouble = false;
+  let emittedUnseededStochastic = false;
+  let inProgramDef = false;
+
+  const cleanedCmds = statements.map((s) => stripStataExecPrefixes(s.code));
+
+  for (let i = 0; i < statements.length; i++) {
+    const stmt = statements[i];
+    const cmd = cleanedCmds[i];
+    if (!stmt || cmd === undefined) continue;
+    const lineNum = stmt.line;
+    const codeNoStrings = stripStataStrings(cmd);
+
+    if (STATA_PROGRAM_DEF_RE.test(codeNoStrings)) {
+      inProgramDef = true;
+    } else if (inProgramDef && /^end\b/i.test(codeNoStrings)) {
+      inProgramDef = false;
+    }
+
+    if (/\bset\s+sortseed\b/i.test(codeNoStrings)) {
+      hasSortSeed = true;
+      hasAnySeed = true;
+    } else if (/\bset\s+seed\b/i.test(codeNoStrings)) {
+      hasAnySeed = true;
+    }
+
+    if (/^set\s+type\s+double\b/i.test(codeNoStrings)) {
+      hasSetTypeDouble = true;
+    } else if (/^set\s+type\s+float\b/i.test(codeNoStrings)) {
+      hasSetTypeDouble = false;
+    }
+
+    // 1. stata_unstable_sort_order_dep
+    if (!hasSortSeed) {
+      const sortInfo = parseUnstableSortStatement(cmd);
+      if (sortInfo) {
+        let pairedLine: number | null = null;
+        if (
+          sortInfo.inlineBody !== null &&
+          STATA_ORDER_DEP_EXPR_RE.test(stripStataStrings(sortInfo.inlineBody))
+        ) {
+          pairedLine = lineNum;
+        } else {
+          for (let j = i + 1; j <= Math.min(statements.length - 1, i + 2); j++) {
+            const nextStmt = statements[j];
+            const nextCmd = cleanedCmds[j];
+            if (!nextStmt || nextCmd === undefined) continue;
+            if (isSortLookaheadBarrier(nextCmd)) break;
+            if (STATA_ORDER_DEP_EXPR_RE.test(stripStataStrings(nextCmd))) {
+              pairedLine = nextStmt.line;
+              break;
+            }
+          }
+        }
+
+        if (pairedLine !== null) {
+          const sameStmt = pairedLine === lineNum;
+          const sortDesc =
+            sortInfo.kind === "gsort"
+              ? "`gsort` (which has no `stable` option)"
+              : `\`${sortInfo.kind}\` without \`, stable\``;
+          const pairedDesc = sameStmt
+            ? "an order-dependent expression on the same statement"
+            : `an order-dependent expression at line ${pairedLine}`;
+          findings.push({
+            id: `stata-unstable-sort-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_unstable_sort_order_dep",
+            severity: "HIGH",
+            title: `Unstable Stata \`${sortInfo.kind}\` paired with order-dependent row indexing`,
+            snippet: cmd.slice(0, 160),
+            explanation: `In Stata, ${sortDesc} breaks ties randomly using \`sortseed\`. Pairing it with ${pairedDesc} (\`_n\` or row subscripting) without \`, stable\` or a prior \`set sortseed\` makes derived values non-deterministic across runs.`,
+          });
+        }
+      }
+    }
+
+    // 2. stata_unseeded_stochastic (at most one finding per file)
+    if (!emittedUnseededStochastic && !hasAnySeed && !inProgramDef) {
+      const innerCmdNoStr = stripStataStrings(stripOptionalByPrefix(cmd));
+      const isStochasticCmd = STATA_STOCHASTIC_CMD_RE.test(innerCmdNoStr);
+      const isStochasticFn = STATA_STOCHASTIC_FN_RE.test(codeNoStrings);
+      if ((isStochasticCmd || isStochasticFn) && !STATA_INLINE_SEED_OPT_RE.test(codeNoStrings)) {
+        emittedUnseededStochastic = true;
+        findings.push({
+          id: `stata-unseeded-stochastic-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_unseeded_stochastic",
+          severity: "MEDIUM",
+          title: "Unseeded Stata stochastic command or random draw",
+          snippet: cmd.slice(0, 160),
+          explanation: `Stochastic operation at line ${lineNum} runs without a prior \`set seed\` / \`set sortseed\` or an inline \`seed(...)\` option, making random draws or resampling non-reproducible across runs.`,
+        });
+      }
+    }
+
+    // 3. stata_duplicates_drop_force
+    const innerCmd = stripOptionalByPrefix(cmd);
+    const dupMatch = innerCmd.match(/^duplicates\s+drop\s+([^,]+),/i);
+    if (dupMatch?.[1]) {
+      const beforeComma = dupMatch[1].trim();
+      const hasVarlist =
+        beforeComma.length > 0 && !/^(?:if|in)\b/i.test(beforeComma);
+      const topOpts = stripParenContents(stataOptionsAfterComma(innerCmd));
+      if (hasVarlist && /\bforce\b/i.test(topOpts)) {
+        findings.push({
+          id: `stata-duplicates-drop-force-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_duplicates_drop_force",
+          severity: "HIGH",
+          title: "`duplicates drop <varlist>, force` discards non-identical rows arbitrarily",
+          snippet: cmd.slice(0, 160),
+          explanation: `\`duplicates drop\` with a subset variable list (\`${beforeComma.slice(0, 60)}\`) and \`, force\` keeps only the first observation per key in the current sort order and silently discards differing values in all other columns.`,
+        });
+      }
+    }
+
+    // 4. stata_destring_force
+    if (/^destr(?:i(?:ng?)?)?\b/i.test(innerCmd)) {
+      const topOpts = stripParenContents(stataOptionsAfterComma(innerCmd));
+      if (/\bforce\b/i.test(topOpts)) {
+        findings.push({
+          id: `stata-destring-force-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_destring_force",
+          severity: "HIGH",
+          title: "`destring ..., force` silently coerces non-numeric strings to missing (`.`)",
+          snippet: cmd.slice(0, 160),
+          explanation:
+            "Using `destring` with the `force` option converts every non-numeric string value to missing `.` without raising an error, silently dropping malformed or unexpected values from analysis.",
+        });
+      }
+    }
+
+    // 5. stata_default_float_id
+    if (!hasSetTypeDouble) {
+      const genMatch = innerCmd.match(
+        /^(?:g|ge|gen|gene|gener|genera|generat|generate)\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/i,
+      );
+      if (genMatch?.[1] && genMatch[2]) {
+        const varName = genMatch[1];
+        if (STATA_LARGE_ID_VAR_RE.test(varName)) {
+          const rhsExpr = stripStataStrings(stripTrailingIfInQualifier(genMatch[2]));
+          const usesLargeMult = hasLargeIntegerMultiplier(rhsExpr);
+          const usesReal = /\breal\s*\(/i.test(rhsExpr);
+          if (usesLargeMult || usesReal) {
+            findings.push({
+              id: `stata-default-float-id-${fileName}-${lineNum}`,
+              file: fileName,
+              line: lineNum,
+              rule: "stata_default_float_id",
+              severity: "MEDIUM",
+              title: `Large identifier \`${varName}\` generated as default 32-bit \`float\` (precision loss > 2^24)`,
+              snippet: cmd.slice(0, 160),
+              explanation: `Stata's \`generate\` defaults to 32-bit \`float\`, which only represents integers exactly up to 16,777,216 (2^24). Constructing identifier \`${varName}\` via ${usesReal ? "`real(...)`" : "large-multiplier arithmetic"} without \`double\` / \`long\` (or \`set type double\`) can silently round distinct IDs into collisions.`,
+            });
+          }
+        }
+      }
+    }
+  }
+
   return findings;
 }

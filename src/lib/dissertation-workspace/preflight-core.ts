@@ -56,8 +56,16 @@ const SEED_PATTERNS = [
   /\bseed\s*=\s*(?!None\b|NULL\b)/i,
 ];
 
-const STATA_SORT_RE = /^(?:(?:quietly|qui|capture|cap|noisily|noi)\s+)*sort\s+([^=\s].*)$/i;
-const STATA_STABLE_OPT_RE = /,\s*.*\bstable\b/i;
+const STATA_EXEC_PREFIX_RE =
+  /^\s*(?:(?:quietly|quietl|quiet|quie|qui|capture|captur|captu|capt|cap|noisily|noisil|noisi|nois|noi)(?:\s*:\s*|\s+))+/i;
+const STATA_SORT_RE = /^so(?:rt?)?\s+([^=\s].*)$/i;
+const STATA_BYSORT_PREFIX_RE = /^bys(?:o(?:rt?)?)?\s+/i;
+const STATA_BY_PREFIX_RE = /^by\s+/i;
+const STATA_GSORT_RE = /^gsort\s+\S/i;
+const STATA_STABLE_OPT_RE = /\bstable\b/i;
+const STATA_ORDER_DEP_RE = /\b_n\b|\b[a-zA-Z_]\w*\s*\[\s*(?:1|_n\s*[+-]\s*\d+)\s*\]/;
+const STATA_SORT_BARRIER_RE =
+  /^(?:so(?:rt?)?|gsort|bys(?:o(?:rt?)?)?|use|sysuse|webuse|clear|merge|append|joinby|cross|collapse|contract|preserve|restore|import|insheet|program|end|\})\b/i;
 const STATA_VERSION_RE = /^version\s+\d+(?:\.\d+)?\b/i;
 
 const LOCAL_FUNC_REF_RE =
@@ -277,6 +285,139 @@ function isPureHelperModule(codeLines: CodeLine[], ext: string): boolean {
   return false;
 }
 
+function stripStataQuotedStrings(s: string): string {
+  let out = "";
+  let i = 0;
+  let compoundDepth = 0;
+  let inDouble = false;
+  while (i < s.length) {
+    const ch = s[i] ?? "";
+    const next = s[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 2;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 2;
+        if (compoundDepth === 0) out += '""';
+      } else {
+        i += 1;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"') {
+        inDouble = false;
+        out += '""';
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 2;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      i += 1;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function stataTopLevelOptions(cmd: string): string {
+  let depth = 0;
+  let inDouble = false;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i] ?? "";
+    if (inDouble) {
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+    else if (ch === "," && depth === 0) {
+      let opts = cmd.slice(i + 1);
+      let prev = "";
+      while (prev !== opts) {
+        prev = opts;
+        opts = opts.replace(/\([^()]*\)/g, "()");
+      }
+      return opts;
+    }
+  }
+  return "";
+}
+
+function splitStataTopLevelColon(cmd: string): { prefix: string; body: string } | null {
+  let depth = 0;
+  let inDouble = false;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i] ?? "";
+    if (inDouble) {
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+    else if (ch === ":" && depth === 0) {
+      return { prefix: cmd.slice(0, i).trim(), body: cmd.slice(i + 1).trim() };
+    }
+  }
+  return null;
+}
+
+function parsePreflightUnstableSort(
+  cmd: string,
+): { kind: "sort" | "bysort" | "gsort"; inlineBody: string | null } | null {
+  const split = splitStataTopLevelColon(cmd);
+  if (split) {
+    if (STATA_BYSORT_PREFIX_RE.test(split.prefix)) {
+      if (!STATA_STABLE_OPT_RE.test(stataTopLevelOptions(split.prefix))) {
+        return { kind: "bysort", inlineBody: split.body };
+      }
+      return null;
+    }
+    if (STATA_BY_PREFIX_RE.test(split.prefix)) {
+      const opts = stataTopLevelOptions(split.prefix);
+      if (/\bsort\b/i.test(opts) && !STATA_STABLE_OPT_RE.test(opts)) {
+        return { kind: "bysort", inlineBody: split.body };
+      }
+      return null;
+    }
+  }
+  if (STATA_GSORT_RE.test(cmd)) {
+    return { kind: "gsort", inlineBody: null };
+  }
+  if (STATA_SORT_RE.test(cmd) && !STATA_STABLE_OPT_RE.test(stataTopLevelOptions(cmd))) {
+    return { kind: "sort", inlineBody: null };
+  }
+  return null;
+}
+
+function isPreflightSortBarrier(cmd: string): boolean {
+  if (STATA_SORT_BARRIER_RE.test(cmd)) return true;
+  if (/^isid\b/i.test(cmd) && /\bsort\b/i.test(stataTopLevelOptions(cmd))) return true;
+  const split = splitStataTopLevelColon(cmd);
+  if (split && STATA_BY_PREFIX_RE.test(split.prefix) && /\bsort\b/i.test(stataTopLevelOptions(split.prefix))) {
+    return true;
+  }
+  return false;
+}
+
 export function scanScriptPreflightPure(
   relPath: string,
   content: unknown,
@@ -442,8 +583,50 @@ export function scanScriptPreflightPure(
   }
 
   if (ext === ".do") {
-    for (const stmt of stataLogicalStatements) {
-      if (STATA_SORT_RE.test(stmt.text) && !STATA_STABLE_OPT_RE.test(stmt.text)) {
+    const cleanedStata = stataLogicalStatements.map((s) =>
+      s.text.replace(STATA_EXEC_PREFIX_RE, "").trim().replace(/;$/, "").trim(),
+    );
+    let hasStataSortSeed = false;
+    for (let i = 0; i < stataLogicalStatements.length; i++) {
+      const stmt = stataLogicalStatements[i];
+      const cmd = cleanedStata[i];
+      if (!stmt || cmd === undefined) continue;
+      if (/\bset\s+sortseed\b/i.test(stripStataQuotedStrings(cmd))) {
+        hasStataSortSeed = true;
+      }
+      if (hasStataSortSeed) continue;
+
+      const parsedSort = parsePreflightUnstableSort(cmd);
+      if (!parsedSort) continue;
+
+      let orderDepLine: number | null = null;
+      if (
+        parsedSort.inlineBody !== null &&
+        STATA_ORDER_DEP_RE.test(stripStataQuotedStrings(parsedSort.inlineBody))
+      ) {
+        orderDepLine = stmt.line;
+      } else {
+        for (let j = i + 1; j <= Math.min(stataLogicalStatements.length - 1, i + 2); j++) {
+          const nextStmt = stataLogicalStatements[j];
+          const nextCmd = cleanedStata[j];
+          if (!nextStmt || nextCmd === undefined) continue;
+          if (isPreflightSortBarrier(nextCmd)) break;
+          if (STATA_ORDER_DEP_RE.test(stripStataQuotedStrings(nextCmd))) {
+            orderDepLine = nextStmt.line;
+            break;
+          }
+        }
+      }
+
+      if (orderDepLine !== null) {
+        const message =
+          parsedSort.kind === "gsort"
+            ? `Stata 'gsort' on line ${stmt.line} breaks ties non-deterministically before an order-dependent operation.`
+            : `Stata '${parsedSort.kind}' without ', stable' option on line ${stmt.line} can break ties non-deterministically before an order-dependent operation.`;
+        const hint =
+          parsedSort.kind === "gsort"
+            ? "Set an explicit 'set sortseed <num>' or include a unique tie-breaking key before order-dependent operations."
+            : "Add ', stable' to the Stata sort command (e.g., 'sort id year, stable') or set an explicit 'set sortseed <num>'.";
         findings.push(
           makeFinding(
             relPath,
@@ -451,8 +634,8 @@ export function scanScriptPreflightPure(
             "stata_unstable_sort",
             "defect",
             "P1",
-            `Stata 'sort' without ', stable' option on line ${stmt.line} can break ties non-deterministically.`,
-            "Add ', stable' to the Stata sort command (e.g., 'sort id year, stable').",
+            message,
+            hint,
           ),
         );
       }
