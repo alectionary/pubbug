@@ -79,6 +79,7 @@ const staticRoutes: readonly {
   { path: "/ci", changeFrequency: "weekly", priority: 0.8 },
   { path: "/author-review", changeFrequency: "weekly", priority: 0.9 },
   { path: "/author-review/benchmark", changeFrequency: "monthly", priority: 0.75 },
+  { path: "/dissertation-workspace", changeFrequency: "weekly", priority: 0.9 },
   { path: "/notebook", changeFrequency: "weekly", priority: 0.85 },
   { path: "/context", changeFrequency: "monthly", priority: 0.7 },
   { path: "/preflight", changeFrequency: "monthly", priority: 0.7 },

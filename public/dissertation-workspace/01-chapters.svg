@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="534" viewBox="0 0 1200 534">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+  <rect width="1200" height="534" fill="#fafafa"/>
+
+  <!-- Minimal Header -->
+  <rect x="0" y="0" width="1200" height="58" fill="#ffffff"/>
+  <line x1="0" y1="58" x2="1200" y2="58" stroke="#e4e4e7"/>
+  <rect x="28" y="14" width="30" height="30" rx="8" fill="#111827"/>
+  <text x="43" y="34" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">TW</text>
+  <text x="70" y="34" font-size="14.5" font-weight="650" fill="#09090b">Multilevel Measurement Invariance Under Missingness…</text>
+
+  <!-- Runs on your laptop pill -->
+  <circle cx="578" cy="29" r="3.5" fill="#22c55e"/>
+  <text x="588" y="33" font-size="12" fill="#71717a">Runs on your laptop</text>
+
+  <!-- Header buttons -->
+  <text x="838" y="33" font-size="12.5" font-weight="500" fill="#71717a">Clear Cache</text>
+  <rect x="918" y="15" width="60" height="28" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="948" y="33" text-anchor="middle" font-size="12.5" font-weight="600" fill="#09090b">Switch</text>
+  <rect x="986" y="15" width="76" height="28" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="1024" y="33" text-anchor="middle" font-size="12.5" font-weight="600" fill="#09090b">Check All</text>
+  <rect x="1070" y="15" width="94" height="28" rx="7" fill="#2563eb"/>
+  <text x="1117" y="33" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">Run with AI</text>
+
+  <!-- Subbar Tabs + Inline Summary -->
+  <line x1="36" y1="114" x2="1164" y2="114" stroke="#e4e4e7"/>
+  
+        <text x="44" y="100" font-size="13.5" font-weight="600" fill="#09090b">1. Chapters</text>
+        <rect x="132.5" y="86" width="22" height="18" rx="9" fill="#f4f4f5"/>
+               <text x="143.5" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#52525b">4</text>
+        <rect x="36" y="112" width="125.6" height="2.5" rx="1.25" fill="#2563eb"/>
+      
+        <text x="181.6" y="100" font-size="13.5" font-weight="600" fill="#71717a">2. Data &amp; Tables</text>
+        <rect x="307.6" y="86" width="22" height="18" rx="9" fill="#fee2e2"/>
+               <text x="318.6" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">1</text>
+        
+      
+        <text x="357.2" y="100" font-size="13.5" font-weight="600" fill="#71717a">3. Issues &amp; Triage</text>
+        <rect x="498.2" y="86" width="22" height="18" rx="9" fill="#fee2e2"/>
+               <text x="509.2" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">5</text>
+        
+      
+        <text x="548" y="100" font-size="13.5" font-weight="600" fill="#71717a">4. Verification Report</text>
+        
+        
+      
+  <text x="820" y="100" font-size="12.5" fill="#71717a"><tspan font-weight="700" fill="#09090b">2/4</tspan> Verified</text><text x="912" y="100" font-size="12.5" fill="#71717a"><tspan font-weight="700" fill="#dc2626">4</tspan> Flags</text><text x="1004" y="100" font-size="12.5" fill="#71717a"><tspan font-weight="700" fill="#dc2626">1</tspan> Outdated</text><text x="1096" y="100" font-size="12.5" fill="#71717a"><tspan font-weight="700" fill="#b45309">1</tspan> Review</text>
+
+  <!-- Body -->
+  
+        <rect x="36" y="138" width="556" height="164" rx="12" fill="#ffffff" stroke="#e4e4e7"/>
+        <rect x="36" y="138" width="3.5" height="164" rx="1.75" fill="#15803d"/>
+        <text x="54" y="168" font-size="14" font-weight="650" fill="#09090b">Chapter 1: Introduction &amp; Hypotheses</text>
+        <rect x="502.4" y="152" width="75.6" height="22" rx="11" fill="#dcfce7"/>
+        <text x="540.2" y="167" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Verified</text>
+        <text x="54" y="192" font-size="11.5" fill="#71717a" class="mono">chapters/ch1-introduction.tex</text>
+        <text x="54" y="220" font-size="12.5" fill="#71717a">Flags: <tspan font-weight="700" fill="#09090b">0</tspan> · Outdated: <tspan font-weight="700" fill="#09090b">0</tspan> · Tables: <tspan font-weight="700" fill="#09090b">0</tspan></text>
+        <rect x="54" y="252" width="64" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="86" y="271" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Check</text>
+        <rect x="126" y="252" width="102" height="30" rx="7" fill="#2563eb"/>
+        <text x="177" y="271" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Mark Verified</text>
+        <rect x="236" y="252" width="68" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="270" y="271" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Preview</text>
+      
+        <rect x="610" y="138" width="556" height="164" rx="12" fill="#ffffff" stroke="#e4e4e7"/>
+        <rect x="610" y="138" width="3.5" height="164" rx="1.75" fill="#15803d"/>
+        <text x="628" y="168" font-size="14" font-weight="650" fill="#09090b">Chapter 2: Sample, Measures &amp; Sufficient Statis…</text>
+        <rect x="1076.4" y="152" width="75.6" height="22" rx="11" fill="#dcfce7"/>
+        <text x="1114.2" y="167" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Verified</text>
+        <text x="628" y="192" font-size="11.5" fill="#71717a" class="mono">chapters/ch2-methods.tex</text>
+        <text x="628" y="220" font-size="12.5" fill="#71717a">Flags: <tspan font-weight="700" fill="#09090b">0</tspan> · Outdated: <tspan font-weight="700" fill="#09090b">0</tspan> · Tables: <tspan font-weight="700" fill="#09090b">1</tspan></text>
+        <rect x="628" y="252" width="64" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="660" y="271" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Check</text>
+        <rect x="700" y="252" width="102" height="30" rx="7" fill="#2563eb"/>
+        <text x="751" y="271" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Mark Verified</text>
+        <rect x="810" y="252" width="68" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="844" y="271" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Preview</text>
+      
+        <rect x="36" y="322" width="556" height="164" rx="12" fill="#ffffff" stroke="#e4e4e7"/>
+        <rect x="36" y="322" width="3.5" height="164" rx="1.75" fill="#dc2626"/>
+        <text x="54" y="352" font-size="14" font-weight="650" fill="#09090b">Chapter 3: Monte Carlo Simulation &amp; Empirical F…</text>
+        <rect x="473.6" y="336" width="104.4" height="22" rx="11" fill="#fee2e2"/>
+        <text x="525.8" y="351" text-anchor="middle" font-size="11" font-weight="600" fill="#dc2626">Needs update</text>
+        <text x="54" y="376" font-size="11.5" fill="#71717a" class="mono">chapters/ch3-simulation.tex</text>
+        <text x="54" y="404" font-size="12.5" fill="#71717a">Flags: <tspan font-weight="700" fill="#09090b">2</tspan> · Outdated: <tspan font-weight="700" fill="#09090b">1</tspan> · Tables: <tspan font-weight="700" fill="#09090b">1</tspan></text>
+        <rect x="54" y="436" width="64" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="86" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Check</text>
+        <rect x="126" y="436" width="102" height="30" rx="7" fill="#2563eb"/>
+        <text x="177" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Mark Verified</text>
+        <rect x="236" y="436" width="68" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="270" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Preview</text>
+      
+        <rect x="610" y="322" width="556" height="164" rx="12" fill="#ffffff" stroke="#e4e4e7"/>
+        
+        <text x="628" y="352" font-size="14" font-weight="650" fill="#09090b">Chapter 4: Discussion &amp; Limitations (In Progres…</text>
+        <rect x="1083.6" y="336" width="68.4" height="22" rx="11" fill="#f4f4f5"/>
+        <text x="1117.8" y="351" text-anchor="middle" font-size="11" font-weight="600" fill="#52525b">Planned</text>
+        <text x="628" y="376" font-size="11.5" fill="#71717a" class="mono">Not drafted yet</text>
+        <text x="628" y="404" font-size="12.5" fill="#71717a">Flags: <tspan font-weight="700" fill="#09090b">0</tspan> · Outdated: <tspan font-weight="700" fill="#09090b">0</tspan> · Tables: <tspan font-weight="700" fill="#09090b">0</tspan></text>
+        <rect x="628" y="436" width="64" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="660" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Check</text>
+        <rect x="700" y="436" width="102" height="30" rx="7" fill="#d4d4d8"/>
+        <text x="751" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Mark Verified</text>
+        <rect x="810" y="436" width="68" height="30" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+        <text x="844" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#09090b">Preview</text>
+      
+</svg>
