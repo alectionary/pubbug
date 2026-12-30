@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, FileUp, Library, LockKeyhole, RefreshCw } from "lucide-react";
-import { referenceIds } from "@/lib/domain/reference-input";
-import { buildIndex, matchReferences } from "../../../zotero/match.mjs";
+import { readReferences } from "./import";
+import { buildIndex, matchReferences, reviewText } from "../../../zotero/match.mjs";
 import { examples } from "./examples";
 import s from "./zotero.module.css";
 
@@ -28,7 +28,7 @@ function CountCheck() {
   </>;
 }
 
-function Evidence({match,example}:{match:ReturnType<typeof matchReferences>;example:boolean}) {
+function Evidence({match}:{match:ReturnType<typeof matchReferences>}) {
   const first=match.checks[0] || match.posts[0];
   if (!first) return match.conflict ? <>
     <h2>Check the identifiers</h2><p>The index links this ID to different papers. Confirm the DOI against the publisher’s version before using a result.</p>
@@ -38,13 +38,13 @@ function Evidence({match,example}:{match:ReturnType<typeof matchReferences>;exam
     <p>Confirm the identifier and check the publisher’s page for updates before citing.</p>
   </>;
   return <>
-    {example && first.id==="PB-003" && match.priority===3 ? <CountCheck/> :
-      example && first.id==="PB-014" && first.status==="corrected" ? <>
+    {first.id==="PB-003" && match.priority===3 ? <CountCheck/> :
+      first.id==="PB-014" && first.status==="corrected" ? <>
         <h2>Which way did the comparison go?</h2>
         <p>The survey reported an odds ratio of 1.43. Using the printed counts, the unadjusted odds ratio is about 0.864.</p>
         <div className={s.math}>High group <b>2,444 / 1,127</b><br/>Low group <b>4,946 / 1,971</b><br/>Ratio of odds <b>{((2444/1127)/(4946/1971)).toFixed(3)}</b></div>
         <p>The journal issued a correction. Read it before quoting the comparison, and check which group was the reference.</p>
-      </> : example && first.id==="CHK-mochizuki-2007-jikei-heart" && first.status==="retracted" ? <>
+      </> : first.id==="CHK-mochizuki-2007-jikei-heart" && first.status==="retracted" ? <>
         <h2>The journal retracted this trial</h2>
         <p>The university investigation broke down the event counts by doctor. One doctor’s records account for the entire 81-event difference.</p>
         <div className={s.math}>One doctor <b>9 vs 90</b><br/>All other doctors <b>84 vs 84</b></div>
@@ -68,7 +68,10 @@ export function LibraryDemo({records}:{records:unknown[]}) {
   const [failed,setFailed]=useState(false);
   const [own,setOwn]=useState(false);
   const [text,setText]=useState("");
-  const [list,setList]=useState<string[]>([]);
+  const [checked,setChecked]=useState(false);
+  const [onlyMatches,setOnlyMatches]=useState(false);
+  const [copy,setCopy]=useState<"ready"|"copied"|"manual">("ready");
+  const parsed=useMemo(()=>readReferences(text),[text]);
   const [selected,select]=useState(0);
   const [error,setError]=useState("");
   const [reading,setReading]=useState(false);
@@ -94,12 +97,30 @@ export function LibraryDemo({records}:{records:unknown[]}) {
     return ()=>{live=false;clearTimeout(timeout);controller.abort();};
   },[load]);
 
-  const ids=own ? list : sample;
+  const detected=parsed.ids;
+  const ids=own ? checked ? detected : [] : sample;
   const source=index || buildIndex(records);
-  const rows=own && !index ? [] : ids.map(id=>matchReferences(source,[id]));
+  const rows=ids.map(id=>matchReferences(source,[id]));
+  const matches=rows.filter(row=>row.priority<5);
+  const visible=rows.flatMap((row,i)=>!own || !onlyMatches || row.priority<5 ? [i] : []);
   const current=rows[selected];
   const id=ids[selected];
-  const detected=referenceIds(text);
+  const report=reviewText(matches,index ? "Public index" : "Sample snapshot");
+  async function copyReview() {
+    try {
+      await navigator.clipboard.writeText(report);
+      setCopy("copied");
+    } catch {setCopy("manual");}
+  }
+  function changeList(value:string) {
+    setText(value);
+    setError("");
+    setCopy("ready");
+    setOnlyMatches(false);
+    setChecked(false);
+    setHandoffError(false);
+    select(0);
+  }
   function handoff() {
     try {
       sessionStorage.setItem("pubbug_screen_handoff",JSON.stringify(ids));
@@ -121,10 +142,7 @@ export function LibraryDemo({records}:{records:unknown[]}) {
     try {
       if (file.size>5000000) throw Error("Choose a text export smaller than 5 MB.");
       const content=await file.text();
-      const found=referenceIds(content);
-      if (!found.length) throw Error("No supported IDs found. Export as RIS or BibTeX with DOIs, or paste your IDs.");
-      setText(found.join("\n"));
-      setList([]);
+      changeList(content);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t open the file. Paste your IDs instead.");
     } finally {setReading(false);}
@@ -132,23 +150,29 @@ export function LibraryDemo({records}:{records:unknown[]}) {
   return <>
     <div className={s.toolbar}>
       <div className={s.switches}>
-        <button type="button" aria-pressed={!own} onClick={()=>{setOwn(false);select(0);}}>Sample library</button>
-        <button type="button" aria-pressed={own} onClick={()=>{setOwn(true);select(0);}}>My references</button>
+        <button type="button" aria-pressed={!own} onClick={()=>{setOwn(false);setCopy("ready");setOnlyMatches(false);select(0);}}>Sample library</button>
+        <button type="button" aria-pressed={own} onClick={()=>{setOwn(true);setCopy("ready");setOnlyMatches(false);select(0);}}>My references</button>
       </div>
       <span role="status">{index ? "Public index loaded" : failed ? "Live index unavailable" : "Loading public index…"}
         {!index && !own && " · Sample snapshot"}
       </span>
       {failed && <button className="run" onClick={()=>{setFailed(false);setLoad(v=>v+1);}}><RefreshCw size={14} aria-hidden="true"/> Retry</button>}
     </div>
-    {own && !list.length ? <form className={s.entry} onSubmit={e=>{
+    {own && parsed.skipped.length>0 && <details className={s.skipped}>
+      <summary>{parsed.skipped.length} {parsed.skipped.length===1?"reference":"references"} skipped · No supported ID</summary>
+      <p>Add a DOI, PMID or arXiv ID in Zotero, then export these items again.</p>
+      <ul>{parsed.skipped.slice(0,100).map(({title,entry})=><li key={entry}>{title}</li>)}</ul>
+      {parsed.skipped.length>100 && <p>Showing the first 100 skipped titles.</p>}
+    </details>}
+    {own && !checked ? <form className={s.entry} onSubmit={e=>{
       e.preventDefault();
-      if (index && detected.length && detected.length<=100) {setList(detected);select(0);setHandoffError(false);}
+      if (index && detected.length && detected.length<=100) {setChecked(true);setOnlyMatches(false);select(0);setHandoffError(false);}
     }}>
       <label htmlFor="references">Paste a bibliography or a list of IDs</label>
-      <p>In Zotero, select papers and use <b>Export Items</b>. Choose RIS or BibTeX. Only DOIs, PMIDs and arXiv IDs are extracted. Entries without them are skipped.</p>
-      <textarea id="references" rows={5} value={text} disabled={reading} placeholder="10.1055/a-2870-7457" onChange={e=>{setText(e.target.value);setError("");}}/>
+      <p>In Zotero, select papers and use <b>Export Items</b>. Choose RIS or BibTeX. PubBug looks for a DOI, PMID or arXiv ID in each entry. Titles stay in this tab.</p>
+      <textarea id="references" rows={5} value={text} disabled={reading} spellCheck={false} autoCorrect="off" autoCapitalize="off" placeholder="10.1055/a-2870-7457" onChange={e=>changeList(e.target.value)}/>
       <div className="actions">
-        <button disabled={!index || reading || !detected.length || detected.length>100}>Check on this device</button>
+        <button disabled={!index || reading || !!error || !detected.length || detected.length>100}>Check on this device</button>
         <label className={s.file}><FileUp size={16} aria-hidden="true"/> Choose RIS or BibTeX<input type="file" accept=".ris,.bib,.txt" disabled={reading} onChange={e=>{
           const file=e.target.files?.[0];
           if (file) void read(file);
@@ -160,30 +184,43 @@ export function LibraryDemo({records}:{records:unknown[]}) {
       {failed && <p>Couldn’t load the index. Your list hasn’t been checked. Retry above.</p>}
     </form> : <div className={s.workspace}>
       <div className={s.collection}>
-        <div className={s.heading}><Library size={18} aria-hidden="true"/>{ids.length} {own?"IDs":"references"} · {rows.filter(row=>row.priority<5).length} matched</div>
+        <div className={s.heading}>
+          <Library size={18} aria-hidden="true"/><span>{ids.length} {own?(ids.length===1?"ID":"IDs"):"references"} · {matches.length} matched</span>
+          {own && matches.length>0 && matches.length<rows.length && <button className="run" type="button" onClick={()=>{
+            if (!onlyMatches && current && current.priority>=5) select(rows.findIndex(row=>row.priority<5));
+            setOnlyMatches(!onlyMatches);
+          }}>{onlyMatches?"Show all IDs":"Show matches only"}</button>}
+        </div>
         <div className={s.rows}>
-          {rows.map((row,i)=>{
+          {visible.map(i=>{
+            const row=rows[i];
+            const rowId=ids[i];
+            if (!row || !rowId) return null;
             const example=own ? null : examples[i];
-            const paperTitle=row.checks[0]?.paperTitle || row.posts[0]?.paperTitle;
-            return <button className={s.row} type="button" aria-pressed={selected===i} key={ids[i]} onClick={()=>open(i)}>
-              <span>{example?.short || paperTitle || ids[i]}
-                <small>{example ? example.author+" · "+example.year : paperTitle ? ids[i] : "No title available"}</small>
+            const paperTitle=(own && parsed.titles.get(rowId.toLowerCase())) || row.checks[0]?.paperTitle || row.posts[0]?.paperTitle;
+            return <button className={s.row} type="button" aria-pressed={selected===i} key={rowId} onClick={()=>open(i)}>
+              <span>{example?.short || paperTitle || rowId}
+                <small>{example ? example.author+" · "+example.year : paperTitle ? rowId : "No title available"}</small>
               </span>
               <span className={s.status} data-priority={row.priority}>{row.label}</span>
             </button>;
           })}
         </div>
         <div className={s.bottom}>{own ? <>
-          <button type="button" className="run" onClick={()=>setList([])}>Edit list</button>
-          <button type="button" className="run" onClick={()=>{setList([]);setText("");setError("");}}>Clear list</button>
-        </> : <a href="/zotero/sample.ris" download>Download these references (.ris)</a>}</div>
+          <button type="button" className="run" onClick={()=>changeList(text)}>Edit list</button>
+          <button type="button" className="run" onClick={()=>changeList("")}>Clear list</button>
+        </> : <a href="/zotero/sample.ris" download>Download these references (.ris)</a>}
+          {report && <button type="button" className="run" onClick={copyReview}>Copy public matches</button>}
+          {copy==="copied" && <span role="status">Copied public titles and evidence links.</span>}
+          {copy==="manual" && <textarea aria-label="Copy these public matches" readOnly rows={5} value={report} onFocus={e=>e.currentTarget.select()}/>}
+        </div>
       </div>
       <div className={s.detail} ref={panel} tabIndex={-1} aria-live="polite">
         {current && id && <>
           <div className={s.kicker}>{own ? current.label : examples[selected]?.author+" · "+current.label}</div>
-          <Evidence match={current} example={!own}/>
+          <Evidence match={current} key={id}/>
           <small>{id}</small>
-          {rows.length>1 && <button className={s.next} onClick={()=>select((selected+1)%rows.length)}>{selected+1===rows.length?"Back to first":"Next reference"} →</button>}
+          {visible.length>1 && <button className={s.next} onClick={()=>open(visible[(visible.indexOf(selected)+1)%visible.length] ?? selected)}>{selected===visible.at(-1)?"Back to first":"Next reference"} →</button>}
         </>}
       </div>
     </div>}

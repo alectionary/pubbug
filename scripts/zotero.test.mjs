@@ -135,3 +135,19 @@ test("Cross-paper checks retain the evidence and identity of each cited paper",(
   assert.equal(ages.checks[0].doi,"10.2147/ott.s262661");
   assert.equal(check("10.2147/ott.s262661","pmid:33061446").conflict,true);
 });
+
+test("Clipboard review includes only deduplicated public evidence for confirmed matches",()=>{
+  const {buildIndex,matchReferences,reviewText}=runInNewContext(code+"\n;({buildIndex,matchReferences,reviewText})");
+  const index=buildIndex(rows);
+  const a=matchReferences(index,["10.1000/a"]);
+  const b=matchReferences(index,["PMID:12345678"]);
+  const privateItem=matchReferences(index,["10.1000/private"]);
+  const conflict=matchReferences(index,["10.1000/a","10.1000/private"]);
+  const report=reviewText([{...a,title:"Personal library title"},b,privateItem,conflict],"Limited bundled index");
+  assert.equal(report.match(/https:\/\/pubbug.org\/cases\/PB-001/g)?.length,1);
+  assert.match(report,/Limited bundled index/);
+  assert.ok(report.includes("Discussion — 10.1000/a\nWhich figure?\nhttps://pubbug.org/records/89"));
+  assert.match(report,/records\/89/);
+  assert.doesNotMatch(report,/Hidden|private|Personal library title/);
+  assert.equal(reviewText([privateItem,conflict],"Public index"),"");
+});

@@ -15,6 +15,19 @@ async function run() {
     const button = name=>page.getByRole("button",{name});
     const link = name=>page.getByRole("link",{name});
     await page.getByText("4 references · 3 matched").waitFor();
+    await link("Watch the 30-second demo").click();
+    const movie=page.locator("dialog video");
+    await movie.waitFor();
+    assert.equal(new URL(page.url()).hash,"#walkthrough");
+    assert.equal(await movie.getAttribute("src"),"/pubbug-zotero-demo.mp4");
+    if (await movie.evaluate(el=>!!el.canPlayType('video/mp4; codecs="avc1.640028"'))) {
+      await page.waitForFunction(()=>document.querySelector("dialog video").currentTime>0);
+      assert.ok(Math.abs((await movie.evaluate(el=>el.duration))-30)<1);
+      console.log("Zotero video played");
+    }
+    await page.keyboard.press("Escape");
+    await movie.waitFor({state:"hidden"});
+    assert.equal(await movie.evaluate(el=>el.paused),true);
     await button("52 patients").click();
     assert.match(await page.locator("output[aria-live]").innerText(),/100\.0%/);
     await button("51 patients").click();
@@ -37,6 +50,11 @@ async function run() {
         console.log("ZOTERO_IMAGE_"+width+" "+shot.toString("base64"));
       }
     }
+    await page.goto("/zotero#walkthrough");
+    await movie.waitFor();
+    assert.ok(await page.locator("dialog[open]").evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await button("Close demo").click();
+    await movie.waitFor({state:"hidden"});
     const sample=await page.request.get("/zotero/sample.ris");
     assert.equal(sample.ok(),true);
     const file=await sample.body();
@@ -47,8 +65,41 @@ async function run() {
     const check=button("Check on this device");
     await check.click();
     await page.getByText("4 IDs · 3 matched").waitFor();
+    assert.match(await page.locator("output[aria-live]").innerText(),/98\.1%/);
+    await button(/The PRISMA 2020 statement/).click();
+    await button("Show matches only").click();
+    assert.equal(await button(/PRISMA/).count(),0);
+    await button(/Jikei/).click();
+    await page.getByText("The journal retracted this trial").waitFor();
+    await button("Show all IDs").click();
     await button("Edit list").click();
     const field=page.locator("#references");
+    await field.fill("TY  - JOUR\nTI  - Private Zotero control\nN1  - See 10.1055/a-2870-7457\nER  -\nTY  - JOUR\nTI  - Local title\nDO  - 10.1000/other\nER  -");
+    await page.getByText(/1 reference skipped/).click();
+    await page.getByText("Private Zotero control",{exact:true}).waitFor();
+    await check.click();
+    await page.getByText("1 ID · 0 matched").waitFor();
+    await button("Edit list").click();
+    await field.fill("@article{a, title={Local paper}, doi={10.1055/a-2870-7457}}\n@book{b, title={No ID}, note={See 10.1000/other}}");
+    await page.getByText(/1 reference skipped/).waitFor();
+    await check.click();
+    await button(/Local paper/).click();
+    await page.getByText("1 ID · 1 matched").waitFor();
+    await button("Edit list").click();
+    await field.fill([
+      "@article{a, title={Preprint}, url={https://arxiv.org/abs/2402.01000}}",
+      "@article{b, title={Encoded}, doi={https://doi.org/10.1016%2FS0140-6736(07)60669-2}}",
+      "@article{c, title={PubMed}, url={https://pubmed.ncbi.nlm.nih.gov/17467513/}}",
+      "@article{d, title={Second preprint}, archivePrefix={arXiv}, eprint={2501.01234v2}}"
+    ].join("\n"));
+    await page.getByText("4 unique IDs").waitFor();
+    await check.click();
+    await button(/Preprint.*10\.48550\/arXiv\.2402\.01000/).waitFor();
+    await button(/Encoded.*Retracted/).waitFor();
+    await button(/PubMed.*PMID:17467513/).waitFor();
+    await button(/Second preprint.*10\.48550\/arXiv\.2501\.01234/).waitFor();
+    await button("Edit list").click();
+    assert.ok(!JSON.stringify(requests).includes("Private Zotero control"));
     await field.fill(Array.from({length:101},(_,i)=>"10.1000/test"+i).join("\n"));
     assert.equal(await check.isDisabled(),true);
     await field.fill("10.1000/private-zotero-probe\n10.1000/PRIVATE-ZOTERO-PROBE\nPMID: 17467513");

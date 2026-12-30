@@ -60,3 +60,28 @@ export function matchReferences(index, ids) {
     ["Retracted","Correction","Disputed","Finding","Discussion","No match"][priority];
   return {label, priority, conflict, checks: conflict ? [] : checks, posts: conflict ? [] : posts};
 }
+
+export function reviewText(groups, source) {
+  const links = new Map();
+  for (const group of groups) {
+    for (const row of [...group.checks,...group.posts]) {
+      const key = row.doi + "|" + row.id;
+      if (links.has(key)) continue;
+      const label = row.status === "retracted" ? "Retracted" : row.status === "corrected" ? "Correction" :
+        row.challenged || row.status === "disputed" ? "Disputed" : row.discussion ? "Discussion" : "Finding";
+      const paper = (row.paperTitle || row.doi || "").replace(/^retracted:\s*/i,"");
+      const finding = row.title.replace(/^(?:retracted|correction|corrected|finding) · /i,"").replace(/^retracted:\s*/i,"");
+      const note = label === "Retracted" ? "Revisit conclusions that rely on this paper." :
+        label === "Correction" ? "Check the corrected version before quoting this result." :
+        finding !== paper && paper ? finding : "";
+      const lines = [label + " — " + (paper || row.title), note, "https://pubbug.org" + row.path];
+      links.set(key, lines.filter(Boolean).join("\n"));
+    }
+  }
+  if (!links.size) return "";
+  return [
+    "PubBug reference review · " + source,
+    ...links.values(),
+    "Only public matches are listed. Some checks use AI. Read the evidence and the publisher’s latest version before citing. An unlisted paper may never have been checked."
+  ].join("\n\n");
+}

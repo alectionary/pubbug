@@ -34,20 +34,28 @@ function cleanDoi(raw: string): string | undefined {
   return m[1].replace(/[.,;)\]}]+$/, "");
 }
 
-function parseBibtex(text: string): BibReference[] {
-  const refs: BibReference[] = [];
+export function* bibtexEntries(text: string) {
+  let position = 0;
   const entries = text.split(/(?=@[A-Za-z]+\s*[{(])/);
   for (const chunk of entries) {
     const head = chunk.match(/^@([A-Za-z]+)\s*[{(]\s*([^,\s]+)?/);
     if (!head) continue;
     const entryType = (head[1] || "").toLowerCase();
     if (entryType === "comment" || entryType === "preamble" || entryType === "string") continue;
-    const key = head[2] || `ref-${refs.length + 1}`;
+    position++;
+    const key = head[2] || `ref-${position}`;
     const getField = (name: string): string => {
       const re = new RegExp(`\\b${name}\\s*=\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\}|"[^"]*"|[^,\\n}]+)`, "i");
       const m = chunk.match(re);
       return m?.[1] ? cleanField(m[1]) : "";
     };
+    yield { key, getField };
+  }
+}
+
+function parseBibtex(text: string): BibReference[] {
+  const refs: BibReference[] = [];
+  for (const {key,getField} of bibtexEntries(text)) {
     const title = getField("title") || key;
     const doiRaw = getField("doi") || getField("url");
     const doi = cleanDoi(doiRaw);
