@@ -6,6 +6,8 @@ Drafts stay in the form until publication. Import requests use the public identi
 
 Deploy the store and worker using `bash scripts/deploy-store.sh` before the Atlas web release when their code changes. Production uses the loopback store URL. The external store proxy also permits the larger preprint upload envelope for marked requests.
 
+Run `fleet ship pubbug` from the Mac for web releases. The worker builds the exact public commit. The deployer restores `public` and `data` from that commit, checks the complete file manifest locally and on Atlas, and stops if main has advanced before upload. For a focused release check, run `python3 scripts/test-activate-atlas.py` on a Linux worker.
+
 ## CI for science
 
 [Copy the GitHub Actions workflow](https://pubbug.org/ci) or run locally with Node 22. In a PubBug checkout run `corepack pnpm install --frozen-lockfile`. From the root of your paper repository run `node /path/to/pubbug/bin/revision.mjs manuscript.md HEAD --local` to compare your working copy with the committed draft. Omit HEAD and --local for a summary of one file. Local details include manuscript excerpts. Keep them private.
