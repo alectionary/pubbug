@@ -350,7 +350,7 @@ export function Screener({
         <h1 className={s.title}>Screen a reference list</h1>
         <FollowNavigation active="references"/>
         <p className={s.lead}>
-          Paste citations or drop a Zotero export. Your browser extracts the IDs. Pick one paper to discuss, or select <b>Screen papers</b> to send those IDs to PubBug and check OpenAlex for retractions, or <a href="/extension#zotero">ask from Zotero</a>.
+          Paste citations or drop a Zotero export. Review the IDs, then choose <b>Screen papers</b> to send them to PubBug and check OpenAlex for retractions. Prefer to keep IDs on your device? <a href="/zotero">Try the local Zotero check</a>.
         </p>
       </div>
 
