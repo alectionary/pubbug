@@ -146,7 +146,7 @@ test("Clipboard review includes only deduplicated public evidence for confirmed 
   const report=reviewText([{...a,title:"Personal library title"},b,privateItem,conflict],"Limited bundled index");
   assert.equal(report.match(/https:\/\/pubbug.org\/cases\/PB-001/g)?.length,1);
   assert.match(report,/Limited bundled index/);
-  assert.match(report,/Discussion.*Which figure/);
+  assert.ok(report.includes("Discussion — 10.1000/a\nWhich figure?\nhttps://pubbug.org/records/89"));
   assert.match(report,/records\/89/);
   assert.doesNotMatch(report,/Hidden|private|Personal library title/);
   assert.equal(reviewText([privateItem,conflict],"Public index"),"");
