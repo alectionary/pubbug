@@ -1,6 +1,7 @@
 "use client";
 import { count } from "@/lib/participation";
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
+import { useReviewBaseline } from "./useReviewBaseline";
 import { compareFlags } from "@/lib/domain/revision-check";
 import {
   analyzeSheets,
@@ -95,8 +96,8 @@ export function SourceDataChecker({
   initialDoi?: string | undefined;
 }) {
   const [report, setReport] = useState<SpreadsheetReport | null>(null);
-  const [baseline, setBaseline] = useState<SavedSourceDataBaseline>();
-  const [baselineError, setBaselineError] = useState("");
+  const { baseline, baselineError, savedInBrowser, storeBaseline, forgetBaseline } =
+    useReviewBaseline(SOURCE_DATA_BASELINE_KEY, readSourceDataBaseline);
   const [paperDoi, setPaperDoi] = useState(initialDoi);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -105,14 +106,6 @@ export function SourceDataChecker({
   const delta = baseline && report ? compareFlags(baseline.keys, reportFindingKeys(report)) : undefined;
   const initialPaperId = initialDoi.trim() ? paperIdentifier(initialDoi) : "";
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const saved = readSourceDataBaseline();
-      if (saved) setBaseline(saved);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
   function saveBaseline(current: SpreadsheetReport) {
     const next: SavedSourceDataBaseline = {
       keys: reportFindingKeys(current),
@@ -120,21 +113,7 @@ export function SourceDataChecker({
       findingCount: current.findings.length,
       savedAt: new Date().toISOString(),
     };
-    setBaseline(next);
-    try {
-      localStorage.setItem(SOURCE_DATA_BASELINE_KEY, JSON.stringify(next));
-      setBaselineError("");
-    } catch {
-      setBaselineError("Could not save baseline to browser storage. Comparison remains active in this tab.");
-    }
-  }
-
-  function forgetBaseline() {
-    setBaseline(undefined);
-    setBaselineError("");
-    try {
-      localStorage.removeItem(SOURCE_DATA_BASELINE_KEY);
-    } catch {}
+    storeBaseline(next);
   }
 
   const normDoi = paperDoi.trim() ? paperIdentifier(paperDoi) : "";
@@ -159,6 +138,7 @@ export function SourceDataChecker({
   }
 
   async function handleFile(file: File) {
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -184,8 +164,10 @@ export function SourceDataChecker({
       setReport(analyzeSheets(sheets, file.name));
       count("workbook");
     } catch (e) {
-      setError((e as Error).message || "Could not read this file.");
-      setReport(null);
+      const reason = e instanceof Error ? e.message : "Couldn’t read this file.";
+      setError(
+        [reason, report ? "Your current report is unchanged." : "", "Choose another spreadsheet."].filter(Boolean).join(" "),
+      );
     } finally {
       setBusy(false);
     }
@@ -211,18 +193,22 @@ export function SourceDataChecker({
         <div className={s.cardBody}>
           <div
             role="button"
+            aria-disabled={busy}
+            aria-describedby={error ? "spreadsheet-error" : undefined}
             tabIndex={0}
             className={`${s.dropzone}${dragging ? ` ${s.dropActive}` : ""}${busy ? ` ${s.dropBusy}` : ""}`}
-            onClick={() => inputRef.current?.click()}
+            onClick={() => {
+              if (!busy) inputRef.current?.click();
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                inputRef.current?.click();
+                if (!busy) inputRef.current?.click();
               }
             }}
             onDragOver={(e) => {
               e.preventDefault();
-              setDragging(true);
+              if (!busy) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={(e) => {
@@ -235,6 +221,7 @@ export function SourceDataChecker({
             <input
               ref={inputRef}
               type="file"
+              disabled={busy}
               accept=".xlsx,.csv,.tsv,.txt"
               hidden
               onChange={(e) => {
@@ -258,10 +245,10 @@ export function SourceDataChecker({
         </div>
         <div className={s.demoRow}>
           <span className={s.demoLabel}>Sample files:</span>
-          <button type="button" className={s.demoBtn} onClick={() => runDemo("xps")}>
+          <button type="button" disabled={busy} className={s.demoBtn} onClick={() => runDemo("xps")}>
             Try XPS offset demo
           </button>
-          <button type="button" className={s.demoBtn} onClick={() => runDemo("cv")}>
+          <button type="button" disabled={busy} className={s.demoBtn} onClick={() => runDemo("cv")}>
             Try 1.05× scaling + clone demo
           </button>
         </div>
@@ -270,11 +257,11 @@ export function SourceDataChecker({
       {baseline && (
         <div className={s.notice} role="status">
           <strong>
-            Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.sheetCount}{" "}
+            {savedInBrowser ? `Baseline saved in this browser on ${baseline.savedAt.slice(0, 10)}` : "Baseline in this tab only"} · {baseline.sheetCount}{" "}
             {baseline.sheetCount === 1 ? "sheet" : "sheets"} · {baseline.findingCount}{" "}
             {baseline.findingCount === 1 ? "flag" : "flags"}
           </strong>
-          <p>Stores 16-char finding fingerprints and counts only. No cell values or filenames are saved.</p>
+          <p>The comparison keeps the date, counts and flag fingerprints. Cell values and filenames stay out of browser storage.</p>
           <div className={s.actions}>
             <button type="button" className="run" onClick={forgetBaseline}>
               Forget baseline
@@ -284,14 +271,14 @@ export function SourceDataChecker({
       )}
       {baselineError && <p className={s.errorBox} role="alert">{baselineError}</p>}
 
-      {error && <p className={s.errorBox} role="alert">{error}</p>}
+      {error && <p className={s.errorBox} id="spreadsheet-error" role="alert">{error}</p>}
 
       {report && (
         <div className={s.report} aria-live="polite">
           <div className={s.reportHeader}>
             <strong className={s.reportFile}>{report.fileName}</strong>
             <div className={s.actions}>
-              <button type="button" className="run" onClick={() => saveBaseline(report)}>
+              <button type="button" disabled={busy} className="run" onClick={() => saveBaseline(report)}>
                 {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
               </button>
               {baseline && (
@@ -320,7 +307,7 @@ export function SourceDataChecker({
           {delta && baseline && (
             <div className={s.deltaBanner} role="status">
               <strong>
-                {delta.fresh} new · {delta.repeated} repeated · {delta.missing} resolved
+                {delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected
               </strong>
               <p>
                 Verify changed columns and row ranges before treating a missing flag as fixed.

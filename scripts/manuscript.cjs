@@ -2,6 +2,46 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
 
+async function checkBaselineRecovery(page, key) {
+  const action = name => page.getByRole("button", { name, exact: true }).first();
+  const save = action("Save baseline for next draft");
+  const forget = action("Forget baseline");
+  const stored = () => page.evaluate(k => localStorage.getItem(k), key);
+  const block = async method => page.evaluate(({ key: target, method: operation }) => {
+    const original = Storage.prototype[operation];
+    window.restoreStorage = () => { Storage.prototype[operation] = original; };
+    Storage.prototype[operation] = function (k, ...args) {
+      if (k === target) throw new DOMException("Blocked", "SecurityError");
+      return original.call(this, k, ...args);
+    };
+  }, { key, method });
+  const restore = () => page.evaluate(() => window.restoreStorage());
+  await block("setItem");
+  await save.click();
+  await page.getByText(/Baseline in this tab only/).waitFor();
+  assert.equal(await stored(), null);
+  await forget.click();
+  await restore();
+  await save.click();
+  await page.getByText(/Baseline saved in this browser/).waitFor();
+  const before = await stored();
+  assert.ok(before);
+  assert.doesNotMatch(before, /PRIVATE-TEST|demo_xps|3 of 8/);
+  await block("setItem");
+  await action("Update baseline for next draft").click();
+  await page.getByText(/previous one/).waitFor();
+  assert.equal(await stored(), before);
+  await restore();
+  await block("removeItem");
+  await forget.click();
+  await page.getByText(/couldn’t remove the saved baseline/).waitFor();
+  assert.equal(await stored(), before);
+  await restore();
+  await forget.click();
+  await forget.waitFor({ state: "hidden" });
+  assert.equal(await stored(), null);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
@@ -65,7 +105,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await input.fill("3 of 8 (37.5%) responded.");
       await page.getByText("0 new · 0 repeated · 1 no longer detected").waitFor();
       await page.locator('[data-outcome=passed]').getByText("1 numerical check passed").waitFor();
-      await page.getByText("Clear all", {exact:true}).click();
+      await page.getByText("Clear draft", {exact:true}).click();
       assert.equal(await page.locator('[aria-label="Private results"]').count(), 0);
       await page.getByRole("button", { name: "Forget baseline", exact: true }).click();
       assert.equal(await page.getByText("Forget baseline").count(), 0);
@@ -86,6 +126,16 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await page.getByLabel(/I agree to send draft text/).check();
       await question.fill("PRIVATE-TEST revised question");
       assert.ok(await send.isDisabled());
+      await page.getByLabel(/I agree to send draft text/).check();
+      await page.locator("input[type=file]").setInputFiles({
+        name: "broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("unreadable"),
+      });
+      await page.getByText(/Your current draft and review are unchanged/).waitFor();
+      await page.getByText("Page 1 · Percentage").waitFor();
+      await page.getByText("Page 2 · Percentage").waitFor();
+      assert.equal(await question.inputValue(), "PRIVATE-TEST revised question");
+      assert.ok(!await page.getByLabel(/I agree to send draft text/).isChecked());
+      await checkBaselineRecovery(page, "pubbug.notebook.baseline.v1");
       const download = page.waitForEvent("download");
       await page.getByText("Download review").click();
       const report = require("node:fs").readFileSync(await (await download).path(),"utf8");
@@ -148,7 +198,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       assert.equal(requests.filter(r => r.includes("PRIVATE-TEST")).length, 2);
       assert.ok(!requests.some(r => r.includes(privateKey) || r.includes("PRIVATE-TEST notes") || r.includes("/api/")));
       assert.ok(await page.evaluate(() => !/PRIVATE-TEST|fixture-key-only/.test(JSON.stringify([localStorage, sessionStorage]))));
-      await page.getByRole("button", { name: "Clear all", exact: true }).click();
+      await page.getByRole("button", { name: "Clear draft", exact: true }).click();
       assert.equal(await question.inputValue(), "");
       assert.equal(await page.getByRole("button", { name: "Undo", exact: true }).count(), 0);
       assert.equal(await page.getByLabel("Methods, controls and exclusions").inputValue(), "");
@@ -185,7 +235,18 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       assert.ok(JSON.stringify(calls[3].body).includes("Direct review 3"));
       assert.ok(await run.isDisabled());
       assert.ok(!requests.some(r => r.includes("PRIVATE-TWO-PASS") && !r.startsWith("http://127.0.0.1:11434/")));
-      console.log(width, "private agent, PDF, direct Gemini, local model, two-pass review and no billing routes passed");
+      await page.goto(base + "/tools/source-data-checker", { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Try XPS offset demo" }).click();
+      await page.locator("input[type=file]").setInputFiles({
+        name: "broken.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("unreadable"),
+      });
+      await page.getByText(/Your current report is unchanged/).waitFor();
+      await page.getByText("demo_xps_constant_offset.xlsx", {exact: true}).waitFor();
+      await checkBaselineRecovery(page, "pubbug.sourcedata.baseline.v1");
+      await page.getByRole("button", { name: /Try 1.05/ }).click();
+      await page.getByText("demo_cv_scaling_and_clone.xlsx", {exact: true}).waitFor();
+      assert.equal(await page.locator("#spreadsheet-error").count(), 0);
+      console.log(width, "private agent, PDF and spreadsheet recovery, baselines, direct Gemini, local model, two-pass review and no billing routes passed");
       await page.close();
     }
   } finally {
