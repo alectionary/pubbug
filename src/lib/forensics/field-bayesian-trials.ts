@@ -2710,7 +2710,7 @@ const GROUP_SUMMARY_CUE_RE =
   /\b(?:mean|sd|s\.d\.|se|sem|median|iqr|group|arm|cohort|control|placebo|treatment|intervention|total|overall|all\s+patients|n\s*=|±)\b/i;
 
 const PHYSIO_NON_CONC_COL_RE =
-  /\b(?:p[- ]?val|diff|change|delta|Δ|t[- ]?stat|z[- ]?stat|ci\b|duration|half[- ]?life|lifespan|life\s+span|exposure[- ]?period|follow[- ]?up|time|window|lag|period|sample\s+size|\bn\b|correlation|beta|coef|odds\s+ratio|hazard\s+ratio|risk\s+ratio|irr\b|rr\b|hr\b|or\b|threshold|cutoff|cut-?off)\b/i;
+  /\b(?:p[- ]?val(?:ue)?s?|p[- ]?(?:for[- ]?)?trend|diff|change|delta|Δ|t[- ]?stat|z[- ]?stat|ci\b|duration|half[- ]?life|lifespan|life\s+span|exposure[- ]?period|follow[- ]?up|time|window|lag|period|sample\s+size|\bn\b|correlation|beta|coef|odds\s+ratio|hazard\s+ratio|risk\s+ratio|irr\b|rr\b|hr\b|or\b|threshold|cutoff|cut-?off)\b|^(?:overall\s+)?p$/i;
 
 const PHYSIO_TIME_UNIT_RE =
   /\b(?:days?|weeks?|wks?|months?|mos?|years?|yrs?|hours?|hrs?|min(?:utes?)?|sec(?:onds?)?)\b/i;

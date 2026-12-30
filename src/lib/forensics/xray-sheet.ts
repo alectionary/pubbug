@@ -123,9 +123,18 @@ const PHYSICAL_AXIS_HEADER_RE =
   /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge|relative\s+pressure|p\s*\/\s*p\s*[0o₀]|dgooh|dgoh|dgo|dgh)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bp\s*\(\s*(?:m?w\s*\/\s*cm\s*[²2]|w\s*cm\s*[-−]?\s*2)\s*\)|\bchannel\s+length\s*\(\s*(?:u|µ|μ|n|m)?m\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|(?:^|[\s_·-])(?:E\s*\/\s*eV|(?:time|t)\s*(?:\(|\/)\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)?|area(?:\s+dose)?\s*\(\s*(?:u|µ|μ|n|m|c)?(?:c\/cm2|m2|m²)\s*\))|2θ)/i;
 
 const GENOMIC_START_HEADER_RE =
-  /^(?:start|chromstart|txstart|peak_?start|pos_?start)$/i;
+  /^(?:start|chrom_?start|chr_?start|tx_?start|transcript_?start|gene_?start|exon_?start|cds_?start|peak_?start|pos_?start|region_?start|probe_?start|cpg_?start|dmr_?start|index_?start|feature_?start|bp_?start|coord_?start|interval_?start)$/i;
 const GENOMIC_END_HEADER_RE =
-  /^(?:end|stop|chromend|txend|peak_?end|pos_?end)$/i;
+  /^(?:end|stop|chrom_?end|chr_?end|tx_?end|transcript_?end|gene_?end|exon_?end|cds_?end|peak_?end|pos_?end|region_?end|probe_?end|cpg_?end|dmr_?end|index_?end|feature_?end|bp_?end|coord_?end|interval_?end)$/i;
+const GENOMIC_COORD_ANY_HEADER_RE =
+  /^(?:start|end|stop|(?:chrom|chr|tx|transcript|gene|exon|cds|peak|pos|region|probe|cpg|dmr|index|feature|bp|coord|interval)_?(?:start|end|stop|pos(?:ition)?))$/i;
+const BED_CHROM_VALUE_RE = /^chr(?:[1-9]|1\d|2[0-2]|X|Y|M|MT)$/i;
+const COUNT_HEADER_RE =
+  /\b(?:genes?|targets?|count|counts|hits?|overlap|num(?:ber)?|observed|items?|peaks?|probes?|cpgs?|snps?|variants?|features?|sites?|\bn\b)\b/i;
+const FRACTION_HEADER_RE =
+  /\b(?:fraction|proportion|prop|percent(?:age)?|ratio|rate|precision|recall|freq(?:uency)?|share)\b|%/i;
+const FOOTER_SUMMARY_ROW_RE =
+  /^(?:total|sum|overall|all\b|mean|average|avg|median|sd\b|std\b|se\b|sem\b|p[- ]?val|expected|observed|enor\s+(?:expected|observed))/i;
 const JOULE_I_HEADER_RE = /\bcurrent\s*density\b/i;
 const JOULE_V_HEADER_RE = /\b(?:cell\s+)?(?:voltage|potential)\b/i;
 const JOULE_P_HEADER_RE = /\bpower\s*density\b/i;
@@ -158,15 +167,113 @@ function isGenomicCoordIntervalPair(
     GENOMIC_START_HEADER_RE.test(leafA) && GENOMIC_END_HEADER_RE.test(leafB);
   const bIsStart =
     GENOMIC_END_HEADER_RE.test(leafA) && GENOMIC_START_HEADER_RE.test(leafB);
-  if (!aIsStart && !bIsStart) return false;
+  const bothGenomicCoords =
+    GENOMIC_COORD_ANY_HEADER_RE.test(leafA) &&
+    GENOMIC_COORD_ANY_HEADER_RE.test(leafB);
+  if (!aIsStart && !bIsStart && !bothGenomicCoords) return false;
   return xs.every((x, idx) => {
     const y = ys[idx] ?? 0;
     if (x < 0 || y < 0) return false;
     if (Math.abs(x - Math.round(x)) > 1e-6 || Math.abs(y - Math.round(y)) > 1e-6) {
       return false;
     }
-    return aIsStart ? y >= x : x >= y;
+    if (aIsStart) return y >= x;
+    if (bIsStart) return x >= y;
+    return true;
   });
+}
+
+function isBedCoordColumnPair(
+  sheet: ParsedSheet,
+  colA: number,
+  colB: number,
+  sharedRows: number[],
+  xs: number[],
+  ys: number[],
+): boolean {
+  if (colB !== colA + 1 || colA < 1 || sharedRows.length < 5) return false;
+  let chrHits = 0;
+  for (let k = 0; k < sharedRows.length; k++) {
+    const r = sharedRows[k] ?? 0;
+    const x = xs[k] ?? -1;
+    const y = ys[k] ?? -1;
+    if (
+      x < 0 ||
+      y < x ||
+      Math.abs(x - Math.round(x)) > 1e-6 ||
+      Math.abs(y - Math.round(y)) > 1e-6
+    ) {
+      return false;
+    }
+    const leftVal = (sheet.rows[r]?.[colA - 1]?.value ?? "").trim();
+    if (BED_CHROM_VALUE_RE.test(leftVal)) chrHits++;
+  }
+  return chrHits >= Math.ceil(sharedRows.length * 0.8);
+}
+
+function isCountToFractionScaleHeaderPair(
+  headerA: string,
+  headerB: string,
+  slope: number,
+  offset: number,
+): boolean {
+  if (!Number.isFinite(slope) || slope <= 0 || Math.abs(offset) > 1e-4) {
+    return false;
+  }
+  const leafA = (headerA.split("·").pop() ?? "").trim();
+  const leafB = (headerB.split("·").pop() ?? "").trim();
+  const aIsCountBIsFrac =
+    COUNT_HEADER_RE.test(leafA) && FRACTION_HEADER_RE.test(leafB);
+  const bIsCountAIsFrac =
+    COUNT_HEADER_RE.test(leafB) && FRACTION_HEADER_RE.test(leafA);
+  if (!aIsCountBIsFrac && !bIsCountAIsFrac) return false;
+  const effR = aIsCountBIsFrac ? slope : 1 / slope;
+  for (const scale of [1, 100]) {
+    const denom = scale / effR;
+    const nearest = Math.round(denom);
+    if (
+      nearest >= 2 &&
+      Math.abs(denom - nearest) <= Math.max(0.02, 0.002 * nearest)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const CHROM_COL_HEADER_RE = /(?:^|[\s_.-])(?:chr|chrom|chromosome)(?:$|[\s_.-])/i;
+
+function isCountToFractionPair(
+  headerA: string,
+  headerB: string,
+  xs: number[],
+  ys: number[],
+  meanR: number,
+): boolean {
+  if (!Number.isFinite(meanR) || meanR <= 0) return false;
+  const leafA = (headerA.split("·").pop() ?? "").trim();
+  const leafB = (headerB.split("·").pop() ?? "").trim();
+  const aIsCountBIsFrac =
+    COUNT_HEADER_RE.test(leafA) && FRACTION_HEADER_RE.test(leafB);
+  const bIsCountAIsFrac =
+    COUNT_HEADER_RE.test(leafB) && FRACTION_HEADER_RE.test(leafA);
+  if (!aIsCountBIsFrac && !bIsCountAIsFrac) return false;
+  const countArr = aIsCountBIsFrac ? xs : ys;
+  if (!countArr.every((v) => v >= 0 && Math.abs(v - Math.round(v)) <= 1e-6)) {
+    return false;
+  }
+  const effR = aIsCountBIsFrac ? meanR : 1 / meanR;
+  for (const scale of [1, 100]) {
+    const denom = scale / effR;
+    const nearest = Math.round(denom);
+    if (
+      nearest >= 2 &&
+      Math.abs(denom - nearest) <= Math.max(0.02, 0.002 * nearest)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const SD_HEADER_RE =
@@ -1351,7 +1458,7 @@ function analyzeSheets(
   const monotonicTimeAxisColKeys = new Set<string>();
 
   for (const sheet of sheets) {
-    if (sheet.state !== "visible") {
+    if (sheet.state !== "visible" && (sheet.rowCount > 0 || sheet.colCount > 0)) {
       hiddenSheetCount++;
       anomalies.push({
         id: `hidden-${sheet.name}`,
@@ -1832,6 +1939,7 @@ function analyzeSheets(
             (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
             (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2) ||
             isGenomicCoordIntervalPair(a.header, b.header, xs, ys) ||
+            isBedCoordColumnPair(sheet, a.col, b.col, sharedRows, xs, ys) ||
             isPrefixSuffixDerivedPair(a.header, b.header) ||
             isReplicationComparePair(a.header, b.header) ||
             isNormalizedArrayValues(xs) !== isNormalizedArrayValues(ys)
@@ -1884,7 +1992,7 @@ function analyzeSheets(
             }
           }
           let rLoo = r;
-          if (xs.length >= 11) {
+          if (xs.length >= 8) {
             const nLoo = xs.length - 1;
             const mxLoo = (meanX * xs.length - (xs[maxLevIdx] ?? 0)) / nLoo;
             const myLoo = (meanY * ys.length - (ys[maxLevIdx] ?? 0)) / nLoo;
@@ -1906,6 +2014,38 @@ function analyzeSheets(
             (maxLev > 0.9 && Math.abs(rLoo) <= 0.99995)
           ) {
             continue;
+          }
+          const nonFooterIdxs: number[] = [];
+          for (let k = 0; k < sharedRows.length; k++) {
+            const rIdx = sharedRows[k] ?? 0;
+            const rowLbl = (sheet.rows[rIdx]?.[0]?.value ?? "").trim();
+            if (!FOOTER_SUMMARY_ROW_RE.test(rowLbl)) nonFooterIdxs.push(k);
+          }
+          if (
+            nonFooterIdxs.length < sharedRows.length &&
+            nonFooterIdxs.length >= 4
+          ) {
+            let sxNf = 0;
+            let syNf = 0;
+            for (const k of nonFooterIdxs) {
+              sxNf += xs[k] ?? 0;
+              syNf += ys[k] ?? 0;
+            }
+            const mxNf = sxNf / nonFooterIdxs.length;
+            const myNf = syNf / nonFooterIdxs.length;
+            let numNf = 0;
+            let dxNf = 0;
+            let dyNf = 0;
+            for (const k of nonFooterIdxs) {
+              const u = (xs[k] ?? 0) - mxNf;
+              const v = (ys[k] ?? 0) - myNf;
+              numNf += u * v;
+              dxNf += u * u;
+              dyNf += v * v;
+            }
+            const rNf =
+              dxNf > 0 && dyNf > 0 ? numNf / Math.sqrt(dxNf * dyNf) : 0;
+            if (Math.abs(rNf) <= 0.99) continue;
           }
           const d2x: number[] = [];
           const d2y: number[] = [];
@@ -2058,6 +2198,7 @@ function analyzeSheets(
               (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
               (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
               isGenomicCoordIntervalPair(a.header, b.header, xs, ys) ||
+              isBedCoordColumnPair(sheet, a.col, b.col, sharedRows, xs, ys) ||
               isPrefixSuffixDerivedPair(a.header, b.header) ||
               isReplicationComparePair(a.header, b.header) ||
               isNormalizedArrayValues(xs) !== isNormalizedArrayValues(ys)
@@ -2294,6 +2435,7 @@ function analyzeSheets(
             ySpan,
           ) ||
           isPrefixSuffixDerivedPair(a.header, b.header) ||
+          isCountToFractionPair(a.header, b.header, xs, ys, meanR) ||
           isReplicationComparePair(a.header, b.header) ||
           (!SYNTHETIC_CV_RE.test(b.header) &&
             isNormalizedArrayValues(xs) !== isNormalizedArrayValues(ys)) ||
@@ -3568,7 +3710,15 @@ function analyzeSheets(
           m.slope,
           m.offset,
           1,
-        ))
+        ) ||
+        isCountToFractionScaleHeaderPair(
+          m.a.header,
+          m.b.header,
+          m.slope,
+          m.offset,
+        ) ||
+        (CHROM_COL_HEADER_RE.test(m.a.header) &&
+          CHROM_COL_HEADER_RE.test(m.b.header)))
     ) {
       return false;
     }
@@ -5942,10 +6092,15 @@ function scanWorkbookHematologyConservation(
       rowCounts.set(cls.kind, (rowCounts.get(cls.kind) ?? 0) + 1);
       rowMap.set(cls.kind, { row: r, unit: cls.unit });
     }
+    const NON_BLOOD_METRIC_COL_RE =
+      /\b(?:proteins?|genes?|transcripts?|snps?|variants?|cpgs?|probes?|features?|traits?|phenotypes?|associations?|peaks?|pathways?|terms?|studies?|markers?|metabolites?|cytokines?)\b/i;
+    const isRowNonBloodCol = (c: number) =>
+      NON_BLOOD_METRIC_COL_RE.test((sheet.headers[c + 1] ?? "").replace(/_/g, " "));
     checkOrient(
       "wbc",
       ["neu", "lym", "mon", "eos", "bas"],
       (k, c) => {
+        if (isRowNonBloodCol(c)) return null;
         const entry = rowMap.get(k);
         const cell = entry ? sheet.rows[entry.row]?.[c + 1] : undefined;
         return cell && cell.num !== null ? { val: cell.num, ref: cell.ref } : null;
@@ -5958,6 +6113,7 @@ function scanWorkbookHematologyConservation(
       "cd3",
       ["cd4", "cd8"],
       (k, c) => {
+        if (isRowNonBloodCol(c)) return null;
         const entry = rowMap.get(k);
         const cell = entry ? sheet.rows[entry.row]?.[c + 1] : undefined;
         return cell && cell.num !== null ? { val: cell.num, ref: cell.ref } : null;

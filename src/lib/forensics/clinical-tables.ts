@@ -1453,6 +1453,9 @@ export function scanCorrelationMatrices(
       const diag: Array<number | null> = Array.from({ length: k }, () => null);
       const diagDelta: number[] = Array.from({ length: k }, () => 0.005);
       let validOff = 0;
+      let upperCount = 0;
+      let lowerCount = 0;
+      let diagCount = 0;
       let outOfRange = 0;
       for (let i = 0; i < k; i++) {
         const rawRow = raw[i];
@@ -1466,16 +1469,59 @@ export function scanCorrelationMatrices(
           if (i === j) {
             diag[i] = val;
             diagDelta[i] = dVal;
+            diagCount++;
           } else if (Math.abs(val) <= 1) {
             rawRow[j] = val;
             rawDeltaRow[j] = dVal;
             validOff++;
+            if (j > i) upperCount++;
+            else lowerCount++;
           } else {
             outOfRange++;
           }
         }
       }
       if (outOfRange > 0 || validOff < (k * (k - 1)) / 2 - 1) continue;
+
+      const unitDiagCount = diag.filter((d) => d !== null && Math.abs(d - 1) <= 1e-6).length;
+      const isStrictLowerTriShifted =
+        upperCount === 0 &&
+        lowerCount === (k * (k - 1)) / 2 &&
+        diagCount === k &&
+        unitDiagCount === 0 &&
+        diag.every((d) => d !== null && Math.abs(d) <= 1) &&
+        (diag.some((d) => d !== null && d < 0.3) ||
+          !/\b(?:cronbach|alpha|α|omega|ω|reliabilit|ave)\b/i.test(hint));
+      if (isStrictLowerTriShifted) {
+        const nFull = k + 1;
+        const symFull: number[][] = Array.from({ length: nFull }, (_, i) =>
+          Array.from({ length: nFull }, (__, j) => (i === j ? 1 : 0)),
+        );
+        const deltaFull: number[][] = Array.from({ length: nFull }, () =>
+          Array.from({ length: nFull }, () => 0),
+        );
+        for (let i = 0; i < k; i++) {
+          for (let j = 0; j <= i; j++) {
+            const v = j === i ? (diag[i] ?? 0) : (raw[i]?.[j] ?? 0);
+            const dv = j === i ? (diagDelta[i] ?? 0.005) : (rawDelta[i]?.[j] ?? 0.005);
+            matSet(symFull, i + 1, j, v);
+            matSet(symFull, j, i + 1, v);
+            matSet(deltaFull, i + 1, j, dv);
+            matSet(deltaFull, j, i + 1, dv);
+          }
+        }
+        extracted = {
+          mat: symFull,
+          deltaMat: deltaFull,
+          labels: [
+            (tbl.headers[startCol] || "V1").slice(0, 40),
+            ...dataRows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 2}`).slice(0, 40)),
+          ],
+          diag: Array.from({ length: nFull }, () => 1),
+          diagDelta: Array.from({ length: nFull }, () => 0),
+        };
+        break;
+      }
 
       const sym: number[][] = Array.from({ length: k }, (_, i) =>
         Array.from({ length: k }, (__, j) => (i === j ? 1 : 0)),
@@ -2346,10 +2392,16 @@ export function scanTabularOutOfRangePValues(
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
     const pCols: number[] = [];
+    const hasStatTableCue =
+      /\b(?:se|s\.?e\.?|ci|95\s*%|a?or|a?hr|a?rr|beta|β|b\s*\(\s*se\s*\)|cohen|wald|est(?:imate)?|coef|regression|anova|model)\b/i.test(
+        `${tbl.caption} ${tbl.headers.join(" ")}`,
+      );
     for (let c = 0; c < tbl.headers.length; c++) {
       const h = (tbl.headers[c] ?? "").trim();
       if (!h || SKIP_PVAL_COL_RE.test(h)) continue;
-      if (STRICT_PVAL_COL_RE.test(h)) pCols.push(c);
+      if (STRICT_PVAL_COL_RE.test(h) || (hasStatTableCue && /^p$/i.test(h))) {
+        pCols.push(c);
+      }
     }
     if (!pCols.length) continue;
 
@@ -2363,8 +2415,10 @@ export function scanTabularOutOfRangePValues(
         if (SKIP_PVAL_ROW_RE.test(rowLabel)) continue;
         const raw = (row[col] ?? "").trim().replace(/[*†‡§]+$/g, "").trim();
         if (!raw || /[%eE±<>≤≥,/×]/.test(raw)) continue;
-        const normRaw = raw.replace(/\u2212/g, "-");
-        if (!/^[+-]?\d+(?:\.\d+)?$/.test(normRaw)) continue;
+        const normRaw = raw
+          .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
+          .replace(/^([+-])\s+(?=\d|\.)/, "$1");
+        if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normRaw)) continue;
         const val = Number(normRaw);
         if (!Number.isFinite(val)) continue;
         parsedNums.push({ rIdx, val, raw: normRaw, hasDot: normRaw.includes(".") });
@@ -2708,6 +2762,7 @@ export function scanTablePointOutsideCi(
         const cell = (row[cIdx] ?? "")
           .trim()
           .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
+          .replace(/↓\s*(?=\d|\.\d)/g, "-")
           .replace(/(^|[\s([,;:])-\s+(?=\d|\.\d)/g, "$1-");
         if (/[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/.test(cell)) continue;
         const m = cell.match(INLINE_CI_CELL_RE);
@@ -3633,86 +3688,313 @@ export function scanWbcDifferentialSums(
   return findings;
 }
 
+const MEAN_PAREN_SD_RE =
+  /^([−+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*\(\s*(\d*(?:\.\d+)?)\s*\)$/;
+const POOLED_MEAN_SD_CTX_RE =
+  /\b(?:mean\s*\(\s*sd\s*\)|m\s*\(\s*sd\s*\)|means?\s+and\s+standard\s+deviations?\b)/i;
+const POOLED_MEAN_SD_SKIP_RE =
+  /\b(?:weighted|complex\s+survey|nhanes|brfss|svy|imputed|multiple\s+imputation|median|iqr|interquartile|geometric)\b/i;
+
+function parseMeanSdPair(
+  rawCell: string,
+  allowParen: boolean,
+): { mu: number; sd: number; isParen: boolean } | null {
+  const clean = rawCell
+    .trim()
+    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
+    .replace(/[*†‡§]+$/g, "")
+    .trim();
+  if (!clean || clean.includes("%")) return null;
+  const mPm = clean.match(MEAN_PM_SD_RE);
+  if (mPm?.[1] && mPm[2]) {
+    const mu = Number(mPm[1]);
+    const sd = Number(mPm[2]);
+    if (Number.isFinite(mu) && Number.isFinite(sd) && sd > 0) {
+      return { mu, sd, isParen: false };
+    }
+  }
+  if (allowParen) {
+    const mPar = clean.match(MEAN_PAREN_SD_RE);
+    if (mPar?.[1] && mPar[2]) {
+      const mu = Number(mPar[1]);
+      const sd = Number(mPar[2]);
+      if (Number.isFinite(mu) && Number.isFinite(sd) && sd > 0) {
+        return { mu, sd, isParen: true };
+      }
+    }
+  }
+  return null;
+}
+
+function isLikelyCountPercentRow(
+  totN: number,
+  n1: number,
+  n2: number,
+  muT: number,
+  sdT: number,
+  mu1: number,
+  sd1: number,
+  mu2: number,
+  sd2: number,
+): boolean {
+  const allMuInt =
+    Number.isInteger(muT) && Number.isInteger(mu1) && Number.isInteger(mu2);
+  const allSdInt =
+    Number.isInteger(sdT) && Number.isInteger(sd1) && Number.isInteger(sd2);
+  if (
+    allMuInt &&
+    muT >= 0 &&
+    muT <= totN &&
+    mu1 >= 0 &&
+    mu1 <= n1 &&
+    mu2 >= 0 &&
+    mu2 <= n2
+  ) {
+    const nPctT = Math.abs(sdT - (100 * muT) / totN) <= 1.5;
+    const nPct1 = Math.abs(sd1 - (100 * mu1) / n1) <= 1.5;
+    const nPct2 = Math.abs(sd2 - (100 * mu2) / n2) <= 1.5;
+    if (nPctT || (nPct1 && nPct2) || muT === mu1 + mu2) return true;
+  }
+  if (
+    allSdInt &&
+    sdT >= 0 &&
+    sdT <= totN &&
+    sd1 >= 0 &&
+    sd1 <= n1 &&
+    sd2 >= 0 &&
+    sd2 <= n2
+  ) {
+    const pctNT = Math.abs(muT - (100 * sdT) / totN) <= 2.0;
+    const pctN1 = Math.abs(mu1 - (100 * sd1) / n1) <= 2.0;
+    const pctN2 = Math.abs(mu2 - (100 * sd2) / n2) <= 2.0;
+    if (pctNT || (pctN1 && pctN2) || Math.abs(sdT - (sd1 + sd2)) <= 1) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function scanPooledSdVarianceTables(
   tables: ParsedTextTable[],
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
+    const tblCtx = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    const allowParen =
+      POOLED_MEAN_SD_CTX_RE.test(tblCtx) ||
+      tbl.rows.some((r) => r.some((c) => POOLED_MEAN_SD_CTX_RE.test(c)));
+    const skipWeighted = POOLED_MEAN_SD_SKIP_RE.test(tblCtx);
+
     const nCols: Array<{ i: number; n: number; h: string }> = [];
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
       const m = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
       if (m?.[1]) nCols.push({ i, n: Number(m[1].replace(/,/g, "")), h });
     }
-    if (nCols.length !== 3) continue;
-    const sorted = nCols.toSorted((a, b) => b.n - a.n);
-    const tot = sorted[0];
-    const a1 = sorted[1];
-    const a2 = sorted[2];
-    if (
-      !tot ||
-      !a1 ||
-      !a2 ||
-      tot.n !== a1.n + a2.n ||
-      a1.n < 5 ||
-      a2.n < 5 ||
-      !POOLED_HEADER_RE.test(tot.h)
-    ) {
-      continue;
-    }
-    for (const row of tbl.rows) {
-      const mt = (row[tot.i] ?? "").trim().match(MEAN_PM_SD_RE);
-      const m1 = (row[a1.i] ?? "").trim().match(MEAN_PM_SD_RE);
-      const m2 = (row[a2.i] ?? "").trim().match(MEAN_PM_SD_RE);
-      if (!mt || !m1 || !m2) continue;
-      const muT = Number(mt[1]);
-      const sdT = Number(mt[2]);
-      const mu1 = Number(m1[1]);
-      const sd1 = Number(m1[2]);
-      const mu2 = Number(m2[1]);
-      const sd2 = Number(m2[2]);
+
+    let tot: { i: number; n: number; h: string } | undefined;
+    let a1: { i: number; n: number; h: string } | undefined;
+    let a2: { i: number; n: number; h: string } | undefined;
+    if (nCols.length === 3) {
+      const sorted = nCols.toSorted((a, b) => b.n - a.n);
       if (
-        !Number.isFinite(muT) ||
-        !Number.isFinite(sdT) ||
-        !Number.isFinite(mu1) ||
-        !Number.isFinite(sd1) ||
-        !Number.isFinite(mu2) ||
-        !Number.isFinite(sd2) ||
-        sdT <= 0
+        sorted[0] &&
+        sorted[1] &&
+        sorted[2] &&
+        sorted[0].n === sorted[1].n + sorted[2].n &&
+        sorted[1].n >= 5 &&
+        sorted[2].n >= 5 &&
+        POOLED_HEADER_RE.test(sorted[0].h)
       ) {
-        continue;
+        tot = sorted[0];
+        a1 = sorted[1];
+        a2 = sorted[2];
       }
-      const expMu = (a1.n * mu1 + a2.n * mu2) / tot.n;
-      if (Math.abs(muT - expMu) > Math.max(0.5, 0.03 * Math.abs(expMu))) continue;
-      const ssW = (a1.n - 1) * sd1 * sd1 + (a2.n - 1) * sd2 * sd2;
-      const ssB = a1.n * (mu1 - expMu) ** 2 + a2.n * (mu2 - expMu) ** 2;
-      const expSd = Math.sqrt((ssW + ssB) / (tot.n - 1));
-      const s1FromSem = sd1 * Math.sqrt(a1.n);
-      const s2FromSem = sd2 * Math.sqrt(a2.n);
-      const ssWSem =
-        (a1.n - 1) * s1FromSem * s1FromSem + (a2.n - 1) * s2FromSem * s2FromSem;
-      const expSem = Math.sqrt((ssWSem + ssB) / (tot.n - 1)) / Math.sqrt(tot.n);
-      if (expSd <= 0 || expSem <= 0) continue;
-      const ratio = Math.max(sdT / expSd, expSd / sdT);
-      const ratioSem = Math.max(sdT / expSem, expSem / sdT);
+    } else if (nCols.length === 2 && !skipWeighted) {
+      const c1 = nCols[0];
+      const c2 = nCols[1];
       if (
-        ratio > 1.35 &&
-        ratioSem > 1.35 &&
-        Math.min(Math.abs(sdT - expSd), Math.abs(sdT - expSem)) > 1.0
+        c1 &&
+        c2 &&
+        c1.n >= 5 &&
+        c2.n >= 5 &&
+        !POOLED_HEADER_RE.test(c1.h) &&
+        !POOLED_HEADER_RE.test(c2.h)
       ) {
+        const pooledColIdx = tbl.headers.findIndex(
+          (h, idx) =>
+            idx !== c1.i && idx !== c2.i && POOLED_HEADER_RE.test(h ?? ""),
+        );
+        if (pooledColIdx >= 0) {
+          tot = {
+            i: pooledColIdx,
+            n: c1.n + c2.n,
+            h: tbl.headers[pooledColIdx] ?? "Total",
+          };
+          a1 = c1;
+          a2 = c2;
+        }
+      }
+    }
+
+    if (tot && a1 && a2 && !skipWeighted) {
+      const parsed: Array<{
+        row: string[];
+        rowLabel: string;
+        muT: number;
+        sdT: number;
+        mu1: number;
+        sd1: number;
+        mu2: number;
+        sd2: number;
+        expMu: number;
+        muMatches: boolean;
+      }> = [];
+      for (const row of tbl.rows) {
         const rowLabel = (row[0] ?? "Row").trim();
-        findings.push({
-          id: `pooled-sd-${findings.length + 1}`,
-          detector: "clinical_rct_2x2",
-          label: `Pooled SD contradicts subgroup variance decomposition (${tbl.id})`,
-          severity: Math.min(ratio, ratioSem) >= 1.8 ? "CRITICAL" : "HIGH",
-          excerpt: `${tbl.id} · ${rowLabel}: ${tot.h} = ${muT} ± ${sdT} vs ${a1.h} (${mu1} ± ${sd1}) + ${a2.h} (${mu2} ± ${sd2})`,
-          reported: `Pooled dispersion = ${sdT}`,
-          computed: `Exact pooled SD = ${expSd.toFixed(2)} (${ratio.toFixed(2)}×); if SEM, ${expSem.toFixed(2)} (${ratioSem.toFixed(2)}×)`,
-          explanation: `In ${tbl.id} (${rowLabel}), the subgroup means pool consistently (${expMu.toFixed(2)} vs ${muT}), but combining ${a1.n} and ${a2.n} subjects contradicts reported ${sdT} under both SD (exact ${expSd.toFixed(2)}) and SEM (exact ${expSem.toFixed(2)}) interpretations.`,
-          assumption:
-            "Assumes All/Total column is the exact union of the two disjoint subgroups with sample SD or SEM and no row-specific missingness.",
+        if (/\b(?:median|iqr|percent|%)\b/i.test(rowLabel)) continue;
+        const pt = parseMeanSdPair(row[tot.i] ?? "", allowParen);
+        const p1 = parseMeanSdPair(row[a1.i] ?? "", allowParen);
+        const p2 = parseMeanSdPair(row[a2.i] ?? "", allowParen);
+        if (!pt || !p1 || !p2) continue;
+        if (
+          (pt.isParen || p1.isParen || p2.isParen) &&
+          isLikelyCountPercentRow(
+            tot.n,
+            a1.n,
+            a2.n,
+            pt.mu,
+            pt.sd,
+            p1.mu,
+            p1.sd,
+            p2.mu,
+            p2.sd,
+          )
+        ) {
+          continue;
+        }
+        const expMu = (a1.n * p1.mu + a2.n * p2.mu) / tot.n;
+        const muMatches =
+          Math.abs(pt.mu - expMu) <= Math.max(0.5, 0.03 * Math.abs(expMu));
+        parsed.push({
+          row,
+          rowLabel,
+          muT: pt.mu,
+          sdT: pt.sd,
+          mu1: p1.mu,
+          sd1: p1.sd,
+          mu2: p2.mu,
+          sd2: p2.sd,
+          expMu,
+          muMatches,
         });
+      }
+
+      const matchingMeanCount = parsed.filter(
+        (x) => Math.abs(x.muT - x.expMu) <= Math.max(0.08, 0.02 * Math.abs(x.expMu)),
+      ).length;
+
+      for (const x of parsed) {
+        const { rowLabel, muT, sdT, mu1, sd1, mu2, sd2, expMu, muMatches } = x;
+        if (
+          matchingMeanCount >= 2 &&
+          Math.abs(mu1 - mu2) >= 0.1 &&
+          Math.abs(muT - expMu) > Math.max(0.15, 0.05 * Math.abs(expMu)) &&
+          Math.abs(muT - expMu) > 0.25 * Math.abs(mu1 - mu2) &&
+          Math.abs(muT - (mu1 + mu2)) > 0.15
+        ) {
+          findings.push({
+            id: `pooled-mean-${findings.length + 1}`,
+            detector: "clinical_rct_2x2",
+            label: `Pooled mean contradicts subgroup weighted average (${tbl.id})`,
+            severity: "HIGH",
+            excerpt: `${tbl.id} · ${rowLabel}: ${tot.h} = ${muT} (${sdT}) vs ${a1.h} (${mu1}) + ${a2.h} (${mu2})`,
+            reported: `Pooled mean = ${muT}`,
+            computed: `Weighted mean = (${a1.n}×${mu1} + ${a2.n}×${mu2}) / ${tot.n} = ${expMu.toFixed(2)}`,
+            explanation: `In ${tbl.id} (${rowLabel}), ${matchingMeanCount} sibling rows pool cleanly by subgroup n (${a1.n} + ${a2.n} = ${tot.n}), yet the printed Total mean (${muT}) diverges sharply from the weighted subgroup mean ${expMu.toFixed(2)}.`,
+            assumption:
+              "Assumes the Total column pools the two listed disjoint subgroups without heavy row-specific missingness.",
+          });
+          continue;
+        }
+        if (!muMatches) continue;
+        const ssW = (a1.n - 1) * sd1 * sd1 + (a2.n - 1) * sd2 * sd2;
+        const ssB = a1.n * (mu1 - expMu) ** 2 + a2.n * (mu2 - expMu) ** 2;
+        const expSd = Math.sqrt((ssW + ssB) / (tot.n - 1));
+        const s1FromSem = sd1 * Math.sqrt(a1.n);
+        const s2FromSem = sd2 * Math.sqrt(a2.n);
+        const ssWSem =
+          (a1.n - 1) * s1FromSem * s1FromSem + (a2.n - 1) * s2FromSem * s2FromSem;
+        const expSem = Math.sqrt((ssWSem + ssB) / (tot.n - 1)) / Math.sqrt(tot.n);
+        if (expSd <= 0 || expSem <= 0) continue;
+        const ratio = Math.max(sdT / expSd, expSd / sdT);
+        const ratioSem = Math.max(sdT / expSem, expSem / sdT);
+        if (
+          ratio > 1.35 &&
+          ratioSem > 1.35 &&
+          Math.min(Math.abs(sdT - expSd), Math.abs(sdT - expSem)) > 1.0
+        ) {
+          findings.push({
+            id: `pooled-sd-${findings.length + 1}`,
+            detector: "clinical_rct_2x2",
+            label: `Pooled SD contradicts subgroup variance decomposition (${tbl.id})`,
+            severity: Math.min(ratio, ratioSem) >= 1.8 ? "CRITICAL" : "HIGH",
+            excerpt: `${tbl.id} · ${rowLabel}: ${tot.h} = ${muT} ± ${sdT} vs ${a1.h} (${mu1} ± ${sd1}) + ${a2.h} (${mu2} ± ${sd2})`,
+            reported: `Pooled dispersion = ${sdT}`,
+            computed: `Exact pooled SD = ${expSd.toFixed(2)} (${ratio.toFixed(2)}×); if SEM, ${expSem.toFixed(2)} (${ratioSem.toFixed(2)}×)`,
+            explanation: `In ${tbl.id} (${rowLabel}), the subgroup means pool consistently (${expMu.toFixed(2)} vs ${muT}), but combining ${a1.n} and ${a2.n} subjects contradicts reported ${sdT} under both SD (exact ${expSd.toFixed(2)}) and SEM (exact ${expSem.toFixed(2)}) interpretations.`,
+            assumption:
+              "Assumes All/Total column is the exact union of the two disjoint subgroups with sample SD or SEM and no row-specific missingness.",
+          });
+        }
+      }
+    }
+
+    if (allowParen && !skipWeighted) {
+      for (let r = 0; r + 3 < tbl.rows.length; r++) {
+        const hdrRow = tbl.rows[r];
+        const r1 = tbl.rows[r + 1];
+        const r2 = tbl.rows[r + 2];
+        const rT = tbl.rows[r + 3];
+        if (!hdrRow || !r1 || !r2 || !rT) continue;
+        if (!hdrRow.some((c) => POOLED_MEAN_SD_CTX_RE.test(c))) continue;
+        const tLbl = (rT[0] ?? "").trim();
+        if (!/^(?:total|overall|all(?:\s+ages|\s+subjects|\s+participants)?)$/i.test(tLbl)) {
+          continue;
+        }
+        const blockLbl = (hdrRow[0] ?? "Row block").trim();
+        const maxCols = Math.min(r1.length, r2.length, rT.length);
+        for (let c = 1; c < maxCols; c++) {
+          const p1 = parseMeanSdPair(r1[c] ?? "", true);
+          const p2 = parseMeanSdPair(r2[c] ?? "", true);
+          const pT = parseMeanSdPair(rT[c] ?? "", true);
+          if (!p1 || !p2 || !pT) continue;
+          const diff = Math.abs(p2.mu - p1.mu);
+          if (diff < 2.0 * Math.max(p1.sd, p2.sd) || diff < 1.0) continue;
+          const w1 = (p2.mu - pT.mu) / (p2.mu - p1.mu);
+          if (w1 < 0.1 || w1 > 0.9) continue;
+          const w2 = 1 - w1;
+          const minVar =
+            w1 * Math.max(0, p1.sd - 0.15) ** 2 +
+            w2 * Math.max(0, p2.sd - 0.15) ** 2 +
+            w1 * w2 * Math.max(0, diff - 0.3) ** 2;
+          const minPooledSd = Math.sqrt(Math.max(0, minVar));
+          if (minPooledSd > 1.0 && pT.sd < minPooledSd * 0.85 && minPooledSd - pT.sd >= 1.5) {
+            const colHdr = (tbl.headers[c] ?? `Col ${c + 1}`).trim();
+            findings.push({
+              id: `pooled-strat-sd-${tbl.id}-${r}-${c}`,
+              detector: "clinical_rct_2x2",
+              label: `Pooled Total SD violates law of total variance across disjoint strata (${tbl.id})`,
+              severity: "CRITICAL",
+              excerpt: `${tbl.id} · ${blockLbl} (${colHdr}): ${r1[0]?.trim()} = ${p1.mu} (${p1.sd}), ${r2[0]?.trim()} = ${p2.mu} (${p2.sd}) → Total = ${pT.mu} (${pT.sd})`,
+              reported: `Total mean (SD) = ${pT.mu} (${pT.sd})`,
+              computed: `Law of total variance requires pooled SD ≥ ${minPooledSd.toFixed(2)} (implied weights ${(w1 * 100).toFixed(1)}% / ${(w2 * 100).toFixed(1)}%)`,
+              explanation: `In ${tbl.id} (${blockLbl}, ${colHdr}), combining strata ${p1.mu} (${p1.sd}) and ${p2.mu} (${p2.sd}) into mean ${pT.mu} forces stratum weights ≈ ${(w1 * 100).toFixed(1)}%/${(w2 * 100).toFixed(1)}% and pooled SD ≥ ${minPooledSd.toFixed(2)}, contradicting printed Total SD = ${pT.sd}.`,
+              assumption:
+                "Assumes the Total row is the exact union of the two disjoint stratum rows with sample standard deviations.",
+            });
+          }
+        }
       }
     }
   }
@@ -3783,7 +4065,7 @@ const SUMMARY_ORDER_SKIP_RE =
 const SUMMARY_ORDER_CELL_RE =
   /^([+-]?\d+(?:\.\d+)?)\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*[\])]$/;
 const ARM_SUM_NONCOUNT_RE =
-  /±|\b(?:mean|median|age|score|bmi|height|weight|rate|ratio|p[\s-]?val)\b/i;
+  /±|%\s*(?:of\s+)?(?:total\s+)?energy\b|\b(?:percent(?:age)?\s+of\s+energy|energy\s*\(%\)|mean|median|age|score|bmi|height|weight|rate|ratio|p[\s-]?val)\b/i;
 const ARM_SUM_INT_CELL_RE = /^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?\s*%?\s*\))?$/;
 
 function compute2x2ChiStats(
@@ -3822,8 +4104,19 @@ export function scanSummaryTableChiSquare(
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
-    const chiCol = tbl.headers.findIndex((h) => SUMMARY_CHI2_HEAD_RE.test(h));
+    const chiCol = tbl.headers.findIndex(
+      (h) =>
+        SUMMARY_CHI2_HEAD_RE.test(h) &&
+        !/\bp[\s-]*val(?:ue)?s?\b|\bp\s*[([<]|(?:^|\s)p$/i.test(h.trim()),
+    );
     if (chiCol < 0) continue;
+    const chiColNums = tbl.rows
+      .map((row) => (row[chiCol] ?? "").trim().replace(/[†‡§*]+$/, ""))
+      .filter((s) => /^\d+(?:\.\d+)?$/.test(s))
+      .map(Number);
+    if (chiColNums.length >= 2 && chiColNums.every((v) => v >= 0 && v <= 1.0)) {
+      continue;
+    }
     const arms = extractIndependentArms(tbl.headers, tbl.rows, chiCol, 10);
     const arm1 = arms[0];
     const arm2 = arms[1];
@@ -3931,7 +4224,7 @@ export function scanTableCountPercentAndArmSums(
     const ROW_COUNT_PCT_RE =
       /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|number\s*\(\s*%\s*\)|count\s*\(\s*%\s*\)|freq\w*\s*\(\s*%\s*\)|,\s*%$)/i;
     const CONT_UNIT_PCT_ROW_RE =
-      /\b(?:odi|lvef|ef|hba1c|fev1|fvc|spo2|sao2|bmi|vas|hematocrit|hct|ejection\s+fraction|stenosis|saturation|percent\s+predicted)\b/i;
+      /\b(?:odi|lvef|ef|hba1c|fev1|fvc|spo2|sao2|bmi|vas|hematocrit|hct|ejection\s+fraction|stenosis|saturation|percent\s+predicted)\b|%\s*(?:of\s+)?(?:total\s+)?energy\b/i;
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row) continue;
@@ -4206,6 +4499,20 @@ export function scanProseRatioCiBounds(text: string): AdvancedFinding[] {
     }
     const tol = Math.max(0.15, 0.01 * Math.abs(hi - lo));
     const reversed = lo > hi + 0.05;
+    const ciPart = full
+      .slice(full.indexOf("("))
+      .replace(/\b\d{2}(?:\.\d+)?\s*%\s*CI\b/i, "");
+    if (
+      !reversed &&
+      est >= 1 &&
+      lo >= 0 &&
+      hi <= 1.05 &&
+      !/\d\s*%/.test(ciPart) &&
+      est / 100 >= lo - 0.02 &&
+      est / 100 <= hi + 0.02
+    ) {
+      continue;
+    }
     const outside = !reversed && (est < lo - tol || est > hi + tol);
     if (!reversed && !outside) continue;
     const key = `prose-pct-ci:${est}:${lo}:${hi}`;
@@ -4298,6 +4605,16 @@ export function scanSummaryOrderingTables(
           continue;
         }
         const tol = Math.max(0.05, 0.01 * Math.abs(hi - lo));
+        const isIqrWidthLabel =
+          /\b(?:iqr|interquartile\s+range)\b/i.test(`${rLbl} ${cHdr}`) &&
+          !/\bmedian\b/i.test(`${rLbl} ${cHdr}`);
+        if (
+          isIqrWidthLabel &&
+          hi > lo &&
+          Math.abs(med - (hi - lo)) <= Math.max(0.15, 0.03 * Math.abs(hi - lo))
+        ) {
+          continue;
+        }
         if (lo > hi + tol || med < lo - tol || med > hi + tol) {
           findings.push({
             id: `clin-med-ord-${tbl.id}-${rIdx}-${cIdx}`,
@@ -5493,6 +5810,79 @@ export function scanGranthamZeroScoreTables(
   return findings;
 }
 
+export function scanRowDenominatorCountPercentTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const ROW_DENOM_HDR_RE = /^(?:total\s*n|n|total)$/i;
+  const ROW_COUNT_PCT_CELL_RE = /^(\d[\d,]*)\s*\(\s*(\d+(?:\.\d+)?)\s*%\s*\)$/;
+  for (const tbl of tables) {
+    if (ROW_PCT_SKIP_RE.test(`${tbl.caption} ${tbl.headers.join(" ")}`)) continue;
+    let denomCol = tbl.headers.findIndex(
+      (h, idx) => idx >= 1 && ROW_DENOM_HDR_RE.test(h.trim()),
+    );
+    if (denomCol < 0) {
+      const col1Ints = tbl.rows.filter((r) => /^\d{2,6}$/.test((r[1] ?? "").trim())).length;
+      if (col1Ints >= 2) denomCol = 1;
+    }
+    if (denomCol < 0) continue;
+
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const denomStr = (row[denomCol] ?? "").trim().replace(/,/g, "");
+      if (!/^\d{2,7}$/.test(denomStr)) continue;
+      const rowN = Number(denomStr);
+      if (!Number.isInteger(rowN) || rowN < 20) continue;
+      const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).trim();
+      if (ROW_PCT_SKIP_RE.test(rowLabel)) continue;
+
+      const pairs: Array<{ c: number; k: number; p: number; pStr: string; raw: string }> = [];
+      for (let c = 1; c < row.length; c++) {
+        if (c === denomCol) continue;
+        const raw = (row[c] ?? "").trim();
+        const m = raw.match(ROW_COUNT_PCT_CELL_RE);
+        if (!m?.[1] || !m[2]) continue;
+        const k = Number(m[1].replace(/,/g, ""));
+        const p = Number(m[2]);
+        if (!Number.isFinite(k) || !Number.isFinite(p) || k <= 0 || k > rowN || p <= 0 || p > 100) {
+          continue;
+        }
+        pairs.push({ c, k, p, pStr: m[2], raw });
+      }
+      if (pairs.length < 3) continue;
+      const exactMatches = pairs.filter(
+        (x) => Math.abs(x.p - (100 * x.k) / rowN) <= 0.5,
+      ).length;
+      if (exactMatches < 2) continue;
+
+      for (const x of pairs) {
+        const exactPct = (100 * x.k) / rowN;
+        const propVal = x.k / rowN;
+        const isHundredXSlip =
+          exactPct >= 0.5 &&
+          x.p < 1.0 &&
+          Math.abs(x.p - propVal) <= Math.max(0.015, 0.08 * propVal);
+        if (isHundredXSlip) {
+          findings.push({
+            id: `row-pct-100x-${tbl.id}-${rIdx}-${x.c}`,
+            detector: "clinical_rct_2x2",
+            label: `Row percentage is 100× too small (decimal proportion printed with % sign, ${tbl.id})`,
+            severity: "HIGH",
+            excerpt: `${tbl.id} · ${rowLabel} (Total n = ${rowN}): ${x.raw}`,
+            reported: `${x.raw} (with row Total n = ${rowN})`,
+            computed: `${x.k}/${rowN} = ${exactPct.toFixed(2)}% (decimal proportion ${propVal.toFixed(4)} appears to have been printed as ${x.pStr}%)`,
+            explanation: `In ${tbl.id} (${rowLabel}), ${exactMatches} sibling cells on the same row match row denominator n = ${rowN} within 0.5 pp, whereas ${x.raw} prints the unscaled decimal proportion (${propVal.toFixed(4)} ≈ ${x.pStr}) with a % sign instead of ${exactPct.toFixed(2)}%.`,
+            assumption:
+              "Assumes all k (%) cells in the same row share the printed row Total n denominator.",
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -5514,6 +5904,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanRct2x2Tables(tables),
           ...scanSummaryTableChiSquare(tables),
           ...scanTableCountPercentAndArmSums(tables),
+          ...scanRowDenominatorCountPercentTables(tables),
           ...scanSummaryOrderingTables(tables),
           ...scanAnovaEtaSquaredTables(tables, text),
           ...scanAnovaMeanSquareTables(tables),

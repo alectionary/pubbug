@@ -39,7 +39,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
   const pPattern =
     /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\d)(?!\.\d)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|ug|μg|ng|pg|pa|kpa|mpa|hpa|mbar|bar|atm|psi|mmhg|torr|w|mw|v|mv|a|ma|k|c|°|ppm|ppb|nml|g\s*cm))/gi;
   const pSciAfterRe =
-    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])|^[-−–—]\d{1,2}(?=$|[\s),.;])/i;
+    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])|^\s*[-−–—]\d{1,2}(?=$|[\s),.;])/i;
   const pBareTenExpAfterRe = /^\s*(?:\^\s*)?[−–—‐‑⁻-]\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/;
   const pLogOrEffectBeforeRe =
     /(?:[-−–—]?\s*(?:log\s*(?:10)?|ln)(?:\s*\(\s*)?(?:\s*(?:adjusted|adj\.?))?|(?:[ηƞω]\s*2|[ηƞω]²|eta\s*2|omega\s*2)|(?:σ|sigma|ρ|rho)\s*|(?:^|[\s(,;])(?:[A-Z]|RPD)\s+)$/i;
@@ -955,33 +955,35 @@ function scanPercentageSumOverflow(text: string): LogicFinding[] {
         Math.max(0, idx - 35),
         Math.min(text.length, idx + matchText.length + 45),
       );
-      const beforeMatch = text.slice(Math.max(0, idx - 45), idx);
+      const beforeMatch = text.slice(Math.max(0, idx - 65), idx);
       if (
         !/^\d/.test(matchText) &&
-        /\d+(?:\.\d+)?\s*%\s*(?:\([^)]{0,28}\)\s*)?(?:of\s+(?:the\s+)?(?:patients|participants|subjects|sample|respondents|children|adults)\s+)?(?:are\s+|were\s+)?$/i.test(
+        /\d+(?:\.\d+)?\s*%\s*(?:\)?\s*)(?:\([^)]{0,28}\)\s*)?(?:of\s+(?:the\s+)?(?:patients|participants|subjects|sample|respondents|children|adults)\s+)?(?:are\s+|were\s+)?(?:(?:presumed|assigned|identified\s+as)\s+)?$/i.test(
           beforeMatch,
         )
       ) {
         continue;
       }
       if (
-        /\d+(?:\.\d+)?\s*%\s+of\s+(?:male|men|boys|female|women|girls)\b/i.test(wideCtx) ||
-        /\b(?:in|for|among|than|compared\s+to|whereas\s+in)\s+(?:the\s+)?(?:(?:semi[- ]?professional|elite|young|older)\s+)?(?:male|men|boys|female|women|girls)(?:['’]s)?\b/i.test(
+        /\d+(?:\.\d+)?\s*%\s+of\s+(?:(?:[A-Za-z/-]+\s+){0,2})?(?:male|men|boys|female|women|girls)\b/i.test(
           wideCtx,
         ) ||
-        /\b(?:higher|lower|greater|more|less)\s+(?:in|among|proportion\s+of)\s+(?:male|men|boys|female|women|girls)\b/i.test(
+        /\b(?:in|for|among|with|to|than|compared\s+to|whereas\s+in)\s+(?:the\s+)?(?:(?:[A-Za-z/-]+\s+){0,2})?(?:male|men|boys|female|women|girls)(?:['’]s)?\b/i.test(
           wideCtx,
         ) ||
-        /\b(?:survival|mortality|prevalence|incidence|compliance|disability|gender\s+gap|chi[- ]?square|χ²|class\s+\d|cluster\s+\d|profile\s+\d|trajectory\s+group)\b/i.test(
+        /\b(?:higher|lower|greater|more|less)\s+(?:in|among|proportion\s+of)\s+(?:(?:[A-Za-z/-]+\s+){0,2})?(?:male|men|boys|female|women|girls)\b/i.test(
+          wideCtx,
+        ) ||
+        /\b(?:survival|mortality|prevalence|incidence|compliance|disability|gender\s+gap|chi[- ]?square|χ²|class\s+\d|cluster\s+\d|profile\s+\d|trajectory\s+group|partners?|partnerships?|attracted|attractions?|sexual\s+behaviors?|majority\s+of|half\s+of|diagnosis\s+of|history\s+of|reported\s+(?:having|being))\b/i.test(
           wideCtx,
         ) ||
         /\b(?:male|men|boys|female|women|girls)\s+\d+(?:\.\d+)?\s*%\s+(?:within|with|had|were|showed|met|achieved|reported)\b/i.test(
           wideCtx,
         ) ||
-        /\(\s*\d+(?:\.\d+)?\s*%\s*\)\s*(?:were\s+)?(?:male|men|boys|female|women|girls)\b/i.test(
+        (/\(\s*\d+(?:\.\d+)?\s*%\s*\)\s*(?:were\s+)?(?:(?:presumed|assigned)\s+)?(?:male|men|boys|female|women|girls)\b/i.test(
           wideCtx,
         ) &&
-          !/^\d/.test(matchText)
+          !/^\d/.test(matchText))
       ) {
         continue;
       }
@@ -1300,11 +1302,22 @@ function scanExcelOverflowCells(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const seen = new Set<string>();
   const overflowRe = /(?:\d+(?:\.\d+)?|∞)[ \t]+(#{3,})[ \t]+(?:\d+(?:\.\d+)?|∞)/;
+  const hashAsSigDoc =
+    /#{1,4}\s*(?:p\s*[<≤]|vs\.?\b|versus\b|significant|compared\s+(?:to|with))/i.test(text);
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || /^#{1,6}\s/.test(line)) continue;
     const m = overflowRe.exec(line);
     if (!m?.[1]) continue;
+    if (
+      m[1].length === 3 &&
+      (hashAsSigDoc ||
+        (/±/.test(line) &&
+          /(?:\*{1,4}|†|‡|\$)(?:\s|$)/.test(line) &&
+          /±\s*\d+(?:\.\d+)?[ \t]+###\b/.test(line)))
+    ) {
+      continue;
+    }
     const numericTokens = line.match(/-?\d+(?:\.\d+)?/g) ?? [];
     if (numericTokens.length < 3) continue;
     const key = line.slice(0, 80);

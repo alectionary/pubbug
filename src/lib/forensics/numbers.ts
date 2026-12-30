@@ -23,18 +23,20 @@ export function checkNumbers(text: string) {
     } catch {}
   }
   for (const m of text.matchAll(
-    /\b(\d{1,7})\s*(?:\/|out of|of)\s*(\d{1,7})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)/gi,
+    /(?<![\d,])(\d{1,3}(?:,\d{3})+|\d{1,7})\s*(?:\/|out of|of)\s*(\d{1,3}(?:,\d{3})+|\d{1,7})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)/gi,
   )) {
     const numRaw = m[1];
     const denRaw = m[2];
     const reported = m[3];
     if (numRaw === undefined || denRaw === undefined || reported === undefined) continue;
-    if (/^0\d/.test(numRaw) || /^0\d/.test(denRaw)) continue;
+    const numClean = numRaw.replace(/,/g, "");
+    const denClean = denRaw.replace(/,/g, "");
+    if (/^0\d/.test(numClean) || /^0\d/.test(denClean)) continue;
     add(
       m[0],
       {
         method: "percent",
-        inputs: [Number(numRaw), Number(denRaw)],
+        inputs: [Number(numClean), Number(denClean)],
         operator: "=",
         reported,
       },
