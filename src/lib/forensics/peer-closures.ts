@@ -315,6 +315,19 @@ export function scanMultipleTestingAdjustments(text: string): AdvancedFinding[] 
 
     const adjHeader = (table.headers[adjCol] ?? "").trim();
     const ctx = [table.caption, table.notes ?? "", table.headers.join(" ")].join(" ");
+    const hasExplicitMtHeader =
+      MT_BH_CUE_RE.test(adjHeader) ||
+      MT_BONF_CUE_RE.test(adjHeader) ||
+      MT_HOLM_CUE_RE.test(adjHeader) ||
+      /\b(?:fdr|q[- _.]?val(?:ue)?|qval)\b/i.test(adjHeader);
+    if (
+      !hasExplicitMtHeader &&
+      /\b(?:crude|unadjusted|univariate|univariable|multivariable|multivariate|adjusted\s+(?:or|hr|rr|irr|pr|beta|coef|model)|aor|ahr|arr|95\s*%\s*ci|odds\s+ratio|hazard\s+ratio|risk\s+ratio)\b/i.test(
+        ctx,
+      )
+    ) {
+      continue;
+    }
     const isSubsetCtx = MT_SUBSET_EXCLUDE_RE.test(ctx);
 
     const parsedRows: Array<{

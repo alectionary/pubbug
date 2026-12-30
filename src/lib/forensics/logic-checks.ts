@@ -39,7 +39,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
   const pPattern =
     /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\d)(?!\.\d)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|ug|μg|ng|pg|pa|kpa|mpa|hpa|mbar|bar|atm|psi|mmhg|torr|w|mw|v|mv|a|ma|k|c|°|ppm|ppb|nml|g\s*cm))/gi;
   const pSciAfterRe =
-    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])|^[-−–—]\d{1,2}(?=$|[\s),.;])/i;
+    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])|^\s*[-−–—]\d{1,2}(?=$|[\s),.;])/i;
   const pBareTenExpAfterRe = /^\s*(?:\^\s*)?[−–—‐‑⁻-]\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/;
   const pLogOrEffectBeforeRe =
     /(?:[-−–—]?\s*(?:log\s*(?:10)?|ln)(?:\s*\(\s*)?(?:\s*(?:adjusted|adj\.?))?|(?:[ηƞω]\s*2|[ηƞω]²|eta\s*2|omega\s*2)|(?:σ|sigma|ρ|rho)\s*|(?:^|[\s(,;])(?:[A-Z]|RPD)\s+)$/i;
@@ -60,6 +60,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
         pSciAfterRe.test(afterClean) ||
         (raw === "10" && pBareTenExpAfterRe.test(after)) ||
         /^\s*%/.test(after) ||
+        /^\s*\/\s*\d+/.test(after) ||
         /^\s*[×x*]\s*(?:e\s*x\s*p|\(|[A-Za-z])/.test(after) ||
         /^\s*,\s*p\s*[<≤]/i.test(after)
       ) {
@@ -883,6 +884,16 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
         continue;
       }
       if (
+        ((/\baccuracy\b/i.test(prevLead) && /\brecall\b/i.test(currLead)) ||
+          (/\brecall\b/i.test(prevLead) && /\baccuracy\b/i.test(currLead))) &&
+        nums.every((s) => {
+          const v = Number(s);
+          return Number.isFinite(v) && v >= 0 && v <= 100;
+        })
+      ) {
+        continue;
+      }
+      if (
         (/\b(?:forward|fwd|sense)\b/i.test(prevLead) &&
           /\b(?:reverse|rev|antisense)\b/i.test(currLead) &&
           /\b(?:primer|oligo)\b/i.test(`${prevLead} ${currLead}`)) ||
@@ -955,33 +966,35 @@ function scanPercentageSumOverflow(text: string): LogicFinding[] {
         Math.max(0, idx - 35),
         Math.min(text.length, idx + matchText.length + 45),
       );
-      const beforeMatch = text.slice(Math.max(0, idx - 45), idx);
+      const beforeMatch = text.slice(Math.max(0, idx - 65), idx);
       if (
         !/^\d/.test(matchText) &&
-        /\d+(?:\.\d+)?\s*%\s*(?:\([^)]{0,28}\)\s*)?(?:of\s+(?:the\s+)?(?:patients|participants|subjects|sample|respondents|children|adults)\s+)?(?:are\s+|were\s+)?$/i.test(
+        /\d+(?:\.\d+)?\s*%\s*(?:\)?\s*)(?:\([^)]{0,28}\)\s*)?(?:of\s+(?:the\s+)?(?:patients|participants|subjects|sample|respondents|children|adults)\s+)?(?:are\s+|were\s+)?(?:(?:presumed|assigned|identified\s+as)\s+)?$/i.test(
           beforeMatch,
         )
       ) {
         continue;
       }
       if (
-        /\d+(?:\.\d+)?\s*%\s+of\s+(?:male|men|boys|female|women|girls)\b/i.test(wideCtx) ||
-        /\b(?:in|for|among|than|compared\s+to|whereas\s+in)\s+(?:the\s+)?(?:(?:semi[- ]?professional|elite|young|older)\s+)?(?:male|men|boys|female|women|girls)(?:['’]s)?\b/i.test(
+        /\d+(?:\.\d+)?\s*%\s+of\s+(?:(?:[A-Za-z/-]+\s+){0,2})?(?:male|men|boys|female|women|girls)\b/i.test(
           wideCtx,
         ) ||
-        /\b(?:higher|lower|greater|more|less)\s+(?:in|among|proportion\s+of)\s+(?:male|men|boys|female|women|girls)\b/i.test(
+        /\b(?:in|for|among|with|to|than|compared\s+to|whereas\s+in)\s+(?:the\s+)?(?:(?:[A-Za-z/-]+\s+){0,2})?(?:male|men|boys|female|women|girls)(?:['’]s)?\b/i.test(
           wideCtx,
         ) ||
-        /\b(?:survival|mortality|prevalence|incidence|compliance|disability|gender\s+gap|chi[- ]?square|χ²|class\s+\d|cluster\s+\d|profile\s+\d|trajectory\s+group)\b/i.test(
+        /\b(?:higher|lower|greater|more|less)\s+(?:in|among|proportion\s+of)\s+(?:(?:[A-Za-z/-]+\s+){0,2})?(?:male|men|boys|female|women|girls)\b/i.test(
+          wideCtx,
+        ) ||
+        /\b(?:survival|mortality|prevalence|incidence|compliance|disability|gender\s+gap|chi[- ]?square|χ²|class\s+\d|cluster\s+\d|profile\s+\d|trajectory\s+group|partners?|partnerships?|attracted|attractions?|sexual\s+behaviors?|majority\s+of|half\s+of|diagnosis\s+of|history\s+of|reported\s+(?:having|being))\b/i.test(
           wideCtx,
         ) ||
         /\b(?:male|men|boys|female|women|girls)\s+\d+(?:\.\d+)?\s*%\s+(?:within|with|had|were|showed|met|achieved|reported)\b/i.test(
           wideCtx,
         ) ||
-        /\(\s*\d+(?:\.\d+)?\s*%\s*\)\s*(?:were\s+)?(?:male|men|boys|female|women|girls)\b/i.test(
+        (/\(\s*\d+(?:\.\d+)?\s*%\s*\)\s*(?:were\s+)?(?:(?:presumed|assigned)\s+)?(?:male|men|boys|female|women|girls)\b/i.test(
           wideCtx,
         ) &&
-          !/^\d/.test(matchText)
+          !/^\d/.test(matchText))
       ) {
         continue;
       }
@@ -1186,6 +1199,50 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
     });
   }
 
+  const explicitSigClauseRe =
+    /(?:\(\s*at\s+p\s*[<≤]\s*0?\.0[15]\s*\)|statistically\s+significant(?:ly)?(?:\s+(?:difference|effect|higher|lower|greater|better|worse|more|less|increase|decrease|improvement|reduction))?)((?:\.\d|[^.?!;\n]){0,180}?)(?:\b|\()p\s*=\s*(0?\.\d{2,4})(?!\d|\s*(?:%|e\s*[+−-]?\s*\d|[×x·*]\s*10))/gi;
+  const polarityNegationOrExceptionRe =
+    /\b(?:no|not|non[- ]?significan\w*|neither|nor|without|fail(?:ed|s|ing)?|did\s+not|was\s+not|were\s+not|didn['’]t|wasn['’]t|weren['’]t|however|whereas|while|although|though|but|unlike|except|ns|n\.s\.|trend|marginal(?:ly)?|borderline|respectively|versus|vs\.?|bonferroni|holm|sidak|šidák|fdr|equivalence|tost|non[- ]?inferiority|goodness[- ]of[- ]fit|shapiro|levene|hosmer|mauchly|box['’]s|bartlett|heterogeneity)\b/i;
+  const seenPolarity = new Set<string>();
+  for (const m of text.matchAll(explicitSigClauseRe)) {
+    const between = m[1] ?? "";
+    const pRaw = m[2];
+    if (!pRaw) continue;
+    const pVal = Number(pRaw);
+    if (!Number.isFinite(pVal) || pVal < 0.1 || pVal >= 1) continue;
+    const idx = m.index ?? 0;
+    const preRaw = text.slice(Math.max(0, idx - 90), idx);
+    const lastSentEnd = Math.max(
+      preRaw.lastIndexOf("."),
+      preRaw.lastIndexOf("?"),
+      preRaw.lastIndexOf("!"),
+      preRaw.lastIndexOf("\n\n"),
+    );
+    const preClause = lastSentEnd >= 0 ? preRaw.slice(lastSentEnd + 1) : preRaw;
+    if (
+      polarityNegationOrExceptionRe.test(between) ||
+      /\b(?:no|not|non[- ]?significan\w*|neither|nor|without|fail(?:ed|s|ing)?|did\s+not|was\s+not|were\s+not|didn['’]t|wasn['’]t|weren['’]t|never|lack(?:ed|ing|s)?|absence\s+of|whether|if|unless|expect(?:ed|ing)?|predict(?:ed|ing)?)\b/i.test(
+        preClause,
+      )
+    ) {
+      continue;
+    }
+    const key = `pol:${pRaw}:${between.trim().slice(0, 30)}`;
+    if (seenPolarity.has(key)) continue;
+    seenPolarity.add(key);
+    findings.push({
+      id: `logic-sigpol-${findings.length + 1}`,
+      detector: "threshold_contradiction",
+      label: `Non-significant p = ${pRaw} reported under an explicit significance claim`,
+      severity: "CRITICAL",
+      excerpt: snippetAt(text, idx, m[0].length),
+      reported: `p = ${pRaw} alongside explicit significance claim`,
+      expected: "p < 0.05 for a statistically significant result",
+      explanation: `The clause reports p = ${pRaw} (well above α = 0.05) directly under an explicit significance claim without negation, indicating a narrative/p-value polarity contradiction or transcription error.`,
+      assumption: `Verify in the source PDF whether p = ${pRaw} belongs to a different comparison or reflects a dropped zero (e.g. 0.0178 → 0.178).`,
+    });
+  }
+
   return findings;
 }
 
@@ -1300,11 +1357,22 @@ function scanExcelOverflowCells(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const seen = new Set<string>();
   const overflowRe = /(?:\d+(?:\.\d+)?|∞)[ \t]+(#{3,})[ \t]+(?:\d+(?:\.\d+)?|∞)/;
+  const hashAsSigDoc =
+    /#{1,4}\s*(?:p\s*[<≤]|vs\.?\b|versus\b|significant|compared\s+(?:to|with))/i.test(text);
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || /^#{1,6}\s/.test(line)) continue;
     const m = overflowRe.exec(line);
     if (!m?.[1]) continue;
+    if (
+      m[1].length === 3 &&
+      (hashAsSigDoc ||
+        (/±/.test(line) &&
+          /(?:\*{1,4}|†|‡|\$)(?:\s|$)/.test(line) &&
+          /±\s*\d+(?:\.\d+)?[ \t]+###\b/.test(line)))
+    ) {
+      continue;
+    }
     const numericTokens = line.match(/-?\d+(?:\.\d+)?/g) ?? [];
     if (numericTokens.length < 3) continue;
     const key = line.slice(0, 80);

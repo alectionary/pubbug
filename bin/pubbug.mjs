@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -41,46 +40,15 @@ async function exitClean(code = 0) {
 
 if (cmd === "version" || cmd === "--version" || cmd === "-v") {
   const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const pkg = JSON.parse(await readFile(join(rootDir, "package.json"), "utf8"));
-  const hashInputs = [
-    "package.json",
-    "bin/pubbug.mjs",
-    "bin/dissertation.mjs",
-    "src/lib/forensics/audit.ts",
-    "src/lib/forensics/dissertation-inventory.ts",
-    "src/lib/forensics/offline-dossier.ts",
-    "src/lib/forensics/pdf-extract.ts",
-  ];
-  const hasher = createHash("sha256");
-  for (const relPath of hashInputs) {
-    const absPath = join(rootDir, relPath);
-    if (existsSync(absPath)) {
-      hasher.update(`${relPath}\0`);
-      hasher.update(await readFile(absPath));
-      hasher.update("\0");
-    }
-  }
-  const engineHash = hasher.digest("hex").slice(0, 16);
-  const capabilities = [
-    "verify",
-    "dissertation",
-    "dissertation-chapter-filter",
-    "offline-lock",
-    "reanalyze",
-    "reproduce",
-    "revision",
-    ...(existsSync(join(rootDir, "bin", "digitize.mjs")) ? ["digitize"] : []),
-    ...(existsSync(join(rootDir, "src", "lib", "forensics", "lean-audit.ts")) ? ["lean-audit"] : []),
-    ...(existsSync(join(rootDir, "src", "lib", "forensics", "pdf-links-audit.ts"))
-      ? ["pdf-links"]
-      : []),
-  ];
+  const { require } = await import("../scripts/load-engine.mjs");
+  const { computeEngineInfo } = require("../src/lib/dissertation-workspace/engine-info.ts");
+  const info = await computeEngineInfo(rootDir);
   const payload = {
-    name: pkg.name || "pubbug",
-    pubbugVersion: pkg.version || "0.0.0",
-    engineHash,
-    schemaVersion: 1,
-    capabilities,
+    name: info.name,
+    pubbugVersion: info.pubbugVersion,
+    engineHash: info.engineHash,
+    schemaVersion: info.schemaVersion,
+    capabilities: info.capabilities,
   };
   if (args.includes("--json")) {
     console.log(JSON.stringify(payload, null, 2));
@@ -88,17 +56,6 @@ if (cmd === "version" || cmd === "--version" || cmd === "-v") {
     console.log(`${payload.name} ${payload.pubbugVersion} (engine ${payload.engineHash})`);
   }
   await exitClean(0);
-}
-
-if (cmd === "dissertation") {
-  try {
-    const mod = await import("./dissertation.mjs");
-    const code = await mod.runDissertationCli(args);
-    await exitClean(typeof code === "number" ? code : process.exitCode || 0);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    await exitClean(1);
-  }
 }
 
 if (cmd === "connect") {
@@ -639,59 +596,72 @@ if (cmd === "compute") {
   }
 }
 
-const endpoints = {
-  audit: "/api/audit",
-  check: "/api/check",
-  preflight: "/api/preflight",
-  drive: "/api/drive?url=" + encodeURIComponent(input),
-  lookup: "/api/pcves?doi=" + encodeURIComponent(input),
-  list: "/api/pcves",
-  next: "/api/next" + (input ? "?topic=" + encodeURIComponent(input) : ""),
-  missions: "/api/missions" + (input ? "?topic=" + encodeURIComponent(input) : ""),
-  queue: "/api/community",
-  task: "/llms.txt",
-};
-
-if (
-  !Object.hasOwn(endpoints, cmd) ||
-  (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
-) {
-  console.error(
-    "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
-  );
-  process.exit(1);
-}
-
-const body =
-  cmd === "check" || cmd === "preflight"
-    ? await readFile(input, "utf8")
-    : cmd === "audit"
-      ? JSON.stringify({ input })
-      : undefined;
-
-let res;
-try {
-  res = await apiFetch(
-    base + endpoints[cmd],
-    body
-      ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
-      : {},
-  );
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  await exitClean(1);
-}
-const raw = await res.text();
-if (cmd === "task") {
-  console.log(raw);
-} else {
+if (cmd === "dissertation") {
   try {
-    console.log(JSON.stringify(JSON.parse(raw), null, 2));
-  } catch {
-    console.error(
-      `HTTP ${res.status} (${res.statusText || "unexpected response"}): ${raw.slice(0, 240)}`,
-    );
-    process.exitCode = 1;
+    const mod = await import("./dissertation.mjs");
+    const code = await mod.runDissertationCli(args);
+    if (typeof code === "number") {
+      await exitClean(code);
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    await exitClean(1);
   }
+} else {
+  const endpoints = {
+    audit: "/api/audit",
+    check: "/api/check",
+    preflight: "/api/preflight",
+    drive: "/api/drive?url=" + encodeURIComponent(input),
+    lookup: "/api/pcves?doi=" + encodeURIComponent(input),
+    list: "/api/pcves",
+    next: "/api/next" + (input ? "?topic=" + encodeURIComponent(input) : ""),
+    missions: "/api/missions" + (input ? "?topic=" + encodeURIComponent(input) : ""),
+    queue: "/api/community",
+    task: "/llms.txt",
+  };
+
+  if (
+    !Object.hasOwn(endpoints, cmd) ||
+    (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
+  ) {
+    console.error(
+      "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+    );
+    process.exit(1);
+  }
+
+  const body =
+    cmd === "check" || cmd === "preflight"
+      ? await readFile(input, "utf8")
+      : cmd === "audit"
+        ? JSON.stringify({ input })
+        : undefined;
+
+  let res;
+  try {
+    res = await apiFetch(
+      base + endpoints[cmd],
+      body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
+        : {},
+    );
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    await exitClean(1);
+  }
+  const raw = await res.text();
+  if (cmd === "task") {
+    console.log(raw);
+  } else {
+    try {
+      console.log(JSON.stringify(JSON.parse(raw), null, 2));
+    } catch {
+      console.error(
+        `HTTP ${res.status} (${res.statusText || "unexpected response"}): ${raw.slice(0, 240)}`,
+      );
+      process.exitCode = 1;
+    }
+  }
+  if (!res.ok) process.exitCode = 1;
 }
-if (!res.ok) process.exitCode = 1;

@@ -798,7 +798,7 @@ function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
   }
 
   const indepPattern =
-    /\bt\s*\(\s*(\d{1,5})\s*\)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:(?:\.\d|[^.;\n]){0,95}?)\b(?:Cohen['’]?s?\s*d)\s*=\s*([−–—-]?(?:\d+(?:\.\d+)?|\.\d+))/gi;
+    /\bt\s*\(\s*(\d{1,5})\s*\)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:(?:\.\d|[^.;\n]){0,95}?)(?:\bCohen['’]?s?\s*d|\bd)\s*=\s*([−–—-]?(?:\d+(?:\.\d+)?|\.\d+))/gi;
 
   for (const m of norm.matchAll(indepPattern)) {
     const df = Number(m[1]);
@@ -809,7 +809,7 @@ function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
     const idx = m.index ?? 0;
     const ctx = lineWindowAt(norm, idx, m[0].length, 260, 140);
     if (
-      /\b(?:paired|within[- ]?subject|repeated[- ]?measures|pre[- ]?post|pretest|baseline\s+to|one[- ]?sample|single[- ]?sample|welch|satterthwaite|glass|d_?z|d_?av|d_?rm|ancova|covariate|adjusted|mixed[- ]?effect|lmm|multilevel|bootstrap|non[- ]?parametric|mann[- ]?whitney|wilcoxon|unequal\s+variance)\b/i.test(
+      /\b(?:paired|within[- ]?subject|repeated[- ]?measures|pre[- ]?post|pretest|baseline\s+to|one[- ]?sample|single[- ]?sample|welch|satterthwaite|glass|d_?z|d_?av|d_?rm|ancova|covariate|adjusted|mixed[- ]?effect|lmm|multilevel|bootstrap|non[- ]?parametric|mann[- ]?whitney|wilcoxon|unequal\s+variance|rank[- ]?based|robust\s+anova)\b/i.test(
         ctx,
       )
     ) {
@@ -883,6 +883,50 @@ function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
               assumption: "Applies to equal-variance independent-samples Student's t-tests where df = n₁ + n₂ − 2.",
             });
           }
+        }
+      }
+    } else {
+      const wideCtx = lineWindowAt(norm, idx, m[0].length, 600, 200);
+      const explicitIndepCue =
+        /\b(?:independent[- ]?samples?\s+t|between[- ]?(?:group|subject)s?\s+t|two[- ]?(?:sample|group)\s+t|student['’]?s?\s+t)\b/i.test(
+          wideCtx,
+        );
+      if (!explicitIndepCue) {
+        continue;
+      }
+      if (
+        /\b(?:levene|homogeneity|violat(?:ed|ion)|equal\s+variances?\s+not\s+assumed|welch|satterthwaite|paired|within[- ]?subject|repeated[- ]?measures|one[- ]?sample|anova|post[- ]?hoc|tukey|scheff[eé]|bonferroni|planned\s+contrast|simple\s+effect|interaction|factorial|2\s*[×x]\s*2|three[- ]?way|two[- ]?way|regression|slope|beta|β)\b/i.test(
+          wideCtx,
+        )
+      ) {
+        continue;
+      }
+      const oneSampleD = Math.abs(t.val) / Math.sqrt(df + 1);
+      const absRep = Math.abs(d.val);
+      if (Math.abs(absRep - oneSampleD) <= Math.max(0.08, 0.12 * oneSampleD)) {
+        continue;
+      }
+      const tAbsLo = Math.max(0, Math.abs(t.val) - t.halfUlp);
+      const j = computeHedgesJ(df);
+      const dFloor = (2 * tAbsLo) / Math.sqrt(df + 2);
+      const gFloor = dFloor * j;
+      const tol = d.halfUlp + Math.max(0.035, 0.04 * gFloor);
+      if (tAbsLo >= 1.5 && absRep + d.halfUlp < gFloor - tol) {
+        const key = `t-d-floor:${df}:${t.raw}:${d.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `psych-tdr-${findings.length + 1}`,
+            detector: "psych_effect_t_to_d_r",
+            label: `Independent Cohen's d falls below imbalance-proof lower bound for t(${df})`,
+            severity: gFloor - absRep > 0.15 ? "CRITICAL" : "HIGH",
+            excerpt: m[0].replace(/\s+/g, " ").trim().slice(0, 200),
+            reported: `t(${df}) = ${t.raw}, d = ${d.raw}`,
+            computed: `|d| ≥ 2|t|/√(df + 2) = ${dFloor.toFixed(3)} (Hedges' g floor ${gFloor.toFixed(3)})`,
+            explanation: `For any equal-variance two-group Student's t-test with df = ${df} (N = ${df + 2}), √(1/n₁ + 1/n₂) ≥ 2/√(df + 2), so |d| must be at least ${dFloor.toFixed(3)} (Hedges' g ≥ ${gFloor.toFixed(3)}) regardless of group imbalance — contradicting reported d = ${d.raw}.`,
+            assumption:
+              "Applies to standard equal-variance two-group Student's t-tests (df = n₁ + n₂ − 2); verify whether t was copy-pasted or computed under a paired/Welch/ANCOVA model.",
+          });
         }
       }
     }

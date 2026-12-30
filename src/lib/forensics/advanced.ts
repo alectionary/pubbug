@@ -795,8 +795,11 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
 
     if (explicitSym && est > 0 && lo > 0 && hi > 0 && hi / lo >= 1.3) {
       const geoMid = Math.sqrt(lo * hi);
+      const geoLo = Math.sqrt(Math.max(0, lo - hLo) * Math.max(0, hi - hHi));
+      const geoHi = Math.sqrt((lo + hLo) * (hi + hHi));
       if (
-        Math.abs(est - geoMid) <= Math.max(hEst + 0.003 * geoMid, 0.002) &&
+        ((est >= geoLo - hEst - 0.002 && est <= geoHi + hEst + 0.002) ||
+          Math.abs(est - geoMid) <= Math.max(hEst + 0.003 * geoMid, 0.002)) &&
         Math.abs(est - geoMid) < 0.2 * Math.abs(est - mid)
       ) {
         return;

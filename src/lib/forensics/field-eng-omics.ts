@@ -1962,6 +1962,13 @@ function scanOmicsDegFdrClosureImpl(shared: SharedOmicsContext): AdvancedFinding
 
     if (pRawCol !== -1 && pAdjCol !== -1 && pRawCount === 1 && pAdjCount === 1 && Math.abs(pAdjCol - pRawCol) <= 3) {
       const adjHdr = cleanHdrs[pAdjCol] ?? "FDR";
+      const hasExplicitMtHeader =
+        /\b(?:fdr|q[- _.]?val(?:ue)?|qval|bh|benjamini|holm|bonf\w*)\b/i.test(adjHdr);
+      const isCovariateRegressionTable =
+        /\b(?:crude|unadjusted|univariate|univariable|multivariable|multivariate|adjusted\s+(?:or|hr|rr|irr|pr|beta|coef|model)|aor|ahr|arr|95\s*%\s*ci|odds\s+ratio|hazard\s+ratio|risk\s+ratio)\b/i.test(
+          ctxStr,
+        );
+      if (isCovariateRegressionTable && !hasExplicitMtHeader) continue;
       const tblStorey = docUsesStorey || STOREY_Q_GUARD_RE.test(ctxStr);
       const isMonotoneAdjOutsideDeg =
         isStrictBhOrBonfHeader(adjHdr) ||

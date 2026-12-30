@@ -1,0 +1,2064 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thesis Workbench</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --soft: #f4f4f5;
+      --border: #e4e4e7;
+      --text: #09090b;
+      --muted: #71717a;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --bad: #dc2626;
+      --bad-bg: #fee2e2;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; overflow: hidden; }
+    .brand-title { min-width: 0; overflow: hidden; }
+    .logo {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      background: #111827; color: #fff; font-weight: 700; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; letter-spacing: -0.02em;
+    }
+    header h1 {
+      margin: 0; font-size: 15.5px; font-weight: 650; letter-spacing: -0.015em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .offline-pill {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
+      font-size: 12px; color: var(--muted); font-weight: 500;
+    }
+    .offline-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .toast { font-size: 12.5px; color: var(--accent); font-weight: 500; margin-right: 4px; }
+
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: opacity 0.12s, background 0.12s; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { opacity: 0.92; }
+    .btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover:not(:disabled) { background: var(--soft); }
+    .btn.small { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn.ghost { background: none; color: var(--muted); border: none; padding: 5px 8px; font-weight: 500; }
+    .btn.ghost:hover { color: var(--text); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap;
+    }
+    .pill.verified, .pill.in_sync, .pill.explained, .pill.fixed_in_prose, .pill.fixed_in_code, .pill.deterministic { background: var(--ok-bg); color: var(--ok); }
+    .pill.stale, .pill.upstream_stale, .pill.open, .pill.missing_output, .pill.high, .pill.nondeterministic { background: var(--bad-bg); color: var(--bad); }
+    .pill.drafting, .pill.ready, .pill.unpinned, .pill.medium { background: var(--warn-bg); color: var(--warn); }
+    .pill.planned, .pill.deferred, .pill.low { background: var(--soft); color: var(--muted); }
+    .meta { font-size: 12.5px; color: var(--muted); }
+    code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+    .hub-wrap { max-width: 720px; margin: 44px auto 72px; padding: 0 24px; display: none; }
+    .hub-wrap.active { display: block; }
+    main.hidden { display: none; }
+    .hub-title { text-align: center; margin-bottom: 28px; }
+    .hub-title h2 { margin: 0 0 8px; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+    .hub-title p { margin: 0; font-size: 15px; color: var(--muted); }
+
+    .drop-zone {
+      background: var(--surface);
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 40px 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .drop-zone h3 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+
+    .url-bar {
+      display: flex; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .url-bar input {
+      flex: 1; border: none; outline: none; font-size: 14px; padding: 6px 10px;
+      background: transparent; color: var(--text); font-family: inherit;
+    }
+
+    .hub-status {
+      display: none; border-radius: 10px; padding: 12px 14px;
+      margin-bottom: 18px; font-size: 13.5px; background: var(--accent-soft);
+      border: 1px solid #bfdbfe; color: #1e3a8a;
+    }
+    .hub-status.visible { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hub-status.error { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+
+    .hub-section-label {
+      font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin: 28px 0 10px;
+    }
+    .proj-list { display: flex; flex-direction: column; gap: 8px; }
+    .proj-row {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 16px; display: flex; justify-content: space-between; align-items: center;
+      gap: 14px; cursor: pointer; transition: border-color 0.12s, background 0.12s;
+    }
+    .proj-row:hover { border-color: #93c5fd; background: #fcfdff; }
+    .proj-row strong { font-size: 14.5px; display: block; }
+    .hub-footer { text-align: center; margin-top: 28px; font-size: 12.5px; color: var(--muted); }
+
+    main { max-width: 1140px; margin: 0 auto; padding: 16px 24px 64px; }
+    .subbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tab {
+      background: none; border: none; padding: 10px 14px; cursor: pointer;
+      font-weight: 600; font-size: 13.5px; color: var(--muted);
+      border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 7px;
+      margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .badge {
+      background: var(--soft); color: var(--muted);
+      font-size: 11px; padding: 1px 6px; border-radius: 999px; font-weight: 700;
+    }
+    .badge.alert { background: var(--bad-bg); color: var(--bad); }
+    .summary-strip {
+      display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); padding-bottom: 8px; flex-wrap: wrap;
+    }
+    .summary-strip strong { color: var(--text); }
+    .summary-strip strong.ok { color: var(--ok); }
+    .summary-strip strong.bad { color: var(--bad); }
+    .summary-strip strong.warn { color: var(--warn); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin: 0 0 12px; flex-wrap: wrap;
+    }
+    .section-header h3 { margin: 0; font-size: 15px; font-weight: 650; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .card.verified-card { border-left: 3px solid var(--ok); }
+    .card.stale-card { border-left: 3px solid var(--bad); }
+    .card h4 { margin: 0 0 6px; font-size: 14.5px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    table {
+      width: 100%; border-collapse: collapse; background: var(--surface);
+      border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+      box-shadow: var(--shadow); margin-bottom: 22px;
+    }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+    th { background: var(--soft); font-weight: 650; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    td:first-child code { white-space: nowrap; }
+
+    .dis-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+    .dis-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .dis-card.status-open { border-left: 3px solid var(--bad); }
+    .dis-card.status-explained, .dis-card.status-fixed_in_prose, .dis-card.status-fixed_in_code { border-left: 3px solid var(--ok); }
+    .dis-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .dis-body {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.95fr); gap: 16px; align-items: start;
+    }
+    .dis-body.no-img { grid-template-columns: 1fr; }
+    .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .compare-box { background: var(--soft); border-radius: 8px; padding: 9px 11px; font-size: 13px; }
+    .compare-label { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin-bottom: 2px; }
+    .hyp-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+      font-size: 13px; margin-bottom: 8px; background: #fff;
+    }
+    .hyp-item.side-ours { border-left: 3px solid var(--accent); }
+    .hyp-outcome { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+    .verdict {
+      background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d;
+      border-radius: 8px; padding: 8px 11px; font-size: 13px;
+    }
+    .verdict.open { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+    .evidence-box { background: var(--soft); border-radius: 10px; padding: 10px; text-align: center; }
+    .evidence-box img {
+      max-width: 100%; max-height: 230px; border-radius: 6px; border: 1px solid var(--border);
+      cursor: zoom-in; display: block; margin: 0 auto 6px; background: #fff;
+    }
+    .triage-note {
+      background: #fffbeb; border: 1px solid #fde68a; color: #78350f;
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px;
+    }
+    .coverage-warning-banner {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      border-left: 4px solid var(--warn);
+      color: #78350f;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .coverage-warning-banner.visible { display: block; }
+    .coverage-warning-head {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;
+    }
+    .coverage-warning-sections {
+      margin-top: 6px; font-size: 12.5px; opacity: 0.9;
+    }
+
+    .modal-card.wide { max-width: 1180px; }
+    .page-inspector-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.45fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .page-inspector-context {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .page-inspector-field-label {
+      font-size: 11px; font-weight: 650; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--muted); margin-bottom: 2px;
+    }
+    .page-inspector-stage {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .page-inspector-toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .page-inspector-nav {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .page-inspector-canvas {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .page-inspector-canvas img {
+      max-width: 100%; height: auto; border-radius: 6px;
+      border: 1px solid var(--border); background: #fff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .page-inspector-error {
+      background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+      border-radius: 8px; padding: 14px 16px; font-size: 13px; max-width: 520px;
+    }
+
+    pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; overflow: auto; font-size: 13px; white-space: pre-wrap; box-shadow: var(--shadow); line-height: 1.6;
+    }
+    select, input[type="text"], textarea {
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; font-family: inherit; background: #fff; color: var(--text);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(9, 9, 11, 0.55);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border-radius: 16px;
+      max-width: 1040px; width: 100%; max-height: 88vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+    }
+    .modal-card.compact { max-width: 500px; }
+    .modal-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .modal-body { padding: 18px 20px; overflow: auto; }
+    .modal-body img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; margin: 0 auto; }
+    .preview-table-wrap { overflow-x: auto; }
+    .preview-table-wrap table { margin-bottom: 0; box-shadow: none; }
+    .preview-table-wrap th, .preview-table-wrap td { white-space: nowrap; font-size: 12px; padding: 7px 10px; }
+    .pdf-frame { width: 100%; height: 72vh; border: 1px solid var(--border); border-radius: 8px; }
+
+    .ai-step-row { margin-bottom: 16px; }
+    .ai-step-row:last-child { margin-bottom: 0; }
+    .ai-step-label { font-size: 13px; font-weight: 650; margin-bottom: 8px; }
+    .ai-alt-links { margin-top: 8px; font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ai-alt-links button { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 12.5px; font-weight: 500; }
+    .ai-alt-links button:hover { text-decoration: underline; }
+    .ai-paste { width: 100%; min-height: 92px; resize: vertical; margin-bottom: 10px; }
+    .ai-msg { display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+    .ai-msg.visible { display: block; background: var(--ok-bg); color: var(--ok); }
+    .ai-msg.error { background: var(--bad-bg); color: var(--bad); }
+    .ai-progress-wrap { max-width: 1140px; margin: 14px auto 0; padding: 0 24px; }
+    .ai-progress-bar {
+      display: none;
+      flex-direction: column;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+    .ai-progress-bar.visible { display: flex; }
+    .ai-progress-bar.done { background: var(--ok-bg); border-color: #86efac; color: var(--ok); }
+    .ai-progress-bar.error { background: var(--bad-bg); border-color: #fca5a5; color: var(--bad); }
+    .ai-progress-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .ai-log-feed {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(147, 197, 253, 0.55);
+      border-radius: 8px;
+      padding: 8px 11px;
+      max-height: 112px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #1e293b;
+    }
+    .ai-progress-bar.done .ai-log-feed { border-color: rgba(134, 239, 172, 0.7); }
+    .ai-progress-bar.error .ai-log-feed { border-color: rgba(252, 165, 165, 0.7); }
+    .ai-log-line { display: flex; gap: 10px; }
+    .ai-log-time { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); flex-shrink: 0; }
+    .ai-banner-actions { display: none; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .ai-banner-actions.visible { display: flex; }
+    .pill.ai { background: #eef2ff; color: #4338ca; }
+    .ai-summary-card {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid #6366f1;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+    .ai-summary-card.visible { display: block; }
+    .ai-summary-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .ai-summary-body { font-size: 13.5px; line-height: 1.55; color: var(--text); margin: 0 0 12px; }
+    .ai-summary-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .spinner {
+      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+      border: 2.5px solid rgba(37, 99, 235, 0.25);
+      border-top-color: #2563eb;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    details.prompt-peek { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    details.prompt-peek pre { margin-top: 6px; padding: 10px; font-size: 11px; max-height: 150px; box-shadow: none; background: var(--soft); }
+
+    .form-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 18px; display: none;
+    }
+    .form-box.open { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .form-grid label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .form-grid input, .form-grid select { width: 100%; }
+
+    @media (max-width: 820px) {
+      .offline-pill { display: none; }
+    }
+    @media (max-width: 780px) {
+      .dis-body, .compare-row, .page-inspector-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">TW</div>
+      <div class="brand-title">
+        <h1 id="thesis-title">Thesis Workbench</h1>
+      </div>
+      <span class="offline-pill"><span class="offline-dot"></span>Runs on your laptop</span>
+    </div>
+    <div class="header-actions">
+      <span class="toast" id="toast"></span>
+      <button class="btn ghost small" id="btn-clear-cache" title="Clear cached check results and start fresh">Clear Cache</button>
+      <button class="btn secondary small" id="btn-hub">Switch</button>
+      <button class="btn secondary small" id="btn-check-all">Check All</button>
+      <button class="btn small" id="btn-run-gemini">Run with AI</button>
+    </div>
+  </header>
+
+  <div class="ai-progress-wrap">
+    <div class="ai-progress-bar" id="ai-progress-bar">
+      <div class="ai-progress-head">
+        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+          <div class="spinner" id="ai-spinner"></div>
+          <div style="min-width:0;">
+            <strong id="ai-progress-title">Running AI analysis...</strong>
+            <div class="meta" id="ai-progress-detail" style="color:inherit; opacity:0.85;"></div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+          <span class="meta" id="ai-progress-clock" style="font-family:ui-monospace, monospace; color:inherit;">0:00</span>
+          <button class="btn secondary small" id="btn-cancel-ai">Cancel</button>
+        </div>
+      </div>
+      <div class="ai-log-feed" id="ai-log-feed"></div>
+      <div class="ai-banner-actions" id="ai-banner-actions">
+        <button class="btn secondary small" type="button" onclick="activateTab('issues')">View Findings</button>
+        <button class="btn secondary small" type="button" onclick="activateTab('staleness')">Scripts &amp; Tables</button>
+        <button class="btn secondary small" type="button" onclick="activateTab('dossier')">Verification Report</button>
+        <button class="btn secondary small" type="button" onclick="openLastAiOutput()">Full AI Output</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="hub-wrap" id="hub-view">
+    <div class="hub-title">
+      <h2>Check a dissertation on your laptop.</h2>
+      <p>Drop a dissertation PDF to check statistics, tables, and sample sizes automatically — and run deeper checks with your AI assistant in one click.</p>
+    </div>
+
+    <div class="hub-status" id="hub-status"></div>
+
+    <div class="drop-zone" id="drop-zone">
+      <h3>Drop a dissertation PDF here</h3>
+      <div class="meta" style="margin-bottom:16px;">Or Word (.docx), LaTeX (.tex), or Markdown</div>
+      <input type="file" id="file-input" accept=".pdf,.docx,.tex,.qmd,.rmd,.md,.txt" style="display:none;" />
+      <button class="btn" type="button" id="btn-choose-file">Choose File</button>
+    </div>
+
+    <div class="url-bar">
+      <input id="hub-url-input" type="text" placeholder="Or paste a public PDF link or published DOI (e.g. 10.12794/...)" />
+      <button class="btn secondary" type="button" id="btn-import-url">Import URL</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin: 28px 0 10px;">
+      <div class="hub-section-label" style="margin:0;">Start With an Example or Your Dissertations</div>
+      <button class="btn ghost small" id="btn-clear-all-local" style="display:none; color:#dc2626;">Delete All Local Cases</button>
+    </div>
+    <div class="proj-list" id="hub-projects"></div>
+
+    <div class="hub-footer">Works on Mac &amp; Windows · Built-in statistical checks + one-click AI analysis</div>
+  </section>
+
+  <main id="project-main">
+    <div class="subbar">
+      <div class="tabs">
+        <button class="tab active" data-tab="chapters">1. Chapters <span class="badge" id="cnt-chapters">0</span></button>
+        <button class="tab" data-tab="staleness">2. Data &amp; Tables <span class="badge" id="cnt-stale">0</span></button>
+        <button class="tab" data-tab="issues">3. Issues &amp; Triage <span class="badge" id="cnt-issues">0</span></button>
+        <button class="tab" data-tab="dossier">4. Verification Report</button>
+      </div>
+      <div class="summary-strip" id="summary-strip"></div>
+    </div>
+
+    <div class="coverage-warning-banner" id="coverage-warning-banner" role="alert"></div>
+
+    <section class="panel active" id="panel-chapters">
+      <div class="grid" id="chapters-grid"></div>
+      <div class="ai-summary-card" id="ai-summary-card"></div>
+    </section>
+
+    <section class="panel" id="panel-staleness">
+      <div class="section-header">
+        <h3>Tables &amp; Data Files</h3>
+        <span class="meta">Alerts you automatically if a data file changes after you verified a chapter.</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Chapter</th><th>Table / Figure</th><th>Status</th><th>Data File</th><th>Version</th><th></th></tr>
+        </thead>
+        <tbody id="staleness-body"></tbody>
+      </table>
+
+      <div class="section-header">
+        <h3>Analysis Scripts</h3>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Script</th><th>Chapter</th><th>Models</th><th>Command</th><th>Last Run</th><th></th></tr>
+        </thead>
+        <tbody id="jobs-body"></tbody>
+      </table>
+
+      <div id="preflight-section" style="display:none;">
+        <div class="section-header">
+          <h3>Script Health Check</h3>
+          <span class="meta" id="preflight-summary"></span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Priority</th><th>File</th><th>Check</th><th>Issue</th><th>Suggested Fix</th></tr>
+          </thead>
+          <tbody id="preflight-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-issues">
+      <div class="triage-note">
+        <strong>How to read findings:</strong> Automatic checks flag numeric mismatches and AI helps investigate why. Always test <strong>Hypothesis 1 (our own script or assumptions)</strong> before assuming the paper has an error.
+      </div>
+
+      <div class="section-header">
+        <h3>Discrepancies &amp; Page Evidence</h3>
+        <button class="btn secondary small" id="btn-toggle-dis-form">+ Add Note</button>
+      </div>
+
+      <div class="form-box" id="disagreement-form">
+        <div class="form-grid">
+          <div><label>Short ID</label><input id="dis-id" type="text" placeholder="dis-ch3-fit" /></div>
+          <div><label>Chapter</label><select id="dis-chapter"></select></div>
+          <div><label>Table / Page</label><input id="dis-exhibit" type="text" placeholder="Table 3.2 / p. 130" /></div>
+          <div><label>Status</label>
+            <select id="dis-status">
+              <option value="open">Needs review</option>
+              <option value="explained">Explained (not an error)</option>
+              <option value="fixed_in_prose">Fixed in text</option>
+              <option value="fixed_in_code">Fixed in script</option>
+              <option value="deferred">Deferred</option>
+            </select>
+          </div>
+          <div><label>Printed in Dissertation</label><input id="dis-reported" type="text" /></div>
+          <div><label>Computed by Check</label><input id="dis-computed" type="text" /></div>
+          <div><label>Hypothesis 1 (Check Our Work First)</label><input id="dis-h1" type="text" /></div>
+          <div><label>Hypothesis 2 (Check Dissertation)</label><input id="dis-h2" type="text" /></div>
+        </div>
+        <div style="margin-bottom:10px;"><input id="dis-resolution" type="text" style="width:100%;" placeholder="Plain-English conclusion" /></div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn small" id="btn-save-dis">Save</button>
+          <button class="btn secondary small" id="btn-cancel-dis">Cancel</button>
+        </div>
+      </div>
+
+      <div id="pubbug-doi-bar" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-bottom:16px; font-size:13px;"></div>
+
+      <div class="dis-list" id="disagreements-body"></div>
+
+      <div class="section-header">
+        <h3>Automatic Check Flags</h3>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Chapter</th><th>Priority</th><th>Check</th><th>Finding</th><th>Excerpt</th><th></th></tr>
+        </thead>
+        <tbody id="findings-body"></tbody>
+      </table>
+
+      <div class="section-header">
+        <h3>Data &amp; Software Notes</h3>
+        <button class="btn secondary small" id="btn-toggle-blk-form">+ Add Note</button>
+      </div>
+
+      <div class="form-box" id="blocker-form">
+        <div class="form-grid">
+          <div><label>Chapter</label><select id="blk-chapter"></select></div>
+          <div><label>Category</label>
+            <select id="blk-kind">
+              <option value="engine_fallback">Different software used</option>
+              <option value="input_unavailable">Source data unavailable</option>
+              <option value="not_run">Not run yet</option>
+            </select>
+          </div>
+          <div><label>Original Software / Source</label><input id="blk-source" type="text" placeholder="Mplus 5.2" /></div>
+          <div><label>Alternative Used</label><input id="blk-fallback" type="text" placeholder="R lavaan" /></div>
+          <div><label>Summary Data Available</label><input id="blk-suff" type="text" placeholder="Table 3.2 correlation matrix" /></div>
+          <div><label>Decision</label><input id="blk-decision" type="text" placeholder="Approved alternative" /></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn small" id="btn-save-blk">Save</button>
+          <button class="btn secondary small" id="btn-cancel-blk">Cancel</button>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Note</th><th>Chapter</th><th>Category</th><th>Original → Alternative</th><th>Summary Data &amp; Page Crop</th><th>Decision</th></tr>
+        </thead>
+        <tbody id="blockers-body"></tbody>
+      </table>
+    </section>
+
+    <section class="panel" id="panel-dossier">
+      <div class="section-header">
+        <h3>Verification Report &amp; Exports</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn secondary small" id="btn-copy-dossier">Copy Text</button>
+          <button class="btn secondary small" id="btn-export-cert">Printable Certificate</button>
+          <button class="btn secondary small" id="btn-export-codecheck">CODECHECK (.yml)</button>
+          <button class="btn secondary small" id="btn-export-ssde">Replication README</button>
+          <button class="btn small" id="btn-download-dossier">Download Report (.md)</button>
+        </div>
+      </div>
+      <pre id="dossier-preview">Loading...</pre>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="ai-helper-modal" role="dialog" aria-modal="true">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <div>
+          <strong>Run AI Analysis</strong>
+          <div class="meta">Uses the AI assistant already installed on your computer — no API keys or copy/paste needed.</div>
+        </div>
+        <button class="btn ghost small" id="btn-close-ai-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; margin-bottom:12px; background:var(--surface, #f8fafc); border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:13px;">
+          <input type="checkbox" id="ai-extended-mode" checked style="margin-top:3px;" />
+          <span>
+            <strong>Extended replication study</strong>
+            <span class="meta" style="display:block;">Digitizes printed summary tables into CSVs and writes a self-contained verification script you can run &amp; 2x-rehearse locally.</span>
+          </span>
+        </label>
+        <div id="ai-harness-list" class="proj-list" style="margin-bottom:14px;"></div>
+
+        <div class="proj-row" id="btn-copy-client-prompt" style="margin-bottom:14px; border-style:dashed;">
+          <div>
+            <strong>Copy Prompt for Any AI Chat</strong>
+            <span class="meta">Paste into Antigravity, Claude, or Codex — updates this page automatically when saved to <code>.thesis-workbench/inbox/</code></span>
+          </div>
+          <span class="btn secondary small" id="copy-client-label">Copy</span>
+        </div>
+
+        <details class="prompt-peek" id="ai-key-fallback">
+          <summary style="cursor:pointer;">Or use a Gemini API key instead</summary>
+          <div style="margin-top:10px;">
+            <div class="meta" style="margin-bottom:8px;">Free Google keys work great for public dissertations (Google may review free-tier uploads). For private drafts, use your installed AI assistant or a paid key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent);">Get key ↗</a></div>
+            <div style="display:flex; gap:8px;">
+              <input type="password" id="gemini-key-input" placeholder="AIza..." style="flex:1; padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px;" />
+              <button class="btn small" id="btn-save-run-gemini">Run</button>
+            </div>
+          </div>
+        </details>
+
+        <div class="ai-msg" id="ai-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <strong id="modal-title">Preview</strong>
+          <div class="meta" id="modal-subtitle"></div>
+        </div>
+        <button class="btn ghost small" id="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentState = null;
+    let hubMode = false;
+    let currentAiPrompt = "";
+    let pageInspectorPayloads = [];
+    let activePagePreviewUrl = "";
+    let activePageInspectorState = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+    function setToast(msg) { document.getElementById("toast").textContent = msg || ""; }
+
+    function setHubStatus(msg, { isError = false, openUrl = "" } = {}) {
+      const el = document.getElementById("hub-status");
+      if (!msg) {
+        el.classList.remove("visible", "error");
+        el.innerHTML = "";
+        return;
+      }
+      const btnHtml = openUrl
+        ? `<a class="btn small" href="${esc(openUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Open Page in Browser</a>`
+        : "";
+      el.innerHTML = `<span>${esc(msg)}</span>${btnHtml}`;
+      el.classList.add("visible");
+      el.classList.toggle("error", Boolean(isError));
+    }
+
+    function getCsrfToken() {
+      const meta = document.querySelector('meta[name="pubbug-csrf"]');
+      return meta ? meta.getAttribute("content") || "" : "";
+    }
+
+    async function api(path, options = {}) {
+      const token = getCsrfToken();
+      const mergedHeaders = { ...(options.headers || {}), ...(token ? { "X-PubBug": token } : {}) };
+      const res = await fetch(path, { ...options, headers: mergedHeaders });
+      const data = await res.json();
+      if (!res.ok) {
+        const err = new Error(data.error || "Request failed");
+        err.needsBrowserDownload = Boolean(data.needsBrowserDownload);
+        err.openUrl = data.openUrl || "";
+        throw err;
+      }
+      return data;
+    }
+
+    function showHub(show) {
+      hubMode = Boolean(show);
+      document.getElementById("hub-view").classList.toggle("active", hubMode);
+      document.getElementById("project-main").classList.toggle("hidden", hubMode);
+      const hasProj = Boolean(currentState && !currentState.noProject);
+      document.getElementById("thesis-title").textContent = hubMode
+        ? "Thesis Workbench"
+        : (currentState?.manifest?.title || "Thesis Workbench");
+      document.getElementById("btn-hub").style.display = !hubMode || hasProj ? "" : "none";
+      document.getElementById("btn-hub").textContent = hubMode && hasProj ? "Back" : "Switch";
+      document.getElementById("btn-check-all").style.display = hubMode ? "none" : "";
+      document.getElementById("btn-clear-cache").style.display = hubMode ? "none" : "";
+      document.getElementById("btn-run-gemini").style.display = hubMode ? "none" : "";
+      if (hubMode) loadHubProjects();
+    }
+
+    async function deleteLocalCase(dir, title, ev) {
+      if (ev) ev.stopPropagation();
+      try {
+        await api("/api/hub/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dir }),
+        });
+        setToast(`Deleted ${title}`);
+        await loadHubProjects();
+        await loadState();
+      } catch (e) {
+        setHubStatus(e.message, { isError: true });
+      }
+    }
+
+    async function clearAllLocalCases() {
+      try {
+        const res = await api("/api/hub/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ all: true }),
+        });
+        setToast(`Cleared ${res.deletedCount} local case(s).`);
+        await loadHubProjects();
+        await loadState();
+      } catch (e) {
+        setHubStatus(e.message, { isError: true });
+      }
+    }
+
+    async function clearCurrentCache() {
+      try {
+        setToast("Clearing cache...");
+        const res = await api("/api/clear-cache", { method: "POST" });
+        currentState = res.status;
+        dismissedRunId = "";
+        updateProgressUi(null);
+        render();
+        await loadDossier();
+        setToast("Cache cleared — click Check All to run fresh.");
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function loadHubProjects() {
+      try {
+        const data = await api("/api/hub/projects");
+        const list = data.projects || [];
+        const hasLocal = list.some((p) => p.kind === "local");
+        document.getElementById("btn-clear-all-local").style.display = hasLocal ? "" : "none";
+        document.getElementById("hub-projects").innerHTML = list.map((p) => `
+          <div class="proj-row" onclick='openProject(${JSON.stringify(p.dir)})'>
+            <div>
+              <strong>${esc(p.title)}</strong>
+              <span class="meta">${esc(p.badge || `${p.chapterCount} chapter(s)`)}</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${p.kind === "local" ? `<button class="btn ghost small" style="color:#dc2626;" onclick='deleteLocalCase(${JSON.stringify(p.dir)}, ${JSON.stringify(p.title)}, event)'>Delete</button>` : ""}
+              <span class="btn secondary small">Open</span>
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {
+        setHubStatus(e.message, { isError: true });
+      }
+    }
+
+    async function openProject(dir) {
+      try {
+        setHubStatus("Opening...");
+        await api("/api/hub/open", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dir }),
+        });
+        setHubStatus("");
+        lastKnownManifestMtime = 0;
+        dismissedRunId = "";
+        updateProgressUi(null);
+        await loadState();
+        await loadDossier();
+        showHub(false);
+        await pollAiStatus();
+      } catch (e) {
+        setHubStatus(e.message, { isError: true });
+      }
+    }
+
+    async function uploadLocalFile(file) {
+      if (!file) return;
+      try {
+        setHubStatus(`Checking "${file.name}" offline...`);
+        const buf = await file.arrayBuffer();
+        const token = getCsrfToken();
+        const res = await fetch("/api/hub/upload", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Filename": encodeURIComponent(file.name),
+            ...(token ? { "X-PubBug": token } : {}),
+          },
+          body: buf,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Upload failed");
+        setHubStatus("");
+        currentState = data.status;
+        render();
+        await loadDossier();
+        showHub(false);
+        setToast(`Checked ${file.name}`);
+      } catch (e) {
+        setHubStatus(e.message, { isError: true });
+      }
+    }
+
+    async function importFromUrl() {
+      const urlVal = document.getElementById("hub-url-input").value.trim();
+      if (!urlVal) return;
+      try {
+        setHubStatus("Downloading PDF locally and running offline check...");
+        const data = await api("/api/hub/import-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlVal }),
+        });
+        setHubStatus("");
+        currentState = data.status;
+        render();
+        await loadDossier();
+        showHub(false);
+        setToast("Checked locally.");
+      } catch (e) {
+        setHubStatus(e.message, { isError: true, openUrl: e.needsBrowserDownload ? e.openUrl : "" });
+      }
+    }
+
+    function activateTab(tabName) {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabName}`));
+      if (tabName === "dossier") loadDossier();
+    }
+
+    function openModal(title, subtitle, html, { wide = false } = {}) {
+      document.getElementById("modal-title").textContent = title || "Preview";
+      document.getElementById("modal-subtitle").textContent = subtitle || "";
+      document.getElementById("modal-body").innerHTML = html;
+      const card = document.querySelector("#preview-modal .modal-card");
+      if (card) card.classList.toggle("wide", Boolean(wide));
+      document.getElementById("preview-modal").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("preview-modal").classList.remove("open");
+      if (activePagePreviewUrl) {
+        URL.revokeObjectURL(activePagePreviewUrl);
+        activePagePreviewUrl = "";
+      }
+      activePageInspectorState = null;
+    }
+
+    function extractPageNumberFromText(text) {
+      const m = String(text || "").match(/\b(?:pp?\.?|page)\s*(\d{1,5})\b/i);
+      if (!m) return null;
+      const n = Number(m[1]);
+      return Number.isInteger(n) && n >= 1 ? n : null;
+    }
+
+    function resolvePdfSourceForChapter(chapterId, explicitSource) {
+      const candidates = [];
+      if (explicitSource) candidates.push(explicitSource);
+      const ch = (currentState?.chapters || []).find((c) => c.id === chapterId);
+      if (ch && Array.isArray(ch.sources)) candidates.push(...ch.sources);
+      if (currentState?.manifest?.root_document) candidates.push(currentState.manifest.root_document);
+      return candidates.find((p) => typeof p === "string" && /\.pdf$/i.test(p.trim())) || "";
+    }
+
+    function resolveChapterStartPage(chapterId) {
+      const runs = currentState?.lastCheck?.chapters || [];
+      const run = runs.find((r) => r.chapterId === chapterId);
+      const segs = run?.inventory?.chapters || [];
+      const manifestCh = (currentState?.manifest?.chapters || []).find((c) => c.id === chapterId);
+      const segId = manifestCh?.segment_id || "";
+      const matched = segId
+        ? segs.find((s) => s.id === segId)
+        : segs.find((s) => !s.skipProseAudit);
+      const p = Number(matched?.startPage ?? matched?.pageStart);
+      return Number.isInteger(p) && p >= 1 ? p : null;
+    }
+
+    function resolvePrintedPageTarget({ chapterId = "", source = "", page = null, texts = [] } = {}) {
+      const pdfFile = resolvePdfSourceForChapter(chapterId, source);
+      if (!pdfFile) return null;
+      let pageNum = Number.isInteger(Number(page)) && Number(page) >= 1 ? Number(page) : null;
+      if (!pageNum) {
+        for (const t of texts) {
+          const parsed = extractPageNumberFromText(t);
+          if (parsed) {
+            pageNum = parsed;
+            break;
+          }
+        }
+      }
+      if (!pageNum && chapterId) {
+        pageNum = resolveChapterStartPage(chapterId);
+      }
+      if (!pageNum) return null;
+      return { file: pdfFile, page: pageNum };
+    }
+
+    function registerPageInspectorPayload(payload) {
+      const idx = pageInspectorPayloads.length;
+      pageInspectorPayloads.push(payload);
+      return idx;
+    }
+
+    async function loadPrintedPageImage(file, page) {
+      const stage = document.getElementById("page-inspector-canvas");
+      const label = document.getElementById("page-inspector-label");
+      const prevBtn = document.getElementById("btn-page-prev");
+      const subtitle = document.getElementById("modal-subtitle");
+      if (!stage) return;
+      activePageInspectorState = { file, page };
+      if (label) label.textContent = `Page ${page}`;
+      if (subtitle) subtitle.textContent = `${file} · Page ${page}`;
+      if (prevBtn) prevBtn.disabled = page <= 1;
+      stage.innerHTML = `<div class="meta">Rendering printed page ${esc(page)}...</div>`;
+
+      try {
+        const token = getCsrfToken();
+        const res = await fetch(
+          `/api/page-preview?file=${encodeURIComponent(file)}&page=${encodeURIComponent(page)}`,
+          token ? { headers: { "X-PubBug": token } } : undefined,
+        );
+        if (!res.ok) {
+          let errMsg = "Could not load this printed page preview.";
+          try {
+            const errData = await res.json();
+            if (errData?.error) errMsg = errData.error;
+          } catch {}
+          stage.innerHTML = `
+            <div class="page-inspector-error">
+              <strong>Page preview unavailable</strong>
+              <div style="margin-top:6px;">${esc(errMsg)}</div>
+              <div style="margin-top:10px;">
+                <a class="btn secondary small" href="/api/asset?path=${encodeURIComponent(file)}" target="_blank" rel="noopener" style="text-decoration:none;">Open Full PDF</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const blob = await res.blob();
+        if (activePagePreviewUrl) URL.revokeObjectURL(activePagePreviewUrl);
+        activePagePreviewUrl = URL.createObjectURL(blob);
+        stage.innerHTML = `<img src="${activePagePreviewUrl}" alt="Printed page ${esc(page)} of ${esc(file)}" />`;
+      } catch (e) {
+        stage.innerHTML = `<div class="page-inspector-error">${esc(e?.message || "Could not load printed page.")}</div>`;
+      }
+    }
+
+    function stepPrintedPage(delta) {
+      if (!activePageInspectorState) return;
+      const next = Math.max(1, activePageInspectorState.page + delta);
+      if (next === activePageInspectorState.page) return;
+      loadPrintedPageImage(activePageInspectorState.file, next);
+    }
+
+    function openPrintedPageInspectorById(idx) {
+      const item = pageInspectorPayloads[idx];
+      if (!item) return;
+      openPrintedPageInspector(item);
+    }
+
+    function openPrintedPageInspector(item) {
+      const { file, page, title, kind, reported, computed, resolution, severity, detector, excerpt } = item;
+      const contextBlocks = [];
+      if (kind === "disagreement") {
+        if (reported) {
+          contextBlocks.push(`<div><div class="page-inspector-field-label">Printed in Dissertation</div><div>${esc(reported)}</div></div>`);
+        }
+        if (computed) {
+          contextBlocks.push(`<div><div class="page-inspector-field-label">Computed by Check</div><div>${esc(computed)}</div></div>`);
+        }
+        if (resolution) {
+          contextBlocks.push(`<div><div class="page-inspector-field-label">Conclusion</div><div>${esc(resolution)}</div></div>`);
+        }
+      } else {
+        contextBlocks.push(`
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            ${severity ? `<span class="pill ${esc(String(severity).toLowerCase())}">${esc(severity)}</span>` : ""}
+            ${detector ? `<code>${esc(detector)}</code>` : ""}
+          </div>
+        `);
+        if (title) {
+          contextBlocks.push(`<div><div class="page-inspector-field-label">Flagged Item</div><div><strong>${esc(title)}</strong></div></div>`);
+        }
+        if (excerpt) {
+          contextBlocks.push(`<div><div class="page-inspector-field-label">Excerpt from Draft</div><div><code>${esc(excerpt)}</code></div></div>`);
+        }
+      }
+
+      const bodyHtml = `
+        <div class="page-inspector-layout">
+          <div class="page-inspector-context">
+            ${contextBlocks.join("")}
+            <div class="meta">Compare the printed page on the right with the numbers shown here.</div>
+          </div>
+          <div class="page-inspector-stage">
+            <div class="page-inspector-toolbar">
+              <div class="page-inspector-nav">
+                <button class="btn secondary small" id="btn-page-prev" type="button" onclick="stepPrintedPage(-1)" ${page <= 1 ? "disabled" : ""}>← Previous</button>
+                <strong id="page-inspector-label">Page ${esc(page)}</strong>
+                <button class="btn secondary small" id="btn-page-next" type="button" onclick="stepPrintedPage(1)">Next →</button>
+              </div>
+              <a class="btn ghost small" href="/api/asset?path=${encodeURIComponent(file)}" target="_blank" rel="noopener" style="text-decoration:none;">Open Full PDF ↗</a>
+            </div>
+            <div class="page-inspector-canvas" id="page-inspector-canvas">
+              <div class="meta">Rendering printed page ${esc(page)}...</div>
+            </div>
+          </div>
+        </div>
+      `;
+      openModal(title || "Inspect Printed Page", `${file} · Page ${page}`, bodyHtml, { wide: true });
+      loadPrintedPageImage(file, page);
+    }
+
+    function openImageZoom(relPath, caption) {
+      openModal(caption || relPath, relPath, `<img src="/api/asset?path=${encodeURIComponent(relPath)}" alt="${esc(caption || relPath)}" />`);
+    }
+
+    function fmtCell(val) {
+      const s = String(val ?? "");
+      if (/^-?\d+\.\d{5,}$/.test(s)) {
+        const n = Number(s);
+        if (Number.isFinite(n)) return n.toFixed(4);
+      }
+      return s;
+    }
+
+    async function previewFile(relPath, label) {
+      try {
+        const data = await api(`/api/preview?path=${encodeURIComponent(relPath)}`);
+        if (data.kind === "table") {
+          const priorityCols = [
+            "model", "n", "df_pub", "df_ours", "cfi_pub", "cfi_ours",
+            "rmsea_pub", "rmsea_ours", "srmr_pub", "srmr_ours", "scaling", "aic_pub", "aic_ours"
+          ];
+          const keyIdx = data.headers.length > 10
+            ? priorityCols.map((c) => data.headers.indexOf(c)).filter((i) => i >= 0)
+            : [];
+          const renderTbl = (indices) => {
+            const cols = indices && indices.length ? indices : data.headers.map((_, i) => i);
+            return `<div class="preview-table-wrap"><table><thead><tr>${cols.map((i) => `<th>${esc(data.headers[i])}</th>`).join("")}</tr></thead><tbody>${data.rows.map((r) => `<tr>${cols.map((i) => `<td>${esc(fmtCell(r[i]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+          };
+          const toggleHtml = keyIdx.length >= 4
+            ? `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><span class="meta">Showing ${keyIdx.length} key columns (${data.headers.length} total)</span><button class="btn secondary small" id="btn-toggle-all-cols">Show All</button></div>`
+            : "";
+          openModal(label || relPath, `${data.path} · ${data.totalRows} rows`, `${toggleHtml}<div id="csv-preview-container">${renderTbl(keyIdx.length >= 4 ? keyIdx : null)}</div>`);
+          if (keyIdx.length >= 4) {
+            let all = false;
+            document.getElementById("btn-toggle-all-cols").addEventListener("click", (e) => {
+              all = !all;
+              document.getElementById("csv-preview-container").innerHTML = renderTbl(all ? null : keyIdx);
+              e.target.textContent = all ? "Show Key Columns" : "Show All";
+            });
+          }
+        } else if (data.kind === "pdf") {
+          openModal(label || relPath, data.path, `<iframe class="pdf-frame" src="${esc(data.assetUrl)}"></iframe>`);
+        } else {
+          openModal(label || relPath, data.path, `<pre style="margin:0; box-shadow:none;">${esc(data.content)}</pre>`);
+        }
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function openAiModal() {
+      if (!currentState || currentState.noProject) return;
+      const msg = document.getElementById("ai-msg");
+      msg.classList.remove("visible", "error");
+      const st = await api("/api/ai/status");
+      const listEl = document.getElementById("ai-harness-list");
+      const harnesses = st.harnesses || [];
+
+      if (harnesses.length > 0) {
+        listEl.innerHTML = harnesses.map((h) => `
+          <div class="proj-row" onclick='runWithAi(${JSON.stringify(h.id)}, ${JSON.stringify(h.name)})'>
+            <div>
+              <strong>${esc(h.name)}</strong>
+              <span class="meta">Installed locally · uses your existing subscription</span>
+            </div>
+            <span class="btn small">Run</span>
+          </div>
+        `).join("");
+        document.getElementById("ai-key-fallback").open = false;
+      } else {
+        listEl.innerHTML = `<div class="meta" style="padding:8px 0;">No local AI harness found yet (Gemini CLI, Claude Code, Codex, or GrokBuild). Install one on your computer or use an API key below.</div>`;
+        document.getElementById("ai-key-fallback").open = true;
+      }
+      document.getElementById("ai-helper-modal").classList.add("open");
+    }
+
+    let aiPollTimer = null;
+    let lastKnownManifestMtime = 0;
+    let lastCompletedRunId = "";
+    let activeRunId = "";
+    let activeRunState = "";
+    let dismissedRunId = "";
+
+    function fmtElapsed(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function updateProgressUi(run) {
+      const bar = document.getElementById("ai-progress-bar");
+      const spin = document.getElementById("ai-spinner");
+      const title = document.getElementById("ai-progress-title");
+      const detail = document.getElementById("ai-progress-detail");
+      const clock = document.getElementById("ai-progress-clock");
+      const cancelBtn = document.getElementById("btn-cancel-ai");
+      const runBtn = document.getElementById("btn-run-gemini");
+
+      if (!run) {
+        activeRunId = "";
+        activeRunState = "";
+        bar.classList.remove("visible", "done", "error");
+        runBtn.disabled = false;
+        runBtn.textContent = "Run with AI";
+        return;
+      }
+
+      activeRunId = run.id || "";
+      activeRunState = run.state || "";
+      bar.classList.add("visible");
+      bar.classList.toggle("done", run.state === "done");
+      bar.classList.toggle("error", run.state === "error" || run.state === "cancelled" || run.state === "interrupted");
+      spin.style.display = run.state === "running" ? "" : "none";
+      const endTs = run.finishedAt || Date.now();
+      clock.textContent = fmtElapsed(endTs - run.startedAt);
+      cancelBtn.textContent = run.state === "running" ? "Cancel" : "Dismiss";
+      runBtn.disabled = run.state === "running";
+      runBtn.textContent = run.state === "running" ? `Running (${clock.textContent})...` : "Run with AI";
+
+      if (run.state === "running") {
+        title.textContent = `${run.backendName} is analyzing this dissertation...`;
+        detail.textContent = run.message || "Working...";
+      } else if (run.state === "done") {
+        title.textContent = `${run.backendName} finished and updated your report.`;
+        detail.textContent = run.summary || "";
+      } else {
+        title.textContent = run.state === "cancelled" ? "AI analysis cancelled." : `${run.backendName} could not finish.`;
+        detail.textContent = run.error || run.message || "";
+      }
+
+      const bannerActions = document.getElementById("ai-banner-actions");
+      if (bannerActions) bannerActions.classList.toggle("visible", Boolean(run && run.state === "done"));
+
+      const feed = document.getElementById("ai-log-feed");
+      const logs = Array.isArray(run.logs) ? run.logs : [];
+      if (logs.length > 0) {
+        feed.style.display = "";
+        feed.innerHTML = logs
+          .map((item) => {
+            const m = Math.floor((item.t || 0) / 60);
+            const s = (item.t || 0) % 60;
+            const ts = `${m}:${String(s).padStart(2, "0")}`;
+            return `<div class="ai-log-line"><span class="ai-log-time">${ts}</span><span>${esc(item.text)}</span></div>`;
+          })
+          .join("");
+        feed.scrollTop = feed.scrollHeight;
+      } else {
+        feed.style.display = "none";
+      }
+    }
+
+    async function openLastAiOutput() {
+      try {
+        const data = await api("/api/ai/last-output");
+        openModal(
+          "Full AI Analysis Output",
+          "Saved locally inside .thesis-workbench/",
+          `<pre style="margin:0; box-shadow:none;">${esc(data.content || "No AI output yet.")}</pre>`,
+        );
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    function getSelectedAiMode() {
+      const cb = document.getElementById("ai-extended-mode");
+      return cb && cb.checked ? "extended" : "standard";
+    }
+
+    async function copyClientPrompt() {
+      try {
+        const mode = getSelectedAiMode();
+        const data = await api(`/api/ai/client-prompt?mode=${encodeURIComponent(mode)}`);
+        try { await navigator.clipboard.writeText(data.prompt); } catch {}
+        const lbl = document.getElementById("copy-client-label");
+        lbl.textContent = "Copied!";
+        setToast("Copied prompt — watching .thesis-workbench/inbox/ for auto-sync...");
+        setTimeout(() => { lbl.textContent = "Copy"; }, 2200);
+        if (!aiPollTimer) aiPollTimer = setInterval(pollAiStatus, 2500);
+      } catch (e) {
+        const msg = document.getElementById("ai-msg");
+        msg.textContent = e.message;
+        msg.classList.add("visible", "error");
+      }
+    }
+
+    async function pollAiStatus() {
+      try {
+        const data = await api("/api/ai/run-status");
+        if (data.manifestMtimeMs && lastKnownManifestMtime && data.manifestMtimeMs > lastKnownManifestMtime) {
+          lastKnownManifestMtime = data.manifestMtimeMs;
+          await loadState();
+          await loadDossier();
+        } else if (data.manifestMtimeMs) {
+          lastKnownManifestMtime = data.manifestMtimeMs;
+        }
+        if (!data.run) {
+          if (activeRunState && activeRunState !== "running") updateProgressUi(null);
+          return;
+        }
+        if (data.run.state !== "running" && data.run.id && data.run.id === dismissedRunId) {
+          return;
+        }
+        updateProgressUi(data.run);
+        if (data.running) {
+          if (!aiPollTimer) aiPollTimer = setInterval(pollAiStatus, 1000);
+        } else if (data.run.state === "done" && data.run.id !== lastCompletedRunId) {
+          lastCompletedRunId = data.run.id;
+          await loadState();
+          await loadDossier();
+        }
+      } catch {
+      }
+    }
+
+    async function runWithAi(backend = "", label = "AI", keyOverride = "") {
+      if (!currentState || currentState.noProject) return;
+      const msg = document.getElementById("ai-msg");
+      msg.classList.remove("visible", "error");
+      try {
+        closeAiHelper();
+        const res = await api("/api/ai/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...(backend ? { backend } : {}),
+            ...(label ? { label } : {}),
+            mode: getSelectedAiMode(),
+            ...(keyOverride ? { geminiApiKey: keyOverride } : {}),
+          }),
+        });
+        dismissedRunId = "";
+        updateProgressUi(res.run);
+        if (aiPollTimer) clearInterval(aiPollTimer);
+        aiPollTimer = setInterval(pollAiStatus, 1000);
+      } catch (e) {
+        document.getElementById("ai-helper-modal").classList.add("open");
+        msg.textContent = e.message;
+        msg.classList.add("visible", "error");
+      }
+    }
+
+    async function cancelOrDismissAi() {
+      if (activeRunState !== "running") {
+        if (activeRunId) dismissedRunId = activeRunId;
+        updateProgressUi(null);
+        try {
+          await api("/api/ai/dismiss", { method: "POST" });
+        } catch {
+        }
+        return;
+      }
+      await api("/api/ai/cancel", { method: "POST" });
+      await pollAiStatus();
+    }
+
+    function closeAiHelper() { document.getElementById("ai-helper-modal").classList.remove("open"); }
+
+    async function runApprovedJob(jobId, cmdText) {
+      if (!window.confirm(`Run local script?\n\n${cmdText}`)) return;
+      try {
+        setToast(`Running ${jobId}...`);
+        const res = await api("/api/run-job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId, approve: true }),
+        });
+        currentState = res.status;
+        render();
+        document.getElementById("dossier-preview").textContent = res.dossierMarkdown;
+        setToast(`Done (exit ${res.jobLog.exitCode}).`);
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function rehearseApprovedJob(jobId, cmdText) {
+      if (!window.confirm(`Run clean-environment 2x determinism rehearsal?\n\n${cmdText}`)) return;
+      try {
+        setToast(`Rehearsing ${jobId} (2x clean env)...`);
+        const res = await api("/api/rehearse-job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId, approve: true }),
+        });
+        currentState = res.status;
+        render();
+        document.getElementById("dossier-preview").textContent = res.dossierMarkdown;
+        setToast(res.rehearsal.deterministic ? `Deterministic across 2 runs.` : `Non-deterministic (${res.rehearsal.diffFiles.length} diff).`);
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function downloadStandardExport(format, { openInTab = false } = {}) {
+      try {
+        if (openInTab) {
+          window.open(`/api/export?format=${encodeURIComponent(format)}&raw=1`, "_blank", "noopener");
+          return;
+        }
+        const data = await api(`/api/export?format=${encodeURIComponent(format)}`);
+        const mime = format === "codecheck-html" ? "text/html;charset=utf-8" : format === "codecheck-yml" ? "text/yaml;charset=utf-8" : "text/markdown;charset=utf-8";
+        const blob = new Blob([data.content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = data.filename; a.click();
+        URL.revokeObjectURL(url);
+        setToast(`Downloaded ${data.filename}`);
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    function prefillDisagreement(chapterId, detector, label, excerpt) {
+      activateTab("issues");
+      document.getElementById("disagreement-form").classList.add("open");
+      document.getElementById("dis-id").value = `dis-${chapterId}-${detector}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 28);
+      document.getElementById("dis-chapter").value = chapterId;
+      document.getElementById("dis-exhibit").value = label;
+      document.getElementById("dis-reported").value = String(excerpt || "").slice(0, 120);
+      document.getElementById("dis-h1").value = `Check whether ${detector} assumptions explain the difference`;
+      document.getElementById("dis-h2").value = "Transcription typo or stale table in draft";
+    }
+
+    function fmtChapterStatus(s) {
+      return ({ verified: "Verified", stale: "Needs update", drafting: "In progress", ready: "Ready", planned: "Planned" }[s] || s);
+    }
+    function fmtBindingState(s) {
+      return ({ in_sync: "Up to date", stale: "Needs update", upstream_stale: "Script changed", missing_output: "Not generated yet", unpinned: "Not verified yet" }[s] || s);
+    }
+    function fmtDisStatus(s) {
+      return ({
+        open: "Needs review",
+        explained: "Explained (not an error)",
+        fixed_in_prose: "Fixed in text",
+        fixed_in_code: "Fixed in script",
+        deferred: "Deferred",
+      }[s] || s);
+    }
+    function fmtBlockerKind(k) {
+      return ({
+        engine_fallback: "Different software used",
+        out_of_scope: "Non-statistical section",
+        input_unavailable: "Source data unavailable",
+        missing_data: "Missing file",
+        not_run: "Not run yet",
+      }[k] || k);
+    }
+    function fmtSourcePill(d, aiUpdatedIds) {
+      const src = String(d.source_detector || "");
+      const pills = [];
+      if (src === "ai-helper") {
+        pills.push(`<span class="pill ai">Found by AI</span>`);
+      } else if (src.startsWith("pubbug")) {
+        pills.push(`<span class="pill ready">Automatic check</span>`);
+        if (aiUpdatedIds.has(d.id)) pills.push(`<span class="pill ai">AI added context</span>`);
+      } else if (src.startsWith("job:")) {
+        pills.push(`<span class="pill ready">Refit script</span>`);
+        if (aiUpdatedIds.has(d.id)) pills.push(`<span class="pill ai">AI added context</span>`);
+      }
+      return pills.join("");
+    }
+
+    function render() {
+      if (!currentState || currentState.noProject) return;
+      const { manifest, chapters, lastCheck, summary } = currentState;
+      document.getElementById("thesis-title").textContent = manifest.title;
+
+      const runsById = new Map((lastCheck?.chapters || []).map((c) => [c.chapterId, c]));
+      const totalFindings = (lastCheck?.chapters || []).reduce((s, c) => s + (c.findings?.length || 0), 0);
+      const totalConsistent = (lastCheck?.chapters || []).reduce((s, c) => s + (c.consistentChecks || 0), 0);
+      const extractionWarnings = lastCheck?.rollup?.extractionWarnings || [];
+      const coverageWarning = currentState.coverage_warning || lastCheck?.coverage_warning || lastCheck?.rollup?.coverage_warning || null;
+      const sampleAlerts = lastCheck?.rollup?.sampleAlerts || [];
+      const totalIssues = totalFindings + sampleAlerts.length;
+      const zeroAutoCoverage = Boolean(lastCheck && totalIssues === 0 && totalConsistent === 0);
+      const totalStale = chapters.reduce(
+        (s, c) => s + (c.staleness?.staleCount || 0) + (c.staleness?.bindings || []).filter((b) => b.state === "upstream_stale").length,
+        0,
+      );
+
+      document.getElementById("summary-strip").innerHTML = `
+        <span><strong class="${summary.verified === summary.totalChapters ? "ok" : ""}">${summary.verified}/${summary.totalChapters}</strong> Verified</span>
+        <span><strong class="${totalIssues > 0 ? "bad" : (zeroAutoCoverage || extractionWarnings.length > 0 || coverageWarning) ? "warn" : "ok"}">${lastCheck ? totalIssues : "—"}</strong> Flags${lastCheck && totalIssues === 0 ? (totalConsistent > 0 ? ` (${totalConsistent} checks passed)` : " (0 checks ran)") : ""}</span>
+        <span><strong class="${totalStale > 0 ? "bad" : "ok"}">${totalStale}</strong> Outdated</span>
+        <span><strong class="${summary.openDisagreements > 0 ? "warn" : "ok"}">${summary.openDisagreements}</strong> Needs Review</span>
+      `;
+
+      const covBanner = document.getElementById("coverage-warning-banner");
+      if (covBanner) {
+        if (coverageWarning && coverageWarning.message) {
+          const secList = Array.isArray(coverageWarning.skippedSections) && coverageWarning.skippedSections.length > 0
+            ? coverageWarning.skippedSections
+                .slice(0, 4)
+                .map((s) => `${s.title} (pp. ${s.startPage}–${s.endPage})`)
+                .join(", ")
+            : "";
+          covBanner.classList.add("visible");
+          covBanner.innerHTML = `
+            <div class="coverage-warning-head">
+              <strong>Incomplete Scan Coverage</strong>
+              <span class="pill medium">${esc(coverageWarning.skippedPct)}% of pages skipped</span>
+            </div>
+            <div>${esc(coverageWarning.message)}</div>
+            ${secList ? `<div class="coverage-warning-sections"><strong>Skipped sections:</strong> ${esc(secList)}</div>` : ""}
+          `;
+        } else {
+          covBanner.classList.remove("visible");
+          covBanner.innerHTML = "";
+        }
+      }
+
+      document.getElementById("cnt-chapters").textContent = String(chapters.length);
+      const sb = document.getElementById("cnt-stale");
+      sb.textContent = String(totalStale);
+      sb.classList.toggle("alert", totalStale > 0);
+      const ib = document.getElementById("cnt-issues");
+      ib.textContent = String(totalIssues + summary.openDisagreements);
+      ib.classList.toggle("alert", totalIssues + summary.openDisagreements > 0);
+
+      const opts = chapters.map((c) => `<option value="${esc(c.id)}">${esc(c.id)} — ${esc(c.title)}</option>`).join("");
+      document.getElementById("dis-chapter").innerHTML = opts;
+      document.getElementById("blk-chapter").innerHTML = opts;
+
+      document.getElementById("chapters-grid").innerHTML = chapters.map((ch) => {
+        const run = runsById.get(ch.id);
+        const inv = run?.inventory?.summary;
+        const cls = ch.status === "stale" ? "stale-card" : ch.status === "verified" ? "verified-card" : "";
+        return `
+          <div class="card ${cls}">
+            <div>
+              <h4><span>${esc(ch.title)}</span><span class="pill ${esc(ch.status)}">${esc(fmtChapterStatus(ch.status))}</span></h4>
+              <div class="meta">${ch.sources.length ? ch.sources.map((s) => `<code>${esc(s)}</code>`).join(", ") : "Not drafted yet"}</div>
+              <div class="meta" style="margin-top:8px;">
+                Flags: <strong>${run ? run.totalFlags : "—"}</strong> ·
+                Outdated: <strong>${ch.staleness.staleCount + (ch.staleness.bindings || []).filter((b) => b.state === "upstream_stale").length}</strong>
+                ${ch.bindingCoverage && ch.bindingCoverage.detectedCount > 0 ? ` · Linked tables: <strong>${ch.bindingCoverage.boundCount}/${ch.bindingCoverage.detectedCount}</strong>` : inv ? ` · Tables/Figures: <strong>${inv.totalExhibits}</strong>` : ""}
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn secondary small" onclick="checkChapter('${esc(ch.id)}')" ${ch.status === "planned" ? "disabled" : ""}>Check</button>
+              <button class="btn small" onclick="verifyChapter('${esc(ch.id)}')" ${ch.status === "planned" ? "disabled" : ""}>Mark Verified</button>
+              ${ch.sources.length ? `<button class="btn secondary small" onclick="previewFile(${esc(JSON.stringify(ch.sources[0]))}, ${esc(JSON.stringify(ch.title))})">Preview</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const aiHist = Array.isArray(manifest.ai_history) ? manifest.ai_history : [];
+      const aiCard = document.getElementById("ai-summary-card");
+      if (aiHist.length > 0) {
+        const latest = aiHist[aiHist.length - 1];
+        const aiDisCount = (manifest.disagreements || []).filter((d) => d.source_detector === "ai-helper").length;
+        const aiBlkCount = (manifest.blockers || []).filter((b) => b.decision?.by === "ai-harness").length;
+        const listedFiles = Array.isArray(latest.files) && latest.files.length > 0
+          ? latest.files
+          : (manifest.jobs || [])
+              .flatMap((j) => (j.inputs || []).filter((p) => /\.(py|r|do|jl|csv)$/i.test(p)))
+              .filter((p) => !/table32\.csv|fit_models\.R$/i.test(p));
+        const uniqueFiles = [...new Set(listedFiles)];
+        const when = latest.applied_at ? latest.applied_at.replace("T", " ").slice(0, 16) + " UTC" : "";
+        aiCard.classList.add("visible");
+        aiCard.innerHTML = `
+          <div class="ai-summary-head">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>Latest AI Analysis</strong>
+              <span class="pill ai">${esc(latest.backend || "AI")}</span>
+              ${when ? `<span class="meta">${esc(when)}</span>` : ""}
+            </div>
+            <button class="btn secondary small" type="button" onclick="openLastAiOutput()">View Full Output</button>
+          </div>
+          <p class="ai-summary-body">${esc(latest.summary || "Updated findings, scripts, and Verification Report.")}</p>
+          <div class="ai-summary-chips">
+            <button class="btn secondary small" type="button" onclick="activateTab('issues')">${aiDisCount > 0 ? `${aiDisCount} AI Finding${aiDisCount === 1 ? "" : "s"}` : "View Issues & Triage"} →</button>
+            <button class="btn secondary small" type="button" onclick="activateTab('staleness')">Scripts &amp; Tables${aiBlkCount > 0 ? "" : ""} →</button>
+            <button class="btn secondary small" type="button" onclick="activateTab('dossier')">Verification Report →</button>
+            ${uniqueFiles.map((f) => `<button class="btn ghost small" type="button" onclick='previewFile(${JSON.stringify(f)}, ${JSON.stringify(f)})'>Preview <code>${esc(f)}</code></button>`).join("")}
+          </div>
+        `;
+      } else {
+        aiCard.classList.remove("visible");
+        aiCard.innerHTML = "";
+      }
+
+      const bindings = chapters.flatMap((ch) => ch.staleness.bindings.map((b) => ({ chapterId: ch.id, ...b })));
+      document.getElementById("staleness-body").innerHTML = bindings.length
+        ? bindings.map((b) => `
+            <tr>
+              <td><code>${esc(b.chapterId)}</code></td>
+              <td><strong>${esc(b.exhibit)}</strong></td>
+              <td><span class="pill ${esc(b.state)}">${esc(fmtBindingState(b.state))}</span></td>
+              <td>${b.output_files.map((f) => `<code>${esc(f)}</code>`).join(", ")}</td>
+              <td class="meta"><code>${esc(b.current_output_sha256 ? b.current_output_sha256.slice(0, 8) : "not generated")}</code></td>
+              <td>${b.output_files.map((f) => `<button class="btn secondary small" onclick="previewFile(${esc(JSON.stringify(f))}, ${esc(JSON.stringify(b.exhibit))})">Preview</button>`).join(" ")}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="meta">No data files linked yet.</td></tr>`;
+
+      const jobs = manifest.jobs || [];
+      document.getElementById("jobs-body").innerHTML = jobs.length
+        ? jobs.map((j) => {
+            const cmd = (j.command || []).join(" ");
+            const scriptFile = (j.inputs || []).find((f) => /\.(py|r|do|jl|mjs|js|inp)$/i.test(f)) || "";
+            const detPill = j.last_rehearsal
+              ? j.last_rehearsal.deterministic
+                ? ` <span class="pill deterministic">Repeatable (2x)</span>`
+                : ` <span class="pill nondeterministic">Output varied (2x)</span>`
+              : "";
+            return `
+              <tr>
+                <td><code>${esc(j.id)}</code></td>
+                <td><code>${esc(j.chapter)}</code></td>
+                <td>${j.design_count !== undefined ? `<strong>${esc(j.run_count ?? 0)}/${esc(j.design_count)}</strong>` : "—"}</td>
+                <td><code>${esc(cmd)}</code></td>
+                <td class="meta">${j.last_run_at ? `${esc(j.last_run_at.slice(0, 10))} (${j.last_exit_code === 0 ? "OK" : `exit ${esc(j.last_exit_code)}`})` : "Not run yet"}${detPill}</td>
+                <td style="white-space:nowrap;">
+                  ${scriptFile ? `<button class="btn secondary small" onclick="previewFile(${esc(JSON.stringify(scriptFile))}, ${esc(JSON.stringify(j.id))})">Preview</button> ` : ""}
+                  ${cmd ? `<button class="btn secondary small" onclick="runApprovedJob(${esc(JSON.stringify(j.id))}, ${esc(JSON.stringify(cmd))})">Run</button> <button class="btn secondary small" onclick="rehearseApprovedJob(${esc(JSON.stringify(j.id))}, ${esc(JSON.stringify(cmd))})">Check Repeatability</button>` : ""}
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" class="meta">No analysis scripts added yet.</td></tr>`;
+
+      const pf = lastCheck?.preflight;
+      const pfSection = document.getElementById("preflight-section");
+      if (pf && pf.findings && pf.findings.length > 0) {
+        pfSection.style.display = "";
+        document.getElementById("preflight-summary").textContent =
+          `${pf.summary.defects} issue(s), ${pf.summary.normalizations} suggestion(s) across ${pf.scannedFiles.length} script(s)`;
+        document.getElementById("preflight-body").innerHTML = pf.findings.map((f) => `
+          <tr>
+            <td><span class="pill ${f.category === "defect" ? "high" : "medium"}">${esc(f.category === "defect" ? "Issue" : "Suggestion")}</span></td>
+            <td><code>${esc(f.file)}:${esc(f.line)}</code></td>
+            <td><code>${esc(f.rule)}</code></td>
+            <td>${esc(f.message)}</td>
+            <td class="meta">${esc(f.losslessFixHint)}</td>
+          </tr>
+        `).join("");
+      } else {
+        pfSection.style.display = "none";
+      }
+
+      const currentDoi = String(manifest.doi || "").trim();
+      const hasValidDoi = /^10\.\d{4,9}\/\S+$/i.test(currentDoi);
+      const doiBar = document.getElementById("pubbug-doi-bar");
+      if (doiBar) {
+        if (hasValidDoi) {
+          doiBar.innerHTML = `
+            <div><strong>Published DOI:</strong> <code>${esc(currentDoi)}</code> <span class="meta">· Confirmed true positives can be sent to PubBug for review</span></div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="btn secondary small" type="button" onclick="screenProjectReferences()" title="Send only cited public DOIs/PMIDs/arXiv IDs to PubBug /screen — never draft prose">Screen References ↗</button>
+              <button class="btn ghost small" type="button" onclick="promptEditDoi()">Edit DOI</button>
+            </div>
+          `;
+        } else {
+          doiBar.innerHTML = `
+            <div style="flex:1; min-width:220px;">
+              <strong>Have a published DOI?</strong>
+              <span class="meta">Add a DOI (or UNT link) to enable 1-click PubBug submission for confirmed errors. Unpublished drafts stay local.</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button class="btn ghost small" type="button" onclick="screenProjectReferences()" title="Send only cited public DOIs/PMIDs/arXiv IDs to PubBug /screen — never draft prose">Screen References ↗</button>
+              <input id="doi-inline-input" type="text" placeholder="10.12794/metadc1833419" style="width:210px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; font-size:12px;" />
+              <button class="btn secondary small" type="button" onclick="saveInlineDoi()">Save DOI</button>
+            </div>
+          `;
+        }
+      }
+
+      pageInspectorPayloads = [];
+      const aiUpdatedIds = new Set(aiHist.flatMap((h) => (Array.isArray(h.disagreements) ? h.disagreements : [])));
+      const dis = manifest.disagreements || [];
+      document.getElementById("disagreements-body").innerHTML = dis.length
+        ? dis.map((d) => {
+            const hasImg = Boolean(d.evidence_image);
+            const pageTarget = resolvePrintedPageTarget({
+              chapterId: d.chapter,
+              source: d.source_file || "",
+              page: d.page,
+              texts: [d.exhibit, d.evidence_caption, d.reported],
+            });
+            const inspectBtn = pageTarget
+              ? (() => {
+                  const idx = registerPageInspectorPayload({
+                    file: pageTarget.file,
+                    page: pageTarget.page,
+                    title: d.exhibit || d.id,
+                    kind: "disagreement",
+                    reported: d.reported,
+                    computed: d.computed,
+                    resolution: d.resolution,
+                  });
+                  return `<button class="btn secondary small" type="button" onclick="openPrintedPageInspectorById(${idx})">Inspect Printed Page</button>`;
+                })()
+              : "";
+            const hypHtml = (d.hypotheses || []).map((h, i) => {
+              const isOurs = String(h.side || "").toLowerCase() === "ours";
+              return `
+                <div class="hyp-item ${isOurs ? "side-ours" : ""}">
+                  <div style="display:flex; justify-content:space-between; gap:8px;">
+                    <strong>${isOurs ? "Hypothesis 1 · Check our work first" : "Hypothesis 2 · Check dissertation"}</strong>
+                    <span class="pill ${h.tested ? "verified" : "drafting"}">${h.tested ? "Checked" : "Not checked yet"}</span>
+                  </div>
+                  <div style="margin-top:3px;">${esc(h.statement)}</div>
+                  ${h.outcome ? `<div class="hyp-outcome">${esc(h.outcome)}</div>` : ""}
+                </div>
+              `;
+            }).join("");
+            const submitBtn = hasValidDoi
+              ? `<button class="btn secondary small" type="button" onclick='submitDisagreementToPubBug(${JSON.stringify(d.id)})'>Submit to PubBug ↗</button>`
+              : "";
+            return `
+              <div class="dis-card status-${esc(d.status)}">
+                <div class="dis-head">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong>${esc(d.exhibit || d.id)}</strong>
+                    <span class="pill ${esc(d.status)}">${esc(fmtDisStatus(d.status, manifest.mode))}</span>
+                    ${fmtSourcePill(d, aiUpdatedIds)}
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    ${inspectBtn}
+                    ${submitBtn}
+                    <select onchange="updateDisagreement('${esc(d.id)}', this.value)">
+                      ${["open", "explained", "fixed_in_prose", "fixed_in_code", "deferred"]
+                        .map((s) => `<option value="${s}" ${d.status === s ? "selected" : ""}>${esc(fmtDisStatus(s, manifest.mode))}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+                <div class="dis-body ${hasImg ? "" : "no-img"}">
+                  <div>
+                    <div class="compare-row">
+                      <div class="compare-box"><div class="compare-label">Printed</div>${esc(d.reported)}</div>
+                      <div class="compare-box"><div class="compare-label">Computed</div>${esc(d.computed)}</div>
+                    </div>
+                    ${hypHtml}
+                    ${d.resolution ? `<div class="verdict ${d.status === "open" ? "open" : ""}"><strong>Conclusion:</strong> ${esc(d.resolution)}</div>` : ""}
+                  </div>
+                  ${hasImg ? `
+                    <div class="evidence-box">
+                      <img src="/api/asset?path=${encodeURIComponent(d.evidence_image)}" alt="${esc(d.evidence_caption || d.exhibit)}" onclick="openImageZoom(${esc(JSON.stringify(d.evidence_image))}, ${esc(JSON.stringify(d.evidence_caption || d.exhibit))})" />
+                      <div class="meta" style="text-align:left;">${esc(d.evidence_caption || d.evidence_image)}</div>
+                    </div>
+                  ` : ""}
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="meta" style="margin-bottom:20px;">No discrepancies recorded.</div>`;
+
+      const findings = (lastCheck?.chapters || []).flatMap((c) => (c.findings || []).map((f) => ({ chapterId: c.chapterId, ...f })));
+      const alerts = sampleAlerts.map((a) => ({ chapterId: a.chapterId, severity: a.severity, detector: a.kind, label: a.label, excerpt: a.message }));
+      const allFindings = [...findings, ...alerts];
+      document.getElementById("findings-body").innerHTML = allFindings.length
+        ? allFindings.map((f) => {
+            const pageTarget = resolvePrintedPageTarget({
+              chapterId: f.chapterId,
+              source: f.source || "",
+              page: f.page,
+              texts: [f.label, f.excerpt],
+            });
+            const inspectFindingBtn = pageTarget
+              ? (() => {
+                  const idx = registerPageInspectorPayload({
+                    file: pageTarget.file,
+                    page: pageTarget.page,
+                    title: f.label || f.detector,
+                    kind: "finding",
+                    severity: f.severity,
+                    detector: f.detector,
+                    excerpt: f.excerpt || "",
+                  });
+                  return `<button class="btn secondary small" type="button" onclick="openPrintedPageInspectorById(${idx})">Inspect Printed Page</button>`;
+                })()
+              : "";
+            return `
+            <tr>
+              <td><code>${esc(f.chapterId)}</code></td>
+              <td><span class="pill ${esc(String(f.severity || "medium").toLowerCase())}">${esc(f.severity)}</span></td>
+              <td><code>${esc(f.detector)}</code></td>
+              <td><strong>${esc(f.label)}</strong></td>
+              <td><code>${esc(String(f.excerpt || "").slice(0, 140))}</code></td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  ${inspectFindingBtn}
+                  <button class="btn secondary small" onclick='prefillDisagreement(${JSON.stringify(f.chapterId)}, ${JSON.stringify(f.detector)}, ${JSON.stringify(f.label)}, ${JSON.stringify(f.excerpt || "")})'>Investigate</button>
+                  ${hasValidDoi ? `<button class="btn ghost small" type="button" onclick='submitFindingToPubBug(${JSON.stringify(f)})'>Submit to PubBug ↗</button>` : ""}
+                </div>
+              </td>
+            </tr>
+          `;
+          }).join("")
+        : `<tr><td colspan="6" class="meta">No automatic flags reported.</td></tr>`;
+
+      const blockers = manifest.blockers || [];
+      document.getElementById("blockers-body").innerHTML = blockers.length
+        ? blockers.map((b) => `
+            <tr>
+              <td><code>${esc(b.id)}</code>${b.decision?.by === "ai-harness" ? ` <span class="pill ai">AI</span>` : ""}</td>
+              <td><code>${esc(b.chapter)}</code></td>
+              <td><span class="pill drafting">${esc(fmtBlockerKind(b.kind))}</span></td>
+              <td>${esc(b.source_path || b.reason || "—")}${b.fallback ? ` → <strong>${esc(b.fallback)}</strong>` : ""}</td>
+              <td>
+                ${b.sufficient_statistics?.found ? esc(b.sufficient_statistics.what || "Yes") : "—"}
+                ${b.evidence_image ? `<div style="margin-top:6px;"><button class="btn secondary small" onclick="openImageZoom(${esc(JSON.stringify(b.evidence_image))}, ${esc(JSON.stringify(b.evidence_caption || b.id))})">View Page Crop</button></div>` : ""}
+              </td>
+              <td>${esc(b.decision?.summary || "—")}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="meta">No data or software notes recorded.</td></tr>`;
+    }
+
+    async function saveInlineDoi() {
+      const inp = document.getElementById("doi-inline-input");
+      const val = (inp ? inp.value : "").trim();
+      if (!val) return;
+      try {
+        const res = await api("/api/metadata", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ doi: val }),
+        });
+        currentState = res.status;
+        render();
+        setToast(`Saved DOI ${res.doi}`);
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function promptEditDoi() {
+      const prev = currentState?.manifest?.doi || "";
+      const next = window.prompt("Published DOI (leave blank to clear):", prev);
+      if (next === null) return;
+      try {
+        const res = await api("/api/metadata", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ doi: next.trim() }),
+        });
+        currentState = res.status;
+        render();
+        setToast(res.doi ? `Updated DOI ${res.doi}` : "Cleared DOI");
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function submitDisagreementToPubBug(disagreementId) {
+      try {
+        const res = await api("/api/pubbug/handoff", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ disagreementId }),
+        });
+        window.open(res.url, "_blank", "noopener");
+        setToast(`Opened PubBug (${res.kind}) for review.`);
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function submitFindingToPubBug(finding) {
+      try {
+        const res = await api("/api/pubbug/handoff", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ finding }),
+        });
+        window.open(res.url, "_blank", "noopener");
+        setToast(`Opened PubBug (${res.kind}) for review.`);
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function screenProjectReferences() {
+      try {
+        const res = await api("/api/pubbug/screen-references", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        window.open(res.url, "_blank", "noopener");
+        if (res.truncatedInUrl && res.copyPayload) {
+          let copied = false;
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+              await navigator.clipboard.writeText(res.copyPayload);
+              copied = true;
+            }
+          } catch {
+            copied = false;
+          }
+          setToast(
+            copied
+              ? `Opened PubBug /screen with first ${res.urlCount} of ${res.count} IDs (all ${res.count} copied to clipboard).`
+              : `Opened PubBug /screen with first ${res.urlCount} of ${res.count} IDs (no draft text sent).`,
+          );
+        } else {
+          setToast(`Opened PubBug /screen with ${res.urlCount} reference ID(s) (no draft text sent).`);
+        }
+      } catch (e) {
+        setToast(e.message);
+      }
+    }
+
+    async function loadState() {
+      currentState = await api("/api/state");
+      if (currentState?.noProject) {
+        document.getElementById("thesis-title").textContent = "Thesis Workbench";
+        showHub(true);
+        return;
+      }
+      render();
+    }
+
+    async function loadDossier() {
+      if (!currentState || currentState.noProject) return;
+      const data = await api("/api/dossier");
+      document.getElementById("dossier-preview").textContent = data.markdown;
+    }
+
+    async function checkChapter(chapterId) {
+      try {
+        setToast(chapterId ? `Checking ${chapterId}...` : "Checking fresh...");
+        await api("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chapterId, useCache: false }) });
+        await loadState();
+        await loadDossier();
+        setToast("Done.");
+      } catch (e) { setToast(e.message); }
+    }
+
+    async function verifyChapter(chapterId) {
+      try {
+        await api("/api/verify-chapter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chapterId }) });
+        await loadState();
+        await loadDossier();
+        setToast(`Verified ${chapterId}.`);
+      } catch (e) { setToast(e.message); }
+    }
+
+    async function updateDisagreement(id, status) {
+      await api("/api/disagreements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
+      await loadState();
+    }
+
+    document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+    document.getElementById("btn-check-all").addEventListener("click", () => checkChapter(null));
+    document.getElementById("btn-clear-cache").addEventListener("click", clearCurrentCache);
+    document.getElementById("btn-clear-all-local").addEventListener("click", clearAllLocalCases);
+    document.getElementById("btn-hub").addEventListener("click", () => showHub(!hubMode || currentState?.noProject));
+    document.getElementById("btn-copy-dossier").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("dossier-preview").textContent);
+      setToast("Copied.");
+    });
+    document.getElementById("btn-download-dossier").addEventListener("click", () => {
+      const blob = new Blob([document.getElementById("dossier-preview").textContent], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "VERIFICATION-APPENDIX.md"; a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById("btn-export-cert").addEventListener("click", () => downloadStandardExport("codecheck-html", { openInTab: true }));
+    document.getElementById("btn-export-codecheck").addEventListener("click", () => downloadStandardExport("codecheck-yml"));
+    document.getElementById("btn-export-ssde").addEventListener("click", () => downloadStandardExport("ssde-readme"));
+
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    document.getElementById("btn-choose-file").addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); uploadLocalFile(e.dataTransfer?.files?.[0]); });
+    fileInput.addEventListener("change", () => { uploadLocalFile(fileInput.files?.[0]); fileInput.value = ""; });
+    document.getElementById("btn-import-url").addEventListener("click", importFromUrl);
+    document.getElementById("hub-url-input").addEventListener("keydown", (e) => { if (e.key === "Enter") importFromUrl(); });
+
+    document.getElementById("btn-run-gemini").addEventListener("click", openAiModal);
+    document.getElementById("btn-copy-client-prompt").addEventListener("click", copyClientPrompt);
+    document.getElementById("btn-cancel-ai").addEventListener("click", cancelOrDismissAi);
+    document.getElementById("btn-close-ai-modal").addEventListener("click", closeAiHelper);
+    document.getElementById("ai-helper-modal").addEventListener("click", (e) => { if (e.target.id === "ai-helper-modal") closeAiHelper(); });
+    document.getElementById("btn-save-run-gemini").addEventListener("click", () => {
+      const k = document.getElementById("gemini-key-input").value.trim();
+      if (!k) {
+        const msg = document.getElementById("ai-msg");
+        msg.textContent = "Paste your Gemini API key first.";
+        msg.classList.add("visible", "error");
+        return;
+      }
+      runWithAi("gemini_api", "Gemini API", k);
+    });
+
+    document.getElementById("btn-toggle-dis-form").addEventListener("click", () => document.getElementById("disagreement-form").classList.toggle("open"));
+    document.getElementById("btn-cancel-dis").addEventListener("click", () => document.getElementById("disagreement-form").classList.remove("open"));
+    document.getElementById("btn-save-dis").addEventListener("click", async () => {
+      const h1 = document.getElementById("dis-h1").value.trim();
+      const h2 = document.getElementById("dis-h2").value.trim();
+      await api("/api/disagreements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: document.getElementById("dis-id").value.trim() || undefined,
+          chapter: document.getElementById("dis-chapter").value,
+          exhibit: document.getElementById("dis-exhibit").value.trim(),
+          reported: document.getElementById("dis-reported").value.trim(),
+          computed: document.getElementById("dis-computed").value.trim(),
+          status: document.getElementById("dis-status").value,
+          resolution: document.getElementById("dis-resolution").value.trim(),
+          hypotheses: [
+            ...(h1 ? [{ side: "ours", statement: h1, tested: false }] : []),
+            ...(h2 ? [{ side: "draft", statement: h2, tested: false }] : []),
+          ],
+        }),
+      });
+      document.getElementById("disagreement-form").classList.remove("open");
+      await loadState();
+    });
+
+    document.getElementById("btn-toggle-blk-form").addEventListener("click", () => document.getElementById("blocker-form").classList.toggle("open"));
+    document.getElementById("btn-cancel-blk").addEventListener("click", () => document.getElementById("blocker-form").classList.remove("open"));
+    document.getElementById("btn-save-blk").addEventListener("click", async () => {
+      const suff = document.getElementById("blk-suff").value.trim();
+      await api("/api/blockers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chapter: document.getElementById("blk-chapter").value,
+          kind: document.getElementById("blk-kind").value,
+          source_path: document.getElementById("blk-source").value.trim(),
+          fallback: document.getElementById("blk-fallback").value.trim(),
+          sufficient_found: Boolean(suff),
+          sufficient_what: suff,
+          sufficient_ok: Boolean(suff),
+          decision_summary: document.getElementById("blk-decision").value.trim(),
+        }),
+      });
+      document.getElementById("blocker-form").classList.remove("open");
+      await loadState();
+    });
+
+    document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+    document.getElementById("preview-modal").addEventListener("click", (e) => { if (e.target.id === "preview-modal") closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModal(); closeAiHelper(); } });
+
+    (async () => {
+      const hubInfo = await api("/api/hub/projects");
+      await loadState();
+      const hashTab = location.hash.replace(/^#/, "");
+      const validHashTab = ["chapters", "staleness", "issues", "dossier"].includes(hashTab) ? hashTab : "";
+      if (hubInfo.startOnHub && (!validHashTab || currentState?.noProject)) {
+        showHub(true);
+      } else {
+        showHub(false);
+        if (validHashTab) activateTab(validHashTab);
+        await loadDossier();
+      }
+      await pollAiStatus();
+      if (!aiPollTimer) aiPollTimer = setInterval(pollAiStatus, 3000);
+    })();
+  </script>
+</body>
+</html>

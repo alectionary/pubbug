@@ -1,4 +1,13 @@
 import type { ColumnData, PrngHit } from "./supplement";
+import {
+  isOversizedWorksheetEntry,
+  LARGE_SHEET_COMPRESSED_BYTES,
+  LARGE_SHEET_UNCOMPRESSED_BYTES,
+  listXlsxZipEntries,
+  sliceZipEntryPayload,
+  streamXlsxWorksheetRows,
+  type XlsxZipEntry,
+} from "./xlsx-stream";
 
 export type MatlabPrngFamily = "matlab_randn" | "matlab_rand";
 
@@ -536,68 +545,22 @@ async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
   return out;
 }
 
-async function unzipXmlEntries(
-  buffer: ArrayBuffer,
-): Promise<Map<string, string>> {
-  const view = new DataView(buffer);
-  const bytes = new Uint8Array(buffer);
-  const decoder = new TextDecoder("utf-8");
-  const entries = new Map<string, string>();
-
-  let eocd = -1;
-  for (
-    let i = bytes.length - 22;
-    i >= Math.max(0, bytes.length - 65558);
-    i--
-  ) {
-    if (view.getUint32(i, true) === 0x06054b50) {
-      eocd = i;
-      break;
-    }
+async function inflateZipEntryText(
+  bytes: Uint8Array,
+  view: DataView,
+  entry: XlsxZipEntry,
+  decoder: TextDecoder,
+): Promise<string | null> {
+  const raw = sliceZipEntryPayload(bytes, view, entry);
+  if (!raw) return null;
+  if (entry.compression === 0) {
+    return decoder.decode(raw);
   }
-  if (eocd === -1) return entries;
-
-  const cdCount = view.getUint16(eocd + 10, true);
-  let cdOffset = view.getUint32(eocd + 16, true);
-
-  for (let idx = 0; idx < cdCount; idx++) {
-    if (
-      cdOffset + 46 > bytes.length ||
-      view.getUint32(cdOffset, true) !== 0x02014b50
-    ) {
-      break;
-    }
-    const compression = view.getUint16(cdOffset + 10, true);
-    const compSize = view.getUint32(cdOffset + 20, true);
-    const nameLen = view.getUint16(cdOffset + 28, true);
-    const extraLen = view.getUint16(cdOffset + 30, true);
-    const commentLen = view.getUint16(cdOffset + 32, true);
-    const localOffset = view.getUint32(cdOffset + 42, true);
-    const name = decoder.decode(
-      bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen),
-    );
-    cdOffset += 46 + nameLen + extraLen + commentLen;
-
-    if (
-      !name.startsWith("xl/") ||
-      (!name.endsWith(".xml") && !name.endsWith(".rels"))
-    ) {
-      continue;
-    }
-    if (compSize > 15_000_000) continue;
-
-    const lNameLen = view.getUint16(localOffset + 26, true);
-    const lExtraLen = view.getUint16(localOffset + 28, true);
-    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
-    const raw = bytes.subarray(dataStart, dataStart + compSize);
-    if (compression === 0) {
-      entries.set(name, decoder.decode(raw));
-    } else if (compression === 8) {
-      const inflated = await inflateRaw(raw);
-      entries.set(name, decoder.decode(inflated));
-    }
+  if (entry.compression === 8) {
+    const inflated = await inflateRaw(raw);
+    return decoder.decode(inflated);
   }
-  return entries;
+  return null;
 }
 
 function unescapeXml(text: string): string {
@@ -617,16 +580,115 @@ function colLettersToIndex(ref: string): number {
   return n - 1;
 }
 
-export async function parseXlsxHorizontalSeries(
+function parseRowInnerCells(
+  rowInner: string,
+  sharedStrings: string[],
+  rowLabels: Map<number, { colIdx: number; text: string }>,
+  rowCells: Map<
+    number,
+    Array<{ colIdx: number; colLetters: string; value: number }>
+  >,
+  colHeaders?: Map<number, string>,
+  colValues?: Map<number, number[]>,
+  maxColValues = 400,
+): void {
+  for (const cellMatch of rowInner.matchAll(
+    /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
+  )) {
+    const attrs = cellMatch[1] ?? "";
+    const inner = cellMatch[2] ?? "";
+    if (!inner) continue;
+    const ref = attrs.match(/\br="([A-Z]+)(\d+)"/);
+    const colLetters = ref?.[1];
+    const rowStr = ref?.[2];
+    if (!colLetters || !rowStr) continue;
+    const rowNum = Number(rowStr);
+    const colIdx = colLettersToIndex(colLetters);
+    const cellType = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
+    const vText = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+
+    if (
+      cellType === "s" ||
+      cellType === "str" ||
+      cellType === "inlineStr"
+    ) {
+      let label = "";
+      if (cellType === "s" && vText !== undefined) {
+        label = sharedStrings[Number(vText)] || "";
+      } else if (cellType === "inlineStr") {
+        const inlineText = inner.match(/<t\b[^>]*>([\s\S]*?)<\/t>/)?.[1];
+        label = inlineText !== undefined ? unescapeXml(inlineText) : "";
+      } else if (vText !== undefined) {
+        label = unescapeXml(vText);
+      }
+      const trimmed = label.trim().slice(0, 48);
+      if (trimmed) {
+        const existing = rowLabels.get(rowNum);
+        if (!existing || colIdx < existing.colIdx) {
+          rowLabels.set(rowNum, { colIdx, text: trimmed.slice(0, 40) });
+        }
+        if (
+          colHeaders &&
+          rowNum <= 3 &&
+          !Number.isFinite(Number(trimmed)) &&
+          !colHeaders.has(colIdx)
+        ) {
+          colHeaders.set(colIdx, trimmed);
+        }
+      }
+      continue;
+    }
+
+    if (vText === undefined) continue;
+    const num = Number(vText);
+    if (!Number.isFinite(num)) continue;
+    const list = rowCells.get(rowNum) || [];
+    list.push({ colIdx, colLetters, value: num });
+    rowCells.set(rowNum, list);
+
+    if (colValues) {
+      const colList = colValues.get(colIdx) || [];
+      if (colList.length < maxColValues) {
+        colList.push(num);
+      }
+      colValues.set(colIdx, colList);
+    }
+  }
+}
+
+async function parseXlsxSeriesWithStreaming(
   buffer: ArrayBuffer,
   maxRowsPerSheet = 120,
   maxXmlRowsPerSheet = 400,
-): Promise<NumericSeries[]> {
-  const entries = await unzipXmlEntries(buffer);
-  if (!entries.size) return [];
+  options: {
+    includeOversizedColumns?: boolean;
+    largeSheetUncompressedBytes?: number;
+    largeSheetCompressedBytes?: number;
+  } = {},
+): Promise<{ rowSeries: NumericSeries[]; oversizedColSeries: NumericSeries[] }> {
+  const zipEntries = listXlsxZipEntries(buffer);
+  if (!zipEntries.size) return { rowSeries: [], oversizedColSeries: [] };
+
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder("utf-8");
+  const uncompressedThreshold =
+    options.largeSheetUncompressedBytes ?? LARGE_SHEET_UNCOMPRESSED_BYTES;
+  const compressedThreshold =
+    options.largeSheetCompressedBytes ?? LARGE_SHEET_COMPRESSED_BYTES;
+
+  const readSmallEntry = async (name: string): Promise<string | undefined> => {
+    const entry = zipEntries.get(name);
+    if (!entry) return undefined;
+    if (isOversizedWorksheetEntry(entry, uncompressedThreshold, compressedThreshold)) {
+      return undefined;
+    }
+    const text = await inflateZipEntryText(bytes, view, entry, decoder);
+    return text ?? undefined;
+  };
 
   const sharedStrings: string[] = [];
-  const ssXml = entries.get("xl/sharedStrings.xml");
+  const ssXml = await readSmallEntry("xl/sharedStrings.xml");
   if (ssXml) {
     for (const si of ssXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
       const siInner = si[1] ?? "";
@@ -638,8 +700,8 @@ export async function parseXlsxHorizontalSeries(
   }
 
   const sheetMeta: Array<{ name: string; target: string }> = [];
-  const wbXml = entries.get("xl/workbook.xml") || "";
-  const relsXml = entries.get("xl/_rels/workbook.xml.rels") || "";
+  const wbXml = (await readSmallEntry("xl/workbook.xml")) || "";
+  const relsXml = (await readSmallEntry("xl/_rels/workbook.xml.rels")) || "";
   const relMap = new Map<string, string>();
   for (const r of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
     const id = r[0].match(/\bId="([^"]+)"/)?.[1];
@@ -659,73 +721,81 @@ export async function parseXlsxHorizontalSeries(
     if (target) sheetMeta.push({ name, target });
   }
   if (!sheetMeta.length) {
-    for (const key of entries.keys()) {
+    for (const key of zipEntries.keys()) {
       if (/^xl\/worksheets\/sheet\d+\.xml$/.test(key)) {
         sheetMeta.push({ name: key.split("/").pop() || "Sheet", target: key });
       }
     }
   }
 
-  const series: NumericSeries[] = [];
+  const rowSeries: NumericSeries[] = [];
+  const oversizedColSeries: NumericSeries[] = [];
 
   for (const { name: sheetName, target } of sheetMeta) {
-    const xml = entries.get(target);
-    if (!xml) continue;
+    const entry = zipEntries.get(target);
+    if (!entry) continue;
 
     const rowLabels = new Map<number, { colIdx: number; text: string }>();
     const rowCells = new Map<
       number,
       Array<{ colIdx: number; colLetters: string; value: number }>
     >();
+    const oversized = isOversizedWorksheetEntry(
+      entry,
+      uncompressedThreshold,
+      compressedThreshold,
+    );
+    const colHeaders =
+      oversized && options.includeOversizedColumns
+        ? new Map<number, string>()
+        : undefined;
+    const colValues =
+      oversized && options.includeOversizedColumns
+        ? new Map<number, number[]>()
+        : undefined;
 
-    let scannedRows = 0;
-    for (const rowMatch of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
-      if (scannedRows >= maxXmlRowsPerSheet) break;
-      scannedRows++;
-      const rowInner = rowMatch[2] ?? "";
-      for (const cellMatch of rowInner.matchAll(
-        /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
-      )) {
-        const attrs = cellMatch[1] ?? "";
-        const inner = cellMatch[2] ?? "";
-        if (!inner) continue;
-        const ref = attrs.match(/\br="([A-Z]+)(\d+)"/);
-        const colLetters = ref?.[1];
-        const rowStr = ref?.[2];
-        if (!colLetters || !rowStr) continue;
-        const rowNum = Number(rowStr);
-        const colIdx = colLettersToIndex(colLetters);
-        const cellType = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
-        const vText = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+    if (oversized) {
+      await streamXlsxWorksheetRows(
+        buffer,
+        entry,
+        (_rowAttrs, rowInner) => {
+          parseRowInnerCells(
+            rowInner,
+            sharedStrings,
+            rowLabels,
+            rowCells,
+            colHeaders,
+            colValues,
+            maxXmlRowsPerSheet,
+          );
+        },
+        { maxRows: maxXmlRowsPerSheet },
+      );
+    } else {
+      const xml = await inflateZipEntryText(bytes, view, entry, decoder);
+      if (!xml) continue;
+      let scannedRows = 0;
+      for (const rowMatch of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
+        if (scannedRows >= maxXmlRowsPerSheet) break;
+        scannedRows++;
+        parseRowInnerCells(
+          rowMatch[2] ?? "",
+          sharedStrings,
+          rowLabels,
+          rowCells,
+        );
+      }
+    }
 
-        if (
-          cellType === "s" ||
-          cellType === "str" ||
-          cellType === "inlineStr"
-        ) {
-          let label = "";
-          if (cellType === "s" && vText !== undefined) {
-            label = sharedStrings[Number(vText)] || "";
-          } else if (cellType === "inlineStr") {
-            const inlineText = inner.match(/<t\b[^>]*>([\s\S]*?)<\/t>/)?.[1];
-            label = inlineText !== undefined ? unescapeXml(inlineText) : "";
-          } else if (vText !== undefined) {
-            label = unescapeXml(vText);
-          }
-          const trimmed = label.trim().slice(0, 40);
-          const existing = rowLabels.get(rowNum);
-          if (trimmed && (!existing || colIdx < existing.colIdx)) {
-            rowLabels.set(rowNum, { colIdx, text: trimmed });
-          }
-          continue;
-        }
-
-        if (vText === undefined) continue;
-        const num = Number(vText);
-        if (!Number.isFinite(num)) continue;
-        const list = rowCells.get(rowNum) || [];
-        list.push({ colIdx, colLetters, value: num });
-        rowCells.set(rowNum, list);
+    if (colValues) {
+      for (const [colIdx, vals] of colValues) {
+        if (vals.length < 8) continue;
+        oversizedColSeries.push({
+          sheet: sheetName,
+          name: colHeaders?.get(colIdx) || `Column ${colIdx + 1}`,
+          values: vals,
+          orientation: "column",
+        });
       }
     }
 
@@ -756,7 +826,7 @@ export async function parseXlsxHorizontalSeries(
                 labelInfo && labelInfo.colIdx < first.colIdx
                   ? `${labelInfo.text} (${range})`
                   : `Row ${rowNum} (${range})`;
-              series.push({
+              rowSeries.push({
                 sheet: sheetName,
                 name: labelPrefix,
                 values: cells.slice(runStart, i).map((c) => c.value),
@@ -772,7 +842,20 @@ export async function parseXlsxHorizontalSeries(
     }
   }
 
-  return series;
+  return { rowSeries, oversizedColSeries };
+}
+
+export async function parseXlsxHorizontalSeries(
+  buffer: ArrayBuffer,
+  maxRowsPerSheet = 120,
+  maxXmlRowsPerSheet = 400,
+): Promise<NumericSeries[]> {
+  const { rowSeries } = await parseXlsxSeriesWithStreaming(
+    buffer,
+    maxRowsPerSheet,
+    maxXmlRowsPerSheet,
+  );
+  return rowSeries;
 }
 
 export function parseDelimitedHorizontalSeries(
@@ -858,8 +941,19 @@ export async function scanXlsxMatlabPrng(
   columns: ColumnData[] = [],
   extraSeeds: number[] = [],
 ): Promise<MatlabPrngHit[]> {
-  const rowSeries = await parseXlsxHorizontalSeries(buffer);
+  const { rowSeries, oversizedColSeries } = await parseXlsxSeriesWithStreaming(
+    buffer,
+    120,
+    400,
+    { includeOversizedColumns: true },
+  );
   const colSeries = columnsToNumericSeries(columns);
+  const existingCols = new Set(colSeries.map((c) => `${c.sheet}::${c.name}`));
+  for (const extra of oversizedColSeries) {
+    if (!existingCols.has(`${extra.sheet}::${extra.name}`)) {
+      colSeries.push(extra);
+    }
+  }
   return scanMatlabPrngSeries([...rowSeries, ...colSeries], extraSeeds);
 }
 

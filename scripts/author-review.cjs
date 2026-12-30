@@ -120,6 +120,25 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await page
         .getByLabel("Manuscript text")
         .fill(manuscriptTitle + "\n" + quote);
+      await btn("Dissertation workspace").click();
+      const saveText = btn("Save review text in this browser");
+      await saveText.waitFor();
+      const trackedCount = page.getByText("Tracked local files", { exact: true }).locator("+ span");
+      const expectCount = async (count) => {
+        await trackedCount.filter({ hasText: new RegExp("^" + count + "$") }).waitFor();
+        await btn("Re-scan hashes & scripts").waitFor();
+      };
+      await expectCount(0);
+      await saveText.click();
+      await expectCount(1);
+      await btn("Reset workspace").click();
+      await expectCount(0);
+      await btn("Hide workspace").click();
+      await btn("Dissertation workspace").click();
+      await saveText.waitFor();
+      await expectCount(0);
+      await btn("Hide workspace").click();
+      assert.deepEqual(requests, []);
       await btn("Check numbers and wording on this device").click();
       await page
         .getByText(/1 local check/)
