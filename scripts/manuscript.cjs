@@ -7,11 +7,11 @@ async function checkBaselineRecovery(page, key) {
   const save = action("Save baseline for next draft");
   const forget = action("Forget baseline");
   const stored = () => page.evaluate(k => localStorage.getItem(k), key);
-  const block = async method => page.evaluate(({ key, method }) => {
-    const original = Storage.prototype[method];
-    window.restoreStorage = () => { Storage.prototype[method] = original; };
-    Storage.prototype[method] = function (k, ...args) {
-      if (k === key) throw new DOMException("Blocked", "SecurityError");
+  const block = async method => page.evaluate(({ key: target, method: operation }) => {
+    const original = Storage.prototype[operation];
+    window.restoreStorage = () => { Storage.prototype[operation] = original; };
+    Storage.prototype[operation] = function (k, ...args) {
+      if (k === target) throw new DOMException("Blocked", "SecurityError");
       return original.call(this, k, ...args);
     };
   }, { key, method });
