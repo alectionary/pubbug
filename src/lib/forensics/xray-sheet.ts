@@ -69,7 +69,9 @@ export interface SpreadsheetAnomaly {
     | "interior_cohort_reuse"
     | "dose_mosaic_reuse"
     | "monotonic_axis_tail_splice"
-    | "hematology_subset_conservation";
+    | "hematology_subset_conservation"
+    | "formula_reference_discontinuity"
+    | "joint_row_record_reuse";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -6141,6 +6143,433 @@ function runPeerWorkbookDetectors(
   scanInteriorAndDoseMosaicReuse(blocks, anomalies);
   scanMonotonicAxisTailSplice(sheets, anomalies);
   scanWorkbookHematologyConservation(sheets, anomalies);
+  scanVerticalFormulaReferenceDiscontinuity(sheets, anomalies);
+  scanJointRowRecordReuse(sheets, anomalies);
+}
+
+function scanVerticalFormulaReferenceDiscontinuity(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  for (const sheet of sheets) {
+    const cellVals = new Map<string, number>();
+    const formulasByCol = new Map<string, Map<number, string>>();
+    for (let r = 0; r < sheet.rowCount; r++) {
+      const row = sheet.rows[r];
+      if (!row) continue;
+      for (let c = 0; c < row.length; c++) {
+        const cell = row[c];
+        if (!cell) continue;
+        if (cell.num !== null) cellVals.set(cell.ref, cell.num);
+        if (cell.formula && cell.formula.length <= 512) {
+          const letter = indexToCol(c);
+          let colMap = formulasByCol.get(letter);
+          if (!colMap) {
+            colMap = new Map<number, string>();
+            formulasByCol.set(letter, colMap);
+          }
+          colMap.set(r + 1, cell.formula);
+        }
+      }
+    }
+
+    for (const [colLetter, fMap] of formulasByCol) {
+      if (fMap.size < 3) continue;
+      const rows = [...fMap.keys()].toSorted((a, b) => a - b);
+      for (const r of rows) {
+        const fPrev = fMap.get(r - 1);
+        const fCur = fMap.get(r);
+        const fNext = fMap.get(r + 1);
+        if (!fPrev || !fCur || !fNext) continue;
+
+        const normPrev = normalizeFormulaRelative(fPrev, r - 1);
+        const normNext = normalizeFormulaRelative(fNext, r + 1);
+        if (!normPrev || normPrev !== normNext) continue;
+
+        const normCur = normalizeFormulaRelative(fCur, r);
+        if (normCur === normPrev) continue;
+
+        const expectedExpr = instantiateRelativeFormula(normPrev, r);
+        if (!expectedExpr) continue;
+        const expected = evalSimpleExcelFormula(expectedExpr, cellVals);
+        const actual = cellVals.get(`${colLetter}${r}`);
+        if (expected === null || actual === undefined || !Number.isFinite(actual)) {
+          continue;
+        }
+        const tol = Math.max(
+          1e-6,
+          1e-4 * Math.max(Math.abs(actual), Math.abs(expected)),
+        );
+        if (Math.abs(actual - expected) <= tol) continue;
+
+        const fCurTrim = fCur.startsWith("=") ? fCur : `=${fCur}`;
+        const fPrevTrim = fPrev.startsWith("=") ? fPrev : `=${fPrev}`;
+        const fNextTrim = fNext.startsWith("=") ? fNext : `=${fNext}`;
+        anomalies.push({
+          id: `formula-ref-disc-${sheet.name}-${colLetter}${r}`,
+          kind: "formula_reference_discontinuity",
+          severity: "HIGH",
+          sheet: sheet.name,
+          location: `${sheet.name}!${colLetter}${r}`,
+          title: `Formula reference discontinuity at ${colLetter}${r} (${fCurTrim} vs expected =${expectedExpr})`,
+          detail: `In "${sheet.name}" column ${colLetter}, cell ${colLetter}${r} has formula ${fCurTrim} (value ${actual.toPrecision(6)}), breaking the identical relative formula pattern shared by its vertical neighbors ${colLetter}${r - 1} (${fPrevTrim}) and ${colLetter}${r + 1} (${fNextTrim}), which translate to =${expectedExpr} (value ${expected.toPrecision(6)}) (LagouSage/NoFake audit_formulas).`,
+          cells: [`${colLetter}${r - 1}`, `${colLetter}${r}`, `${colLetter}${r + 1}`],
+          meta: {
+            excelFormula: `=${expectedExpr}`,
+          },
+        });
+      }
+    }
+  }
+}
+
+const JOINT_SUPP_SHEET_RE =
+  /(?:\bsupp(?:l|lement(?:ary)?)?\b|\bext(?:ended)?\s*data\b|\b(?:fig(?:ure)?\.?\s*)?s\d|\btable\s*s\d)/i;
+
+function isAxisGridSequence(vals: number[]): boolean {
+  if (vals.length < 3) return true;
+  const uniq = new Set(vals.map((v) => jointQuantKey(v)));
+  if (uniq.size < 3) return true;
+  const first = vals[0] ?? 0;
+  const last = vals[vals.length - 1] ?? 0;
+  const span = Math.abs(last - first);
+  if (span <= 1e-12) return true;
+  const step = (last - first) / (vals.length - 1);
+  let isLinear = true;
+  for (let i = 1; i < vals.length - 1; i++) {
+    const expected = first + step * i;
+    const actual = vals[i] ?? 0;
+    if (Math.abs(actual - expected) > Math.max(1e-6, 1e-3 * span)) {
+      isLinear = false;
+      break;
+    }
+  }
+  if (isLinear) return true;
+  if (vals.every((v) => v > 0)) {
+    const logVals = vals.map((v) => Math.log(v));
+    const logDiffs: number[] = [];
+    for (let i = 1; i < logVals.length; i++) {
+      logDiffs.push((logVals[i] ?? 0) - (logVals[i - 1] ?? 0));
+    }
+    const sortedLogDiffs = logDiffs.toSorted((a, b) => a - b);
+    const medLogStep = sortedLogDiffs[Math.floor(sortedLogDiffs.length / 2)] ?? 0;
+    if (Math.abs(medLogStep) > 1e-9) {
+      let geoMatches = 0;
+      for (const d of logDiffs) {
+        const mult = Math.round(d / medLogStep);
+        if (mult >= 1 && mult <= 3 && Math.abs(d - mult * medLogStep) <= 1e-2 * Math.abs(medLogStep)) {
+          geoMatches++;
+        }
+      }
+      if (geoMatches >= Math.ceil(0.8 * logDiffs.length)) return true;
+    }
+  }
+  return false;
+}
+
+function jointQuantKey(v: number): string {
+  if (v === 0) return "0";
+  return Number(v.toPrecision(12)).toString();
+}
+
+function scanJointRowRecordReuse(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  const MAX_ROWS = 1500;
+  const MAX_COLS = 64;
+  const MAX_POSTINGS = 50000;
+  const MAX_BUCKET = 128;
+
+  interface SheetMatrix {
+    sheet: ParsedSheet;
+    nRows: number;
+    nCols: number;
+    nums: (number | null)[][];
+    textByCol: string[][];
+    isSupp: boolean;
+  }
+
+  const mats: SheetMatrix[] = [];
+  for (const sheet of sheets) {
+    if (sheet.rowCount < 4 || sheet.colCount < 3) continue;
+    const nRows = Math.min(sheet.rowCount, MAX_ROWS);
+    const nCols = Math.min(sheet.colCount, MAX_COLS);
+    const nums: (number | null)[][] = [];
+    const textByCol: string[][] = [];
+    for (let r = 0; r < nRows; r++) {
+      const row = sheet.rows[r];
+      const vec: (number | null)[] = Array.from({ length: nCols }, () => null);
+      const tvec: string[] = Array.from({ length: nCols }, () => "");
+      if (row) {
+        for (let c = 0; c < Math.min(row.length, nCols); c++) {
+          const cell = row[c];
+          if (!cell) continue;
+          if (cell.num !== null && Number.isFinite(cell.num) && !cell.formula) {
+            vec[c] = cell.num;
+          } else if (cell.num === null && !cell.formula && cell.value.trim()) {
+            tvec[c] = cell.value.trim().toLowerCase().replace(/\s+/g, " ");
+          }
+        }
+      }
+      nums.push(vec);
+      textByCol.push(tvec);
+    }
+    mats.push({
+      sheet,
+      nRows,
+      nCols,
+      nums,
+      textByCol,
+      isSupp: JOINT_SUPP_SHEET_RE.test(sheet.name),
+    });
+  }
+
+  let emitted = 0;
+  for (let aIdx = 0; aIdx < mats.length && emitted < 25; aIdx++) {
+    const a = mats[aIdx];
+    if (!a) continue;
+    for (let bIdx = aIdx; bIdx < mats.length && emitted < 25; bIdx++) {
+      const b = mats[bIdx];
+      if (!b) continue;
+      const sameSheet = aIdx === bIdx;
+      // Suppress benign main-vs-supplement shared-cohort re-plots
+      if (!sameSheet && a.isSupp !== b.isSupp) continue;
+      const sharedCols = Math.min(a.nCols, b.nCols);
+      if (sharedCols < 3) continue;
+
+      const votes = new Map<number, number>();
+      let postings = 0;
+      const stride = b.nRows;
+
+      for (let c = 0; c < sharedCols; c++) {
+        const left = new Map<string, number[]>();
+        const right = new Map<string, number[]>();
+        for (let r = 0; r < a.nRows; r++) {
+          const v = a.nums[r]?.[c];
+          if (v === null || v === undefined || v === 0) continue;
+          const k = jointQuantKey(v);
+          let list = left.get(k);
+          if (!list) {
+            list = [];
+            left.set(k, list);
+          }
+          list.push(r);
+        }
+        if (sameSheet) {
+          for (const [, list] of left) {
+            if (list.length < 2) continue;
+            const pairs = (list.length * (list.length - 1)) / 2;
+            if (pairs > MAX_BUCKET || postings + pairs > MAX_POSTINGS) continue;
+            postings += pairs;
+            for (let p = 0; p < list.length; p++) {
+              const ri = list[p] ?? 0;
+              for (let q = p + 1; q < list.length; q++) {
+                const rj = list[q] ?? 0;
+                const key = ri * stride + rj;
+                votes.set(key, (votes.get(key) ?? 0) + 1);
+              }
+            }
+          }
+        } else {
+          for (let r = 0; r < b.nRows; r++) {
+            const v = b.nums[r]?.[c];
+            if (v === null || v === undefined || v === 0) continue;
+            const k = jointQuantKey(v);
+            if (!left.has(k)) continue;
+            let list = right.get(k);
+            if (!list) {
+              list = [];
+              right.set(k, list);
+            }
+            list.push(r);
+          }
+          for (const [k, rList] of right) {
+            const lList = left.get(k);
+            if (!lList) continue;
+            const pairs = lList.length * rList.length;
+            if (pairs > MAX_BUCKET || postings + pairs > MAX_POSTINGS) continue;
+            postings += pairs;
+            for (const ri of lList) {
+              for (const rj of rList) {
+                const key = ri * stride + rj;
+                votes.set(key, (votes.get(key) ?? 0) + 1);
+              }
+            }
+          }
+        }
+      }
+
+      const rawMatches: Array<{
+        i: number;
+        j: number;
+        eq: number;
+        ok: number;
+        matchedCols: number[];
+      }> = [];
+      for (const [key, vCount] of votes) {
+        if (vCount < 2) continue;
+        const i = Math.floor(key / stride);
+        const j = key % stride;
+        const rowA = a.nums[i];
+        const rowB = b.nums[j];
+        if (!rowA || !rowB) continue;
+        let ok = 0;
+        let eq = 0;
+        const uniqVals = new Set<string>();
+        const matchedCols: number[] = [];
+        for (let c = 0; c < sharedCols; c++) {
+          const va = rowA[c];
+          const vb = rowB[c];
+          if (va === null || va === undefined || vb === null || vb === undefined) {
+            continue;
+          }
+          if (va === 0 && vb === 0) continue;
+          ok++;
+          if (Math.abs(va - vb) <= 1e-12 * Math.max(1, Math.abs(va), Math.abs(vb))) {
+            eq++;
+            uniqVals.add(jointQuantKey(va));
+            matchedCols.push(c);
+          }
+        }
+        if (eq >= 3 && eq >= 0.75 * ok && uniqVals.size >= 2) {
+          rawMatches.push({ i, j, eq, ok, matchedCols });
+        }
+      }
+      if (rawMatches.length < 3) continue;
+
+      const lCount = new Map<number, number>();
+      const rCount = new Map<number, number>();
+      for (const m of rawMatches) {
+        lCount.set(m.i, (lCount.get(m.i) ?? 0) + 1);
+        rCount.set(m.j, (rCount.get(m.j) ?? 0) + 1);
+        if (sameSheet) {
+          lCount.set(m.j, (lCount.get(m.j) ?? 0) + 1);
+          rCount.set(m.i, (rCount.get(m.i) ?? 0) + 1);
+        }
+      }
+      const chosen = rawMatches
+        .filter((m) => lCount.get(m.i) === 1 && rCount.get(m.j) === 1)
+        .toSorted((p, q) => p.i - q.i);
+      if (chosen.length < 3) continue;
+
+      // Group chosen pairs into contiguous runs (prevents scattered summary extractions)
+      const groups: typeof chosen[] = [];
+      let curGroup: typeof chosen = [];
+      for (const m of chosen) {
+        const prev = curGroup[curGroup.length - 1];
+        if (
+          !prev ||
+          (m.i - prev.i <= 2 && Math.abs(m.j - prev.j) <= 2 && m.j !== prev.j)
+        ) {
+          curGroup.push(m);
+        } else {
+          if (curGroup.length >= 3) groups.push(curGroup);
+          curGroup = [m];
+        }
+      }
+      if (curGroup.length >= 3) groups.push(curGroup);
+
+      // Focus on short 2D multi-column blocks (3-15 rows); longer runs are handled by column/partial detectors
+      if (!sameSheet && groups.length > 3) continue;
+
+      for (const grp of groups) {
+        if (grp.length < 3 || grp.length > 15) continue;
+        const totalMatched = grp.reduce((s, m) => s + m.eq, 0);
+        if (totalMatched < 12) continue;
+
+        const minI = grp[0]?.i ?? 0;
+        const maxI = grp[grp.length - 1]?.i ?? 0;
+        const jVals = grp.map((m) => m.j);
+        const minJ = Math.min(...jVals);
+        const maxJ = Math.max(...jVals);
+        if (sameSheet && maxI >= minJ && maxJ >= minI) continue;
+
+        const distinctNonInt = new Set<string>();
+        const distinctAll = new Set<string>();
+        const colSet = new Set<number>();
+        for (const m of grp) {
+          for (const c of m.matchedCols) {
+            colSet.add(c);
+            const v = a.nums[m.i]?.[c];
+            if (v !== null && v !== undefined && v !== 0) {
+              const k = jointQuantKey(v);
+              distinctAll.add(k);
+              if (Math.abs(v - Math.round(v)) > 1e-9) {
+                distinctNonInt.add(k);
+              }
+            }
+          }
+        }
+        if (distinctNonInt.size < 6 || distinctAll.size < 8) continue;
+
+        // Require at least 2 columns that are not constant or evenly spaced linear grids
+        const colList = [...colSet].toSorted((p, q) => p - q);
+        let nonGridCols = 0;
+        for (const c of colList) {
+          const seq: number[] = [];
+          for (const m of grp) {
+            const v = a.nums[m.i]?.[c];
+            if (v !== null && v !== undefined) seq.push(v);
+          }
+          if (seq.length >= 3 && !isAxisGridSequence(seq)) {
+            nonGridCols++;
+          }
+        }
+        if (nonGridCols < 2) continue;
+
+        // Suppress cross-sheet shared-entity re-plots where leading text row labels match identically
+        if (!sameSheet) {
+          const firstMatchCol = colList[0] ?? 0;
+          let sameLabelBlock = false;
+          for (let tc = 0; tc < firstMatchCol; tc++) {
+            let labeled = 0;
+            let sameLbl = 0;
+            for (const m of grp) {
+              const la = a.textByCol[m.i]?.[tc] ?? "";
+              const lb = b.textByCol[m.j]?.[tc] ?? "";
+              if (la && lb) {
+                labeled++;
+                if (la === lb) sameLbl++;
+              }
+            }
+            if (labeled >= 3 && sameLbl === labeled) {
+              sameLabelBlock = true;
+              break;
+            }
+          }
+          if (sameLabelBlock) continue;
+        }
+
+        const firstCol = indexToCol(colList[0] ?? 0);
+        const lastCol = indexToCol(colList[colList.length - 1] ?? 0);
+        const rangeA = `${a.sheet.name}!${firstCol}${minI + 1}:${lastCol}${maxI + 1}`;
+        const rangeB = `${b.sheet.name}!${firstCol}${minJ + 1}:${lastCol}${maxJ + 1}`;
+        const sampleCells: string[] = [];
+        for (const m of grp.slice(0, 6)) {
+          for (const c of m.matchedCols.slice(0, 4)) {
+            sampleCells.push(`${indexToCol(c)}${m.i + 1}`);
+          }
+        }
+
+        anomalies.push({
+          id: `joint-row-reuse-${a.sheet.name}-${minI + 1}-${b.sheet.name}-${minJ + 1}`,
+          kind: "joint_row_record_reuse",
+          severity: "CRITICAL",
+          sheet: a.sheet.name,
+          location: `${rangeA} ↔ ${rangeB}`,
+          title: `Multi-column row-record block reuse (${grp.length} rows × ${colList.length} cols, ${totalMatched} exact literal cells)`,
+          detail: `Contiguous literal block ${rangeA} matches ${rangeB} one-to-one across ${grp.length} rows and ${colList.length} columns (${totalMatched} exact non-zero numeric cells, ${distinctNonInt.size} distinct non-integer values across ${nonGridCols} non-grid columns) (LagouSage/NoFake audit_patterns::joint).`,
+          cells: sampleCells.slice(0, 24),
+          meta: {
+            literalOnly: true,
+            crossSheet: !sameSheet,
+          },
+        });
+        emitted++;
+      }
+    }
+  }
 }
 
 function decodeBiff8Rk(rk: number): number {
