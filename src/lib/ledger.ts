@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { readFallbackDataText, readHeadFromDataFile } from "./data-file";
 import { applyDecisions } from "./domain/decisions";
 import { scopeOfFinding } from "./domain/scope";
-import { appliesTo, caseParticipation, communityScope } from "./review-scope";
+import { caseParticipation, communityScope, createScopeMatcher } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
 import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
 import type answersData from "../../data/editorial-answers.json";
@@ -850,17 +850,30 @@ export const STATIC_CASES: UnifiedCase[] = lazyArrayProxy(() =>
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
+const reviewQueueCache = new WeakMap<CommunitySnapshot, ReturnType<typeof reviewQueue>>();
+let staticReviewQueueCache: ReturnType<typeof reviewQueue> | undefined;
+
 export function currentReviewQueue(data?: CommunitySnapshot | null) {
+  if (!data) {
+    if (staticReviewQueueCache) return staticReviewQueueCache;
+  } else {
+    const cached = reviewQueueCache.get(data);
+    if (cached) return cached;
+  }
   const queue = data?.queue ?? [];
   const targets = [
     ...STATIC_CASES.filter(c => c.pbId),
     ...queue.map(communityScope),
   ];
+  const matcher = createScopeMatcher(targets);
   const reviews = (data?.reviews ?? []).flatMap(entry => {
-    const target = targets.find(c => appliesTo(c, entry));
+    const target = matcher.find(entry);
     return target?.pbId ? [{ finding: target.pbId }] : [];
   });
-  return reviewQueue(reviews, queue);
+  const built = reviewQueue(reviews, queue);
+  if (!data) staticReviewQueueCache = built;
+  else reviewQueueCache.set(data, built);
+  return built;
 }
 
 export function caseDecision(status: CaseStatus) {
