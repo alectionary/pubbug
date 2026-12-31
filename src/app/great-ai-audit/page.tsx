@@ -22,6 +22,7 @@ import {
   RecheckLedger,
   VisualProofPanel,
 } from "./AuditVisuals";
+import { AuditShowcase } from "./AuditShowcase";
 import { HeroSearch } from "./HeroSearch";
 import styles from "./audit.module.css";
 
@@ -171,14 +172,19 @@ export default function GreatAiAudit() {
           <span className={styles.eyebrowDate}>Snapshot {summary.asOf}</span>
         </div>
 
-        <h1 className={styles.heroTitle}>{title}</h1>
-        <p className={styles.heroLead}>
-          In December 2026, independent groups used AI tools and statistical
-          screens to flag {format(summary.totalPapers)} published papers across{" "}
-          {summary.totalSources} projects. PubBug links their reports by paper
-          identifier and checks original spreadsheets, tables, and formulas one
-          calculation at a time.
-        </p>
+        <div className={styles.heroSplit}>
+          <div className={styles.heroIntro}>
+            <h1 className={styles.heroTitle}>{title}</h1>
+            <p className={styles.heroLead}>
+              In December 2026, independent groups used AI tools and statistical
+              screens to flag {format(summary.totalPapers)} published papers
+              across {summary.totalSources} projects. PubBug links their reports
+              by paper identifier and checks original spreadsheets, tables, and
+              formulas one calculation at a time.
+            </p>
+          </div>
+          <AuditShowcase />
+        </div>
 
         <HeroSearch
           totalPapers={summary.totalPapers}
