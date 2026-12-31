@@ -5,6 +5,7 @@ import { pubmedSnapshot } from "./pubmed-snapshot";
 import { fromMeans,sourceMeans,type Means } from "./domain/dependency-replay";
 import { DatabaseSync } from "node:sqlite";
 import { doiKey } from "./domain/map-sources";
+import { getProcessMap } from "./process-cache";
 
 type Paper={pmc:number;pmid:number|null;doi:string|null;journal:string;year:number|null};
 type Catalog={rows:number;withDoi:number;source:string;modified:string;built:number};
@@ -21,7 +22,7 @@ const MEANS_BATCH_SIZE=400;
 
 type Prepared=ReturnType<DatabaseSync["prepare"]>;
 type CachedDb={sig:string;checkedAt:number;db:DatabaseSync;stmts:Map<string,Prepared>};
-const dbPool=new Map<string,CachedDb>();
+const dbPool=getProcessMap<string,CachedDb>("dependency-index:dbPool");
 
 function closeCachedDb(path:string){
   const existing=dbPool.get(path);
@@ -48,7 +49,7 @@ function getCachedDb(path:string):CachedDb|null{
       if(oldest!==undefined) closeCachedDb(oldest);
     }
     const db=new DatabaseSync(path,{readOnly:true});
-    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON;");
+    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
     const entry:CachedDb={sig,checkedAt:now,db,stmts:new Map()};
     dbPool.set(path,entry);
     return entry;

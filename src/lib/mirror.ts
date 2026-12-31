@@ -5,6 +5,7 @@ import { statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import reviews from "../../data/mirror.json";
+import { getProcessMap, getProcessSlot, setBoundedLru, touchBoundedLru } from "./process-cache";
 import { SITE_URL } from "./seo";
 
 type Section = { id: string; title: string; originalId: string | null; paragraphs: string[]; depth: number };
@@ -19,25 +20,16 @@ type Paper = {
 export const reportUrl = "https://github.com/dnncha/pubbug/issues/new?title=Library%20rights%20review%20";
 const changes = "PubBug extracted prose and tables from JATS, normalised spacing and marked omissions. Some quotations, equations and other elements are omitted. No figures, supplements or bibliography. Check the original for formatting and updates.";
 
-const MAX_PAPER_CACHE = 256;
-const paperCache = new Map<string, { sig: string; paper: MirrorPaper }>();
-const autoPaperCache = new Map<string, MirrorPaper>();
+export const MAX_PAPER_CACHE = 64;
+const paperCache = getProcessMap<string, { sig: string; paper: MirrorPaper }>("mirror:paperCache");
+const autoPaperCache = getProcessMap<string, MirrorPaper>("mirror:autoPaperCache");
 
 function getCachedAutoPaper(key: string): MirrorPaper | undefined {
-  const hit = autoPaperCache.get(key);
-  if (!hit) return undefined;
-  autoPaperCache.delete(key);
-  autoPaperCache.set(key, hit);
-  return hit;
+  return touchBoundedLru(autoPaperCache, key);
 }
 
 function setCachedAutoPaper(key: string, paper: MirrorPaper): void {
-  if (autoPaperCache.has(key)) autoPaperCache.delete(key);
-  else if (autoPaperCache.size >= MAX_PAPER_CACHE) {
-    const oldest = autoPaperCache.keys().next().value;
-    if (oldest !== undefined) autoPaperCache.delete(oldest);
-  }
-  autoPaperCache.set(key, paper);
+  setBoundedLru(autoPaperCache, key, paper, MAX_PAPER_CACHE);
 }
 
 async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | null> {
@@ -63,11 +55,7 @@ async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | 
     const api = SITE_URL + "/api/library?id=" + p.version;
     const paper: MirrorPaper = { ...p, url, api, changes, rightsCheck: "editorial", reviewed: review.reviewed, sha256: review.sha256,
       guide: review.guide, focus: review.focus, audit: review.case ? SITE_URL + "/cases/" + review.case : null };
-    if (paperCache.size >= MAX_PAPER_CACHE) {
-      const oldest = paperCache.keys().next().value;
-      if (oldest !== undefined) paperCache.delete(oldest);
-    }
-    paperCache.set(cacheKey, { sig, paper });
+    setBoundedLru(paperCache, cacheKey, { sig, paper }, MAX_PAPER_CACHE);
     return paper;
   } catch {
     return null;
@@ -92,33 +80,36 @@ type CachedLibraryDb = {
   db: DatabaseSync;
   stmts: Map<string, Prepared>;
 };
-let cachedLibraryDb: CachedLibraryDb | null = null;
+const cachedLibraryDbSlot = getProcessSlot<CachedLibraryDb | null>("mirror:libraryDb");
 
 function closeLibraryDb(): void {
-  if (!cachedLibraryDb) return;
+  const existing = cachedLibraryDbSlot.value;
+  if (!existing) return;
   try {
-    cachedLibraryDb.db.close();
+    existing.db.close();
   } catch {}
-  cachedLibraryDb = null;
+  cachedLibraryDbSlot.value = null;
 }
 
 function openLibraryDb(path: string): CachedLibraryDb | null {
   const now = Date.now();
-  if (cachedLibraryDb && cachedLibraryDb.path === path && now - cachedLibraryDb.checkedAt < STAT_TTL_MS) {
-    return cachedLibraryDb;
+  const existing = cachedLibraryDbSlot.value;
+  if (existing && existing.path === path && now - existing.checkedAt < STAT_TTL_MS) {
+    return existing;
   }
   try {
     const st = statSync(path);
     const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
-    if (cachedLibraryDb && cachedLibraryDb.path === path && cachedLibraryDb.sig === sig) {
-      cachedLibraryDb.checkedAt = now;
-      return cachedLibraryDb;
+    if (existing && existing.path === path && existing.sig === sig) {
+      existing.checkedAt = now;
+      return existing;
     }
     closeLibraryDb();
     const db = new DatabaseSync(path, { readOnly: true });
-    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
-    cachedLibraryDb = { path, sig, checkedAt: now, db, stmts: new Map() };
-    return cachedLibraryDb;
+    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
+    const entry: CachedLibraryDb = { path, sig, checkedAt: now, db, stmts: new Map() };
+    cachedLibraryDbSlot.value = entry;
+    return entry;
   } catch {
     closeLibraryDb();
     return null;

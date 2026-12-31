@@ -4,6 +4,7 @@ import { readFallbackDataText } from "./data-file";
 import { priority, type ReviewPriority } from "./domain/review-priority";
 import { rowProminence, type RowModel } from "./domain/row-model";
 import type { Observation, ObservedPaper } from "./paper-observations";
+import { getProcessSingleton } from "./process-cache";
 
 type EvidenceRow = {
   rule: "outside" | "coefficient" | "mean_square" | "fraction" | "meta_i2" | "ml_accuracy" | "ml_f1";
@@ -16,33 +17,28 @@ type EvidenceRow = {
 type RowContextMap = Record<string, Record<string, [number[], number, string[], string, string[]]>>;
 type RowRelease = { method: string; fitted?: RowModel & { high: number } };
 
-let modelCache: RowRelease | undefined;
-let bySourceCache: RowContextMap | undefined;
-
 function getModel(): RowRelease {
-  if (!modelCache) {
+  return getProcessSingleton("flag-impact:model", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "row-prominence.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("row-prominence.json", error);
     }
-    modelCache = JSON.parse(raw) as RowRelease;
-  }
-  return modelCache;
+    return JSON.parse(raw) as RowRelease;
+  });
 }
 
 function getBySource(): RowContextMap {
-  if (!bySourceCache) {
+  return getProcessSingleton("flag-impact:bySource", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "row-context.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("row-context.json", error);
     }
-    bySourceCache = JSON.parse(raw) as RowContextMap;
-  }
-  return bySourceCache;
+    return JSON.parse(raw) as RowContextMap;
+  });
 }
 
 function evidence(row: EvidenceRow) {

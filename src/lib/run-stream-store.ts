@@ -1,4 +1,5 @@
 export const MAX_RUN_STREAM_CHARS = 250_000;
+export const MAX_RUN_STREAMS = 64;
 
 const streams = new Map<string, string>();
 const listeners = new Map<string, Set<() => void>>();
@@ -7,6 +8,28 @@ function clampTail(text: string): string {
   return text.length > MAX_RUN_STREAM_CHARS
     ? text.slice(text.length - MAX_RUN_STREAM_CHARS)
     : text;
+}
+
+function storeStream(runId: string, text: string): void {
+  if (streams.has(runId)) {
+    streams.delete(runId);
+  } else {
+    while (streams.size >= MAX_RUN_STREAMS) {
+      let evictKey: string | undefined;
+      for (const key of streams.keys()) {
+        if (!listeners.has(key)) {
+          evictKey = key;
+          break;
+        }
+      }
+      if (evictKey === undefined) {
+        evictKey = streams.keys().next().value;
+      }
+      if (evictKey === undefined) break;
+      streams.delete(evictKey);
+    }
+  }
+  streams.set(runId, text);
 }
 
 function notify(runId: string): void {
@@ -23,7 +46,7 @@ export function appendRunStream(runId: string, chunk: string): void {
     chunk.length >= MAX_RUN_STREAM_CHARS
       ? clampTail(chunk)
       : clampTail((streams.get(runId) ?? "") + chunk);
-  streams.set(runId, next);
+  storeStream(runId, next);
   notify(runId);
 }
 
@@ -37,7 +60,7 @@ export function setRunStream(runId: string, text: string): void {
   if (next === "") {
     streams.delete(runId);
   } else {
-    streams.set(runId, next);
+    storeStream(runId, next);
   }
   notify(runId);
 }

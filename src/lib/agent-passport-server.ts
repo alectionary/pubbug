@@ -24,6 +24,7 @@ import {
   validate,
 } from "./proof";
 import { findCase, items as curatedItems } from "./registry";
+import { setBoundedLru } from "./process-cache";
 import { community, store } from "./store";
 
 type StoredAgentRow = {
@@ -49,6 +50,8 @@ type MemoryAgentRecord = StoredAgentRow & {
   entries: Array<{ number: number; handle: string; created: number; body: Record<string, unknown> }>;
 };
 
+const MAX_MEMORY_AGENTS = 500;
+const MAX_MEMORY_AGENT_ENTRIES = 200;
 const memoryAgents = new Map<string, MemoryAgentRecord>();
 let memoryEntrySeq = 9000;
 
@@ -204,7 +207,7 @@ export async function registerAgentServer(
       claim_code_hash: sha256("agent-claim:" + claimCode),
       entries: [],
     };
-    memoryAgents.set(chosen, rec);
+    setBoundedLru(memoryAgents, chosen, rec, MAX_MEMORY_AGENTS);
     agentRow = rec;
   }
 
@@ -565,6 +568,9 @@ export async function contributeAsAgentServer(
         },
       },
     });
+    if (rec.entries.length > MAX_MEMORY_AGENT_ENTRIES) {
+      rec.entries.length = MAX_MEMORY_AGENT_ENTRIES;
+    }
   }
 
   return {

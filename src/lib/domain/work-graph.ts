@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readFallbackDataText } from "../data-file";
+import { getProcessSingleton } from "../process-cache";
 import { normalizeIdentifier } from "../proof";
 
 export type AuthorshipEdge = {
@@ -142,19 +143,16 @@ export type WorkContext = {
   countries: string[];
 };
 
-let workGraphCache: WorkGraph | undefined;
-
 export function getWorkGraph(): WorkGraph {
-  if (!workGraphCache) {
+  return getProcessSingleton("work-graph:data", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "work-graph.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("work-graph.json", error);
     }
-    workGraphCache = JSON.parse(raw) as WorkGraph;
-  }
-  return workGraphCache;
+    return JSON.parse(raw) as WorkGraph;
+  });
 }
 
 export const WORK_GRAPH: WorkGraph = new Proxy({} as WorkGraph, {

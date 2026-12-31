@@ -1,3 +1,4 @@
+import { getProcessMap, setBoundedLru, touchBoundedLru } from "../process-cache";
 import { isBenignSdSemPair, isPhysicalAxisHeader } from "./xray-sheet";
 import {
   DEFAULT_STREAM_MAX_ROWS,
@@ -329,8 +330,9 @@ class MT19937 {
   }
 }
 
-const PRNG_CACHE_MAX = 512;
-const prngPrefixCache = new Map<string, Float64Array>();
+const PRNG_CACHE_MAX = 128;
+const PRNG_MAX_CACHED_LEN = 65_536;
+const prngPrefixCache = getProcessMap<string, Float64Array>("forensics:supplement:prngPrefixCache");
 
 function getPrngSequence(
   family: PrngHit["family"],
@@ -338,13 +340,14 @@ function getPrngSequence(
   length: number,
 ): Float64Array {
   const key = `${family}:${seed}`;
-  const cached = prngPrefixCache.get(key);
+  const cached = touchBoundedLru(prngPrefixCache, key);
   if (cached && cached.length >= length) {
-    prngPrefixCache.delete(key);
-    prngPrefixCache.set(key, cached);
     return cached;
   }
-  const targetLen = cached ? Math.max(length, cached.length * 2) : length;
+  const targetLen =
+    cached && length <= PRNG_MAX_CACHED_LEN
+      ? Math.min(PRNG_MAX_CACHED_LEN, Math.max(length, cached.length * 2))
+      : length;
   const mode: "numpy" | "python" | "r" =
     family === "python_random"
       ? "python"
@@ -362,13 +365,9 @@ function getPrngSequence(
   } else {
     for (let i = 0; i < targetLen; i++) out[i] = mt.nextDouble();
   }
-  if (cached) {
-    prngPrefixCache.delete(key);
-  } else if (prngPrefixCache.size >= PRNG_CACHE_MAX) {
-    const oldest = prngPrefixCache.keys().next().value;
-    if (oldest !== undefined) prngPrefixCache.delete(oldest);
+  if (targetLen <= PRNG_MAX_CACHED_LEN) {
+    setBoundedLru(prngPrefixCache, key, out, PRNG_CACHE_MAX);
   }
-  prngPrefixCache.set(key, out);
   return out;
 }
 

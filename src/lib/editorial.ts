@@ -3,19 +3,21 @@ import { readFile, stat } from "node:fs/promises";
 import { z } from "zod";
 import type { Entry } from "./community";
 import { STATIC_CASES } from "./ledger";
+import { getProcessSingleton, getProcessSlot } from "./process-cache";
 import pins from "../../data/review-pins.json";
 import { createScopeMatcher } from "./review-scope";
 
-let staticScopeMatcher: ReturnType<typeof createScopeMatcher<(typeof STATIC_CASES)[number]>> | undefined;
-
 function getStaticScopeMatcher() {
-  if (!staticScopeMatcher) staticScopeMatcher = createScopeMatcher(STATIC_CASES);
-  return staticScopeMatcher;
+  return getProcessSingleton("editorial:staticScopeMatcher", () =>
+    createScopeMatcher(STATIC_CASES),
+  );
 }
 
 const REVIEWS_PATH = "/var/lib/pubbug-editorial/reviews.json";
 
-let cachedReviews: { key: string; data: Record<string, unknown> } | undefined;
+const cachedReviewsSlot = getProcessSlot<{ key: string; data: Record<string, unknown> }>(
+  "editorial:cachedReviews",
+);
 
 export async function editorialFileKey(): Promise<string> {
   try {
@@ -59,11 +61,11 @@ export async function publishedAssessments(entries: Entry[]) {
   try {
     const key = await editorialFileKey();
     if (!key) return attachAssessments(entries, {});
-    if (cachedReviews?.key !== key) {
+    if (cachedReviewsSlot.value?.key !== key) {
       const contents = await readFile(REVIEWS_PATH, "utf8");
-      cachedReviews = { key, data: JSON.parse(contents) as Record<string, unknown> };
+      cachedReviewsSlot.value = { key, data: JSON.parse(contents) as Record<string, unknown> };
     }
-    return attachAssessments(entries, cachedReviews.data);
+    return attachAssessments(entries, cachedReviewsSlot.value.data);
   } catch {
     return attachAssessments(entries, {});
   }

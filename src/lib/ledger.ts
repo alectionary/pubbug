@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { readFallbackDataText, readHeadFromDataFile } from "./data-file";
 import { applyDecisions } from "./domain/decisions";
 import { scopeOfFinding } from "./domain/scope";
+import { getProcessSingleton, getProcessSlot, getProcessWeakMap } from "./process-cache";
 import { caseParticipation, communityScope, createScopeMatcher } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
 import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
@@ -326,47 +327,40 @@ type LedgerHeader = {
   visibilityPolicy: RawLedger["visibilityPolicy"];
 };
 
-let rawLedgerCache: RawLedger | undefined;
-let answersCache: EditorialAnswer[] | undefined;
-let readingFieldsCache: Record<string, { field?: string }> | undefined;
-
 function getRawLedger(): RawLedger {
-  if (!rawLedgerCache) {
+  return getProcessSingleton("ledger:rawLedger", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "ledger.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("ledger.json", error);
     }
-    rawLedgerCache = JSON.parse(raw) as RawLedger;
-  }
-  return rawLedgerCache;
+    return JSON.parse(raw) as RawLedger;
+  });
 }
 
 function getAnswers(): EditorialAnswer[] {
-  if (!answersCache) {
+  return getProcessSingleton("ledger:answers", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "editorial-answers.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("editorial-answers.json", error);
     }
-    answersCache = JSON.parse(raw) as EditorialAnswer[];
-  }
-  return answersCache;
+    return JSON.parse(raw) as EditorialAnswer[];
+  });
 }
 
 function getReadingFields(): Record<string, { field?: string }> {
-  if (!readingFieldsCache) {
+  return getProcessSingleton("ledger:readingFields", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "reading-prompts.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("reading-prompts.json", error);
     }
-    readingFieldsCache = JSON.parse(raw) as Record<string, { field?: string }>;
-  }
-  return readingFieldsCache;
+    return JSON.parse(raw) as Record<string, { field?: string }>;
+  });
 }
 
 function readLedgerHeader(): LedgerHeader {
@@ -845,17 +839,23 @@ function buildStaticCases(): UnifiedCase[] {
 }
 
 export const STATIC_CASES: UnifiedCase[] = lazyArrayProxy(() =>
-  buildStaticCases().map((c) => applyDecisions(c)),
+  getProcessSingleton("ledger:staticCases", () =>
+    buildStaticCases().map((c) => applyDecisions(c)),
+  ),
 );
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
-const reviewQueueCache = new WeakMap<CommunitySnapshot, ReturnType<typeof reviewQueue>>();
-let staticReviewQueueCache: ReturnType<typeof reviewQueue> | undefined;
+const reviewQueueCache = getProcessWeakMap<CommunitySnapshot, ReturnType<typeof reviewQueue>>(
+  "ledger:reviewQueueCache",
+);
+const staticReviewQueueSlot = getProcessSlot<ReturnType<typeof reviewQueue>>(
+  "ledger:staticReviewQueue",
+);
 
 export function currentReviewQueue(data?: CommunitySnapshot | null) {
   if (!data) {
-    if (staticReviewQueueCache) return staticReviewQueueCache;
+    if (staticReviewQueueSlot.value) return staticReviewQueueSlot.value;
   } else {
     const cached = reviewQueueCache.get(data);
     if (cached) return cached;
@@ -871,7 +871,7 @@ export function currentReviewQueue(data?: CommunitySnapshot | null) {
     return target?.pbId ? [{ finding: target.pbId }] : [];
   });
   const built = reviewQueue(reviews, queue);
-  if (!data) staticReviewQueueCache = built;
+  if (!data) staticReviewQueueSlot.value = built;
   else reviewQueueCache.set(data, built);
   return built;
 }
@@ -907,12 +907,14 @@ function computeLiveStatus(
   return "open";
 }
 
-const unifiedCasesCache = new WeakMap<CommunitySnapshot, UnifiedCase[]>();
-let staticUnifiedCasesCache: UnifiedCase[] | undefined;
+const unifiedCasesCache = getProcessWeakMap<CommunitySnapshot, UnifiedCase[]>(
+  "ledger:unifiedCasesCache",
+);
+const staticUnifiedCasesSlot = getProcessSlot<UnifiedCase[]>("ledger:staticUnifiedCases");
 
 export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
   if (!data) {
-    if (staticUnifiedCasesCache) return staticUnifiedCasesCache;
+    if (staticUnifiedCasesSlot.value) return staticUnifiedCasesSlot.value;
   } else {
     const cached = unifiedCasesCache.get(data);
     if (cached) return cached;
@@ -1035,7 +1037,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       status: computeLiveStatus(c.baseStatus, reproductions, challenges),
     });
   }
-  if (!data) staticUnifiedCasesCache = enriched;
+  if (!data) staticUnifiedCasesSlot.value = enriched;
   else unifiedCasesCache.set(data, enriched);
   return enriched;
 }

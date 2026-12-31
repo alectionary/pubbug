@@ -1,5 +1,6 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { getProcessMap } from "./process-cache";
 
 const folder="/srv/pubbug-map";
 const origin="https://doi.org/10.35092/yhjc35276431.v1";
@@ -14,8 +15,8 @@ type Coverage={sources:number;targets:number;pairs:number;internal:number;cutoff
 type CachedOcc={sig:string;fd:number;blocks:number;coverage:Coverage};
 type CachedDb={sig:string;checkedAt:number;db:DatabaseSync;stmts:Map<string,Prepared>};
 
-const occPool=new Map<string,CachedOcc>();
-const dbPool=new Map<string,CachedDb>();
+const occPool=getProcessMap<string,CachedOcc>("open-citations:occPool");
+const dbPool=getProcessMap<string,CachedDb>("open-citations:dbPool");
 
 function closeCachedOcc(path:string){
   const existing=occPool.get(path);
@@ -82,7 +83,7 @@ function getCachedDb(path:string):CachedDb|null{
       if(oldest!==undefined) closeCachedDb(oldest);
     }
     const db=new DatabaseSync(path,{readOnly:true});
-    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON;");
+    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
     const entry:CachedDb={sig,checkedAt:now,db,stmts:new Map()};
     dbPool.set(path,entry);
     return entry;

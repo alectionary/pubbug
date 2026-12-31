@@ -1,3 +1,4 @@
+import { getProcessMap, setBoundedLru, touchBoundedLru } from "../process-cache";
 import type { ColumnData, PrngHit } from "./supplement";
 import {
   isOversizedWorksheetEntry,
@@ -164,8 +165,9 @@ export class MatlabMT19937 {
   }
 }
 
-const PRNG_CACHE_MAX = 512;
-const prngCache = new Map<string, Float64Array>();
+const PRNG_CACHE_MAX = 128;
+const PRNG_MAX_CACHED_LEN = 65_536;
+const prngCache = getProcessMap<string, Float64Array>("forensics:matlab:prngCache");
 
 function getMatlabSequence(
   family: MatlabPrngFamily,
@@ -173,13 +175,14 @@ function getMatlabSequence(
   length: number,
 ): Float64Array {
   const key = `${family}:${seed}`;
-  const cached = prngCache.get(key);
+  const cached = touchBoundedLru(prngCache, key);
   if (cached && cached.length >= length) {
-    prngCache.delete(key);
-    prngCache.set(key, cached);
     return cached;
   }
-  const targetLen = cached ? Math.max(length, cached.length * 2) : length;
+  const targetLen =
+    cached && length <= PRNG_MAX_CACHED_LEN
+      ? Math.min(PRNG_MAX_CACHED_LEN, Math.max(length, cached.length * 2))
+      : length;
   const mt = new MatlabMT19937(seed);
   const out = new Float64Array(targetLen);
   if (family === "matlab_randn") {
@@ -187,13 +190,9 @@ function getMatlabSequence(
   } else {
     for (let i = 0; i < targetLen; i++) out[i] = mt.nextDouble();
   }
-  if (cached) {
-    prngCache.delete(key);
-  } else if (prngCache.size >= PRNG_CACHE_MAX) {
-    const oldest = prngCache.keys().next().value;
-    if (oldest !== undefined) prngCache.delete(oldest);
+  if (targetLen <= PRNG_MAX_CACHED_LEN) {
+    setBoundedLru(prngCache, key, out, PRNG_CACHE_MAX);
   }
-  prngCache.set(key, out);
   return out;
 }
 

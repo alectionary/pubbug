@@ -2,6 +2,8 @@ import importlib.util
 import json
 import sqlite3
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -43,8 +45,122 @@ class Discovery(unittest.TestCase):
             try:
                 self.assertEqual(db.execute("PRAGMA busy_timeout").fetchone()[0], 60000)
                 self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")
+                self.assertEqual(db.execute("PRAGMA synchronous").fetchone()[0], 1)
             finally:
                 db.close()
+
+    def test_write_tx_retries_transient_database_locked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = lit.open_db(Path(folder) / "literature.db")
+            try:
+                attempts = []
+                def flaky():
+                    attempts.append(len(attempts))
+                    db.execute("INSERT OR REPLACE INTO papers(doi) VALUES('10.1000/retry')")
+                    if len(attempts) < 3:
+                        raise sqlite3.OperationalError("database is locked")
+                    return "ok"
+                with patch.object(lit.time, "sleep") as sleep_mock:
+                    result = lit.write_tx(db, flaky, retries=4, base_delay=0.01)
+                self.assertEqual(result, "ok")
+                self.assertEqual(len(attempts), 3)
+                self.assertEqual(sleep_mock.call_count, 2)
+                self.assertEqual(
+                    db.execute("SELECT doi FROM papers WHERE doi='10.1000/retry'").fetchone()[0],
+                    "10.1000/retry",
+                )
+                with patch.object(lit.time, "sleep"):
+                    with self.assertRaises(sqlite3.OperationalError):
+                        lit.write_tx(db, lambda: (_ for _ in ()).throw(sqlite3.OperationalError("database is locked")), retries=2, base_delay=0.001)
+            finally:
+                db.close()
+
+    def test_update_does_not_hold_write_transaction_during_network_fetch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "literature.db"
+            db = lit.open_db(path)
+            try:
+                db.execute("INSERT INTO papers(doi) VALUES(?)", (case["doi"],))
+                db.commit()
+                observed_in_tx = []
+                work = dict(id="https://openalex.org/W10", doi="https://doi.org/" + case["doi"])
+                paper = dict(id="https://openalex.org/W11", title="Citing work", ids={})
+                def fake_request(url, binary=False, timeout=15):
+                    observed_in_tx.append(db.in_transaction)
+                    if "cites%3AW10" in url or "cites:W10" in url:
+                        peer = sqlite3.connect(path, timeout=2)
+                        try:
+                            peer.execute("INSERT OR IGNORE INTO papers(doi) VALUES('10.1000/peer')")
+                            peer.commit()
+                        finally:
+                            peer.close()
+                        return dict(meta=dict(count=1), results=[paper])
+                    return work
+                with patch.object(lit, "request", side_effect=fake_request):
+                    lit.update(db, case["doi"], None, None, 200)
+                self.assertEqual(observed_in_tx, [False, False])
+                self.assertEqual(db.execute("SELECT count(*) FROM links WHERE doi=?", (case["doi"],)).fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT count(*) FROM papers WHERE doi='10.1000/peer'").fetchone()[0], 1)
+            finally:
+                db.close()
+
+    def test_concurrent_readers_and_writers_succeed_without_lock_errors(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "literature.db"
+            db = lit.open_db(path)
+            try:
+                db.execute("INSERT INTO papers(doi,work) VALUES(?,'{}')", (case["doi"],))
+                db.executemany(
+                    "INSERT INTO links(doi,wid,pmc,title,year,state) VALUES(?,?,?,?,?,'pending')",
+                    [(case["doi"], f"W{i}", f"PMC{i}", f"Paper {i}", 2025) for i in range(40)],
+                )
+                db.commit()
+            finally:
+                db.close()
+
+            stop = threading.Event()
+            errors = []
+            reads = [0]
+
+            def reader_worker():
+                conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=30)
+                conn.execute("PRAGMA busy_timeout=30000")
+                try:
+                    while not stop.is_set():
+                        conn.execute("SELECT count(*) FROM links WHERE doi=?", (case["doi"],)).fetchone()
+                        conn.execute("SELECT wid,state FROM links WHERE doi=? ORDER BY year DESC,wid LIMIT 10", (case["doi"],)).fetchall()
+                        reads[0] += 1
+                except Exception as exc:
+                    errors.append(exc)
+                finally:
+                    conn.close()
+
+            threads = [threading.Thread(target=reader_worker) for _ in range(4)]
+            for t in threads:
+                t.start()
+            writer = lit.open_db(path)
+            try:
+                for batch_start in range(0, 40, 5):
+                    jobs = [(case["doi"], f"W{i}", f"PMC{i}", "{}") for i in range(batch_start, batch_start + 5)]
+                    results = [
+                        ("checked", ["context"], f"https://pmc-oa-opendata.s3.amazonaws.com/PMC{i}.1/PMC{i}.1.xml",
+                         ("digest", "10.1000/citing", [(1, 123)], [[{"anchor": "t1"}]]))
+                        for i in range(batch_start, batch_start + 5)
+                    ]
+                    lit.save_article_batch(writer, jobs, results, 500 + batch_start)
+                    time.sleep(0.005)
+            finally:
+                stop.set()
+                for t in threads:
+                    t.join(timeout=10)
+                checked = writer.execute("SELECT count(*) FROM links WHERE state='checked'").fetchone()[0]
+                extracted = writer.execute("SELECT count(*) FROM extracted").fetchone()[0]
+                writer.close()
+
+            self.assertEqual(errors, [])
+            self.assertGreater(reads[0], 0)
+            self.assertEqual(checked, 40)
+            self.assertEqual(extracted, 40)
 
     def test_request_passes_custom_timeout(self):
         seen = []

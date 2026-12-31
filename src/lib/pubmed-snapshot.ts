@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { doiKey } from "./domain/map-sources";
+import { getProcessMap } from "./process-cache";
 
 type Paper = {pmid:number; doi:string|null; title:string; journal:string; year:string; file:string; sha256:string};
 type Coverage = {papers:number; positions:number; targets:number; files:number; bytes:number; built:number};
@@ -25,7 +26,7 @@ type CachedSnapshot = {
   stmts: SnapshotStatements;
 };
 
-const snapshotPool = new Map<string, CachedSnapshot>();
+const snapshotPool = getProcessMap<string, CachedSnapshot>("pubmed-snapshot:pool");
 
 function closeSnapshot(path: string) {
   const existing = snapshotPool.get(path);
@@ -51,7 +52,7 @@ function getSnapshotDb(path: string): CachedSnapshot | null {
       if (oldest !== undefined) closeSnapshot(oldest);
     }
     const db = new DatabaseSync(path, { readOnly: true });
-    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
+    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
     const entry: CachedSnapshot = {
       sig,
       checkedAt: now,
