@@ -221,7 +221,82 @@ test("stata_sequential_scaling_shadow: catches ascending division thresholds and
   assert.equal(hits[0]?.line, 1);
 });
 
-test("auditMlCodeFiles dispatches all 8 new Stata rules end-to-end", () => {
+test("stata_missing_gt_trap guards: egen rowtotal (non-missing) and arithmetic-derived missing replacement", () => {
+  const script = [
+    "egen count_total = rowtotal(a1 a2 a3)",
+    "replace a1 = . if count_total > 5",
+    "egen miss_total = rowtotal(a1 a2 a3), missing",
+    "replace a2 = 1 if miss_total > 5",
+    "gen flag_diff = n_check - n_kids",
+    "replace flag_diff = . if n_kids > 7",
+    "replace other_flag = 1 if n_kids > 7",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "psych_guards.do", content: script }).filter(
+    (f) => f.rule === "stata_missing_gt_trap",
+  );
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [4, 7],
+  );
+});
+
+test("stata_unstable_sort_order_dep guards: unique keys from collapse by() and bysort gen _n", () => {
+  const script = [
+    "collapse (sum) n, by(item)",
+    "sort item",
+    "gen mid = item + 0.5 * (item[_n+1] - item)",
+    "use panel.dta, clear",
+    "bysort grp: gen seq = _n",
+    "sort grp seq",
+    "replace x = x[_n-1] if seq > 1",
+    "sort grp",
+    "gen bad_seq = _n",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "unique_keys.do", content: script }).filter(
+    (f) => f.rule === "stata_unstable_sort_order_dep",
+  );
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [5, 8],
+  );
+});
+
+test("stata_if_cmd_on_var: catches programming if on dataset variable and skips scalars", () => {
+  const script = [
+    "gen no_kids_postt = 0",
+    "scalar thresh = 1",
+    "if no_kids_postt > 0 {",
+    "  replace avg_age = avg_age + 1",
+    "}",
+    "if thresh > 0 {",
+    "  display 1",
+    "}",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "prog_if.do", content: script }).filter(
+    (f) => f.rule === "stata_if_cmd_on_var",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 3);
+});
+
+test("stata_misplaced_div_paren: catches ((a + b/2)) and allows ((a + b)/2)", () => {
+  const script = [
+    "gen autonomy_Schw = ((AFFAUT + INTELLAU/2)) - EMBEDD",
+    "gen autonomy_ok = ((AFFAUT + INTELLAU)/2) - EMBEDD",
+    "gen idv_Inglehart = (self_expression + secular_rational)/2",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "div_paren.do", content: script }).filter(
+    (f) => f.rule === "stata_misplaced_div_paren",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 1);
+});
+
+test("auditMlCodeFiles dispatches all 10 new Stata rules end-to-end", () => {
   const mega = [
     'local treated "1 2"',
     "program define mk",
@@ -238,6 +313,11 @@ test("auditMlCodeFiles dispatches all 8 new Stata rules end-to-end", () => {
     "keep if holiday_flag",
     "replace lac = lac/10 if lac > 50",
     "replace lac = lac/100 if lac > 100",
+    "gen n_post = 0",
+    "if n_post > 0 {",
+    "  replace x = 1",
+    "}",
+    "gen idx = ((a + b/2)) - c",
   ].join("\n");
 
   const report = auditMlCodeFiles([{ name: "mega.do", content: mega }], "test-mega");
@@ -251,6 +331,8 @@ test("auditMlCodeFiles dispatches all 8 new Stata rules end-to-end", () => {
     "stata_summarize_multivar_r_return",
     "stata_bare_if_truthy_after_merge",
     "stata_sequential_scaling_shadow",
+    "stata_if_cmd_on_var",
+    "stata_misplaced_div_paren",
   ]) {
     assert.ok(rules.has(expected), `Missing expected rule ${expected}`);
   }
