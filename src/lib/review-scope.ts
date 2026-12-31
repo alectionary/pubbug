@@ -107,7 +107,7 @@ export function createScopeMatcher<T extends CaseScope>(targets: readonly T[]) {
         return byCaseId.get(target.caseId)?.find((c) => appliesTo(c, entry));
       }
       const pin = pins[String(entry.number) as keyof typeof pins];
-      if (!pin || pin[0] !== entry.created || !pin[1]) return undefined;
+      if (!pin || pin[0] !== entry.created || typeof pin[1] !== "string" || !pin[1]) return undefined;
       return byCaseId.get(pin[1])?.find((c) => appliesTo(c, entry));
     },
   };
