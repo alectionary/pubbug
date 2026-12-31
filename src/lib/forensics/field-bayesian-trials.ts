@@ -2745,6 +2745,13 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
   ) => {
     if (SUMMARY_STAT_CTX_RE.test(ctx)) return;
     if (
+      /\b(?:odds\s+ratio|hazard\s+ratio|risk\s+ratio|relative\s+risk|\ba?or\b|\ba?hr\b|\ba?rr\b|95\s*%\s*ci|confidence\s+interval|univariable|multivariable|univariate\s+(?:logistic|cox)|multivariate\s+(?:logistic|cox)|logistic\s+regression|cox\s+(?:regression|proportional)|regression\s+model)\b/i.test(
+        ctx,
+      )
+    ) {
+      return;
+    }
+    if (
       /\b(?:direct\s+ldl|direct\s+assay|direct\s+measurement|enzymatic\s+direct|homogeneous|ultracentrifug|beta[- ]?quant|martin[- /]?hopkins|sampson|nih\s+equation|\bnmr\b|non[- ]?fasting)\b/i.test(
         ctx,
       )
@@ -3151,10 +3158,19 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     if (lipidCols.tc !== undefined && lipidCols.hdl !== undefined && lipidCols.ldl !== undefined && lipidCols.tg !== undefined) {
       const unitHint = `${tbl.context} ${tbl.rawHeaders[lipidCols.tc] ?? ""} ${tbl.rawHeaders[lipidCols.ldl] ?? ""}`;
       for (const row of tbl.rows) {
-        const tc = parsePhysioCellNum(row.cells[lipidCols.tc] ?? "");
-        const hdl = parsePhysioCellNum(row.cells[lipidCols.hdl] ?? "");
-        const ldl = parsePhysioCellNum(row.cells[lipidCols.ldl] ?? "");
-        const tg = parsePhysioCellNum(row.cells[lipidCols.tg] ?? "");
+        const rawCells = [
+          row.cells[lipidCols.tc] ?? "",
+          row.cells[lipidCols.hdl] ?? "",
+          row.cells[lipidCols.ldl] ?? "",
+          row.cells[lipidCols.tg] ?? "",
+        ];
+        if (rawCells.some((s) => /\(\s*-?\d+(?:\.\d+)?\s*(?:[-–—]|to|,)\s*-?\d+(?:\.\d+)?\s*\)/.test(s))) {
+          continue;
+        }
+        const tc = parsePhysioCellNum(rawCells[0] ?? "");
+        const hdl = parsePhysioCellNum(rawCells[1] ?? "");
+        const ldl = parsePhysioCellNum(rawCells[2] ?? "");
+        const tg = parsePhysioCellNum(rawCells[3] ?? "");
         if (!tc || !hdl || !ldl || !tg) continue;
         const rowLabel = (row.cells[0] || `Row ${row.lineIdx - tbl.headerIdx}`).slice(0, 50);
         checkLipidBundle(ti, rowLabel, tc, hdl, ldl, tg, unitHint, `${tblCtx} ${row.line}`, row.line.replace(/\s+/g, " ").trim());
@@ -3261,10 +3277,19 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
         for (let c = 1; c < maxCols; c++) {
           const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
           if (PHYSIO_NON_CONC_COL_RE.test(colHdr)) continue;
-          const tc = parsePhysioCellNum(rTc.cells[c] ?? "");
-          const hdl = parsePhysioCellNum(rHdl.cells[c] ?? "");
-          const ldl = parsePhysioCellNum(rLdl.cells[c] ?? "");
-          const tg = parsePhysioCellNum(rTg.cells[c] ?? "");
+          const rawCells = [
+            rTc.cells[c] ?? "",
+            rHdl.cells[c] ?? "",
+            rLdl.cells[c] ?? "",
+            rTg.cells[c] ?? "",
+          ];
+          if (rawCells.some((s) => /\(\s*-?\d+(?:\.\d+)?\s*(?:[-–—]|to|,)\s*-?\d+(?:\.\d+)?\s*\)/.test(s))) {
+            continue;
+          }
+          const tc = parsePhysioCellNum(rawCells[0] ?? "");
+          const hdl = parsePhysioCellNum(rawCells[1] ?? "");
+          const ldl = parsePhysioCellNum(rawCells[2] ?? "");
+          const tg = parsePhysioCellNum(rawCells[3] ?? "");
           if (!tc || !hdl || !ldl || !tg) continue;
           checkLipidBundle(
             ti,

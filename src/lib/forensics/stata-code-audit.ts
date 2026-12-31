@@ -99,9 +99,7 @@ function exprPropagatesVarMissing(rawRhs: string, varName: string): boolean {
   const rhs = rawRhs.trim();
   if (!rhs) return false;
   if (!new RegExp(`\\b${varName}\\b`, "i").test(rhs)) return false;
-  // Reject logical/relational/ternary/string constructs that can absorb missingness into 0/1 or text.
   if (/[=<>!&|~?:"']/.test(rhs)) return false;
-  // Every function call in rhs must be a strict missing-propagating math function.
   for (const m of rhs.matchAll(/\b([a-zA-Z_]\w*)\s*\(/g)) {
     const fn = m[1]?.toLowerCase() ?? "";
     if (!STATA_MISSING_PROPAGATING_FN_SET.has(fn)) return false;
@@ -112,10 +110,8 @@ function exprPropagatesVarMissing(rawRhs: string, varName: string): boolean {
 function extractPureArithVarDeps(rawExpr: string): Set<string> | null {
   const expr = rawExpr.trim();
   if (!expr) return null;
-  // Exclude function calls (e.g., cond(), missing(), max()) that can recover from missing inputs.
   if (/[a-zA-Z_]\w*\s*\(/.test(expr)) return null;
   if (!/[+\-*/]/.test(expr)) return null;
-  // Restrict to identifiers, numbers, whitespace, parentheses, and + - * / operators.
   if (!/^[a-zA-Z0-9_.\s()+\-*/]+$/.test(expr)) return null;
   const deps = new Set<string>();
   for (const m of expr.matchAll(/\b([a-zA-Z_]\w*)\b/g)) {
@@ -1824,7 +1820,6 @@ function auditStataHighRoiPatterns(
       }
     }
 
-    // Any gen/replace/egen after expand can make expanded copies diverge
     if (
       identicalCopyKeySets.length > 0 &&
       !/^expand\b/i.test(codeNoStrings) &&
@@ -1833,8 +1828,6 @@ function auditStataHighRoiPatterns(
       identicalCopyKeySets = [];
     }
 
-    // Track composite unique keys created by `bysort g1 [g2]: gen n = _n`
-    // and unique group keys after `bysort g1 [g2] [(s)]: keep if _n == 1|_n == _N`
     const bySplit = splitTopLevelColon(codeNoStrings);
     if (bySplit && /^by(?:s(?:o(?:rt?)?)?)?\s+/i.test(bySplit.prefix)) {
       const innerByBody = stripStataExecPrefixes(bySplit.body);
@@ -1891,8 +1884,6 @@ function auditStataHighRoiPatterns(
         beforeComma.length > 0 && !/^(?:if|in)\b/i.test(beforeComma);
       const topOpts = stripParenContents(stataOptionsAfterComma(innerCmd));
       if (hasVarlist && /\bforce\b/i.test(topOpts)) {
-        // Guard: `preserve ... duplicates drop <key>, force ... [only _N/count reads] ... restore`
-        // only counts distinct keys and immediately discards the deduplicated copy.
         let isCountOnlyBeforeRestore = false;
         let sawRestore = false;
         for (let k = i + 1; k < Math.min(cleanedCmds.length, i + 8); k += 1) {
@@ -2228,7 +2219,6 @@ function auditStataEconEpiPatterns(
     stripStataCommandPrefixes(s.code).replace(/;$/, "").trim(),
   );
 
-  // Track top-level locals, numeric local values, program scope, and unrestricted merges.
   const topLocals = new Set<string>();
   const topNumericLocals = new Map<string, number>();
   let inProgram = false;
@@ -2248,7 +2238,6 @@ function auditStataEconEpiPatterns(
     const lineNum = stmt.line;
     const cmdNoStrings = stripStataStrings(cmd);
 
-    // Track data loads & merge state for bare-if truthiness
     if (STATA_DATA_LOAD_RE.test(cmd) || /^restore\b/i.test(cmd)) {
       hasUnfilteredMerge = false;
       mergeLine = -1;
@@ -2270,7 +2259,6 @@ function auditStataEconEpiPatterns(
       hasUnfilteredMerge = false;
     }
 
-    // Track scalars and dataset variables (for programming-if-on-variable detection)
     const scalarDef = cmdNoStrings.match(/^sca(?:l(?:a(?:r)?)?)?\s+([a-zA-Z_]\w*)\s*=/i);
     if (scalarDef?.[1]) {
       definedScalars.add(scalarDef[1].toLowerCase());
@@ -2293,7 +2281,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // Track guaranteed non-missing boolean/indicator assignments
     const boolGenMatch = cmd.match(STATA_GEN_ASSIGN_RE);
     if (boolGenMatch?.[1] && boolGenMatch[2]) {
       const destLower = boolGenMatch[1].toLowerCase();
@@ -2333,7 +2320,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 1. stata_contradictory_if: top-level `&` contradiction (`v == X & v != X` or impossible interval)
     const ifCond = extractIfConditionFromCmd(cmd);
     if (ifCond) {
       const parts = splitTopLevelAndParts(ifCond);
@@ -2419,7 +2405,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 2. stata_cond_bool_missing_gt: unguarded `>` / `>=` inside `cond(...)` or bare boolean `gen/replace`
     if (/^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+/i.test(cmd)) {
       let emittedCondBoolOnLine = false;
       const condCalls = extractBalancedParenCalls(cmd, "cond");
@@ -2494,7 +2479,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 3. stata_local_scope_in_program: top-level `local` referenced inside `program define ... end`
     if (STATA_PROGRAM_DEF_RE.test(cmdNoStrings)) {
       inProgram = true;
       const pm = cmdNoStrings.match(
@@ -2560,7 +2544,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 4. stata_inlist_string_limit: string `inlist()` exceeds Stata's hard 10-argument cap
     const inlistCalls = extractBalancedParenCalls(cmd, "inlist");
     for (const call of inlistCalls) {
       const iArgs = splitTopLevelCommas(call.inner);
@@ -2581,7 +2564,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 5. stata_negative_macro_varname: negative integer loop macro interpolated into varname or literal `foo_-1`
     const fvNegMatch = cmd.match(
       /^forv(?:a(?:l(?:u(?:e(?:s)?)?)?)?)?\s+([a-zA-Z_]\w*)\s*=\s*(-\d+|`([a-zA-Z_]\w*)')\s*\//i,
     );
@@ -2633,7 +2615,6 @@ function auditStataEconEpiPatterns(
       });
     }
 
-    // 6. stata_summarize_multivar_r_return: multi-variable `summarize` followed by `r(mean)`/`r(sd)`/...
     const sumMatch = cmdNoStrings.match(
       /^(?:su|sum|summ|summa|summar|summari|summariz|summarize)\s+([^,]+?)(?:,|$)/i,
     );
@@ -2665,7 +2646,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 7. stata_bare_if_truthy_after_merge: bare `keep if var` / `drop if var` after unrestricted merge
     if (hasUnfilteredMerge) {
       const bareIfMatch = cmd.match(/^(keep|drop)\s+if\s+([a-zA-Z_]\w*)\s*$/i);
       if (bareIfMatch?.[1] && bareIfMatch[2]) {
@@ -2689,7 +2669,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 8. stata_sequential_scaling_shadow: ascending sequential division thresholds (`> T1` before `> T2`)
     const scale1 = cmd.match(
       /^replace\s+([a-zA-Z_]\w*)\s*=\s*\1\s*\/\s*(\d+(?:\.\d+)?)\s+if\s+\1\s*(>=?)\s*(\d+(?:\.\d+)?)\s*$/i,
     );
@@ -2725,7 +2704,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 9. stata_if_cmd_on_var: programming `if <var> <op> ... {` on a dataset variable (evaluates only row 1)
     const progIfMatch = cmdNoStrings.match(
       /^if\s+([a-zA-Z_]\w*)\s*(==|!=|~=|<=|>=|<|>)\s*[^\n]*\{\s*$/,
     );
@@ -2750,7 +2728,6 @@ function auditStataEconEpiPatterns(
       }
     }
 
-    // 10. stata_misplaced_div_paren: `((a + b/2))` misplaced closing parenthesis in equal-weight mean
     if (/^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+/i.test(cmdNoStrings)) {
       const parenDivRe = /\(\(\s*([a-zA-Z_]\w*(?:\s*\+\s*[a-zA-Z_]\w*)+)\s*\/\s*(\d+)\s*\)\)/g;
       for (const pm of cmdNoStrings.matchAll(parenDivRe)) {

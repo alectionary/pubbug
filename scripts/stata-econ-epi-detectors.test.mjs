@@ -287,7 +287,6 @@ test("stata_unstable_sort_order_dep guards: xtset/tsset/isid/reshape/merge 1:1/b
   const hits = auditStataCodeFile({ name: "panel_unique.do", content: script }).filter(
     (f) => f.rule === "stata_unstable_sort_order_dep",
   );
-  // Line 11 (first deduplication before patid is unique) and line 15 (1-var xtset does not guarantee wave uniqueness) still fire
   assert.deepEqual(
     hits.map((h) => h.line),
     [11, 15],
@@ -351,7 +350,6 @@ test("stata_missing_gt_trap guards: egen total/sum, missing-propagating math RHS
   const hits = auditStataCodeFile({ name: "math_egen_guards.do", content: script }).filter(
     (f) => f.rule === "stata_missing_gt_trap",
   );
-  // Line 9 (replace onto non-missing 0) and line 10 (constant assignment) must still fire
   assert.deepEqual(
     hits.map((h) => h.line),
     [9, 10],
@@ -371,7 +369,6 @@ test("stata_missing_gt_trap guard: propagates non-missing through _n/numeric-loc
   const hits = auditStataCodeFile({ name: "lp_horizon.do", content: script }).filter(
     (f) => f.rule === "stata_missing_gt_trap",
   );
-  // Line 5 (h derived from _n - 0 - 1) is suppressed; line 6 (ride >= 99) still fires
   assert.deepEqual(
     hits.map((h) => h.line),
     [6],
@@ -390,7 +387,6 @@ test("stata_unstable_sort_order_dep guard: expand after unique key produces iden
   const hits = auditStataCodeFile({ name: "expand_unique.do", content: script }).filter(
     (f) => f.rule === "stata_unstable_sort_order_dep",
   );
-  // Line 4 sorts identical copies (safe); line 5 runs after rows diverged (fires)
   assert.deepEqual(
     hits.map((h) => h.line),
     [5],

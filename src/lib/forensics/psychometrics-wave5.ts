@@ -298,8 +298,14 @@ export function scanMetaHeterogeneity(text: string): AdvancedFinding[] {
         h,
       ),
     );
-    const ciCol = cleanHdr.findIndex((h) => /^95%\s*ci$|^(?:effect|pooled|or|rr|hr|smd|g|d|r).*\(95%\s*ci\)$/i.test(h));
-    const piCol = cleanHdr.findIndex((h) => /^(?:95%\s*)?(?:pi|prediction\s*interval)$/i.test(h));
+    const ciCol = cleanHdr.findIndex((h) =>
+      /^(?:(?:bonferroni|adjusted|pooled|random[- ]?effects)?\s*)?(?:95%\s*)?ci(?:\s*\(\s*95%\s*\))?$|^(?:effect|pooled|or|rr|hr|smd|g|d|r)\s*\(\s*(?:bonferroni\s+)?(?:95%\s*)?ci\s*\)$/i.test(
+        h,
+      ),
+    );
+    const piCol = cleanHdr.findIndex((h) =>
+      /^(?:95%\s*)?(?:pi|prediction\s*interval)(?:\s*\(\s*95%\s*\))?$/i.test(h),
+    );
 
     const hasMetaCompanionCol =
       qCol !== -1 || h2Col !== -1 || tau2Col !== -1 || pQCol !== -1 || kCol !== -1 || ciCol !== -1;
