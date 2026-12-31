@@ -173,7 +173,6 @@
   text-underline-offset: 3px;
 }
 
-/* Video Walkthrough */
 .videoShell {
   max-width: 920px;
   margin: 0 auto;
@@ -273,7 +272,6 @@
   text-decoration: underline;
 }
 
-/* Start / Setup Card */
 .installCard {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -428,7 +426,6 @@
   color: var(--ink);
 }
 
-/* Interactive 4-Tab Preview */
 .previewShell {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -519,7 +516,6 @@
   text-decoration: underline;
 }
 
-/* Feature Grid */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -547,7 +543,6 @@
   color: var(--dim);
 }
 
-/* Walkthrough Table */
 .tableWrap {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -622,7 +617,6 @@
   flex-wrap: wrap;
 }
 
-/* Split Architecture Cards */
 .splitGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));

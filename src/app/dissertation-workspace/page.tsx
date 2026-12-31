@@ -39,7 +39,6 @@ export default function Page() {
         ]}
       />
 
-      {/* Hero */}
       <section className={styles.hero}>
         <div className={styles.eyebrow}>
           Free &amp; Private &middot; No Account or Published DOI Needed
@@ -82,7 +81,6 @@ export default function Page() {
         </div>
       </section>
 
-      {/* Walkthrough Video */}
       <section id="video" className={styles.section}>
         <div className={`${styles.sectionHead} ${styles.sectionHeadCentered}`}>
           <div className={styles.sectionLabel}>Walkthrough Video</div>
@@ -134,7 +132,6 @@ export default function Page() {
         </div>
       </section>
 
-      {/* Two Ways to Start */}
       <section id="start" className={styles.section}>
         <div className={`${styles.sectionHead} ${styles.sectionHeadCentered}`}>
           <div className={styles.sectionLabel}>Two Ways to Start</div>
@@ -188,7 +185,6 @@ export default function Page() {
         </div>
       </section>
 
-      {/* Interactive 4-Tab Workspace Preview */}
       <section id="preview" className={styles.section}>
         <div className={styles.sectionHead}>
           <div className={styles.sectionLabel}>4-Tab Workspace</div>
@@ -205,7 +201,6 @@ export default function Page() {
         <WorkspacePreviewTabs />
       </section>
 
-      {/* Capabilities */}
       <section id="features" className={styles.section}>
         <div className={styles.sectionHead}>
           <div className={styles.sectionLabel}>What It Helps You Do</div>
@@ -269,7 +264,6 @@ export default function Page() {
         </div>
       </section>
 
-      {/* Example Dissertation Walkthrough */}
       <section id="walkthrough" className={styles.section}>
         <div className={styles.sectionHead}>
           <div className={styles.sectionLabel}>
@@ -401,7 +395,6 @@ export default function Page() {
         </div>
       </section>
 
-      {/* How It Works */}
       <section id="how-it-works" className={styles.section}>
         <div className={styles.sectionHead}>
           <div className={styles.sectionLabel}>How It Works</div>
