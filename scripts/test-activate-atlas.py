@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import os
+import tarfile
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,6 +12,79 @@ scripts = Path(__file__).parent
 spec = importlib.util.spec_from_file_location("deploy", scripts / "activate-atlas.py")
 deploy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deploy)
+
+
+class ReleaseFiles(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.project = self.root / "project"
+        self.project.mkdir()
+        for name in ("public", "data"):
+            (self.project / name).mkdir()
+            (self.project / name / "one file").write_text(name)
+        self.git("init", "--quiet")
+        self.git("add", "public", "data")
+        self.git("-c", "user.name=Publisher", "-c", "user.email=publisher@example.invalid",
+                 "commit", "-qm", "Release inputs")
+        self.sha = self.git("rev-parse", "HEAD")
+        self.archive = self.root / "web.tgz"
+        self.output = self.root / "output"
+        stub = self.root / "corepack"
+        stub.write_text("#!/bin/sh\nset -eu\nmkdir -p .next/standalone .next/static\nprintf server >.next/standalone/server.js\nprintf js >.next/static/index.js\n")
+        stub.chmod(0o755)
+        self.env = {**os.environ, "PATH": f"{self.root}:{os.environ['PATH']}", "VMPOOL_ARTIFACT": str(self.archive)}
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.project, text=True).strip()
+
+    def script(self, name, *args):
+        return subprocess.run(["bash", (scripts / name).resolve(), *args], env=self.env, cwd=self.project,
+                              capture_output=True, timeout=15, text=True)
+
+    def build(self):
+        result = self.script("build-atlas.sh", self.sha)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with tarfile.open(self.archive) as source:
+            names = {Path(name).parts[0] for name in source.getnames() if Path(name).parts}
+            self.assertTrue({"server.js", "revision", "release.sha256", ".next"} <= names)
+            self.assertFalse({"public", "data"} & names)
+
+    def test_artifact_restores_only_committed_assets(self):
+        self.build()
+        (self.project / "public/one file").write_text("different")
+        (self.project / "data/unrelated").write_text("untracked")
+        result = self.script("stage-atlas.sh", self.sha, self.archive, self.output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.output / "public/one file").read_text(), "public")
+        self.assertEqual((self.output / "data/one file").read_text(), "data")
+        self.assertFalse((self.output / "data/unrelated").exists())
+        self.assertEqual((self.output / ".next/static/index.js").read_text(), "js")
+
+    def test_unmatched_manifest_fails_before_deploy(self):
+        self.build()
+        tree = self.root / "staging"
+        tree.mkdir()
+        subprocess.run(["tar", "-xzf", self.archive, "-C", tree], check=True)
+        (tree / "server.js").write_text("different")
+        subprocess.run(["tar", "-czf", self.archive, "-C", tree, "."], check=True)
+        result = self.script("stage-atlas.sh", self.sha, self.archive, self.output)
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_mismatched_release_fails_before_deploy(self):
+        self.build()
+        (self.project / "data/one file").write_text("changed")
+        self.git("-c", "user.name=Publisher", "-c", "user.email=publisher@example.invalid",
+                 "commit", "-qam", "Later release")
+        result = self.script("stage-atlas.sh", self.git("rev-parse", "HEAD"), self.archive, self.output)
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_changed_assets_are_rejected_at_build(self):
+        (self.project / "public/one file").write_text("generated")
+        result = self.script("build-atlas.sh", self.sha)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.archive.exists())
 
 
 class Cutover(unittest.TestCase):

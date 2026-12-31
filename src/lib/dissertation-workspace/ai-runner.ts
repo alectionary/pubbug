@@ -267,7 +267,7 @@ function buildAutonomousPrompt(
     : [];
 
   return [
-    "You are an expert quantitative methodologist and reproducibility auditor running inside Thesis Workbench.",
+    "You are an expert quantitative methodologist and reproducibility auditor running inside Dissertation Workspace.",
     `Inspect the dissertation source file(s) in this project folder and return ONE JSON object matching ${BUNDLE_SCHEMA}.`,
     "",
     `Dissertation: ${manifest.title || "Untitled"}`,
@@ -284,7 +284,7 @@ function buildAutonomousPrompt(
     '2. Valid disagreement `status` values are strictly: "open", "explained", "fixed_in_prose", "fixed_in_code", or "deferred". Leave status as "open" for any discrepancy whose verification script has not been executed locally yet.',
     "3. Never fabricate computed numbers from models you did not execute. If a printed summary table (e.g. correlation matrix + SDs + N) allows refitting models in R (lavaan) or Python, write a clean self-contained script under `simulation/` + declare the job under `jobs` + bind its output CSV under `bindings`.",
     "4. Identify any software/data blockers (e.g. Mplus/SPSS raw data unavailable) and explicitly note whether printed sufficient statistics exist.",
-    "5. Do NOT write or modify files directly on disk — simply inspect the files and end your reply with ONE fenced ```json block matching this exact schema (Thesis Workbench applies the bundle safely for the user):",
+    "5. Do NOT write or modify files directly on disk — simply inspect the files and end your reply with ONE fenced ```json block matching this exact schema (Dissertation Workspace applies the bundle safely for the user):",
     "```json",
     JSON.stringify({
       schema: BUNDLE_SCHEMA,
@@ -753,10 +753,10 @@ export function buildClientCopyPrompt(
   return [
     base,
     "",
-    "AUTO-SYNC BACK TO THESIS WORKBENCH (NO MANUAL IMPORT NEEDED):",
+    "AUTO-SYNC BACK TO DISSERTATION WORKSPACE (NO MANUAL IMPORT NEEDED):",
     `- Dissertation folder: ${root}`,
     `- When finished, write your final ${BUNDLE_SCHEMA} JSON file directly to: ${inboxFile}`,
-    `- Thesis Workbench watches \`${STATE_DIRNAME}/inbox/\` automatically — as soon as that JSON file appears, the webpage will apply your files/findings, re-run offline PubBug checks, regenerate ${DEFAULT_DOSSIER_FILENAME}, and refresh live.`,
+    `- Dissertation Workspace watches \`${STATE_DIRNAME}/inbox/\` automatically — as soon as that JSON file appears, the webpage will apply your files/findings, re-run offline PubBug checks, regenerate ${DEFAULT_DOSSIER_FILENAME}, and refresh live.`,
   ].join("\n");
 }
 

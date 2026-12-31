@@ -576,31 +576,32 @@
   color: var(--dim);
 }
 
-.findingCard {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--amber);
+.resultsSection .findingCard {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-line);
+  color: var(--amber);
   border-radius: 12px;
   padding: 15px 17px;
   display: grid;
   gap: 8px;
 }
 
-.findingMatch {
-  border-left-color: var(--ok);
+.resultsSection .findingMatch {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok);
 }
 
 .findingHeader {
   font: 600 13.5px/1.35 var(--sans);
-  color: var(--ink);
 }
 
-.findingQuote {
+.findingCard .findingQuote {
   margin: 0;
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: var(--well);
+  background: var(--surface);
   color: var(--ink);
   font: 400 13px/1.5 var(--mono);
   overflow-wrap: anywhere;
@@ -945,7 +946,7 @@
   margin-top: 20px;
 }
 
-.aiResultCard {
+.aiResults .aiResultCard {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
