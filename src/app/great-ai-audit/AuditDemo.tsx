@@ -1,8 +1,10 @@
 "use client";
-import { CircleCheck, LoaderCircle, Play } from "lucide-react";
+import { CircleAlert, CircleCheck, LoaderCircle, Play } from "lucide-react";
 import { Stage, type Act } from "../../../vendor/stageshow/stage";
 import { Bar, Window } from "../../../vendor/stageshow/window";
 import "./audit-stage.css";
+
+export type AuditDemoVariant = "wood" | "flies" | "engineering";
 
 type Phase = "idle" | "checking" | "verified";
 
@@ -11,16 +13,102 @@ type Scene = {
   row: number;
 };
 
+type DemoRow = {
+  n: string;
+  c1: string;
+  c2: string;
+  c3: string;
+  filler: number;
+};
+
+type DemoSpec = {
+  url: string;
+  file: string;
+  sub: string;
+  cols: readonly [string, string, string, string];
+  rows: readonly DemoRow[];
+  idleLabel: string;
+  doneLabel: string;
+  doneTone: "ok" | "warn";
+  leadKicker: string;
+  leadTitle: string;
+  leadMeta: string;
+  checkingMeta: string;
+  doneNum: string;
+  doneUnit: string;
+  doneMeta: string;
+};
+
+const demos: Record<AuditDemoVariant, DemoSpec> = {
+  wood: {
+    url: "pubbug.org/paper/PMC11718251",
+    file: "Fig.6 · Wood strength",
+    sub: "Seed 834 · rows 3–22",
+    cols: ["Row", "Col G", "Col H", "Col I"],
+    rows: [
+      { n: "3", c1: "364.20", c2: "213.41", c3: "50.62", filler: 42 },
+      { n: "4", c1: "416.39", c2: "317.78", c3: "73.24", filler: 36 },
+      { n: "5", c1: "358.90", c2: "202.81", c3: "48.33", filler: 46 },
+    ],
+    idleLabel: "Run check",
+    doneLabel: "80/80 match",
+    doneTone: "ok",
+    leadKicker: "External reports",
+    leadTitle: "3 audits · Seed 834",
+    leadMeta: "Audit Science, Blacklight, Metascience",
+    checkingMeta: "Testing RandomState(834)…",
+    doneNum: "80 / 80",
+    doneUnit: "cells matched",
+    doneMeta: "Shift +1 row: 0 / 80",
+  },
+  flies: {
+    url: "pubbug.org/paper/PMC11116528",
+    file: "Fig.4b · Fruit flies",
+    sub: "Rows 18–29 = 30–41",
+    cols: ["Set", "Rows", "Median", "Distinct"],
+    rows: [
+      { n: "All", c1: "47", c2: "102.03", c3: "35", filler: 42 },
+      { n: "Dup", c1: "12", c2: "repeat", c3: "B30–41", filler: 36 },
+      { n: "Net", c1: "35", c2: "102.03", c3: "35", filler: 46 },
+    ],
+    idleLabel: "Drop copy",
+    doneLabel: "Same median",
+    doneTone: "ok",
+    leadKicker: "Metascience Obs.",
+    leadTitle: "12 repeated readings",
+    leadMeta: "B18:B29 copied into B30:B41",
+    checkingMeta: "Recomputing median (n=35)…",
+    doneNum: "102.03",
+    doneUnit: "unchanged median",
+    doneMeta: "47 vs 35 rows: 102.033597",
+  },
+  engineering: {
+    url: "pubbug.org/paper/PMC13385652",
+    file: "Table 3 · Student survey",
+    sub: "312 responses · Q1–Q4",
+    cols: ["Item", "File", "Table 3", "Gap"],
+    rows: [
+      { n: "Q1–4", c1: "3.64", c2: "4.17", c3: "−0.53", filler: 42 },
+      { n: "Max", c1: "3.71", c2: "4.17", c3: "−0.46", filler: 36 },
+      { n: "GPA", c1: "1,538", c2: "seed 42", c3: "100%", filler: 46 },
+    ],
+    idleLabel: "Check mean",
+    doneLabel: "−0.53 gap",
+    doneTone: "warn",
+    leadKicker: "Audit Science",
+    leadTitle: "Seed 42 + Table 3",
+    leadMeta: "1,538 grades · 4,056 answers",
+    checkingMeta: "Averaging Q1–Q4 (n=312)…",
+    doneNum: "3.64",
+    doneUnit: "vs 4.17 printed",
+    doneMeta: "Max single item: 3.712",
+  },
+};
+
 const initial: Scene = { phase: "idle", row: -1 };
 const poster: Scene = { phase: "verified", row: 3 };
 const compact = { below: 500, width: 358, height: 324 };
 const cursor = { at: "rest", ripple: true };
-
-const rows = [
-  { n: "3", g: "364.20", h: "213.41", i: "50.62", filler: 42 },
-  { n: "4", g: "416.39", h: "317.78", i: "73.24", filler: 36 },
-  { n: "5", g: "358.90", h: "202.81", i: "48.33", filler: 46 },
-] as const;
 
 const fillerRows = [
   { id: "r6", cols: [38, 44, 34, 40] },
@@ -45,16 +133,6 @@ const sidebarBottomBars = [
   { id: "b6", w: 40 },
 ] as const;
 
-const buttons: ReadonlyArray<{
-  phase: Phase;
-  Icon: typeof Play;
-  label: string;
-}> = [
-  { phase: "idle", Icon: Play, label: "Run check" },
-  { phase: "checking", Icon: LoaderCircle, label: "Checking…" },
-  { phase: "verified", Icon: CircleCheck, label: "80/80 match" },
-];
-
 async function script(a: Act<Scene>) {
   a.mark("open");
   await a.wait(600);
@@ -74,7 +152,23 @@ async function script(a: Act<Scene>) {
   await a.wait(900);
 }
 
-export default function AuditDemo() {
+export default function AuditDemo({
+  variant = "wood",
+}: {
+  variant?: AuditDemoVariant;
+}) {
+  const spec = demos[variant];
+  const DoneIcon = spec.doneTone === "warn" ? CircleAlert : CircleCheck;
+  const buttons: ReadonlyArray<{
+    phase: Phase;
+    Icon: typeof Play;
+    label: string;
+  }> = [
+    { phase: "idle", Icon: Play, label: spec.idleLabel },
+    { phase: "checking", Icon: LoaderCircle, label: "Checking…" },
+    { phase: "verified", Icon: DoneIcon, label: spec.doneLabel },
+  ];
+
   return (
     <Stage
       width={548}
@@ -93,7 +187,7 @@ export default function AuditDemo() {
         const narrow = layout === "compact";
         return (
           <>
-            <Window url="pubbug.org/paper/PMC11718251" urlShape="pill" className="ga-win">
+            <Window url={spec.url} urlShape="pill" className="ga-win">
               <div className="ga-shell">
                 {!narrow && (
                   <aside className="ga-side" aria-hidden="true">
@@ -110,14 +204,15 @@ export default function AuditDemo() {
                 <div className="ga-main">
                   <div className="ga-head">
                     <div className="ga-ident">
-                      <div className="ga-file">Fig.6 · Wood strength</div>
-                      <div className="ga-sub">Seed 834 · rows 3–22</div>
+                      <div className="ga-file">{spec.file}</div>
+                      <div className="ga-sub">{spec.sub}</div>
                     </div>
                     <div
                       className="ga-btn"
                       data-target="run"
                       data-cursor="hand"
                       data-phase={s.phase}
+                      data-tone={spec.doneTone}
                     >
                       {buttons.map(({ phase, Icon, label }) => (
                         <span key={phase} className="ga-btn-slot" data-active={s.phase === phase}>
@@ -127,15 +222,15 @@ export default function AuditDemo() {
                       ))}
                     </div>
                   </div>
-                  <div className="ga-grid" data-phase={s.phase}>
+                  <div className="ga-grid" data-phase={s.phase} data-tone={spec.doneTone}>
                     <div className="ga-row ga-row-head">
-                      <span>Row</span>
-                      <span>Col G</span>
-                      <span>Col H</span>
-                      {!narrow && <span>Col I</span>}
+                      <span>{spec.cols[0]}</span>
+                      <span>{spec.cols[1]}</span>
+                      <span>{spec.cols[2]}</span>
+                      {!narrow && <span>{spec.cols[3]}</span>}
                       <span className="ga-filler-col"><Bar w={28} h={6} r={3} tone={3} /></span>
                     </div>
-                    {rows.map((r, idx) => {
+                    {spec.rows.map((r, idx) => {
                       const active = s.phase === "checking" && s.row === idx;
                       const matched =
                         s.phase === "verified" || (s.phase === "checking" && s.row > idx);
@@ -147,9 +242,9 @@ export default function AuditDemo() {
                           data-matched={matched || undefined}
                         >
                           <span className="ga-rownum">{r.n}</span>
-                          <span className="ga-val">{r.g}</span>
-                          <span className="ga-val">{r.h}</span>
-                          {!narrow && <span className="ga-val">{r.i}</span>}
+                          <span className="ga-val">{r.c1}</span>
+                          <span className="ga-val">{r.c2}</span>
+                          {!narrow && <span className="ga-val">{r.c3}</span>}
                           <span className="ga-filler-col">
                             <Bar w={r.filler} h={6} r={3} tone={2} />
                           </span>
@@ -172,24 +267,24 @@ export default function AuditDemo() {
               </div>
             </Window>
 
-            <div className="ga-card" data-phase={s.phase}>
+            <div className="ga-card" data-phase={s.phase} data-tone={spec.doneTone}>
               <div className="ga-card-layer" data-active={s.phase === "idle"}>
-                <div className="ga-card-kicker">External reports</div>
-                <div className="ga-card-lead">3 audits · Seed 834</div>
-                <div className="ga-card-meta">Audit Science, Blacklight, Metascience</div>
+                <div className="ga-card-kicker">{spec.leadKicker}</div>
+                <div className="ga-card-lead">{spec.leadTitle}</div>
+                <div className="ga-card-meta">{spec.leadMeta}</div>
               </div>
               <div className="ga-card-layer" data-active={s.phase === "checking"}>
-                <div className="ga-card-kicker">External reports</div>
-                <div className="ga-card-lead">3 audits · Seed 834</div>
-                <div className="ga-card-meta">Testing RandomState(834)…</div>
+                <div className="ga-card-kicker">{spec.leadKicker}</div>
+                <div className="ga-card-lead">{spec.leadTitle}</div>
+                <div className="ga-card-meta">{spec.checkingMeta}</div>
               </div>
               <div className="ga-card-layer" data-active={s.phase === "verified"}>
                 <div className="ga-card-kicker ga-card-kicker-ok">PubBug recheck</div>
                 <div className="ga-card-metric">
-                  <span className="ga-card-num">80 / 80</span>
-                  <span className="ga-card-unit">cells matched</span>
+                  <span className="ga-card-num">{spec.doneNum}</span>
+                  <span className="ga-card-unit">{spec.doneUnit}</span>
                 </div>
-                <div className="ga-card-meta">Shift +1 row: 0 / 80</div>
+                <div className="ga-card-meta">{spec.doneMeta}</div>
               </div>
             </div>
 

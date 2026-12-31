@@ -10,6 +10,9 @@
   --ga-ok: var(--ok, #137333);
   --ga-ok-bg: var(--ok-bg, #f0fdf4);
   --ga-ok-line: var(--ok-line, #bbf7d0);
+  --ga-warn: var(--amber, #92400e);
+  --ga-warn-bg: var(--amber-bg, #fffbeb);
+  --ga-warn-line: var(--amber-line, #fde68a);
   --ga-action: var(--action, #134f48);
   --ga-action-ink: var(--action-ink, #ffffff);
   --ga-gutter: 20px;
@@ -152,6 +155,12 @@
     box-shadow: inset 0 0 0 1px var(--ga-ok-line);
   }
 
+  .ga-btn[data-phase="verified"][data-tone="warn"] {
+    background: var(--ga-warn-bg);
+    color: var(--ga-warn);
+    box-shadow: inset 0 0 0 1px var(--ga-warn-line);
+  }
+
   .ga-btn-slot {
     grid-area: 1 / 1;
     display: inline-flex;
@@ -223,6 +232,10 @@
     background: var(--ga-ok-bg);
   }
 
+  .ga-grid[data-tone="warn"] .ga-row[data-matched="true"] {
+    background: var(--ga-warn-bg);
+  }
+
   .ga-rownum {
     font-family: var(--ss-mono);
     font-size: 11.5px;
@@ -245,6 +258,10 @@
   .ga-row[data-matched="true"] .ga-val {
     color: var(--ga-ok);
     font-weight: 600;
+  }
+
+  .ga-grid[data-tone="warn"] .ga-row[data-matched="true"] .ga-val {
+    color: var(--ga-warn);
   }
 
   .ga-filler-col {
@@ -316,6 +333,11 @@
     letter-spacing: -0.025em;
     color: var(--ga-ok);
     font-variant-numeric: tabular-nums;
+  }
+
+  .ga-card[data-tone="warn"] .ga-card-num,
+  .ga-card[data-tone="warn"] .ga-card-kicker-ok {
+    color: var(--ga-warn);
   }
 
   .ga-card-unit {
@@ -416,6 +438,9 @@
     --ga-ok: var(--ok, #4ade80);
     --ga-ok-bg: var(--ok-bg, #0f2118);
     --ga-ok-line: var(--ok-line, #1c422e);
+    --ga-warn: var(--amber, #fbbf24);
+    --ga-warn-bg: var(--amber-bg, #1f1910);
+    --ga-warn-line: var(--amber-line, #423318);
     --ga-action: var(--action, #a4e1ce);
     --ga-action-ink: var(--action-ink, #0d1211);
 

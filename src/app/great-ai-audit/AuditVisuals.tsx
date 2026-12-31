@@ -964,6 +964,7 @@ export function AuditLandscape({
   multiSourceCount,
 }: AuditLandscapeProps) {
   const [activeTab, setActiveTab] = useState<LandscapeTab>("topics");
+  const [focusedYear, setFocusedYear] = useState<number>(years.peakYear);
   const tabRefs = useRef<Record<LandscapeTab, HTMLButtonElement | null>>({
     topics: null,
     sources: null,
@@ -975,6 +976,10 @@ export function AuditLandscape({
     () => years.recent.toSorted((a, b) => a.year - b.year),
     [years.recent],
   );
+  const activeYearBucket =
+    chronologicalYears.find((bucket) => bucket.year === focusedYear) ??
+    chronologicalYears.find((bucket) => bucket.year === years.peakYear) ??
+    chronologicalYears[chronologicalYears.length - 1];
 
   const firstYear = chronologicalYears[0]?.year ?? 2010;
   const lastYear =
@@ -1217,6 +1222,7 @@ export function AuditLandscape({
                 ),
               );
               const isPeak = bucket.year === years.peakYear;
+              const isSelected = activeYearBucket?.year === bucket.year;
               const shortYear = "'" + String(bucket.year).slice(-2);
               return (
                 <li key={bucket.year} className={styles.yearCol}>
@@ -1224,6 +1230,9 @@ export function AuditLandscape({
                     className={styles.yearBarLink}
                     href={bucket.href}
                     data-peak={isPeak ? "true" : undefined}
+                    data-selected={isSelected ? "true" : undefined}
+                    onMouseEnter={() => setFocusedYear(bucket.year)}
+                    onFocus={() => setFocusedYear(bucket.year)}
                     aria-label={
                       String(bucket.year) +
                       ": " +
@@ -1233,7 +1242,7 @@ export function AuditLandscape({
                   >
                     <span
                       className={styles.yearCount}
-                      data-peak={isPeak ? "true" : undefined}
+                      data-peak={isPeak || isSelected ? "true" : undefined}
                     >
                       {formatNumber(bucket.papers)}
                     </span>
@@ -1250,6 +1259,20 @@ export function AuditLandscape({
             })}
           </ul>
         </div>
+
+        {activeYearBucket && (
+          <div className={styles.yearReadout} role="status" aria-live="polite">
+            <span>
+              <strong>{activeYearBucket.year}</strong>:{" "}
+              <strong>{formatNumber(activeYearBucket.papers)}</strong> flagged
+              papers
+            </span>
+            <a href={activeYearBucket.href}>
+              Browse {activeYearBucket.year} in directory{" "}
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </div>
+        )}
 
         <p className={styles.yearSummary}>
           Before {firstYear}: <strong>{formatNumber(years.earlierCount)}</strong>{" "}
