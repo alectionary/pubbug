@@ -1,17 +1,35 @@
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Download,
+  FileCode2,
+  FileSpreadsheet,
+  FlaskConical,
+  Scale,
+} from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community-meta";
-import { scanTotals, snapshot } from "@/lib/external-reports";
-import { rechecks } from "@/lib/rechecks";
-import { searchReports } from "@/lib/report-search";
-import { breadcrumbJsonLd, buildMetadata, collectionListJsonLd } from "@/lib/seo";
-import reading from "../investigations/reading.module.css";
+import { buildGreatAiAuditData } from "@/lib/great-ai-audit";
+import type { AuditArtifact, RecheckDossier } from "@/lib/great-ai-audit-types";
+import {
+  articleJsonLd,
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
+import {
+  AuditLandscape,
+  RecheckLedger,
+  VisualProofPanel,
+} from "./AuditVisuals";
+import { HeroSearch } from "./HeroSearch";
 import styles from "./audit.module.css";
 
 const path = "/great-ai-audit";
 const directory = "/investigations/rechecks";
 const title = "The Great AI Audit of Science";
 const description =
-  "Search scientific papers by title, author or DOI. Compare original audit reports with PubBug’s independent checks of spreadsheets, figures and statistics.";
+  "Search 17,546 flagged papers across 11 audits by title, author or DOI, and inspect 25 independent PubBug checks of spreadsheets, tables and math.";
 
 export const metadata = buildMetadata({
   title: title + " · Findings by paper",
@@ -20,125 +38,526 @@ export const metadata = buildMetadata({
   ogImage: "/api/og/great-ai-audit",
 });
 
-const examples = [
-  {
-    id: "wood",
-    topic: "Random numbers · Wood strength",
-    heading: "How did 40 random numbers match 80 measurements?",
-    text: "Three columns in the Figure 6 workbook follow the same 20 numbers, each on a different scale. The next 20 reproduce a fourth column. PubBug repeated the calculation from seed 834 and matched all 80 values to eight decimal places. The testing machine’s records could show which measurements went into the figure.",
-  },
-  {
-    id: "flies",
-    topic: "Repeated data · Fruit flies",
-    heading: "Twelve readings appear twice. Does the middle value move?",
-    text: "The Metascience Observatory spotted a repeated block in a study of insulin-producing cells. Rows 18–29 and 30–41 match in order. When we removed one copy, the median stayed at 102.033597. We would need the analysis file to know which rows the researchers used in their test.",
-  },
-  {
-    id: "engineering",
-    topic: "Survey results · Engineering students",
-    heading: "The spreadsheet gives 3.64. The paper reports 4.17.",
-    text: "We reproduced the pattern Audit Science reported in all 1,538 grades and 4,056 survey answers using a random number generator with seed 42. A separate question remains. The first four questions average 3.64 in the file. Different weights for respondents or a different survey export could explain the gap with Table 3.",
-  },
-].map(({ id, topic, heading, text }) => {
-  const check = rechecks.find((item) => item.id === id);
-  if (!check) throw new Error("Missing audit example " + id);
-  return { id, topic, heading, text, paper: paperLink(check.doi) };
-});
-
 const format = (count: number) => count.toLocaleString("en");
 
+function outcomeToneClass(kind: RecheckDossier["outcomeKind"]): string {
+  switch (kind) {
+    case "rng":
+      return styles.badgeRng ?? "";
+    case "mismatch":
+      return styles.badgeMismatch ?? "";
+    case "both":
+      return styles.badgeBoth ?? "";
+    case "nuanced":
+      return styles.badgeNuanced ?? "";
+  }
+}
+
+function artifactIcon(kind: AuditArtifact["kind"]) {
+  switch (kind) {
+    case "script":
+      return <FileCode2 size={17} aria-hidden="true" />;
+    case "data":
+      return <FileSpreadsheet size={17} aria-hidden="true" />;
+    case "protocol":
+      return <BookOpen size={17} aria-hidden="true" />;
+    case "tool":
+      return <FlaskConical size={17} aria-hidden="true" />;
+  }
+}
+
+const readingRules = [
+  {
+    heading: "A listing is a lead, not a verdict",
+    body: "Every entry links to a published external report. A flag means someone noted a pattern or discrepancy worth checking; it does not establish an error or misconduct.",
+  },
+  {
+    heading: "Random draws have legitimate uses",
+    body: "Simulations, synthetic benchmarks, plotting noise, and anonymization can all produce seeded random sequences or repeated rows. The source file alone cannot show how numbers entered an analysis.",
+  },
+  {
+    heading: "What a PubBug recheck adds",
+    body: "Each PubBug recheck replays one specific calculation against the primary workbook or article XML, runs a shifted or alternative control, and names the exact record that could settle what remains open.",
+  },
+  {
+    heading: "Corrections live at the journal",
+    body: "Check the journal version of record for errata, expressions of concern, or retractions. Authors and readers can post primary files, calculations, or responses directly on any paper record.",
+  },
+];
+
 export default function GreatAiAudit() {
-  const { total, sources, counts, topics } = searchReports({});
+  const data = buildGreatAiAuditData();
+  const { summary, funnel, topics, sources, years, overlaps, rechecks } = data;
+  const featured = rechecks.filter((item) => item.featured);
+  const version = process.env.PUBBUG_SHA || "dev";
+
+  const funnelSteps = [
+    {
+      label: "Combined audit cohort",
+      count: funnel.papers,
+      pct: 100,
+      note: "Papers grouped by DOI across Blacklight, Metascience Observatory, and synthetic-data reports.",
+    },
+    {
+      label: "Open article XML retrieved",
+      count: funnel.xml,
+      pct: Math.round((funnel.xml / Math.max(1, funnel.papers)) * 100),
+      note: format(funnel.pairs) + " printed count and percentage pairs screened for whole-number denominators.",
+    },
+    {
+      label: "Eligible Excel workbooks screened",
+      count: funnel.tested,
+      pct: Math.round((funnel.tested / Math.max(1, funnel.papers)) * 100),
+      note: "Up to six workbooks and 20 sheets per paper tested against seven starter NumPy seeds.",
+    },
+    {
+      label: "Matched ≥12 consecutive RNG cells",
+      count: funnel.matched,
+      pct: Math.max(3, Math.round((funnel.matched / Math.max(1, funnel.papers)) * 100)),
+      note:
+        format(funnel.verifiedSecondReader) +
+        " of " +
+        format(funnel.matched) +
+        " held on a second spreadsheet reader; " +
+        format(funnel.extendedBeyond12) +
+        " continued past 12 cells; shifting by one draw left " +
+        format(funnel.shiftedMatches) +
+        " matches.",
+    },
+  ];
+
   return (
-    <div className={reading.page}>
-      <JsonLd data={[
-        breadcrumbJsonLd([
-          { name: "PubBug", path: "/" },
-          { name: "Investigations", path: "/investigations" },
-          { name: title, path },
-        ]),
-        collectionListJsonLd({
-          name: title, description, path,
-          items: examples.map((item) => ({ name: item.heading, path: item.paper })),
-        }),
-      ]} />
-      <div className={reading.eyebrow}>
-        <a href="/investigations">Investigations</a>
-        <span>Independent guide by PubBug</span>
-      </div>
-      <h1>{title}</h1>
-      <p className="page-lead">
-        Several groups used AI and statistical tests to look for errors in published research.
-        In one spreadsheet, a random number generator reproduced 80 values. In another,
-        removing 12 repeated readings left the median unchanged.
-      </p>
-      <form className={styles.search} action={directory} role="search">
-        <label htmlFor="audit-query">Find a paper in the audit reports</label>
-        <div>
-          <input id="audit-query" type="search" name="q" placeholder="Title, author, DOI or PMID" maxLength={300} />
-          <button type="submit">Search</button>
+    <div className={styles.page}>
+      <link
+        rel="preload"
+        as="fetch"
+        href={"/report-index?v=" + encodeURIComponent(version)}
+        crossOrigin="anonymous"
+        fetchPriority="low"
+      />
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Investigations", path: "/investigations" },
+            { name: title, path },
+          ]),
+          collectionListJsonLd({
+            name: title,
+            description,
+            path,
+            totalItems: summary.totalPapers,
+            items: featured.map((item) => ({
+              name: item.title,
+              path: item.paperUrl.replace(/#.*$/, ""),
+            })),
+          }),
+          articleJsonLd({
+            headline: title,
+            description,
+            path,
+            imageUrl: "/api/og/great-ai-audit",
+            datePublished: summary.asOf,
+            section: "Investigations",
+          }),
+        ]}
+      />
+
+      <header className={styles.hero}>
+        <div className={styles.eyebrow}>
+          <a href="/investigations">Investigations</a>
+          <span aria-hidden="true">/</span>
+          <span>Independent guide by PubBug</span>
+          <span className={styles.eyebrowDate}>Snapshot {summary.asOf}</span>
         </div>
-        <a href={directory}>Browse {format(total)} papers</a> across {sources.length} sources
-        {" · "}<a href={directory + "?rechecked=1"}>{counts.rechecked} with PubBug rechecks</a>
-      </form>
-      <p>
-        A listing means someone published a report about a paper. It doesn’t establish an error or misconduct.
-        A PubBug recheck covers a specific comparison and can raise a different question from the original report.
-      </p>
-      <h2>What did the audits find?</h2>
-      {examples.map((item) => (
-        <article key={item.id} id={item.id}>
-          <small>{item.topic}</small>
-          <h3><a href={directory + "#" + item.id}>{item.heading}</a></h3>
-          <p>{item.text}</p>
-          <div className={styles.links}>
-            <a href={directory + "#" + item.id}>See the calculation and files</a>
-            <a href={item.paper + "#external-reports"}>Reports and discussion</a>
-          </div>
-        </article>
-      ))}
-      <a href={directory + "#rechecks"}>Read the other independent rechecks →</a>
-      <h2>How often did the numbers match?</h2>
-      <p>
-        PubBug screened spreadsheets from {format(scanTotals.tested)} papers with suitable data
-        in a group of {format(scanTotals.papers)} papers already flagged by auditors.
-        In {scanTotals.matched}, at least 12 consecutive cells matched a sequence from a random
-        number generator after scaling and shifting. We tried seven starting numbers, or seeds.
-        This selected sample can’t tell us how often that happens across science.
-      </p>
-      <p>
-        Researchers use random numbers for simulations too. In{" "}
-        <a href="/investigations/blacklight">three rechecks of Blacklight reports</a>,
-        AI wrote the scripts to repeat the published formulas. Two matched every value we checked.
-        The third missed 11. The original measurements and analysis files could explain how the numbers were used.
-      </p>
-      <h2>Browse by topic</h2>
-      <div className={reading.index}>
-        {Object.entries(topics).map(([key, label]) => counts[key] ? (
-          <a key={key} href={directory + "?topic=" + key}>{label}<span>{format(counts[key])} papers →</span></a>
-        ) : null)}
-      </div>
-      <h2>Who reported the findings?</h2>
-      <p>
-        “Great AI Audit” is a <a href="https://www.statnews.com/2026/12/21/great-ai-audit-science-skeptics-exploit-findings-fuel-skepticism/">name used in press coverage</a> for several projects.
-        PubBug brings their reports together using paper identifiers. The directory includes{" "}
-        <a href={snapshot}>Evidence Guide’s December 25, 2026 snapshot</a> and{" "}
-        <a href={directory + "#directory"}>additional reports</a>. Sources and topics overlap.
-        Check each original for later replies and revisions.
-      </p>
-      <div className={reading.index}>
-        {sources.map((source) => (
-          <a key={source} href={directory + "?source=" + encodeURIComponent(source)}>
-            {source}<span>{format(counts[source] ?? 0)} papers →</span>
+
+        <h1 className={styles.heroTitle}>{title}</h1>
+        <p className={styles.heroLead}>
+          In December 2026, independent groups used AI tools and statistical
+          screens to flag {format(summary.totalPapers)} published papers across{" "}
+          {summary.totalSources} projects. PubBug links their reports by paper
+          identifier and checks original spreadsheets, tables, and formulas one
+          calculation at a time.
+        </p>
+
+        <HeroSearch
+          totalPapers={summary.totalPapers}
+          totalSources={summary.totalSources}
+          recheckedCount={summary.recheckedCount}
+          multiSourceCount={summary.multiSourceCount}
+          version={version}
+        />
+
+        <div className={styles.metricsStrip} aria-label="Audit overview numbers">
+          <a className={styles.metricCard} href={directory}>
+            <strong className={styles.metricValue}>
+              {format(summary.totalPapers)}
+            </strong>
+            <span className={styles.metricLabel}>
+              Flagged papers indexed across {summary.totalSources} sources
+            </span>
+            <span className={styles.metricSub}>
+              {format(summary.totalLinks)} linked reports
+            </span>
           </a>
-        ))}
-      </div>
-      <h2>Did the paper change?</h2>
-      <p>
-        Check the journal’s version of the paper for notices. PubBug also tracks{" "}
-        <a href="/outcomes">corrections, retractions and replies</a> across its own cases.
-        To share an explanation or a newer file, open the paper and join its discussion.
-      </p>
+          <a className={styles.metricCard} href={directory + "?multiple=1"}>
+            <strong className={styles.metricValue}>
+              {format(summary.multiSourceCount)}
+            </strong>
+            <span className={styles.metricLabel}>
+              Flagged by two or more independent audits
+            </span>
+            <span className={styles.metricSub}>
+              {format(summary.fourSourceCount)} papers in all four major scans
+            </span>
+          </a>
+          <a className={styles.metricCard} href="#recheck-ledger">
+            <strong className={styles.metricValue}>
+              {format(summary.recheckedCount)}
+            </strong>
+            <span className={styles.metricLabel}>
+              Independent PubBug source-file rechecks
+            </span>
+            <span className={styles.metricSub}>
+              With reproducible Python scripts &amp; hashes
+            </span>
+          </a>
+          <a className={styles.metricCard} href="#screening-funnel">
+            <strong className={styles.metricValue}>
+              {format(funnel.matched)} / {format(funnel.tested)}
+            </strong>
+            <span className={styles.metricLabel}>
+              Screened workbooks matching 7 starter RNG seeds
+            </span>
+            <span className={styles.metricSub}>
+              {format(funnel.shiftedMatches)} matches after a 1-draw shift
+            </span>
+          </a>
+        </div>
+
+        <p className={styles.epistemicBanner}>
+          <Scale size={16} aria-hidden="true" />
+          <span>
+            A listing means someone published a report about a paper; it does
+            not establish an error or misconduct. Only linked PubBug rechecks
+            describe calculations we independently verified against the source
+            files.
+          </span>
+        </p>
+
+        <nav className={styles.jumpNav} aria-label="On this page">
+          <a href="#three-outcomes">Three outcomes</a>
+          <a href="#visual-proof">Visual proof</a>
+          <a href="#recheck-ledger">All {summary.recheckedCount} rechecks</a>
+          <a href="#screening-funnel">Screening funnel</a>
+          <a href="#audit-landscape">
+            Explore {format(summary.totalPapers)} papers
+          </a>
+          <a href="#reproduce">Scripts &amp; tools</a>
+        </nav>
+      </header>
+
+      <section id="three-outcomes" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>What happens when we go back to the files?</h2>
+          <p className={styles.sectionLead}>
+            Automated flags group very different things together. Returning to
+            the primary spreadsheets and tables turns up three distinct
+            outcomes: exact generator matches, confirmed repeats that leave the
+            headline untouched, and separate math discrepancies in the paper
+            itself.
+          </p>
+        </div>
+
+        <div className={styles.featuredGrid}>
+          {featured.map((item) => {
+            const badgeClasses = [
+              styles.badge,
+              outcomeToneClass(item.outcomeKind),
+            ]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <article
+                key={item.id}
+                id={item.anchorId ?? item.id}
+                className={styles.featuredCard}
+              >
+                <div className={styles.featuredTop}>
+                  <span className={styles.ledgerDomain}>{item.domain}</span>
+                  <span className={badgeClasses}>{item.outcomeLabel}</span>
+                </div>
+                <div className={styles.ledgerJournal}>
+                  {item.journal} · {item.year}
+                </div>
+                <h3 className={styles.featuredTitle}>
+                  <a href={item.recheckUrl}>{item.title}</a>
+                </h3>
+
+                <div className={styles.compareBox}>
+                  <div className={styles.compareCol}>
+                    <span className={styles.compareLabel}>
+                      {item.reportedLabel}
+                    </span>
+                    <strong className={styles.compareValue}>
+                      {item.reportedValue}
+                    </strong>
+                  </div>
+                  <div className={styles.compareCol}>
+                    <span className={styles.compareLabel}>
+                      {item.calculatedLabel}
+                    </span>
+                    <strong className={styles.compareValueCalc}>
+                      {item.calculatedValue}
+                    </strong>
+                  </div>
+                </div>
+
+                <p className={styles.featuredText}>{item.summary}</p>
+                <p className={styles.ledgerOpenQuestion}>
+                  <strong>What could settle it:</strong> {item.openQuestion}
+                </p>
+
+                <div className={styles.cardLinks}>
+                  <a className={styles.cardLink} href={item.recheckUrl}>
+                    See the calculation and files{" "}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                  <a className={styles.cardLink} href={item.paperUrl}>
+                    Reports and discussion{" "}
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section id="visual-proof" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>See the gap in the primary numbers</h2>
+          <p className={styles.sectionLead}>
+            Two concrete comparisons from our source-file rechecks: every
+            printed correlation in a shoulder-surgery figure compared against
+            its 110-patient workbook, and four random-seed matches tested
+            against shifted or neighboring controls.
+          </p>
+        </div>
+
+        <VisualProofPanel
+          correlations={data.shoulderCorrelations}
+          seedControls={data.seedControls}
+        />
+      </section>
+
+      <section id="recheck-ledger" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>All {summary.recheckedCount} independent PubBug rechecks</h2>
+          <p className={styles.sectionLead}>
+            Fourteen detailed rechecks, three pre-registered Blacklight replays,
+            and eight source-workbook observations. Filter by what PubBug found
+            or search by field, journal, or DOI.
+          </p>
+        </div>
+
+        <RecheckLedger rechecks={rechecks} />
+
+        <div className={styles.sectionFootLink}>
+          <a href={directory + "#rechecks"}>
+            Read the full technical walkthroughs on the rechecks page{" "}
+            <ArrowRight size={15} aria-hidden="true" />
+          </a>
+          <a href="/investigations/blacklight">
+            Read the three pre-registered Blacklight replays{" "}
+            <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        </div>
+      </section>
+
+      <section id="screening-funnel" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>How often did the numbers match our screen?</h2>
+          <p className={styles.sectionLead}>
+            PubBug ran a narrow, reproducible check across a combined cohort of{" "}
+            {format(funnel.papers)} already-flagged papers. We tested only
+            seven starter NumPy seeds on eligible Excel sheets and verified
+            every hit with a second reader and a one-draw shift control.
+          </p>
+        </div>
+
+        <div className={styles.funnelCard}>
+          <ol className={styles.funnelList}>
+            {funnelSteps.map((step, index) => (
+              <li key={step.label} className={styles.funnelStep}>
+                <div className={styles.funnelStepHead}>
+                  <span className={styles.funnelIndex}>{index + 1}</span>
+                  <div className={styles.funnelStepTitleWrap}>
+                    <strong className={styles.funnelStepTitle}>
+                      {step.label}
+                    </strong>
+                    <p className={styles.funnelStepNote}>{step.note}</p>
+                  </div>
+                  <div className={styles.funnelStepCount}>
+                    <strong>{format(step.count)}</strong>
+                    <span>{step.pct}%</span>
+                  </div>
+                </div>
+                <div className={styles.funnelBarTrack} aria-hidden="true">
+                  <div
+                    className={styles.funnelBarFill}
+                    style={{ width: step.pct + "%" }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className={styles.funnelCaveats}>
+            <p>
+              <strong>Why this cannot estimate error rates across science:</strong>{" "}
+              Every paper in the {format(funnel.papers)}-paper cohort was
+              already flagged by external auditors, and our narrow seven-seed
+              check skips large files, rounded sequences, and image checks.
+            </p>
+            <p>
+              <strong>Simulations and exceptions:</strong> Researchers also use
+              random numbers for legitimate simulations. In{" "}
+              <a href="/investigations/blacklight">
+                three pre-registered Blacklight replays
+              </a>
+              , two matched every value we checked and the third missed 11 of
+              59,744 offsets. Original instrument logs and analysis code remain
+              necessary to tell simulations apart from experimental readouts.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="audit-landscape" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>Inside the {format(summary.totalPapers)}-paper directory</h2>
+          <p className={styles.sectionLead}>
+            “Great AI Audit” is a{" "}
+            <a href="https://www.statnews.com/2026/12/21/great-ai-audit-science-skeptics-exploit-findings-fuel-skepticism/">
+              name used in press coverage
+            </a>{" "}
+            for several independent projects. PubBug brings together{" "}
+            <a href={summary.snapshotUrl}>
+              Evidence Guide’s December 25, 2026 snapshot
+            </a>{" "}
+            and{" "}
+            <a href={directory + "#directory"}>additional published reports</a>{" "}
+            so you can inspect issue types, compare all {summary.totalSources}{" "}
+            sources, and see where audits overlap.
+          </p>
+        </div>
+
+        <AuditLandscape
+          topics={topics}
+          sources={sources}
+          years={years}
+          overlaps={overlaps}
+          totalPapers={summary.totalPapers}
+          singleSourceCount={summary.singleSourceCount}
+          twoSourceCount={summary.twoSourceCount}
+          threeSourceCount={summary.threeSourceCount}
+          fourSourceCount={summary.fourSourceCount}
+          multiSourceCount={summary.multiSourceCount}
+        />
+      </section>
+
+      <section id="how-to-read" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>How to read an audit flag</h2>
+          <p className={styles.sectionLead}>
+            Most disagreement around mass AI audits comes from treating an
+            automated flag as a final verdict. Keep four rules in view whenever
+            you look up a paper.
+          </p>
+        </div>
+
+        <div className={styles.rulesGrid}>
+          {readingRules.map((rule) => (
+            <div key={rule.heading} className={styles.ruleCard}>
+              <h3>{rule.heading}</h3>
+              <p>{rule.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="reproduce" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>Reproduce the checks or test your own files</h2>
+          <p className={styles.sectionLead}>
+            Every Python script below downloads the publisher’s original file,
+            verifies its SHA-256 hash, and prints both the match and shifted
+            control. You can also screen your own manuscript or Excel workbook
+            privately in this browser without uploading it.
+          </p>
+        </div>
+
+        <div className={styles.artifactGrid}>
+          {data.artifacts.map((artifact) => (
+            <a
+              key={artifact.href}
+              href={artifact.href}
+              download={artifact.download ? true : undefined}
+              className={styles.artifactCard}
+            >
+              <div className={styles.artifactHead}>
+                <span className={styles.artifactIcon}>
+                  {artifactIcon(artifact.kind)}
+                </span>
+                <strong>{artifact.title}</strong>
+                {artifact.download ? (
+                  <Download
+                    size={15}
+                    aria-hidden="true"
+                    className={styles.artifactAction}
+                  />
+                ) : (
+                  <ArrowRight
+                    size={15}
+                    aria-hidden="true"
+                    className={styles.artifactAction}
+                  />
+                )}
+              </div>
+              <p>{artifact.detail}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <footer className={styles.closing}>
+        <div>
+          <h2>Did the paper change?</h2>
+          <p>
+            Check the journal’s version of record for errata or retraction
+            notices. PubBug tracks{" "}
+            <a href="/outcomes">corrections, retractions, and author replies</a>{" "}
+            across its own cases ({format(summary.ledgerOverlapCount)} papers in
+            this directory also appear in PubBug’s{" "}
+            <a href="/cases">verification ledger</a>). To share an explanation,
+            raw export, or newer file, open any paper record and join its
+            discussion.
+          </p>
+        </div>
+        <div className={styles.closingActions}>
+          <a className={styles.primaryCta} href={directory}>
+            Search all {format(summary.totalPapers)} papers{" "}
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <a className={styles.secondaryCta} href="/tools/source-data-checker">
+            Check a workbook locally
+          </a>
+          <a className={styles.secondaryCta} href="/outcomes">
+            Corrections &amp; replies
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

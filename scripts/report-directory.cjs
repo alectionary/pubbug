@@ -27,6 +27,24 @@ async function auditGuide(browser) {
   await page.close();
 }
 
+async function auditGuideInteractive(browser) {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto(base + "/great-ai-audit");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.locator("#audit-query").fill("PMC11718251");
+  await page.getByText(/Bioinspired self-flowing wood/).first().waitFor();
+  await page.getByRole("tab", { name: /Random seed vs\. shifted control/ }).click();
+  await page.locator("#proof-panel-seeds").getByText(/59,733 \/ 59,744/).waitFor();
+  await page.getByRole("button", { name: /Show all 25 rechecks/ }).click();
+  assert.equal(await page.locator("#recheck-ledger article").count(), 25);
+  await page.getByRole("button", { name: /Table or math gap/ }).click();
+  assert.ok((await page.locator("#recheck-ledger article").count()) >= 10);
+  await page.getByRole("tab", { name: /Multi-source overlap/ }).click();
+  await page.locator("#landscape-panel-overlaps").getByText(/Papers flagged by all four major automated audits/).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.close();
+}
+
 async function offline(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   let calls = 0;
@@ -122,6 +140,7 @@ async function fallback(browser) {
   const browser = await chromium.launch();
   try {
     await auditGuide(browser);
+    await auditGuideInteractive(browser);
     await offline(browser);
     await fallback(browser);
   } finally {
