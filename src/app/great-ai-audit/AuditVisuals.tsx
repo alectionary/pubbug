@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { Download, SlidersHorizontal } from "lucide-react";
+import { Download, SlidersHorizontal, X } from "lucide-react";
 import type {
   GreatAiAuditData,
   RecheckDossier,
@@ -637,6 +637,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
   const [filter, setFilter] = useState<RecheckFilter>("all");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const filterInputRef = useRef<HTMLInputElement | null>(null);
 
   const counts = useMemo(() => {
     let rng = 0;
@@ -735,6 +736,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
             className={styles.ledgerSearchIcon}
           />
           <input
+            ref={filterInputRef}
             type="search"
             className={styles.ledgerSearchInput}
             aria-label={"Filter the " + rechecks.length + " rechecks"}
@@ -742,6 +744,19 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
           />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className={styles.clearInputBtn}
+              aria-label="Clear filter"
+              onClick={() => {
+                setQuery("");
+                filterInputRef.current?.focus();
+              }}
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -1127,7 +1142,9 @@ export function AuditLandscape({
                         {formatNumber(source.papers)} papers
                       </strong>
                       <span className={styles.barShare}>
-                        {formatNumber(source.links)} report links
+                        {source.links !== source.papers
+                          ? formatNumber(source.links) + " report links"
+                          : source.sharePct.toFixed(1) + "%"}
                       </span>
                     </div>
                   </div>

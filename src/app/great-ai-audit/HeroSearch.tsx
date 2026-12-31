@@ -8,7 +8,7 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { ReportResults } from "@/lib/report-engine";
 import { directorySearch } from "../investigations/rechecks/directory-search";
 import styles from "./audit.module.css";
@@ -39,6 +39,7 @@ export function HeroSearch({
   const [results, setResults] = useState<ReportResults | null>(null);
 
   const engineRef = useRef<ReturnType<typeof directorySearch> | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const sequenceRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -120,6 +121,20 @@ export function HeroSearch({
     setDismissed(true);
   }, []);
 
+  const handleClear = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    sequenceRef.current += 1;
+    setQuery("");
+    setSearching(false);
+    setFailed(false);
+    setResults(null);
+    setDismissed(false);
+    inputRef.current?.focus();
+  }, []);
+
   const trimmed = query.trim();
   const showLive =
     trimmed.length >= 2 &&
@@ -177,6 +192,7 @@ export function HeroSearch({
               className={styles.searchIcon}
             />
             <input
+              ref={inputRef}
               id="audit-query"
               className={styles.searchInput}
               type="search"
@@ -190,6 +206,16 @@ export function HeroSearch({
               onChange={handleChange}
               onKeyDown={handleKeyDown}
             />
+            {query.length > 0 && (
+              <button
+                type="button"
+                className={styles.clearInputBtn}
+                aria-label="Clear search"
+                onClick={handleClear}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
           </div>
           <button type="submit" className={styles.searchSubmit}>
             Search
