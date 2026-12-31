@@ -67,6 +67,59 @@ const STATA_GEN_ASSIGN_RE =
 const STATA_EGEN_NONMISS_RE =
   /^egen\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:count|rownonmiss|rowmiss)\s*\(/i;
 
+const STATA_EGEN_ROWTOTAL_RE =
+  /^egen\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:rowtotal|total|sum)\s*\(/i;
+
+const STATA_MISSING_PROPAGATING_FN_SET = new Set([
+  "ln",
+  "log",
+  "log10",
+  "log2",
+  "sqrt",
+  "exp",
+  "abs",
+  "sin",
+  "cos",
+  "tan",
+  "asin",
+  "acos",
+  "atan",
+  "asinh",
+  "sinh",
+  "cosh",
+  "tanh",
+  "round",
+  "floor",
+  "ceil",
+  "int",
+  "trunc",
+]);
+
+function exprPropagatesVarMissing(rawRhs: string, varName: string): boolean {
+  const rhs = rawRhs.trim();
+  if (!rhs) return false;
+  if (!new RegExp(`\\b${varName}\\b`, "i").test(rhs)) return false;
+  if (/[=<>!&|~?:"']/.test(rhs)) return false;
+  for (const m of rhs.matchAll(/\b([a-zA-Z_]\w*)\s*\(/g)) {
+    const fn = m[1]?.toLowerCase() ?? "";
+    if (!STATA_MISSING_PROPAGATING_FN_SET.has(fn)) return false;
+  }
+  return /^[a-zA-Z0-9_.\s()+\-*/^,]+$/.test(rhs);
+}
+
+function extractPureArithVarDeps(rawExpr: string): Set<string> | null {
+  const expr = rawExpr.trim();
+  if (!expr) return null;
+  if (/[a-zA-Z_]\w*\s*\(/.test(expr)) return null;
+  if (!/[+\-*/]/.test(expr)) return null;
+  if (!/^[a-zA-Z0-9_.\s()+\-*/]+$/.test(expr)) return null;
+  const deps = new Set<string>();
+  for (const m of expr.matchAll(/\b([a-zA-Z_]\w*)\b/g)) {
+    if (m[1]) deps.add(m[1].toLowerCase());
+  }
+  return deps.size > 0 ? deps : null;
+}
+
 const STATA_DUP_TAG_RE =
   /^dup(?:l(?:i(?:c(?:a(?:t(?:e(?:s)?)?)?)?)?)?)?\s+tag\b/i;
 
@@ -671,11 +724,26 @@ function stripOuterParens(expr: string): string {
   return cur;
 }
 
-function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
+function isGuaranteedNonMissingStataExpr(
+  rawExpr: string,
+  knownNonMissingVars?: ReadonlySet<string>,
+  knownNumericLocals?: ReadonlySet<string>,
+): boolean {
   const expr = stripOuterParens(rawExpr);
   if (!expr) return false;
   if (expr === "_n" || expr === "_N") return true;
   if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(expr)) return true;
+  if (
+    knownNonMissingVars &&
+    /^[a-zA-Z_]\w*$/.test(expr) &&
+    knownNonMissingVars.has(expr.toLowerCase())
+  ) {
+    return true;
+  }
+  const localRef = expr.match(/^`([a-zA-Z_]\w*)'$/);
+  if (localRef?.[1] && knownNumericLocals?.has(localRef[1].toLowerCase())) {
+    return true;
+  }
 
   const condMatch = expr.match(/^cond\s*\(([\s\S]+)\)$/i);
   if (condMatch?.[1]) {
@@ -684,9 +752,16 @@ function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
       const trueBranch = args[1] ?? "";
       const falseBranch = args[2] ?? "";
       const missBranch = args[3];
-      if (!isGuaranteedNonMissingStataExpr(trueBranch)) return false;
-      if (!isGuaranteedNonMissingStataExpr(falseBranch)) return false;
-      if (missBranch !== undefined && !isGuaranteedNonMissingStataExpr(missBranch)) {
+      if (!isGuaranteedNonMissingStataExpr(trueBranch, knownNonMissingVars, knownNumericLocals)) {
+        return false;
+      }
+      if (!isGuaranteedNonMissingStataExpr(falseBranch, knownNonMissingVars, knownNumericLocals)) {
+        return false;
+      }
+      if (
+        missBranch !== undefined &&
+        !isGuaranteedNonMissingStataExpr(missBranch, knownNonMissingVars, knownNumericLocals)
+      ) {
         return false;
       }
       return true;
@@ -711,7 +786,9 @@ function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
   }
   if (terms.length > 0) {
     terms.push(expr.slice(start).trim());
-    return terms.every((t) => isGuaranteedNonMissingStataExpr(t));
+    return terms.every((t) =>
+      isGuaranteedNonMissingStataExpr(t, knownNonMissingVars, knownNumericLocals),
+    );
   }
 
   return false;
@@ -794,8 +871,14 @@ export function auditStataCodeFile(file: {
   }
 
   const knownNonMissingVars = new Set<string>();
+  const knownNumericLocals = new Set<string>();
+  const allMissingVars = new Set<string>();
   const copiedFrom = new Map<string, string>();
+  const arithMissingDeps = new Map<string, Set<string>>();
   let inSyntheticDataset = false;
+  let afterCollapseSummary = false;
+  let postSetObsMaxRow: number | null = null;
+  let exactSetObsTailRow: number | null = null;
   const syntheticColLastRow = new Map<string, number>();
 
   let inLoop = false;
@@ -805,7 +888,9 @@ export function auditStataCodeFile(file: {
   let loopHasEst = false;
   let loopSeedSnippet = "";
 
-  for (const stmt of statements) {
+  for (let stmtIdx = 0; stmtIdx < statements.length; stmtIdx += 1) {
+    const stmt = statements[stmtIdx];
+    if (!stmt) continue;
     const lineNum = stmt.line;
     const code = stmt.code;
     const cmd = stripStataCommandPrefixes(code).replace(/;$/, "").trim();
@@ -908,10 +993,35 @@ export function auditStataCodeFile(file: {
       const isIdempotentMissingAssign =
         replaceTargetLower !== undefined &&
         (replaceTargetLower === varLower ||
-          copiedFrom.get(replaceTargetLower) === varLower);
+          copiedFrom.get(replaceTargetLower) === varLower ||
+          (arithMissingDeps.get(replaceTargetLower)?.has(varLower) ?? false));
+
+      const isSelfPropagatingArithReplace = isStataSelfPropagatingArithReplace(cmd, varName);
+      const genRhsMatch = cmd.match(
+        /^g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s+(?:(?:byte|int|long|float|double)\s+)?[a-zA-Z_]\w*\s*=\s*(.+?)\s+if\b/i,
+      );
+      const repRhsMatch = cmd.match(/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+?)\s+if\b/i);
+      const isMissingPropagatingGenOrBlankReplace =
+        (genRhsMatch?.[1] !== undefined && exprPropagatesVarMissing(genRhsMatch[1], varName)) ||
+        (repRhsMatch?.[1] !== undefined &&
+          repRhsMatch[2] !== undefined &&
+          allMissingVars.has(repRhsMatch[1].toLowerCase()) &&
+          exprPropagatesVarMissing(repRhsMatch[2], varName));
+      const isMissingPropagatingEgen = new RegExp(
+        `^egen\\s+(?:(?:byte|int|long|float|double)\\s+)?[a-zA-Z_]\\w*\\s*=\\s*(?:xtile|pctile|rank|std)\\s*\\(\\s*${varName}\\s*\\)`,
+        "i",
+      ).test(cmd);
+      const hasConjoinedUpperBound = hasStataFiniteUpperBoundInIf(cmd, varName);
+      const hasAdjacentKeepUpperBound =
+        /^keep\s+if\b/i.test(cmd) && hasAdjacentKeepFiniteUpperBound(statements, stmtIdx, varName);
 
       const hasGuard =
         isIdempotentMissingAssign ||
+        isSelfPropagatingArithReplace ||
+        isMissingPropagatingGenOrBlankReplace ||
+        isMissingPropagatingEgen ||
+        hasConjoinedUpperBound ||
+        hasAdjacentKeepUpperBound ||
         knownNonMissingVars.has(varLower) ||
         new RegExp(`[!~]\\s*(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)`, "i").test(cmd) ||
         new RegExp(
@@ -956,6 +1066,7 @@ export function auditStataCodeFile(file: {
       const isBenignSetup = /^(?:_?id|row|obs|seq|index|n|k|t|year|period)$/i.test(targetVar);
 
       let isSequentialSynthetic = false;
+      let isPostSetObsAppend = false;
       if (!rowSpec.includes("/")) {
         const rowNum = Number(rowSpec);
         const lastRow = syntheticColLastRow.get(targetLower);
@@ -963,9 +1074,15 @@ export function auditStataCodeFile(file: {
           isSequentialSynthetic = true;
           syntheticColLastRow.set(targetLower, rowNum);
         }
+        if (
+          (postSetObsMaxRow !== null && rowNum >= 1 && rowNum <= postSetObsMaxRow) ||
+          (exactSetObsTailRow !== null && rowNum === exactSetObsTailRow)
+        ) {
+          isPostSetObsAppend = true;
+        }
       }
 
-      if (!isBenignSetup && !isSequentialSynthetic) {
+      if (!isBenignSetup && !isSequentialSynthetic && !isPostSetObsAppend) {
         findings.push({
           id: `stata-row-edit-${file.name}-${lineNum}`,
           file: file.name,
@@ -979,14 +1096,77 @@ export function auditStataCodeFile(file: {
       }
     }
 
-    if (/^set\s+obs\s+\d+\b/i.test(cmd)) {
+    const setObsMatch = cmd.match(/^set\s+obs\s+(\d+)\b/i);
+    if (setObsMatch?.[1]) {
       inSyntheticDataset = true;
-    } else if (STATA_DATA_LOAD_RE.test(cmd)) {
+      const obsCount = Number(setObsMatch[1]);
+      exactSetObsTailRow = Number.isFinite(obsCount) && obsCount > 0 ? obsCount : null;
+      postSetObsMaxRow =
+        afterCollapseSummary && Number.isFinite(obsCount) && obsCount > 0 && obsCount <= 50
+          ? obsCount
+          : null;
+      afterCollapseSummary = false;
+    } else if (/^(?:collapse|contract)\b/i.test(cmd)) {
+      afterCollapseSummary = true;
+      postSetObsMaxRow = null;
+      exactSetObsTailRow = null;
+    } else if (STATA_DATA_LOAD_RE.test(cmd) || /^(?:mer(?:g(?:e)?)?|append|joinby|cross|restore|frame\s+change)\b/i.test(cmd)) {
       inSyntheticDataset = false;
+      afterCollapseSummary = false;
+      postSetObsMaxRow = null;
+      exactSetObsTailRow = null;
       knownNonMissingVars.clear();
+      allMissingVars.clear();
       copiedFrom.clear();
+      arithMissingDeps.clear();
       syntheticColLastRow.clear();
-    } else if (STATA_DUP_TAG_RE.test(cmd)) {
+    } else {
+      afterCollapseSummary = false;
+      if (!/^replace\s+[a-zA-Z_]\w*\s*=\s*.+\s+in\s+\d+/i.test(cmd) && !STATA_GEN_ASSIGN_RE.test(cmd)) {
+        postSetObsMaxRow = null;
+        exactSetObsTailRow = null;
+      }
+      const localNumMatch = cmd.match(
+        /^loc(?:a(?:l)?)?\s+([a-zA-Z_]\w*)\s*(?:=\s*|\s+)([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*$/i,
+      );
+      if (localNumMatch?.[1]) {
+        knownNumericLocals.add(localNumMatch[1].toLowerCase());
+      } else {
+        const localAnyMatch = cmd.match(/^loc(?:a(?:l)?)?\s+([a-zA-Z_]\w*)\b/i);
+        if (localAnyMatch?.[1]) {
+          knownNumericLocals.delete(localAnyMatch[1].toLowerCase());
+        }
+      }
+      const keepIfNonMiss = cmd.match(/^keep\s+if\s+(.+)$/i);
+      const dropIfNonMiss = cmd.match(/^drop\s+if\s+(.+)$/i);
+      if (keepIfNonMiss?.[1] && !keepIfNonMiss[1].includes("|")) {
+        const cond = keepIfNonMiss[1];
+        for (const m of cond.matchAll(
+          /\b([a-zA-Z_]\w*)\s*(?:<\s*\.|(?:!=|~=)\s*\.(?![a-zA-Z0-9_]))/g,
+        )) {
+          if (m[1]) knownNonMissingVars.add(m[1].toLowerCase());
+        }
+        for (const m of cond.matchAll(
+          /(?:!|~)\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\s*\(\s*([a-zA-Z_]\w*)\s*\)/gi,
+        )) {
+          if (m[1]) knownNonMissingVars.add(m[1].toLowerCase());
+        }
+      } else if (
+        dropIfNonMiss?.[1] &&
+        !dropIfNonMiss[1].includes("&") &&
+        !dropIfNonMiss[1].includes("|")
+      ) {
+        const cond = dropIfNonMiss[1].trim();
+        const dropMissVar =
+          cond.match(/^mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\s*\(\s*([a-zA-Z_]\w*)\s*\)$/i)?.[1] ??
+          cond.match(
+            /^([a-zA-Z_]\w*)\s*(?:(?:==|>=)\s*\.(?![a-zA-Z0-9_])|>=?\s*-?\d+(?:\.\d+)?)$/,
+          )?.[1];
+        if (dropMissVar) {
+          knownNonMissingVars.add(dropMissVar.toLowerCase());
+        }
+      }
+      if (STATA_DUP_TAG_RE.test(cmd)) {
       const opts = stataOptionsAfterComma(cmd);
       const genOpt = opts.match(STATA_DUP_TAG_GEN_OPT_RE);
       if (genOpt?.[1]) {
@@ -995,6 +1175,13 @@ export function auditStataCodeFile(file: {
     } else if (STATA_EGEN_NONMISS_RE.test(cmd)) {
       const m = cmd.match(STATA_EGEN_NONMISS_RE);
       if (m?.[1] && !hasTopLevelQualifier(extractTopLevelExprBeforeComma(cmd))) {
+        knownNonMissingVars.add(m[1].toLowerCase());
+      }
+    } else if (STATA_EGEN_ROWTOTAL_RE.test(cmd)) {
+      const m = cmd.match(STATA_EGEN_ROWTOTAL_RE);
+      const opts = stataOptionsAfterComma(cmd);
+      const allowsMissing = /\bm(?:i(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?)?\b/i.test(opts);
+      if (m?.[1] && !allowsMissing && !hasTopLevelQualifier(extractTopLevelExprBeforeComma(cmd))) {
         knownNonMissingVars.add(m[1].toLowerCase());
       }
     } else if (STATA_CLONEVAR_RE.test(cmd)) {
@@ -1017,19 +1204,35 @@ export function auditStataCodeFile(file: {
             syntheticColLastRow.set(varLower, 0);
           }
           if (!hasTopLevelQualifier(rhsRaw)) {
-            if (isGuaranteedNonMissingStataExpr(rhsRaw)) {
+            if (
+              isGuaranteedNonMissingStataExpr(rhsRaw, knownNonMissingVars, knownNumericLocals)
+            ) {
               knownNonMissingVars.add(varLower);
+              allMissingVars.delete(varLower);
             } else {
               knownNonMissingVars.delete(varLower);
+              if (/^\.(?:[a-z])?$/i.test(rhsRaw)) {
+                allMissingVars.add(varLower);
+              } else {
+                allMissingVars.delete(varLower);
+              }
             }
             if (/^[a-zA-Z_]\w*$/.test(rhsRaw)) {
               copiedFrom.set(varLower, rhsRaw.toLowerCase());
+              arithMissingDeps.delete(varLower);
             } else {
               copiedFrom.delete(varLower);
+              const deps = extractPureArithVarDeps(rhsRaw);
+              if (deps) {
+                arithMissingDeps.set(varLower, deps);
+              } else {
+                arithMissingDeps.delete(varLower);
+              }
             }
           } else {
             knownNonMissingVars.delete(varLower);
             copiedFrom.delete(varLower);
+            arithMissingDeps.delete(varLower);
           }
         }
       }
@@ -1040,14 +1243,31 @@ export function auditStataCodeFile(file: {
         const rhsRaw = m[2].trim();
         const isMissingRhs = /^\.(?:[a-z])?(?:\s|$)/i.test(rhsRaw);
         const exprPart = rhsRaw.replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
-        if (isMissingRhs || !isGuaranteedNonMissingStataExpr(exprPart)) {
+        const isFillMissingWithNonMissing =
+          !isMissingRhs &&
+          isGuaranteedNonMissingStataExpr(exprPart, knownNonMissingVars, knownNumericLocals) &&
+          new RegExp(
+            `\\bif\\s+\\(?\\s*(?:mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\(\\s*${escapeRegExp(m[1])}\\s*\\)|${escapeRegExp(m[1])}\\s*(?:==|>=)\\s*\\.)\\s*\\)?\\s*$`,
+            "i",
+          ).test(rhsRaw);
+        if (isFillMissingWithNonMissing) {
+          knownNonMissingVars.add(varLower);
+        } else if (
+          isMissingRhs ||
+          !isGuaranteedNonMissingStataExpr(exprPart, knownNonMissingVars, knownNumericLocals)
+        ) {
           knownNonMissingVars.delete(varLower);
         }
         if (!isMissingRhs) {
+          allMissingVars.delete(varLower);
           copiedFrom.delete(varLower);
+          arithMissingDeps.delete(varLower);
         }
         for (const [copyKey, srcVal] of copiedFrom.entries()) {
           if (srcVal === varLower) copiedFrom.delete(copyKey);
+        }
+        for (const [depKey, depSet] of arithMissingDeps.entries()) {
+          if (depSet.has(varLower)) arithMissingDeps.delete(depKey);
         }
       }
     } else if (/^mvdecode\b/i.test(cmd)) {
@@ -1083,6 +1303,7 @@ export function auditStataCodeFile(file: {
           }
         }
       }
+    }
     }
 
     const upcomingSplit = splitLineNumbers.find((ln) => ln > lineNum);
@@ -1165,6 +1386,7 @@ export function auditStataCodeFile(file: {
   }
 
   findings.push(...auditStataHighRoiPatterns(file.name, statements));
+  findings.push(...auditStataEconEpiPatterns(file.name, statements));
 
   return findings;
 }
@@ -1361,6 +1583,15 @@ function hasLargeIntegerMultiplier(expr: string): boolean {
 interface ParsedUnstableSort {
   kind: "sort" | "bysort" | "gsort";
   inlineBody: string | null;
+  sortKeys: string[];
+}
+
+function extractSortKeyTokens(raw: string): string[] {
+  return raw
+    .replace(/[()]/g, " ")
+    .split(/\s+/)
+    .map((tok) => tok.replace(/^[+-]/, "").trim().toLowerCase())
+    .filter((tok) => tok.length > 0 && /^(?:[a-z_]\w*|`[a-z_]\w*')$/.test(tok));
 }
 
 function parseUnstableSortStatement(cmd: string): ParsedUnstableSort | null {
@@ -1370,27 +1601,31 @@ function parseUnstableSortStatement(cmd: string): ParsedUnstableSort | null {
     if (/^bys(?:o(?:rt?)?)?\s+/i.test(prefix)) {
       const opts = stripParenContents(stataOptionsAfterComma(prefix));
       if (!/\bstable\b/i.test(opts)) {
-        return { kind: "bysort", inlineBody: body };
+        const keyPart = extractTopLevelExprBeforeComma(prefix).replace(/^bys(?:o(?:rt?)?)?\s+/i, "");
+        return { kind: "bysort", inlineBody: body, sortKeys: extractSortKeyTokens(keyPart) };
       }
       return null;
     }
     if (/^by\s+/i.test(prefix)) {
       const opts = stripParenContents(stataOptionsAfterComma(prefix));
       if (/\bsort\b/i.test(opts) && !/\bstable\b/i.test(opts)) {
-        return { kind: "bysort", inlineBody: body };
+        const keyPart = extractTopLevelExprBeforeComma(prefix).replace(/^by\s+/i, "");
+        return { kind: "bysort", inlineBody: body, sortKeys: extractSortKeyTokens(keyPart) };
       }
       return null;
     }
   }
 
   if (/^gsort\s+\S/i.test(cmd)) {
-    return { kind: "gsort", inlineBody: null };
+    const keyPart = extractTopLevelExprBeforeComma(cmd).replace(/^gsort\s+/i, "");
+    return { kind: "gsort", inlineBody: null, sortKeys: extractSortKeyTokens(keyPart) };
   }
 
   if (/^so(?:rt?)?\s+[^=\s]/i.test(cmd)) {
     const opts = stripParenContents(stataOptionsAfterComma(cmd));
     if (!/\bstable\b/i.test(opts)) {
-      return { kind: "sort", inlineBody: null };
+      const keyPart = extractTopLevelExprBeforeComma(cmd).replace(/^so(?:rt?)?\s+/i, "");
+      return { kind: "sort", inlineBody: null, sortKeys: extractSortKeyTokens(keyPart) };
     }
   }
 
@@ -1428,6 +1663,8 @@ function auditStataHighRoiPatterns(
   let hasSetTypeDouble = false;
   let emittedUnseededStochastic = false;
   let inProgramDef = false;
+  const uniqueKeySets: string[][] = [];
+  let identicalCopyKeySets: string[][] = [];
 
   const cleanedCmds = statements.map((s) => stripStataExecPrefixes(s.code));
 
@@ -1440,8 +1677,83 @@ function auditStataHighRoiPatterns(
 
     if (STATA_PROGRAM_DEF_RE.test(codeNoStrings)) {
       inProgramDef = true;
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
     } else if (inProgramDef && /^end\b/i.test(codeNoStrings)) {
       inProgramDef = false;
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
+    }
+
+    if (/^expand\b/i.test(codeNoStrings)) {
+      identicalCopyKeySets = uniqueKeySets.map((ks) => [...ks]);
+      uniqueKeySets.length = 0;
+    } else if (/^(?:use|sysuse|webuse|clear|append|joinby|cross|restore|import|insheet|frame\s+change)\b/i.test(codeNoStrings)) {
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
+    } else if (/^collapse\b/i.test(codeNoStrings)) {
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
+      const byOpt = stataOptionsAfterComma(codeNoStrings).match(/\bby\s*\(([^)]+)\)/i);
+      if (byOpt?.[1]) {
+        const keys = extractSortKeyTokens(byOpt[1]);
+        if (keys.length > 0) uniqueKeySets.push(keys);
+      }
+    } else if (/^contract\b/i.test(codeNoStrings)) {
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
+      const keyPart = extractTopLevelExprBeforeComma(codeNoStrings)
+        .replace(/^contract\s+/i, "")
+        .replace(/\s+(?:if|in)\b[\s\S]*$/i, "");
+      const keys = extractSortKeyTokens(keyPart);
+      if (keys.length > 0) uniqueKeySets.push(keys);
+    } else if (/^reshape\s+(?:long|wide)\b/i.test(codeNoStrings)) {
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
+      const opts = stataOptionsAfterComma(codeNoStrings);
+      const iOpt = opts.match(/\bi\s*\(([^)]+)\)/i)?.[1];
+      const jOpt = opts.match(/\bj\s*\(([^)]+)\)/i)?.[1];
+      const iKeys = iOpt ? extractSortKeyTokens(iOpt) : [];
+      if (/^reshape\s+long\b/i.test(codeNoStrings)) {
+        const jKeyRaw = jOpt ? jOpt.trim().split(/\s+/)[0] ?? "" : "";
+        const jKeys = extractSortKeyTokens(jKeyRaw);
+        if (iKeys.length > 0 && jKeys.length > 0) {
+          uniqueKeySets.push([...iKeys, ...jKeys]);
+        }
+      } else if (iKeys.length > 0) {
+        uniqueKeySets.push(iKeys);
+      }
+    } else if (/^xtset\s+/i.test(codeNoStrings)) {
+      const vars = extractSortKeyTokens(
+        extractTopLevelExprBeforeComma(codeNoStrings).replace(/^xtset\s+/i, ""),
+      );
+      if (vars.length >= 2 && vars[0] && vars[1]) {
+        uniqueKeySets.push([vars[0], vars[1]]);
+      }
+    } else if (/^tsset\s+/i.test(codeNoStrings)) {
+      const vars = extractSortKeyTokens(
+        extractTopLevelExprBeforeComma(codeNoStrings).replace(/^tsset\s+/i, ""),
+      );
+      if (vars.length >= 2 && vars[0] && vars[1]) {
+        uniqueKeySets.push([vars[0], vars[1]]);
+      } else if (vars.length === 1 && vars[0]) {
+        uniqueKeySets.push([vars[0]]);
+      }
+    } else if (/^isid\s+/i.test(codeNoStrings) && !/\busing\b/i.test(codeNoStrings)) {
+      const vars = extractSortKeyTokens(
+        extractTopLevelExprBeforeComma(codeNoStrings).replace(/^isid\s+/i, ""),
+      );
+      if (vars.length > 0) {
+        uniqueKeySets.push(vars);
+      }
+    } else if (/^mer(?:g(?:e)?)?\s+1:1\s+/i.test(codeNoStrings)) {
+      const keyPart = extractTopLevelExprBeforeComma(codeNoStrings)
+        .replace(/^mer(?:g(?:e)?)?\s+1:1\s+/i, "")
+        .replace(/\s+using\b[\s\S]*$/i, "");
+      const vars = extractSortKeyTokens(keyPart).filter((k) => k !== "_n");
+      if (vars.length > 0) {
+        uniqueKeySets.push(vars);
+      }
     }
 
     if (/\bset\s+sortseed\b/i.test(codeNoStrings)) {
@@ -1459,7 +1771,13 @@ function auditStataHighRoiPatterns(
 
     if (!hasSortSeed) {
       const sortInfo = parseUnstableSortStatement(cmd);
-      if (sortInfo) {
+      const sortKeySet = sortInfo ? new Set(sortInfo.sortKeys) : null;
+      const isProvablyUniqueSort =
+        sortInfo !== null &&
+        sortKeySet !== null &&
+        (uniqueKeySets.some((ks) => ks.length > 0 && ks.every((k) => sortKeySet.has(k))) ||
+          identicalCopyKeySets.some((ks) => ks.length > 0 && ks.every((k) => sortKeySet.has(k))));
+      if (sortInfo && !isProvablyUniqueSort) {
         let pairedLine: number | null = null;
         if (
           sortInfo.inlineBody !== null &&
@@ -1502,6 +1820,43 @@ function auditStataHighRoiPatterns(
       }
     }
 
+    if (
+      identicalCopyKeySets.length > 0 &&
+      !/^expand\b/i.test(codeNoStrings) &&
+      /\b(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace|egen)\b/i.test(codeNoStrings)
+    ) {
+      identicalCopyKeySets = [];
+    }
+
+    const bySplit = splitTopLevelColon(codeNoStrings);
+    if (bySplit && /^by(?:s(?:o(?:rt?)?)?)?\s+/i.test(bySplit.prefix)) {
+      const innerByBody = stripStataExecPrefixes(bySplit.body);
+      const groupPartRaw = extractTopLevelExprBeforeComma(bySplit.prefix).replace(
+        /^by(?:s(?:o(?:rt?)?)?)?\s+/i,
+        "",
+      );
+      const groupKeysOnly = extractSortKeyTokens(stripParenContents(groupPartRaw));
+      const byGenN = innerByBody.match(
+        /^g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*|`[a-zA-Z_]\w*')\s*=\s*_n\s*$/i,
+      );
+      if (byGenN?.[1] && groupKeysOnly.length > 0) {
+        uniqueKeySets.push([...groupKeysOnly, byGenN[1].toLowerCase()]);
+      } else if (
+        /^keep\s+if\s+(?:_n\s*==\s*(?:1|_N)|(?:1|_N)\s*==\s*_n)\s*$/i.test(innerByBody) &&
+        groupKeysOnly.length > 0
+      ) {
+        uniqueKeySets.push(groupKeysOnly);
+      }
+    }
+    const dupDropKeys = codeNoStrings.match(/^dup(?:l(?:i(?:c(?:a(?:t(?:e(?:s)?)?)?)?)?)?)?\s+drop\s+([^,]+),/i);
+    if (dupDropKeys?.[1] && /\bforce\b/i.test(stripParenContents(stataOptionsAfterComma(codeNoStrings)))) {
+      const beforeComma = dupDropKeys[1].trim();
+      if (beforeComma.length > 0 && !/^(?:if|in)\b/i.test(beforeComma)) {
+        const dKeys = extractSortKeyTokens(beforeComma);
+        if (dKeys.length > 0) uniqueKeySets.push(dKeys);
+      }
+    }
+
     if (!emittedUnseededStochastic && !hasAnySeed && !inProgramDef) {
       const innerCmdNoStr = stripStataStrings(stripOptionalByPrefix(cmd));
       const isStochasticCmd = STATA_STOCHASTIC_CMD_RE.test(innerCmdNoStr);
@@ -1529,16 +1884,38 @@ function auditStataHighRoiPatterns(
         beforeComma.length > 0 && !/^(?:if|in)\b/i.test(beforeComma);
       const topOpts = stripParenContents(stataOptionsAfterComma(innerCmd));
       if (hasVarlist && /\bforce\b/i.test(topOpts)) {
-        findings.push({
-          id: `stata-duplicates-drop-force-${fileName}-${lineNum}`,
-          file: fileName,
-          line: lineNum,
-          rule: "stata_duplicates_drop_force",
-          severity: "HIGH",
-          title: "`duplicates drop <varlist>, force` discards non-identical rows arbitrarily",
-          snippet: cmd.slice(0, 160),
-          explanation: `\`duplicates drop\` with a subset variable list (\`${beforeComma.slice(0, 60)}\`) and \`, force\` keeps only the first observation per key in the current sort order and silently discards differing values in all other columns.`,
-        });
+        let isCountOnlyBeforeRestore = false;
+        let sawRestore = false;
+        for (let k = i + 1; k < Math.min(cleanedCmds.length, i + 8); k += 1) {
+          const nxt = stripOptionalByPrefix(cleanedCmds[k] ?? "").trim();
+          if (!nxt) continue;
+          if (/^restore\b/i.test(nxt)) {
+            sawRestore = true;
+            break;
+          }
+          if (
+            /^(?:count\s*$|loc(?:a(?:l)?)?\s+[a-zA-Z_]\w*\s*(?:=|\s)\s*(?:_N|r\(N\))\s*$|sca(?:l(?:a(?:r)?)?)?\s+[a-zA-Z_]\w*\s*=\s*(?:_N|r\(N\))\s*$|ret(?:u(?:r(?:n)?)?)?\s+sca(?:l(?:a(?:r)?)?)?\s+[a-zA-Z_]\w*\s*=\s*(?:_N|r\(N\))\s*$|di(?:s(?:p(?:l(?:a(?:y)?)?)?)?)?\s+[^,]*\b(?:_N|r\(N\))\b)/i.test(
+              nxt,
+            )
+          ) {
+            isCountOnlyBeforeRestore = true;
+            continue;
+          }
+          isCountOnlyBeforeRestore = false;
+          break;
+        }
+        if (!(sawRestore && isCountOnlyBeforeRestore)) {
+          findings.push({
+            id: `stata-duplicates-drop-force-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_duplicates_drop_force",
+            severity: "HIGH",
+            title: "`duplicates drop <varlist>, force` discards non-identical rows arbitrarily",
+            snippet: cmd.slice(0, 160),
+            explanation: `\`duplicates drop\` with a subset variable list (\`${beforeComma.slice(0, 60)}\`) and \`, force\` keeps only the first observation per key in the current sort order and silently discards differing values in all other columns.`,
+          });
+        }
       }
     }
 
@@ -1581,6 +1958,796 @@ function auditStataHighRoiPatterns(
               explanation: `Stata's \`generate\` defaults to 32-bit \`float\`, which only represents integers exactly up to 16,777,216 (2^24). Constructing identifier \`${varName}\` via ${usesReal ? "`real(...)`" : "large-multiplier arithmetic"} without \`double\` / \`long\` (or \`set type double\`) can silently round distinct IDs into collisions.`,
             });
           }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function splitTopLevelAndParts(cond: string): string[] | null {
+  const parts: string[] = [];
+  let cur = "";
+  let depth = 0;
+  let inDouble = false;
+  let compoundDepth = 0;
+  for (let i = 0; i < cond.length; i += 1) {
+    const ch = cond[i] ?? "";
+    const next = cond[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        cur += ch + next;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        cur += ch + next;
+        i += 1;
+      } else {
+        cur += ch;
+      }
+      continue;
+    }
+    if (inDouble) {
+      cur += ch;
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      cur += ch + next;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      cur += ch;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      depth += 1;
+      cur += ch;
+    } else if (ch === ")" || ch === "]" || ch === "}") {
+      depth = Math.max(0, depth - 1);
+      cur += ch;
+    } else if (depth === 0 && ch === "|") {
+      return null;
+    } else if (depth === 0 && ch === "&") {
+      const trimmed = cur.trim();
+      if (trimmed) parts.push(trimmed);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  const tail = cur.trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+function extractIfConditionFromCmd(cmd: string): string | null {
+  const beforeComma = extractTopLevelExprBeforeComma(cmd);
+  let depth = 0;
+  let inDouble = false;
+  let compoundDepth = 0;
+  for (let i = 0; i < beforeComma.length; i += 1) {
+    const ch = beforeComma[i] ?? "";
+    const next = beforeComma[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 1;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      depth += 1;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (depth === 0 && /\s/.test(ch)) {
+      const rest = beforeComma.slice(i);
+      const ifMatch = rest.match(/^\s+if\s+([\s\S]+)$/i);
+      if (ifMatch?.[1]) {
+        return ifMatch[1].replace(/\s+in\s+[\d/lLfF-]+\s*$/i, "").trim();
+      }
+    }
+  }
+  return null;
+}
+
+function hasFiniteUpperBoundInCondition(cond: string, varName: string): boolean {
+  const parts = splitTopLevelAndParts(cond);
+  if (!parts) return false;
+  const esc = escapeRegExp(varName);
+  const ltRe = new RegExp(`^\\(?\\s*${esc}\\s*<=?\\s*[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)\\s*\\)?$`, "i");
+  const gtRevRe = new RegExp(`^\\(?\\s*[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)\\s*>=?\\s*${esc}\\s*\\)?$`, "i");
+  return parts.some((p) => ltRe.test(p) || gtRevRe.test(p));
+}
+
+function hasStataFiniteUpperBoundInIf(cmd: string, varName: string): boolean {
+  const cond = extractIfConditionFromCmd(cmd);
+  if (!cond) return false;
+  return hasFiniteUpperBoundInCondition(cond, varName);
+}
+
+function hasAdjacentKeepFiniteUpperBound(
+  statements: readonly StataLogicalStatement[],
+  stmtIdx: number,
+  varName: string,
+): boolean {
+  for (let j = stmtIdx + 1; j <= Math.min(statements.length - 1, stmtIdx + 2); j += 1) {
+    const nextStmt = statements[j];
+    if (!nextStmt) continue;
+    const nextCmd = stripStataCommandPrefixes(nextStmt.code).replace(/;$/, "").trim();
+    if (STATA_DATA_LOAD_RE.test(nextCmd)) break;
+    if (/^keep\s+if\b/i.test(nextCmd)) {
+      const cond = extractIfConditionFromCmd(nextCmd);
+      if (cond && hasFiniteUpperBoundInCondition(cond, varName)) return true;
+    } else if (!/^drop\s+if\b/i.test(nextCmd)) {
+      break;
+    }
+  }
+  return false;
+}
+
+function isStataSelfPropagatingArithReplace(cmd: string, varName: string): boolean {
+  const m = cmd.match(/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+?)\s+if\s+/i);
+  if (!m?.[1] || !m[2]) return false;
+  if (m[1].toLowerCase() !== varName.toLowerCase()) return false;
+  const rhs = m[2].trim();
+  const esc = escapeRegExp(varName);
+  if (!new RegExp(`\\b${esc}\\b`, "i").test(rhs)) return false;
+  const strippedVar = rhs.replace(new RegExp(`\\b${esc}\\b`, "gi"), "1");
+  return /^[\d.+\-*/^()\s]+$/.test(strippedVar);
+}
+
+function hasMissingGuardInExpr(expr: string, varName: string): boolean {
+  const esc = escapeRegExp(varName);
+  return (
+    hasFiniteUpperBoundInCondition(expr, varName) ||
+    new RegExp(`[!~]\\s*(?:mi|missing)\\s*\\(\\s*${esc}\\s*\\)`, "i").test(expr) ||
+    new RegExp(`\\b(?:mi|missing)\\s*\\(\\s*${esc}\\s*\\)\\s*(?:==\\s*0|(?:!=|~=)\\s*1)\\b`, "i").test(
+      expr,
+    ) ||
+    new RegExp(`\\b0\\s*==\\s*(?:mi|missing)\\s*\\(\\s*${esc}\\s*\\)`, "i").test(expr) ||
+    new RegExp(
+      `\\binrange\\s*\\(\\s*${esc}\\s*,[^,)]+,\\s*(?!\\.(?:[a-z])?\\s*\\))\\S[^)]*\\)`,
+      "i",
+    ).test(expr) ||
+    new RegExp(`\\b${esc}\\s*(?:<|!=|~=)\\s*\\.(?:[a-z])?(?!\\d)`, "i").test(expr) ||
+    new RegExp(`(?:^|[^\\w.])\\.(?:[a-z])?\\s*(?:>|!=|~=)\\s*${esc}\\b`, "i").test(expr) ||
+    /^(?:_n|_N|_merge|year|month|day|hour|count|obs|id)$/i.test(varName) ||
+    /(?:^|_)(?:year|month|day|hour|date|obs|count)(?:$|_)/i.test(varName)
+  );
+}
+
+function extractBalancedParenCalls(
+  code: string,
+  fnName: string,
+): Array<{ full: string; inner: string }> {
+  const results: Array<{ full: string; inner: string }> = [];
+  const re = new RegExp(`\\b${escapeRegExp(fnName)}\\s*\\(`, "gi");
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(code)) !== null) {
+    const startIdx = match.index;
+    const openIdx = code.indexOf("(", startIdx);
+    if (openIdx < 0) continue;
+    let depth = 1;
+    let inDouble = false;
+    let compoundDepth = 0;
+    let closeIdx = -1;
+    for (let i = openIdx + 1; i < code.length; i += 1) {
+      const ch = code[i] ?? "";
+      const next = code[i + 1] ?? "";
+      if (compoundDepth > 0) {
+        if (ch === "`" && next === '"') {
+          compoundDepth += 1;
+          i += 1;
+        } else if (ch === '"' && next === "'") {
+          compoundDepth -= 1;
+          i += 1;
+        }
+        continue;
+      }
+      if (inDouble) {
+        if (ch === '"') inDouble = false;
+        continue;
+      }
+      if (ch === "`" && next === '"') {
+        compoundDepth = 1;
+        i += 1;
+        continue;
+      }
+      if (ch === '"') {
+        inDouble = true;
+        continue;
+      }
+      if (ch === "(") depth += 1;
+      else if (ch === ")") {
+        depth -= 1;
+        if (depth === 0) {
+          closeIdx = i;
+          break;
+        }
+      }
+    }
+    if (closeIdx > openIdx) {
+      results.push({
+        full: code.slice(startIdx, closeIdx + 1),
+        inner: code.slice(openIdx + 1, closeIdx),
+      });
+    }
+  }
+  return results;
+}
+
+const STATA_R_SCALAR_RETURN_RE = /\br\((?:mean|sd|min|max|p50|Var|sum)\)/;
+const STATA_SUM_RESET_RE =
+  /^(?:su(?:m(?:m(?:a(?:r(?:i(?:z(?:e)?)?)?)?)?)?)?|count|tab(?:ulate)?|mean|reg(?:ress)?|reghdfe|xtreg|areg|ivregress|logit|probit|stcox)\b/i;
+
+function auditStataEconEpiPatterns(
+  fileName: string,
+  statements: readonly StataLogicalStatement[],
+): CodeAuditFinding[] {
+  const findings: CodeAuditFinding[] = [];
+  const cleanedCmds = statements.map((s) =>
+    stripStataCommandPrefixes(s.code).replace(/;$/, "").trim(),
+  );
+
+  const topLocals = new Set<string>();
+  const topNumericLocals = new Map<string, number>();
+  let inProgram = false;
+  let progName = "";
+  let progLocals = new Set<string>();
+
+  const knownNonMissing = new Set<string>();
+  const definedDataVars = new Set<string>();
+  const definedScalars = new Set<string>();
+  let hasUnfilteredMerge = false;
+  let mergeLine = -1;
+
+  for (let i = 0; i < statements.length; i += 1) {
+    const stmt = statements[i];
+    const cmd = cleanedCmds[i];
+    if (!stmt || cmd === undefined) continue;
+    const lineNum = stmt.line;
+    const cmdNoStrings = stripStataStrings(cmd);
+
+    if (STATA_DATA_LOAD_RE.test(cmd) || /^restore\b/i.test(cmd)) {
+      hasUnfilteredMerge = false;
+      mergeLine = -1;
+      knownNonMissing.clear();
+      definedDataVars.clear();
+    } else if (/^mer(?:g(?:e)?)?\s+/i.test(cmd)) {
+      const opts = stataOptionsAfterComma(cmd);
+      const restrictsToMatched =
+        /\bkeep\s*\(\s*(?:3|match|matched)\s*\)/i.test(opts) ||
+        /\bassert\s*\(\s*(?:3|match|matched)\s*\)/i.test(opts);
+      if (!restrictsToMatched) {
+        hasUnfilteredMerge = true;
+        mergeLine = lineNum;
+      }
+    } else if (
+      hasUnfilteredMerge &&
+      (/^(?:keep\s+if|drop\s+if)\s+.*_m(?:erge)?\b/i.test(cmd))
+    ) {
+      hasUnfilteredMerge = false;
+    }
+
+    const scalarDef = cmdNoStrings.match(/^sca(?:l(?:a(?:r)?)?)?\s+([a-zA-Z_]\w*)\s*=/i);
+    if (scalarDef?.[1]) {
+      definedScalars.add(scalarDef[1].toLowerCase());
+    }
+    const renameDef = cmdNoStrings.match(/^ren(?:a(?:m(?:e)?)?)?\s+[a-zA-Z_]\w*\s+([a-zA-Z_]\w*)\b/i);
+    if (renameDef?.[1]) {
+      definedDataVars.add(renameDef[1].toLowerCase());
+    }
+    const egenDef = cmdNoStrings.match(
+      /^eg(?:e(?:n)?)?\s+(?:(?:byte|int|long|float|double|str(?:\d+|L))\s+)?([a-zA-Z_]\w*)\s*=/i,
+    );
+    if (egenDef?.[1]) {
+      definedDataVars.add(egenDef[1].toLowerCase());
+      if (STATA_EGEN_ROWTOTAL_RE.test(cmd)) {
+        const opts = stataOptionsAfterComma(cmd);
+        const allowsMissing = /\bm(?:i(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?)?\b/i.test(opts);
+        if (!allowsMissing && !hasTopLevelQualifier(extractTopLevelExprBeforeComma(cmd))) {
+          knownNonMissing.add(egenDef[1].toLowerCase());
+        }
+      }
+    }
+
+    const boolGenMatch = cmd.match(STATA_GEN_ASSIGN_RE);
+    if (boolGenMatch?.[1] && boolGenMatch[2]) {
+      const destLower = boolGenMatch[1].toLowerCase();
+      definedDataVars.add(destLower);
+      const rhsRaw = boolGenMatch[2].trim();
+      if (
+        !hasTopLevelQualifier(rhsRaw) &&
+        (isGuaranteedNonMissingStataExpr(rhsRaw) ||
+          /^\(?\s*[a-zA-Z_]\w*\s*(?:==|!=|~=|<|<=|>|>=)\s*(?:[+-]?\d+(?:\.\d+)?|"[^"]*"|\.)\s*\)?$/.test(
+            rhsRaw,
+          ) ||
+          /^in(?:list|range)\s*\(/i.test(rhsRaw))
+      ) {
+        knownNonMissing.add(destLower);
+      } else {
+        knownNonMissing.delete(destLower);
+      }
+    } else {
+      const repFillMatch = cmd.match(/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/i);
+      if (repFillMatch?.[1] && repFillMatch[2]) {
+        const varLower = repFillMatch[1].toLowerCase();
+        const rhsRaw = repFillMatch[2].trim();
+        const isMissingRhs = /^\.(?:[a-z])?(?:\s|$)/i.test(rhsRaw);
+        const exprPart = rhsRaw.replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
+        if (
+          !isMissingRhs &&
+          isGuaranteedNonMissingStataExpr(exprPart) &&
+          new RegExp(
+            `\\bif\\s+\\(?\\s*(?:mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\(\\s*${escapeRegExp(repFillMatch[1])}\\s*\\)|${escapeRegExp(repFillMatch[1])}\\s*(?:==|>=)\\s*\\.)\\s*\\)?\\s*$`,
+            "i",
+          ).test(rhsRaw)
+        ) {
+          knownNonMissing.add(varLower);
+        } else if (isMissingRhs || !isGuaranteedNonMissingStataExpr(exprPart)) {
+          knownNonMissing.delete(varLower);
+        }
+      }
+    }
+
+    const ifCond = extractIfConditionFromCmd(cmd);
+    if (ifCond) {
+      const parts = splitTopLevelAndParts(ifCond);
+      if (parts && parts.length >= 2) {
+        const eqs = new Map<string, string>();
+        const neqs = new Map<string, string>();
+        const lowerBounds = new Map<string, { val: number; strict: boolean }>();
+        const upperBounds = new Map<string, { val: number; strict: boolean }>();
+        let contradictedDesc: string | null = null;
+
+        for (const p of parts) {
+          const cleanP = stripOuterParens(p);
+          const eqM = cleanP.match(
+            /^([a-zA-Z_]\w*)\s*==\s*(\.(?:[a-z])?|[+-]?(?:\d+(?:\.\d+)?|\.\d+)|"[^"]*")$/,
+          );
+          if (eqM?.[1] && eqM[2]) {
+            const key = `${eqM[1].toLowerCase()}=${eqM[2]}`;
+            eqs.set(key, `${eqM[1]} == ${eqM[2]}`);
+            if (neqs.has(key)) {
+              contradictedDesc = `${eqM[1]} == ${eqM[2]} and ${eqM[1]} != ${eqM[2]}`;
+              break;
+            }
+          }
+          const neqM = cleanP.match(
+            /^([a-zA-Z_]\w*)\s*(?:!=|~=)\s*(\.(?:[a-z])?|[+-]?(?:\d+(?:\.\d+)?|\.\d+)|"[^"]*")$/,
+          );
+          if (neqM?.[1] && neqM[2]) {
+            const key = `${neqM[1].toLowerCase()}=${neqM[2]}`;
+            neqs.set(key, `${neqM[1]} != ${neqM[2]}`);
+            if (eqs.has(key)) {
+              contradictedDesc = `${neqM[1]} == ${neqM[2]} and ${neqM[1]} != ${neqM[2]}`;
+              break;
+            }
+          }
+          const lbM = cleanP.match(
+            /^([a-zA-Z_]\w*)\s*(>=?)\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/,
+          );
+          if (lbM?.[1] && lbM[2] && lbM[3]) {
+            const vl = lbM[1].toLowerCase();
+            const val = Number(lbM[3]);
+            const strict = lbM[2] === ">";
+            const prev = lowerBounds.get(vl);
+            if (!prev || val > prev.val || (val === prev.val && strict)) {
+              lowerBounds.set(vl, { val, strict });
+            }
+          }
+          const ubM = cleanP.match(
+            /^([a-zA-Z_]\w*)\s*(<=?)\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/,
+          );
+          if (ubM?.[1] && ubM[2] && ubM[3]) {
+            const vl = ubM[1].toLowerCase();
+            const val = Number(ubM[3]);
+            const strict = ubM[2] === "<";
+            const prev = upperBounds.get(vl);
+            if (!prev || val < prev.val || (val === prev.val && strict)) {
+              upperBounds.set(vl, { val, strict });
+            }
+          }
+        }
+
+        if (!contradictedDesc) {
+          for (const [vl, lb] of lowerBounds.entries()) {
+            const ub = upperBounds.get(vl);
+            if (ub && (lb.val > ub.val || (lb.val === ub.val && (lb.strict || ub.strict)))) {
+              contradictedDesc = `${vl} ${lb.strict ? ">" : ">="} ${lb.val} and ${vl} ${ub.strict ? "<" : "<="} ${ub.val}`;
+              break;
+            }
+          }
+        }
+
+        if (contradictedDesc) {
+          findings.push({
+            id: `stata-contradictory-if-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_contradictory_if",
+            severity: "HIGH",
+            title: `Unsatisfiable \`if\` condition (${contradictedDesc})`,
+            snippet: cmd.slice(0, 160),
+            explanation: `The \`if\` conjunction at line ${lineNum} requires mutually exclusive conditions (${contradictedDesc}), so this statement can never match any observation (dead cleaning/filtering code).`,
+          });
+        }
+      }
+    }
+
+    if (/^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+/i.test(cmd)) {
+      let emittedCondBoolOnLine = false;
+      const condCalls = extractBalancedParenCalls(cmd, "cond");
+      for (const call of condCalls) {
+        const cArgs = splitTopLevelCommas(call.inner);
+        const condExpr = cArgs[0];
+        const trueBranch = cArgs[1]?.trim() ?? "";
+        const falseBranch = cArgs[2]?.trim() ?? "";
+        if (!condExpr || (cArgs.length !== 3 && cArgs.length !== 4)) continue;
+        const gtM = condExpr.match(/\b([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)\b/);
+        if (gtM?.[1] && gtM[2] && gtM[3]) {
+          const v = gtM[1];
+          const isMissingPropagatingIdempotentCond =
+            /^\.(?:[a-z])?$/i.test(falseBranch) && exprPropagatesVarMissing(trueBranch, v);
+          const andParts = !condExpr.includes("|") ? splitTopLevelAndParts(condExpr) : null;
+          const hasConjoinedMissingPropagatingUpperBound =
+            andParts !== null &&
+            andParts.some((part) => {
+              const ub = part
+                .trim()
+                .match(/^(.+?)\s*<=?\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/);
+              return ub?.[1] !== undefined && exprPropagatesVarMissing(ub[1], v);
+            });
+          if (
+            !isMissingPropagatingIdempotentCond &&
+            !hasConjoinedMissingPropagatingUpperBound &&
+            !knownNonMissing.has(v.toLowerCase()) &&
+            !hasMissingGuardInExpr(condExpr, v) &&
+            !(ifCond && hasMissingGuardInExpr(ifCond, v))
+          ) {
+            emittedCondBoolOnLine = true;
+            findings.push({
+              id: `stata-cond-bool-gt-${fileName}-${lineNum}`,
+              file: fileName,
+              line: lineNum,
+              rule: "stata_cond_bool_missing_gt",
+              severity: "HIGH",
+              title: `Stata \`cond(${v} ${gtM[2]} ${gtM[3]}, ...)\` classifies missing values (\`.\` = +∞) as true`,
+              snippet: cmd.slice(0, 160),
+              explanation: `In Stata, missing numeric values (\`.\`, \`.a\`–\`.z\`) compare greater than any finite number. Inside \`cond(...)\`, \`${v} ${gtM[2]} ${gtM[3]}\` evaluates to true (not missing) when \`${v}\` is missing, silently assigning missing observations to the true branch.`,
+            });
+            break;
+          }
+        }
+      }
+
+      if (!emittedCondBoolOnLine && !ifCond) {
+        const rhsMatch = cmd.match(
+          /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+(?:(?:byte|int|long|float|double)\s+)?[a-zA-Z_]\w*\s*=\s*(.+)$/i,
+        );
+        if (rhsMatch?.[1] && !hasTopLevelQualifier(rhsMatch[1])) {
+          const rhsStripped = stripOuterParens(rhsMatch[1].trim());
+          const boolGtM = rhsStripped.match(
+            /^([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)$/,
+          );
+          if (boolGtM?.[1] && boolGtM[2] && boolGtM[3]) {
+            const v = boolGtM[1];
+            if (!knownNonMissing.has(v.toLowerCase()) && !hasMissingGuardInExpr(rhsStripped, v)) {
+              findings.push({
+                id: `stata-cond-bool-gt-${fileName}-${lineNum}`,
+                file: fileName,
+                line: lineNum,
+                rule: "stata_cond_bool_missing_gt",
+                severity: "HIGH",
+                title: `Boolean comparison \`${v} ${boolGtM[2]} ${boolGtM[3]}\` codes missing values (\`.\` = +∞) as 1`,
+                snippet: cmd.slice(0, 160),
+                explanation: `Assigning \`${rhsMatch[1].trim()}\` without \`& !missing(${v})\`, \`& ${v} < .\`, or an \`if\` guard evaluates to \`1\` whenever \`${v}\` is missing because Stata orders numeric missing values as +∞.`,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    if (STATA_PROGRAM_DEF_RE.test(cmdNoStrings)) {
+      inProgram = true;
+      const pm = cmdNoStrings.match(
+        /^pr(?:ogram)?(?:\s+def(?:ine)?)?\s+([a-zA-Z_]\w*)/i,
+      );
+      progName = pm?.[1] ?? "";
+      progLocals = new Set<string>();
+    } else if (inProgram && /^end\b/i.test(cmdNoStrings)) {
+      inProgram = false;
+      progName = "";
+      progLocals = new Set<string>();
+    } else if (!inProgram) {
+      const lm = cmd.match(/^loc(?:al)?\s+([a-zA-Z_]\w*)(?:\s*=\s*(-?\d+)\b|\s|$)/i);
+      if (lm?.[1]) {
+        topLocals.add(lm[1]);
+        if (lm[2] !== undefined) {
+          topNumericLocals.set(lm[1], Number(lm[2]));
+        } else {
+          topNumericLocals.delete(lm[1]);
+        }
+      }
+    } else {
+      const lm = cmd.match(/^(?:c_)?loc(?:al)?\s+(?:\+\+|--)?([a-zA-Z_]\w*)\b/i);
+      if (lm?.[1]) progLocals.add(lm[1]);
+      if (/^syntax\b/i.test(cmd)) {
+        for (const m of cmd.matchAll(/\b([a-zA-Z_]\w*)\s*\(/g)) {
+          if (m[1]) progLocals.add(m[1].toLowerCase());
+        }
+        for (const m of cmd.matchAll(
+          /\b(varlist|namelist|varname|newvarname|anything|if|in|using|weight|exp)\b/gi,
+        )) {
+          if (m[1]) progLocals.add(m[1].toLowerCase());
+        }
+      }
+      if (/^(?:args|tempvar|tempname|tempfile)\b/i.test(cmd)) {
+        for (const tok of cmd.split(/\s+/).slice(1)) {
+          const cleanTok = tok.replace(/[^a-zA-Z0-9_]/g, "");
+          if (cleanTok) progLocals.add(cleanTok);
+        }
+      }
+      const loopBind = cmd.match(
+        /^(?:forv(?:a(?:l(?:u(?:e(?:s)?)?)?)?)?|fore(?:a(?:c(?:h)?)?)?)\s+([a-zA-Z_]\w*)\b/i,
+      );
+      if (loopBind?.[1]) progLocals.add(loopBind[1]);
+
+      const ofLoc = cmd.match(/\bof\s+local\s+([a-zA-Z_]\w*)\b/i);
+      if (
+        ofLoc?.[1] &&
+        topLocals.has(ofLoc[1]) &&
+        !progLocals.has(ofLoc[1]) &&
+        !progLocals.has(ofLoc[1].toLowerCase())
+      ) {
+        findings.push({
+          id: `stata-local-scope-prog-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_local_scope_in_program",
+          severity: "CRITICAL",
+          title: `Top-level \`local ${ofLoc[1]}\` is out of scope inside \`program ${progName}\``,
+          snippet: cmd.slice(0, 160),
+          explanation: `Stata \`local\` macros are strictly scoped to the enclosing do-file or \`program define\` block. Inside \`program ${progName}\`, \`of local ${ofLoc[1]}\` silently evaluates to empty \`""\`, causing the loop to execute zero iterations unless passed via \`syntax\` or a \`global\`.`,
+        });
+      }
+    }
+
+    const inlistCalls = extractBalancedParenCalls(cmd, "inlist");
+    for (const call of inlistCalls) {
+      const iArgs = splitTopLevelCommas(call.inner);
+      if (iArgs.length >= 11) {
+        const strArgs = iArgs.slice(1).filter((a) => /^"(?:[^"]*)"$|^`".*"'$/.test(a.trim()));
+        if (strArgs.length >= 10) {
+          findings.push({
+            id: `stata-inlist-string-limit-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_inlist_string_limit",
+            severity: "HIGH",
+            title: `String \`inlist()\` called with ${iArgs.length} arguments (Stata limit is 10)`,
+            snippet: cmd.slice(0, 160),
+            explanation: `Stata's \`inlist(z, a, b, ...)\` enforces a maximum of 10 total arguments (1 target plus 9 string values) for string comparisons and fails with \`r(103)\` when given ${iArgs.length} arguments. Split into \`inlist(...) | inlist(...)\`.`,
+          });
+        }
+      }
+    }
+
+    const fvNegMatch = cmd.match(
+      /^forv(?:a(?:l(?:u(?:e(?:s)?)?)?)?)?\s+([a-zA-Z_]\w*)\s*=\s*(-\d+|`([a-zA-Z_]\w*)')\s*\//i,
+    );
+    if (fvNegMatch?.[1] && fvNegMatch[2]) {
+      const loopVar = fvNegMatch[1];
+      const startVal = fvNegMatch[3]
+        ? topNumericLocals.get(fvNegMatch[3])
+        : Number(fvNegMatch[2]);
+      if (startVal !== undefined && startVal < 0) {
+        for (let j = i + 1; j < Math.min(statements.length, i + 8); j += 1) {
+          const bodyStmt = statements[j];
+          const bodyCmd = cleanedCmds[j];
+          if (!bodyStmt || bodyCmd === undefined) continue;
+          if (bodyCmd === "}") break;
+          if (
+            new RegExp(
+              `^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace|drop)\\s+(?:(?:byte|int|long|float|double)\\s+)?[a-zA-Z_]\\w*\`${escapeRegExp(loopVar)}'(?![a-zA-Z0-9_])`,
+              "i",
+            ).test(bodyCmd)
+          ) {
+            findings.push({
+              id: `stata-neg-varname-${fileName}-${bodyStmt.line}`,
+              file: fileName,
+              line: bodyStmt.line,
+              rule: "stata_negative_macro_varname",
+              severity: "HIGH",
+              title: `Negative loop index \`\`${loopVar}'\` interpolated into Stata variable name`,
+              snippet: bodyCmd.slice(0, 160),
+              explanation: `The \`forvalues\` loop at line ${lineNum} starts at ${startVal}, so expanding \`\`${loopVar}'\` directly inside a variable name produces an illegal hyphen (\`-\`) and fails with \`invalid name r(198)\` in Stata.`,
+            });
+            break;
+          }
+        }
+      }
+    }
+    const litNegVar = cmd.match(
+      /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace|drop)\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*-\d+)\b/i,
+    );
+    if (litNegVar?.[1]) {
+      findings.push({
+        id: `stata-neg-varname-${fileName}-${lineNum}`,
+        file: fileName,
+        line: lineNum,
+        rule: "stata_negative_macro_varname",
+        severity: "HIGH",
+        title: `Illegal hyphen in Stata variable name \`${litNegVar[1]}\``,
+        snippet: cmd.slice(0, 160),
+        explanation: `Stata variable names cannot contain \`-\` (parsed as subtraction). \`${litNegVar[1]}\` raises \`invalid name r(198)\` when executed in Stata.`,
+      });
+    }
+
+    const sumMatch = cmdNoStrings.match(
+      /^(?:su|sum|summ|summa|summar|summari|summariz|summarize)\s+([^,]+?)(?:,|$)/i,
+    );
+    if (sumMatch?.[1]) {
+      const preQual = sumMatch[1].replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
+      const vars = preQual
+        .split(/\s+/)
+        .filter((tok) => /^[a-zA-Z_]\w*$/.test(tok));
+      if (vars.length >= 2) {
+        for (let j = i + 1; j <= Math.min(statements.length - 1, i + 5); j += 1) {
+          const nextStmt = statements[j];
+          const nextCmd = cleanedCmds[j];
+          if (!nextStmt || nextCmd === undefined) continue;
+          if (STATA_SUM_RESET_RE.test(nextCmd)) break;
+          if (STATA_R_SCALAR_RETURN_RE.test(nextCmd)) {
+            findings.push({
+              id: `stata-multivar-sum-r-${fileName}-${nextStmt.line}`,
+              file: fileName,
+              line: nextStmt.line,
+              rule: "stata_summarize_multivar_r_return",
+              severity: "HIGH",
+              title: `\`r()\` scalar referenced after multi-variable \`summarize\` (${vars.length} variables)`,
+              snippet: nextCmd.slice(0, 160),
+              explanation: `\`summarize ${vars.join(" ")}\` at line ${lineNum} overwrites \`r()\` for each variable in sequence, leaving only the last variable (\`${vars[vars.length - 1]}\`) stored in \`r(mean)\`/\`r(sd)\`/\`r(min)\`/\`r(max)\`.`,
+            });
+            break;
+          }
+        }
+      }
+    }
+
+    if (hasUnfilteredMerge) {
+      const bareIfMatch = cmd.match(/^(keep|drop)\s+if\s+([a-zA-Z_]\w*)\s*$/i);
+      if (bareIfMatch?.[1] && bareIfMatch[2]) {
+        const bareVar = bareIfMatch[2];
+        const bareLower = bareVar.toLowerCase();
+        if (
+          !knownNonMissing.has(bareLower) &&
+          !/^_m(?:erge)?$/i.test(bareVar)
+        ) {
+          findings.push({
+            id: `stata-bare-if-merge-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_bare_if_truthy_after_merge",
+            severity: "HIGH",
+            title: `Bare \`${bareIfMatch[1]} if ${bareVar}\` after unrestricted \`merge\` treats missing \`.\` as true`,
+            snippet: cmd.slice(0, 160),
+            explanation: `The \`merge\` at line ${mergeLine} did not restrict to matched rows (\`keep(3)\`), leaving unmatched observations with missing \`.\`. Because Stata evaluates missing values as truthy in \`${bareIfMatch[1]} if ${bareVar}\`, unmatched rows are silently ${bareIfMatch[1].toLowerCase() === "keep" ? "retained" : "dropped"} unless guarded with \`== 1\`.`,
+          });
+        }
+      }
+    }
+
+    const scale1 = cmd.match(
+      /^replace\s+([a-zA-Z_]\w*)\s*=\s*\1\s*\/\s*(\d+(?:\.\d+)?)\s+if\s+\1\s*(>=?)\s*(\d+(?:\.\d+)?)\s*$/i,
+    );
+    if (scale1?.[1] && scale1[2] && scale1[4] && i + 1 < statements.length) {
+      const nextStmt = statements[i + 1];
+      const nextCmd = cleanedCmds[i + 1];
+      const scale2 = nextCmd?.match(
+        /^replace\s+([a-zA-Z_]\w*)\s*=\s*\1\s*\/\s*(\d+(?:\.\d+)?)\s+if\s+\1\s*(>=?)\s*(\d+(?:\.\d+)?)\s*$/i,
+      );
+      if (
+        nextStmt &&
+        scale2?.[1] &&
+        scale2[2] &&
+        scale2[4] &&
+        scale2[1].toLowerCase() === scale1[1].toLowerCase()
+      ) {
+        const d1 = Number(scale1[2]);
+        const t1 = Number(scale1[4]);
+        const d2 = Number(scale2[2]);
+        const t2 = Number(scale2[4]);
+        if (d1 > 1 && d2 > 1 && t1 > 0 && t1 < t2) {
+          findings.push({
+            id: `stata-seq-scale-shadow-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_sequential_scaling_shadow",
+            severity: "HIGH",
+            title: `Ascending rescaling thresholds on \`${scale1[1]}\` (\`>${t1}\` before \`>${t2}\`)`,
+            snippet: `${cmd} ;; ${nextCmd}`.slice(0, 160),
+            explanation: `Dividing \`${scale1[1]}\` by ${d1} for \`>${t1}\` before dividing by ${d2} for \`>${t2}\` shrinks values in (${t2}, ${t2 * d1}] below ${t2} so the second rule never fires on them, while values above ${t2 * d1} are divided by ${d1 * d2} instead of ${d2}. Apply descending thresholds first.`,
+          });
+        }
+      }
+    }
+
+    const progIfMatch = cmdNoStrings.match(
+      /^if\s+([a-zA-Z_]\w*)\s*(==|!=|~=|<=|>=|<|>)\s*[^\n]*\{\s*$/,
+    );
+    if (progIfMatch?.[1]) {
+      const condVar = progIfMatch[1];
+      const condLower = condVar.toLowerCase();
+      if (
+        definedDataVars.has(condLower) &&
+        !definedScalars.has(condLower) &&
+        !condVar.startsWith("_")
+      ) {
+        findings.push({
+          id: `stata-if-cmd-var-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_if_cmd_on_var",
+          severity: "HIGH",
+          title: `Stata programming \`if ${condVar} ${progIfMatch[2]} ... {\` evaluates only observation 1`,
+          snippet: cmd.slice(0, 160),
+          explanation: `In Stata, the block \`if\` programming command evaluates a dataset variable (\`${condVar}\`) using only its first observation (\`${condVar}[1]\`), then either executes or skips the entire block for all rows. Use row-level \`if\` qualifiers inside the loop/command instead.`,
+        });
+      }
+    }
+
+    if (/^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+/i.test(cmdNoStrings)) {
+      const parenDivRe = /\(\(\s*([a-zA-Z_]\w*(?:\s*\+\s*[a-zA-Z_]\w*)+)\s*\/\s*(\d+)\s*\)\)/g;
+      for (const pm of cmdNoStrings.matchAll(parenDivRe)) {
+        const sumPart = pm[1];
+        const denomStr = pm[2];
+        if (!sumPart || !denomStr) continue;
+        const terms = sumPart.split("+").map((t) => t.trim());
+        const denom = Number(denomStr);
+        if (denom >= 2 && denom === terms.length) {
+          findings.push({
+            id: `stata-misplaced-div-paren-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_misplaced_div_paren",
+            severity: "HIGH",
+            title: `Misplaced parenthesis in \`${pm[0]}\` divides only \`${terms[terms.length - 1]}\` by ${denom}`,
+            snippet: cmd.slice(0, 160),
+            explanation: `The double-parenthesized expression \`${pm[0]}\` divides only the last term (\`${terms[terms.length - 1]}\`) by ${denom} rather than averaging all ${denom} terms \`((${terms.join(" + ")})/${denom})\`.`,
+          });
+          break;
         }
       }
     }
