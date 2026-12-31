@@ -60,6 +60,7 @@ const cachedAssetRoutes = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  cacheMaxMemorySize: 4 * 1024 * 1024,
   poweredByHeader: false,
   experimental: { cpus: 2 },
   async redirects() {

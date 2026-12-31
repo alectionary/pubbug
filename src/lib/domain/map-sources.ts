@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getProcessMap, setBoundedLru, touchBoundedLru } from "../process-cache";
 
 export function doiKey(raw: string) {
   const value = raw.trim().toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, "");
@@ -57,12 +58,19 @@ export function reconcile(refs:SourceRef[],external:NonNullable<Registry["refere
 }
 
 const work=z.object({id:z.string(),doi:z.string().nullable(),ids:z.object({pmid:z.string().nullish(),pmcid:z.string().nullish()}).optional(),title:z.string().nullish(),publication_year:z.number().nullish(),is_retracted:z.boolean().optional(),cited_by_count:z.number().optional()});
+type Work = z.infer<typeof work>;
+const citingPageSchema = z.object({meta:z.object({count:z.number()}),results:z.array(work)});
+type CitingPageData = z.infer<typeof citingPageSchema>;
 const openCitationsUrl="https://api.opencitations.net/index/v2/citations/doi:";
+const CACHE_TTL_MS = 900_000;
+const MAX_REGISTRY_CACHE = 24;
+const MAX_WORK_CACHE = 256;
+const MAX_PAGE_CACHE = 64;
+
 async function remote(url:string) {
   if(process.env.PUBBUG_LIVE==="0") return null;
   try {
-    const policy=url.startsWith(openCitationsUrl)?{cache:"no-store" as const}:{next:{revalidate:86400}};
-    const res=await fetch(url,{headers:{"User-Agent":"PubBug/1.0 (https://pubbug.org; mailto:hello@pubbug.org)"},...policy,redirect:"error",signal:AbortSignal.timeout(4500)});
+    const res=await fetch(url,{headers:{"User-Agent":"PubBug/1.0 (https://pubbug.org; mailto:hello@pubbug.org)"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4500)});
     if(!res.ok || Number(res.headers.get("content-length"))>5000000){
       await res.body?.cancel();
       return null;
@@ -71,35 +79,82 @@ async function remote(url:string) {
     return bytes.length<=5000000 ? JSON.parse(bytes) as unknown:null;
   } catch {return null;}
 }
-const registryCache=new Map<string,{record:Registry;expires:number}>();
+const registryCache=getProcessMap<string,{record:Registry;expires:number}>("map-sources:registryCache");
+const registryLoads=getProcessMap<string,Promise<Registry|null>>("map-sources:registryLoads");
+const workCache=getProcessMap<string,{work:Work;expires:number}>("map-sources:workCache");
+const workLoads=getProcessMap<string,Promise<Work|null>>("map-sources:workLoads");
+const citingPageCache=getProcessMap<string,{data:CitingPageData;expires:number}>("map-sources:citingPageCache");
+const citingPageLoads=getProcessMap<string,Promise<CitingPageData|null>>("map-sources:citingPageLoads");
+
 export async function crossref(doi:string) {
-  const prior=registryCache.get(doi);
   if(process.env.PUBBUG_LIVE==="0") return null;
-  if(prior && prior.expires>Date.now()) return prior.record;
-  const result=z.object({message:record}).safeParse(await remote("https://api.crossref.org/works/"+encodeURIComponent(doi)));
-  if(!result.success || doiKey(result.data.message.DOI)!==doi) return null;
-  if(registryCache.size>=24) registryCache.delete(registryCache.keys().next().value || "");
-  if((result.data.message.reference?.length || 0)<600) registryCache.set(doi,{record:result.data.message,expires:Date.now()+900000});
-  return result.data.message;
+  const now=Date.now();
+  const prior=touchBoundedLru(registryCache,doi);
+  if(prior && prior.expires>now) return prior.record;
+  if(prior) registryCache.delete(doi);
+  const pending=registryLoads.get(doi);
+  if(pending) return pending;
+  const task=(async()=>{
+    const result=z.object({message:record}).safeParse(await remote("https://api.crossref.org/works/"+encodeURIComponent(doi)));
+    if(!result.success || doiKey(result.data.message.DOI)!==doi) return null;
+    if((result.data.message.reference?.length || 0)<600) {
+      setBoundedLru(registryCache,doi,{record:result.data.message,expires:Date.now()+CACHE_TTL_MS},MAX_REGISTRY_CACHE);
+    }
+    return result.data.message;
+  })().finally(()=>{
+    registryLoads.delete(doi);
+  });
+  registryLoads.set(doi,task);
+  return task;
 }
 export async function resolveWork(input:string) {
+  if(process.env.PUBBUG_LIVE==="0") return null;
   const doi=doiKey(input);
   const id=doi?"https://doi.org/"+encodeURIComponent(doi):/^W\d{1,15}$/i.test(input)?input.toUpperCase():/^PMC\d{1,10}$/i.test(input)?"pmcid:"+input.toUpperCase():/^(?:pmid:)?\d{1,10}$/i.test(input)?"pmid:"+input.replace(/^pmid:/i,""):"";
   if(!id) return null;
-  const result=work.safeParse(await remote("https://api.openalex.org/works/"+id+"?select=id,doi,ids,title,publication_year,cited_by_count,is_retracted"));
-  if(!result.success) return null;
-  const w=result.data;
-  if(doi && doiKey(w.doi || "")!==doi) return null;
-  if(id.startsWith("W") && !w.id.endsWith("/"+id)) return null;
-  if(id.startsWith("pmid:") && w.ids?.pmid?.split("/").pop()!==id.slice(5)) return null;
-  if(id.startsWith("pmcid:") && w.ids?.pmcid?.match(/(\d+)\/?$/)?.[1]!==id.slice(9)) return null;
-  return w;
+  const now=Date.now();
+  const cached=touchBoundedLru(workCache,id);
+  if(cached && cached.expires>now) return cached.work;
+  if(cached) workCache.delete(id);
+  const pending=workLoads.get(id);
+  if(pending) return pending;
+  const task=(async()=>{
+    const result=work.safeParse(await remote("https://api.openalex.org/works/"+id+"?select=id,doi,ids,title,publication_year,cited_by_count,is_retracted"));
+    if(!result.success) return null;
+    const w=result.data;
+    if(doi && doiKey(w.doi || "")!==doi) return null;
+    if(id.startsWith("W") && !w.id.endsWith("/"+id)) return null;
+    if(id.startsWith("pmid:") && w.ids?.pmid?.split("/").pop()!==id.slice(5)) return null;
+    if(id.startsWith("pmcid:") && w.ids?.pmcid?.match(/(\d+)\/?$/)?.[1]!==id.slice(9)) return null;
+    setBoundedLru(workCache,id,{work:w,expires:Date.now()+CACHE_TTL_MS},MAX_WORK_CACHE);
+    return w;
+  })().finally(()=>{
+    workLoads.delete(id);
+  });
+  workLoads.set(id,task);
+  return task;
 }
 export async function citingPage(id:string,page:number) {
+  if(process.env.PUBBUG_LIVE==="0") return null;
   const wid=id.split("/").pop();
   if(!wid || !/^W\d+$/.test(wid) || page>400) return null;
-  const data=z.object({meta:z.object({count:z.number()}),results:z.array(work)}).safeParse(await remote("https://api.openalex.org/works?filter=cites:"+wid+"&select=id,doi,title,ids,publication_year,is_retracted&per_page=25&page="+page));
-  return data.success?data.data:null;
+  const cacheKey=wid+":"+page;
+  const now=Date.now();
+  const cached=touchBoundedLru(citingPageCache,cacheKey);
+  if(cached && cached.expires>now) return cached.data;
+  if(cached) citingPageCache.delete(cacheKey);
+  const pending=citingPageLoads.get(cacheKey);
+  if(pending) return pending;
+  const task=(async()=>{
+    const data=citingPageSchema.safeParse(await remote("https://api.openalex.org/works?filter=cites:"+wid+"&select=id,doi,title,ids,publication_year,is_retracted&per_page=25&page="+page));
+    if(!data.success) return null;
+    setBoundedLru(citingPageCache,cacheKey,{data:data.data,expires:Date.now()+CACHE_TTL_MS},MAX_PAGE_CACHE);
+    return data.data;
+  })().finally(()=>{
+    citingPageLoads.delete(cacheKey);
+  });
+  citingPageLoads.set(cacheKey,task);
+  return task;
 }
 
 const europe=z.object({
@@ -110,8 +165,12 @@ const europe=z.object({
 const edges=z.array(z.object({cited:z.string(),citing:z.string(),creation:z.string().nullish()}));
 type Citation = {wid:string;year:number|null;citing:string};
 type RequestSource = (url:string)=>Promise<unknown>;
-const citationLists=new Map<string,{records:Citation[];expires:number}>();
-const citationLoads=new Map<string,Promise<Citation[]>>();
+type FallbackRow = {wid:string;title:string;year:number|null;pmc:string;citing:string;state:string;xml:null;tables:never[]};
+type FallbackResult = {provider:string;total:number;rows:FallbackRow[]};
+const citationLists=getProcessMap<string,{records:Citation[];expires:number}>("map-sources:citationLists");
+const citationLoads=getProcessMap<string,Promise<Citation[]>>("map-sources:citationLoads");
+const europeCache=getProcessMap<string,{data:FallbackResult;expires:number}>("map-sources:europeCache");
+const europeLoads=getProcessMap<string,Promise<FallbackResult|null>>("map-sources:europeLoads");
 const maxCachedCitations=20_000;
 
 async function loadCitations(doi:string,request:RequestSource) {
@@ -147,7 +206,7 @@ async function citationsFor(doi:string) {
         citationLists.delete(key);
         total-=entry.records.length;
       }
-      citationLists.set(doi,{records,expires:Date.now()+900_000});
+      citationLists.set(doi,{records,expires:Date.now()+CACHE_TTL_MS});
     }
     return records;
   } finally {
@@ -155,16 +214,49 @@ async function citationsFor(doi:string) {
   }
 }
 
+async function fetchEuropePage(pmid:string,page:number,request:RequestSource):Promise<FallbackResult|null>{
+  const result=europe.safeParse(await request("https://www.ebi.ac.uk/europepmc/webservices/rest/MED/"+pmid+"/citations?page="+page+"&pageSize=25&format=json"));
+  if(result.success && result.data.request.id===pmid && result.data.request.offSet===page-1){
+    const rows:FallbackRow[]=result.data.citationList.citation.map(c=>({
+      wid:c.source==="MED"?"PMID:"+c.id:c.source+":"+c.id,title:c.title || c.id,year:c.pubYear ?? null,
+      pmc:"",citing:"",state:"metadata",xml:null,tables:[]
+    }));
+    return {provider:"Europe PMC",total:result.data.hitCount,rows};
+  }
+  return null;
+}
+
+function cloneFallback(result:FallbackResult):FallbackResult{
+  return {provider:result.provider,total:result.total,rows:result.rows.map(row=>({...row,tables:[]}))};
+}
+
+async function europePageFor(pmid:string,page:number):Promise<FallbackResult|null>{
+  if(process.env.PUBBUG_LIVE==="0") return null;
+  const key=pmid+":"+page;
+  const now=Date.now();
+  const hit=touchBoundedLru(europeCache,key);
+  if(hit && hit.expires>now) return cloneFallback(hit.data);
+  if(hit) europeCache.delete(key);
+  const pending=europeLoads.get(key);
+  if(pending){
+    const resolved=await pending;
+    return resolved?cloneFallback(resolved):null;
+  }
+  const task=fetchEuropePage(pmid,page,remote).then(data=>{
+    if(data) setBoundedLru(europeCache,key,{data,expires:Date.now()+CACHE_TTL_MS},MAX_PAGE_CACHE);
+    return data;
+  }).finally(()=>{
+    europeLoads.delete(key);
+  });
+  europeLoads.set(key,task);
+  const resolved=await task;
+  return resolved?cloneFallback(resolved):null;
+}
+
 export async function fallbackPage(doi:string,pmid:string,page:number,request:RequestSource=remote){
   if(/^\d{1,10}$/.test(pmid)){
-    const result=europe.safeParse(await request("https://www.ebi.ac.uk/europepmc/webservices/rest/MED/"+pmid+"/citations?page="+page+"&pageSize=25&format=json"));
-    if(result.success && result.data.request.id===pmid && result.data.request.offSet===page-1){
-      const rows=result.data.citationList.citation.map(c=>({
-        wid:c.source==="MED"?"PMID:"+c.id:c.source+":"+c.id,title:c.title || c.id,year:c.pubYear ?? null,
-        pmc:"",citing:"",state:"metadata",xml:null,tables:[]
-      }));
-      return {provider:"Europe PMC",total:result.data.hitCount,rows};
-    }
+    const epmc=await (request===remote?europePageFor(pmid,page):fetchEuropePage(pmid,page,request));
+    if(epmc) return epmc;
   }
   const records=await (request===remote?citationsFor(doi):loadCitations(doi,request));
   if(!records.length) return null;

@@ -6,7 +6,7 @@ After=network.target pubbug.service
 DynamicUser=yes
 User=pubbug-web-%i
 WorkingDirectory=/opt/pubbug-web/slots/%i/release
-Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT=%i
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT=%i MALLOC_ARENA_MAX=2
 EnvironmentFile=/etc/pubbug.env
 EnvironmentFile=/opt/pubbug-web/slots/%i/release/release.env
 CacheDirectory=pubbug-web-%i

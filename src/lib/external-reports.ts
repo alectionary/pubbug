@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { readFallbackDataText, readHeadFromDataFile } from "./data-file";
 import { doiToPaperSlug } from "./domain/paper-id";
-import { getProcessSingleton } from "./process-cache";
+import { getProcessLazyArray, getProcessSingleton } from "./process-cache";
 import { normalizeIdentifier } from "./proof";
 import { replayFor } from "./rechecks";
 
@@ -71,16 +71,18 @@ const TOPICS: Record<string, string> = {
   retracted_source_dependency: "Retracted reference",
 };
 
+function readAuditLinks(): AuditLinksData {
+  let raw: string;
+  try {
+    raw = readFileSync("data/audit-links.json", "utf8");
+  } catch (error) {
+    raw = readFallbackDataText("audit-links.json", error);
+  }
+  return JSON.parse(raw) as AuditLinksData;
+}
+
 export function getAuditLinks(): AuditLinksData {
-  return getProcessSingleton("external-reports:auditLinks", () => {
-    let raw: string;
-    try {
-      raw = readFileSync("data/audit-links.json", "utf8");
-    } catch (error) {
-      raw = readFallbackDataText("audit-links.json", error);
-    }
-    return JSON.parse(raw) as AuditLinksData;
-  });
+  return getProcessSingleton("external-reports:auditLinks", readAuditLinks);
 }
 
 export function getExternalReportsData(): CohortData {
@@ -107,16 +109,14 @@ export function getCoverage(): CoverageData {
   });
 }
 
-function getAliases(): Record<string, string> {
-  return getProcessSingleton("external-reports:aliases", () => {
-    let raw: string;
-    try {
-      raw = readFileSync("data/audit-aliases.json", "utf8");
-    } catch (error) {
-      raw = readFallbackDataText("audit-aliases.json", error);
-    }
-    return JSON.parse(raw) as Record<string, string>;
-  });
+function readAliases(): Record<string, string> {
+  let raw: string;
+  try {
+    raw = readFileSync("data/audit-aliases.json", "utf8");
+  } catch (error) {
+    raw = readFallbackDataText("audit-aliases.json", error);
+  }
+  return JSON.parse(raw) as Record<string, string>;
 }
 
 export function getReportCitations(): Record<string, Citation> {
@@ -162,8 +162,8 @@ function getScanTotals(): ScanTotals {
 function getIndex(): ReportIndex {
   return getProcessSingleton("external-reports:index", () => {
   const cohort = getExternalReportsData();
-  const mappings = getAliases();
-  const registry = getAuditLinks();
+  const mappings = readAliases();
+  const registry = readAuditLinks();
   const byId = new Map<string, Entry>();
   const papers = new Map<string, Entry>();
 
@@ -277,34 +277,6 @@ function getIndex(): ReportIndex {
   });
 }
 
-function lazyArrayProxy<T>(load: () => T[]): T[] {
-  const target: T[] = [];
-  let loaded = false;
-  function ensure() {
-    if (!loaded) {
-      loaded = true;
-      target.push(...load());
-    }
-    return target;
-  }
-  return new Proxy(target, {
-    get(_target, prop) {
-      const arr = ensure();
-      const val: unknown = Reflect.get(arr, prop, arr);
-      return typeof val === "function" ? val.bind(arr) : val;
-    },
-    has(_target, prop) {
-      return Reflect.has(ensure(), prop);
-    },
-    ownKeys() {
-      return Reflect.ownKeys(ensure());
-    },
-    getOwnPropertyDescriptor(_target, prop) {
-      return Reflect.getOwnPropertyDescriptor(ensure(), prop);
-    },
-  });
-}
-
 function lazyObjectProxy<T extends object>(load: () => T): T {
   const target = {} as T;
   let loaded = false;
@@ -334,8 +306,14 @@ function lazyObjectProxy<T extends object>(load: () => T): T {
 }
 
 export const scanTotals: ScanTotals = lazyObjectProxy(getScanTotals);
-export const reportDirectory: Entry[] = lazyArrayProxy(() => getIndex().directory);
-export const reportSources: string[] = lazyArrayProxy(() => getIndex().sources);
+export const reportDirectory: Entry[] = getProcessLazyArray<Entry>(
+  "external-reports:directory",
+  () => getIndex().directory,
+).proxy;
+export const reportSources: string[] = getProcessLazyArray<string>(
+  "external-reports:sources",
+  () => getIndex().sources,
+).proxy;
 
 export function reportCitation(paper: Entry) {
   const citations = getReportCitations();

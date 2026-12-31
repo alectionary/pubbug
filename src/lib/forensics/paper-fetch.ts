@@ -1,3 +1,5 @@
+import { getProcessMap } from "../process-cache";
+
 export interface RetractedReference {
   openAlexId: string;
   doi?: string | undefined;
@@ -196,7 +198,10 @@ async function fetchJsonWithTimeout(
       },
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await res.body?.cancel();
+      return null;
+    }
     return (await res.json()) as Record<string, unknown>;
   } catch {
     return null;
@@ -219,7 +224,10 @@ async function fetchTextWithTimeout(
       },
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await res.body?.cancel();
+      return null;
+    }
     return await res.text();
   } catch {
     return null;
@@ -1032,15 +1040,15 @@ export async function fetchPubPeerSummary(
 
 const DOSSIER_CACHE_TTL_MS = 30 * 60 * 1000;
 const DOSSIER_NEGATIVE_TTL_MS = 2 * 60 * 1000;
-const DOSSIER_CACHE_MAX = 500;
+export const DOSSIER_CACHE_MAX = 200;
 
 type DossierCacheEntry = {
   value: PaperDossierMeta | null;
   expiresAt: number;
 };
 
-const dossierCache = new Map<string, DossierCacheEntry>();
-const dossierInFlight = new Map<string, Promise<PaperDossierMeta | null>>();
+const dossierCache = getProcessMap<string, DossierCacheEntry>("paper-fetch:dossierCache");
+const dossierInFlight = getProcessMap<string, Promise<PaperDossierMeta | null>>("paper-fetch:dossierInFlight");
 
 function readDossierCache(key: string): {
   hit: boolean;
