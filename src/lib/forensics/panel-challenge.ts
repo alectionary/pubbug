@@ -27,6 +27,7 @@ export interface PixelChallengeResult {
   controls: Array<number | null>;
   quadrants: [number | null, number | null, number | null, number | null];
   quadrantMinR: number | null;
+  highPassR?: number | null | undefined;
   flipH: boolean;
   flipV: boolean;
   note: string;
@@ -337,18 +338,77 @@ export function challengePanelMatch(
     }
   }
 
+  let highPassR: number | null = null;
+  if (bw >= 6 && bh >= 6) {
+    const gridA = new Float64Array(bw * bh);
+    gridA.fill(Number.NaN);
+    for (let i = 0; i < pixels; i++) {
+      const gx = at(xs, i) - bxStart;
+      const gy = at(ys, i) - byStart;
+      if (gx >= 0 && gx < bw && gy >= 0 && gy < bh) {
+        gridA[gy * bw + gx] = at(sampledA, i);
+      }
+    }
+    const hpCap = (bw - 2) * (bh - 2);
+    const hpLeft = new Float64Array(hpCap);
+    const hpRight = new Float64Array(hpCap);
+    let hpCount = 0;
+    for (let gy = 1; gy < bh - 1; gy++) {
+      const py = byStart + gy;
+      const rowA = gy * bw;
+      const rowB = py * imgW;
+      for (let gx = 1; gx < bw - 1; gx++) {
+        const idxA = rowA + gx;
+        const cA = at(gridA, idxA);
+        const lA = at(gridA, idxA - 1);
+        const rA = at(gridA, idxA + 1);
+        const uA = at(gridA, idxA - bw);
+        const dA = at(gridA, idxA + bw);
+        if (
+          !Number.isFinite(cA) ||
+          !Number.isFinite(lA) ||
+          !Number.isFinite(rA) ||
+          !Number.isFinite(uA) ||
+          !Number.isFinite(dA)
+        ) {
+          continue;
+        }
+        const px = bxStart + gx;
+        const idxB = rowB + px;
+        hpLeft[hpCount] = 4 * cA - lA - rA - uA - dA;
+        hpRight[hpCount] =
+          4 * at(imgData, idxB) -
+          at(imgData, idxB - 1) -
+          at(imgData, idxB + 1) -
+          at(imgData, idxB - imgW) -
+          at(imgData, idxB + imgW);
+        hpCount++;
+      }
+    }
+    highPassR = corrMasked(hpLeft, hpRight, hpCount, 0.5, Math.min(64, minPoints));
+  }
+
+  const lowFreqOnlyGradient =
+    highPassR !== null &&
+    centerR >= 0.9 &&
+    highPassR < 0.25 &&
+    (margin === null || margin < 0.14);
+
   const allControlsValid = controls.length > 0 && validControlCount === controls.length;
   const beats =
     allControlsValid &&
     maxControlR !== null &&
     margin !== null &&
     centerR >= 0.8 &&
-    centerR > maxControlR + 0.04;
+    centerR > maxControlR + 0.04 &&
+    !lowFreqOnlyGradient;
 
-  const note =
-    beats && maxControlR !== null && margin !== null
-      ? `Center r = ${centerR.toFixed(4)} strictly beats all ${controls.length} displaced controls (max control ${maxControlR.toFixed(4)}, margin +${margin.toFixed(4)}).`
-      : `Center r = ${centerR.toFixed(4)} does not cleanly separate from displaced shift controls (max control ${maxControlR !== null ? maxControlR.toFixed(4) : "n/a"}). Smooth gradients, chart axes, or repeating templates can produce high raw correlation.`;
+  const hpTag = highPassR !== null ? `, high-pass r = ${highPassR.toFixed(4)}` : "";
+  const note = lowFreqOnlyGradient
+    ? `Center r = ${centerR.toFixed(4)} relies on low-frequency gradients/smears (3x3 high-pass r = ${highPassR !== null ? highPassR.toFixed(4) : "n/a"}, margin +${margin !== null ? margin.toFixed(4) : "n/a"}); fine-grain texture does not match.`
+    : beats && maxControlR !== null && margin !== null
+      ? `Center r = ${centerR.toFixed(4)} strictly beats all ${controls.length} displaced controls (max control ${maxControlR.toFixed(4)}, margin +${margin.toFixed(4)}${hpTag}).`
+      : `Center r = ${centerR.toFixed(4)} does not cleanly separate from displaced shift controls (max control ${maxControlR !== null ? maxControlR.toFixed(4) : "n/a"}${hpTag}). Smooth gradients, chart axes, or repeating templates can produce high raw correlation.`;
 
   return {
     status: beats ? "beats_displaced_controls" : "inconclusive",
@@ -359,6 +419,7 @@ export function challengePanelMatch(
     controls,
     quadrants,
     quadrantMinR,
+    highPassR,
     flipH,
     flipV,
     note,

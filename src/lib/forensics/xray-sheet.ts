@@ -71,7 +71,8 @@ export interface SpreadsheetAnomaly {
     | "monotonic_axis_tail_splice"
     | "hematology_subset_conservation"
     | "formula_reference_discontinuity"
-    | "joint_row_record_reuse";
+    | "joint_row_record_reuse"
+    | "within_column_duplicate_block";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -123,7 +124,51 @@ export interface SpreadsheetReport {
 }
 
 const PHYSICAL_AXIS_HEADER_RE =
-  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge|relative\s+pressure|p\s*\/\s*p\s*[0o₀]|dgooh|dgoh|dgo|dgh)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bp\s*\(\s*(?:m?w\s*\/\s*cm\s*[²2]|w\s*cm\s*[-−]?\s*2)\s*\)|\bchannel\s+length\s*\(\s*(?:u|µ|μ|n|m)?m\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|(?:^|[\s_·-])(?:E\s*\/\s*eV|(?:time|t)\s*(?:\(|\/)\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)?|area(?:\s+dose)?\s*\(\s*(?:u|µ|μ|n|m|c)?(?:c\/cm2|m2|m²)\s*\))|2θ)/i;
+  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge|relative\s+pressure|p\s*\/\s*p\s*[0o₀]|dgooh|dgoh|dgo|dgh)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bp\s*\(\s*(?:m?w\s*\/\s*cm\s*[²2]|w\s*cm\s*[-−]?\s*2)\s*\)|\bchannel\s+length\s*\(\s*(?:u|µ|μ|n|m)?m\s*\)|\b(?:dose|conc(?:entration)?)\b\s*\([^)]*(?:log\s*10|[nµμum]m|mg\/|ng\/|ug\/|µg\/|μg\/|molar)[^)]*\)|\(\s*(?:log\s*10\s*)?(?:p|n|u|µ|μ|m)M\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|(?:^|[\s_·-])(?:E\s*\/\s*eV|(?:time|t)\s*(?:\(|\/)\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)?|area(?:\s+dose)?\s*\(\s*(?:u|µ|μ|n|m|c)?(?:c\/cm2|m2|m²)\s*\))|2θ)/i;
+
+const DERIVED_ENRICHMENT_NORM_PAIRS: Array<[RegExp, RegExp]> = [
+  [/^rich\s*_?factor$/i, /^fold\s*_?enrichment$/i],
+  [/^(?:p[\s._-]*adjust|padj|fdr)$/i, /^q[\s._-]*val(?:ue)?s?$/i],
+  [/^(?:freq(?:uency)?|count|counts)$/i, /^(?:percent(?:age)?|pct|prop(?:ortion)?|fraction)$/i],
+  [/\bunnormali[sz]ed\b/i, /\bnormali[sz]ed\b/i],
+];
+
+function leafHeaderKey(h: string): string {
+  const leaf = (h.split("·").pop() ?? h).trim().toLowerCase().replace(/\s+/g, " ");
+  if (leaf.length < 3 || !/[a-z]{3}/i.test(leaf)) return "";
+  if (
+    /^(?:col(?:umn)?\s*\d+|rep(?:licate)?\s*\d+|sample\s*\d+|value|values|data|group\s*\d+|n\s*=\s*\d+)$/i.test(
+      leaf,
+    )
+  ) {
+    return "";
+  }
+  return leaf;
+}
+
+function isDerivedEnrichmentOrNormPair(headerA: string, headerB: string): boolean {
+  const a = (headerA.split("·").pop() ?? headerA).trim();
+  const b = (headerB.split("·").pop() ?? headerB).trim();
+  if (!a || !b) return false;
+  return DERIVED_ENRICHMENT_NORM_PAIRS.some(
+    ([re1, re2]) =>
+      (re1.test(a) && re2.test(b) && !(re1.test(b) && re2.test(a))) ||
+      (re1.test(b) && re2.test(a) && !(re1.test(a) && re2.test(b))),
+  );
+}
+
+function isComplementaryOrMeanOneNorm(
+  slope: number,
+  intercept: number,
+  relMaxResidual: number,
+): boolean {
+  if (Math.abs(slope + 1) > 1e-3 || relMaxResidual > 1e-3) return false;
+  return (
+    Math.abs(intercept - 2) < 1e-3 ||
+    Math.abs(intercept - 1) < 1e-3 ||
+    Math.abs(intercept - 100) < 1e-2
+  );
+}
 
 const GENOMIC_START_HEADER_RE =
   /^(?:start|chrom_?start|chr_?start|tx_?start|transcript_?start|gene_?start|exon_?start|cds_?start|peak_?start|pos_?start|region_?start|probe_?start|cpg_?start|dmr_?start|index_?start|feature_?start|bp_?start|coord_?start|interval_?start)$/i;
@@ -445,7 +490,8 @@ function isMaxQuantRedundantPair(headerA: string, headerB: string): boolean {
 }
 
 export function isPhysicalAxisHeader(header: string): boolean {
-  return PHYSICAL_AXIS_HEADER_RE.test(header);
+  const norm = header.replace(/\uFF08/g, "(").replace(/\uFF09/g, ")");
+  return PHYSICAL_AXIS_HEADER_RE.test(norm);
 }
 
 function editDistanceAtMostOne(a: string, b: string): boolean {
@@ -2231,7 +2277,8 @@ function analyzeSheets(
                 slope,
                 intercept,
                 ySpan,
-              )
+              ) ||
+              isComplementaryOrMeanOneNorm(slope, intercept, relMaxResidual)
             ) {
               continue;
             }
@@ -2439,6 +2486,7 @@ function analyzeSheets(
             ySpan,
           ) ||
           isPrefixSuffixDerivedPair(a.header, b.header) ||
+          isDerivedEnrichmentOrNormPair(a.header, b.header) ||
           isCountToFractionPair(a.header, b.header, xs, ys, meanR) ||
           isReplicationComparePair(a.header, b.header) ||
           (!SYNTHETIC_CV_RE.test(b.header) &&
@@ -3672,8 +3720,42 @@ function analyzeSheets(
     }
   }
 
+  const sheetSharedHeaderCounts = new Map<string, number>();
+  for (let i = 0; i < sheets.length; i++) {
+    const si = sheets[i];
+    if (!si) continue;
+    const setI = new Set<string>();
+    for (const h of si.headers) {
+      const k = leafHeaderKey(h);
+      if (k) setI.add(k);
+    }
+    for (let j = i + 1; j < sheets.length; j++) {
+      const sj = sheets[j];
+      if (!sj) continue;
+      let shared = 0;
+      const seenJ = new Set<string>();
+      for (const h of sj.headers) {
+        const k = leafHeaderKey(h);
+        if (k && setI.has(k) && !seenJ.has(k)) {
+          seenJ.add(k);
+          shared++;
+        }
+      }
+      sheetSharedHeaderCounts.set(`${si.name}\0${sj.name}`, shared);
+      sheetSharedHeaderCounts.set(`${sj.name}\0${si.name}`, shared);
+    }
+  }
+
   const partialReport = scanPartialSeriesReuse(literalRuns, { maxMatches: 30 });
   const partialMatches = partialReport.matches.filter((m) => {
+    if (m.crossSheet) {
+      const hA = leafHeaderKey(m.a.header);
+      const hB = leafHeaderKey(m.b.header);
+      const sharedCols = sheetSharedHeaderCounts.get(`${m.a.sheet}\0${m.b.sheet}`) ?? 0;
+      if (hA && hA === hB && sharedCols >= 2) {
+        return false;
+      }
+    }
     if (!m.crossSheet && !m.rowShifted && !m.beforeDisagrees && !m.afterDisagrees) {
       const k1 = `${m.a.sheet}:${m.a.colLetter}:${m.b.colLetter}`;
       const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
@@ -4149,17 +4231,50 @@ function analyzeSheets(
               repeatedProfiles >= 10 &&
               passesAdjacencyGuard
             ) {
+              let exactPeriod: { period: number; repeats: number } | null = null;
+              const maxPeriod = Math.min(200, Math.floor(completeRows.length / 2));
+              for (let p = 10; p <= maxPeriod; p++) {
+                let runMatches = 0;
+                for (let idx = 0; idx + p < completeRows.length; idx++) {
+                  if (completeRows[idx]?.fullKey === completeRows[idx + p]?.fullKey) {
+                    runMatches++;
+                  } else {
+                    runMatches = 0;
+                  }
+                  if (runMatches >= p && (idx + p + 1) >= 2 * p) {
+                    let reps = 2;
+                    while ((reps + 1) * p <= completeRows.length) {
+                      let allMatch = true;
+                      const startIdx = idx + 1 - p;
+                      for (let k = 0; k < p; k++) {
+                        if (completeRows[startIdx + k]?.fullKey !== completeRows[startIdx + reps * p + k]?.fullKey) {
+                          allMatch = false;
+                          break;
+                        }
+                      }
+                      if (!allMatch) break;
+                      reps++;
+                    }
+                    exactPeriod = { period: p, repeats: reps };
+                    break;
+                  }
+                }
+                if (exactPeriod) break;
+              }
+              const periodSuffix = exactPeriod
+                ? ` (${exactPeriod.period}-row block repeated ${exactPeriod.repeats}× in exact order)`
+                : "";
               for (const cell of dupCells) {
                 cell.flags.push("duplicate_data_rows");
               }
               anomalies.push({
                 id: `duprows-${sheet.name}`,
                 kind: "duplicate_data_rows",
-                severity: dupRate >= 0.45 ? "CRITICAL" : "HIGH",
+                severity: dupRate >= 0.45 || exactPeriod ? "CRITICAL" : "HIGH",
                 sheet: sheet.name,
                 location: `${sheet.name}!rows ${dataStartRow + 1}-${sheet.rowCount}`,
-                title: `Excessive exact duplicate tabular rows (${dupCount}/${completeRows.length} = ${(dupRate * 100).toFixed(1)}%)`,
-                detail: `Across ${completeRows.length} complete literal data rows (${numCols.length} numeric columns, ${highCardNumCols.length} high-cardinality) in ${sheet.name}, only ${uniqueCount} rows are unique; ${dupCount} rows (${(dupRate * 100).toFixed(1)}%) are exact duplicates spanning ${repeatedProfiles} distinct repeated profiles (${farDupCount} non-adjacent repeats, max multiplicity ${maxMult}×). Random train/test splitting on duplicated tabular rows causes direct data leakage and inflates classifier metrics.`,
+                title: `Excessive exact duplicate tabular rows (${dupCount}/${completeRows.length} = ${(dupRate * 100).toFixed(1)}%)${periodSuffix}`,
+                detail: `Across ${completeRows.length} complete literal data rows (${numCols.length} numeric columns, ${highCardNumCols.length} high-cardinality) in ${sheet.name}, only ${uniqueCount} rows are unique; ${dupCount} rows (${(dupRate * 100).toFixed(1)}%) are exact duplicates spanning ${repeatedProfiles} distinct repeated profiles (${farDupCount} non-adjacent repeats, max multiplicity ${maxMult}×)${periodSuffix}. Random train/test splitting on duplicated tabular rows causes direct data leakage and inflates classifier metrics.`,
                 cells: dupRefs,
                 meta: { literalOnly: true },
               });
@@ -6145,6 +6260,139 @@ function runPeerWorkbookDetectors(
   scanWorkbookHematologyConservation(sheets, anomalies);
   scanVerticalFormulaReferenceDiscontinuity(sheets, anomalies);
   scanJointRowRecordReuse(sheets, anomalies);
+  scanWithinColumnDuplicateBlocks(sheets, anomalies);
+}
+
+function scanWithinColumnDuplicateBlocks(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  const MIN_LEN = 15;
+  const WINDOW = 5;
+  for (const sheet of sheets) {
+    if (sheet.rowCount < MIN_LEN * 2) continue;
+    let sheetHits = 0;
+    for (let c = 0; c < sheet.colCount && sheetHits < 6; c++) {
+      const header = sheet.headers[c] ?? "";
+      if (isPhysicalAxisHeader(header)) continue;
+      const leaf = (header.split("·").pop() ?? header).trim();
+      if (COUNT_FORENSICS_SKIP_HEADER_RE.test(leaf)) continue;
+
+      const vals: Array<number | null> = Array.from(
+        { length: sheet.rowCount },
+        () => null,
+      );
+      let literalCount = 0;
+      let floatCount = 0;
+      for (let r = 0; r < sheet.rowCount; r++) {
+        const cell = sheet.rows[r]?.[c];
+        if (!cell || cell.formula || cell.num === null || !Number.isFinite(cell.num)) continue;
+        vals[r] = cell.num;
+        literalCount++;
+        if (Math.abs(cell.num - Math.round(cell.num)) > 1e-6) floatCount++;
+      }
+      if (literalCount < MIN_LEN * 2 || floatCount < MIN_LEN * 2) continue;
+
+      const seen = new Map<string, number>();
+      let best: { r1: number; r2: number; len: number; distinct: number; highPrec: number } | null = null;
+      for (let r = 0; r + WINDOW <= sheet.rowCount; r++) {
+        const v0 = vals[r];
+        const v1 = vals[r + 1];
+        const v2 = vals[r + 2];
+        const v3 = vals[r + 3];
+        const v4 = vals[r + 4];
+        if (v0 === null || v1 === null || v2 === null || v3 === null || v4 === null) continue;
+        if (v0 === undefined || v1 === undefined || v2 === undefined || v3 === undefined || v4 === undefined) continue;
+        const wDistinct = new Set([v0, v1, v2, v3, v4]).size;
+        if (wDistinct < 4) continue;
+        const key = `${v0}|${v1}|${v2}|${v3}|${v4}`;
+        const prev = seen.get(key);
+        if (prev !== undefined && r - prev >= MIN_LEN) {
+          let r1 = prev;
+          let r2 = r;
+          while (
+            r1 > 0 &&
+            r2 > prev + 1 &&
+            vals[r1 - 1] !== null &&
+            vals[r1 - 1] === vals[r2 - 1]
+          ) {
+            r1--;
+            r2--;
+          }
+          let len = 0;
+          while (
+            r1 + len < r2 &&
+            r2 + len < sheet.rowCount &&
+            vals[r1 + len] !== null &&
+            vals[r1 + len] === vals[r2 + len]
+          ) {
+            len++;
+          }
+          if (len >= MIN_LEN && (!best || len > best.len)) {
+            const distinctSet = new Set<number>();
+            let highPrec = 0;
+            for (let k = 0; k < len; k++) {
+              const v = vals[r1 + k];
+              if (v !== null && v !== undefined) {
+                distinctSet.add(v);
+                if (Math.abs(v - Math.round(v)) > 1e-6) {
+                  const s = String(v);
+                  const dec = s.includes(".") ? s.split(".")[1]?.length ?? 0 : 0;
+                  if (dec >= 3) highPrec++;
+                }
+              }
+            }
+            const beforeDisagrees =
+              r1 > 0 &&
+              r2 > 0 &&
+              vals[r1 - 1] !== null &&
+              vals[r2 - 1] !== null &&
+              vals[r1 - 1] !== vals[r2 - 1];
+            const afterDisagrees =
+              r1 + len < sheet.rowCount &&
+              r2 + len < sheet.rowCount &&
+              vals[r1 + len] !== null &&
+              vals[r2 + len] !== null &&
+              vals[r1 + len] !== vals[r2 + len];
+            if (
+              distinctSet.size >= Math.max(8, Math.floor(len * 0.5)) &&
+              highPrec >= Math.max(8, Math.floor(len * 0.5)) &&
+              (beforeDisagrees || afterDisagrees)
+            ) {
+              best = { r1, r2, len, distinct: distinctSet.size, highPrec };
+            }
+          }
+        } else if (prev === undefined) {
+          seen.set(key, r);
+        }
+      }
+
+      if (best) {
+        const colLetter = indexToCol(c);
+        const rangeA = `${colLetter}${best.r1 + 1}:${colLetter}${best.r1 + best.len}`;
+        const rangeB = `${colLetter}${best.r2 + 1}:${colLetter}${best.r2 + best.len}`;
+        const flaggedRefs: string[] = [];
+        for (let k = 0; k < Math.min(best.len, 25); k++) {
+          flaggedRefs.push(`${colLetter}${best.r1 + 1 + k}`);
+          flaggedRefs.push(`${colLetter}${best.r2 + 1 + k}`);
+          sheet.rows[best.r1 + k]?.[c]?.flags.push("within_column_duplicate_block");
+          sheet.rows[best.r2 + k]?.[c]?.flags.push("within_column_duplicate_block");
+        }
+        anomalies.push({
+          id: `within-col-dup-${sheet.name}-${colLetter}-${best.r1 + 1}-${best.r2 + 1}`,
+          kind: "within_column_duplicate_block",
+          severity: best.len >= 25 ? "CRITICAL" : "HIGH",
+          sheet: sheet.name,
+          location: `${sheet.name}!${rangeA} == ${rangeB}`,
+          title: `Within-column contiguous duplicate block (${best.len} verbatim floats in ${colLetter})`,
+          detail: `Inside column ${colLetter} ("${header || colLetter}") of ${sheet.name}, ${best.len} consecutive literal high-precision floats repeat bit-for-bit (${rangeA} == ${rangeB}, ${best.distinct} distinct values, ${best.highPrec} with ≥3 decimals, 0 formulas, disagreeing boundary rows). Check whether a pasted replicate block inflated sample size n.`,
+          cells: flaggedRefs,
+          meta: { literalOnly: true },
+        });
+        sheetHits++;
+      }
+    }
+  }
 }
 
 function scanVerticalFormulaReferenceDiscontinuity(

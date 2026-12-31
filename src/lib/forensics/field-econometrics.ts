@@ -1025,6 +1025,26 @@ export function scanEconOlsFitDiagnostics(text: string): AdvancedFinding[] {
         !/\bgvif\b|mean\s+vif|inner|outer/i.test(h),
     );
     if (tolCol !== -1 && vifCol !== -1 && !/\bgvif\b|adjusted\s+vif/i.test(tblCtx)) {
+      let parsedPairs = 0;
+      let shiftedTolOob = 0;
+      let shiftedVifBelowOne = 0;
+      for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || Math.max(tolCol, vifCol) >= row.length || isSpanningRow(row)) continue;
+        const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 70);
+        if (/\b(?:mean|average|summary|total|range|min|max|sd|std)\b/i.test(rowLabel)) continue;
+        const tolNum = parseLeadingNum(row[tolCol] ?? "");
+        const vifNum = parseLeadingNum(row[vifCol] ?? "");
+        if (!tolNum || !vifNum) continue;
+        parsedPairs++;
+        if (tolNum.val <= 0 || tolNum.val > 1.005) shiftedTolOob++;
+        if (vifNum.val >= 0 && vifNum.val < 0.995) shiftedVifBelowOne++;
+      }
+      const isWholeColShift =
+        parsedPairs >= 3 &&
+        (shiftedTolOob * 2 > parsedPairs || shiftedVifBelowOne * 2 > parsedPairs);
+      if (isWholeColShift) continue;
+
       let outOfBoundsTolCount = 0;
       for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
         const row = tbl.rows[rIdx];
