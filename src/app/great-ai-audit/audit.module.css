@@ -90,18 +90,27 @@
 }
 
 .heroScope {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin: 2px 0 0;
-  padding: 10px 13px;
+  padding: 10px 13px 10px 16px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--green);
   background: var(--surface);
   font: 450 13.5px/1.48 var(--sans);
   color: var(--dim);
   max-width: 52ch;
+}
+
+.heroScope::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--green);
 }
 
 .heroScope svg {
@@ -114,6 +123,39 @@
   margin: 0;
   min-width: 0;
   width: 100%;
+}
+
+.stageSwitcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.stageSwitchBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--dim);
+  font: 550 12.5px/1.2 var(--sans);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.stageSwitchBtn:hover {
+  background: var(--well);
+  color: var(--ink);
+  border-color: var(--control);
+}
+
+.stageSwitchBtn[aria-pressed="true"] {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
 }
 
 .stageFrame {
@@ -496,7 +538,7 @@
 
 .section {
   margin-top: clamp(40px, 5.4vw, 64px);
-  scroll-margin-top: 86px;
+  scroll-margin-top: 98px;
 }
 
 .sectionHead {
@@ -525,16 +567,34 @@
 }
 
 .page article.featuredCard {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 20px 22px;
+  padding: 22px 22px 20px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--green);
   border-radius: 12px;
   background: var(--surface);
-  scroll-margin-top: 90px;
+  scroll-margin-top: 98px;
   min-width: 0;
+}
+
+.page article.featuredCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--green);
+}
+
+.page article.featuredCard[data-tone="nuanced"]::before {
+  background: var(--ok);
+}
+
+.page article.featuredCard[data-tone="both"]::before,
+.page article.featuredCard[data-tone="mismatch"]::before {
+  background: var(--amber);
 }
 
 .featuredTop,
@@ -557,8 +617,10 @@
 }
 
 .featuredTitle {
-  font: 550 clamp(19px, 1.8vw, 22px) / 1.22 var(--serif);
-  letter-spacing: -0.018em;
+  font: 550 clamp(19px, 1.8vw, 22px) / 1.24 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.005em;
+  word-spacing: 0.04em;
   margin: 0;
 }
 
@@ -1040,8 +1102,10 @@
 }
 
 .seedTitle {
-  font: 550 20px/1.2 var(--serif);
-  letter-spacing: -0.016em;
+  font: 550 20px/1.22 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.005em;
+  word-spacing: 0.04em;
   margin: -2px 0 0;
   color: var(--ink);
 }
@@ -1307,8 +1371,10 @@
 }
 
 .ledgerTitle {
-  font: 550 clamp(17.5px, 1.6vw, 19.5px) / 1.24 var(--serif);
-  letter-spacing: -0.014em;
+  font: 550 clamp(17.5px, 1.6vw, 19.5px) / 1.26 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.005em;
+  word-spacing: 0.04em;
   margin: 0;
 }
 
@@ -1791,7 +1857,10 @@
 }
 
 .ruleCard h3 {
-  font: 550 19px/1.25 var(--serif);
+  font: 550 19px/1.26 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.005em;
+  word-spacing: 0.04em;
   color: var(--ink);
   margin: 0 0 8px;
 }
@@ -2141,7 +2210,41 @@
   }
 }
 
+.yearReadout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  margin: 12px 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font: 450 13.5px/1.4 var(--sans);
+  color: var(--dim);
+}
+
+.yearReadout strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.yearReadout a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--green-dark);
+  text-decoration: none;
+}
+
+.yearReadout a:hover {
+  text-decoration: underline;
+}
+
 @media (scripting: none) {
+  .stageSwitcher,
   .segTabs,
   .miniToggle,
   .ledgerControls,

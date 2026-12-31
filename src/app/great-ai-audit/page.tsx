@@ -284,6 +284,7 @@ export default function GreatAiAudit() {
                 key={item.id}
                 id={item.anchorId ?? item.id}
                 className={styles.featuredCard}
+                data-tone={item.outcomeKind}
               >
                 <div className={styles.featuredTop}>
                   <span className={styles.ledgerDomain}>{item.domain}</span>

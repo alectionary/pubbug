@@ -182,7 +182,7 @@ export function HeroSearch({
               type="search"
               name="q"
               value={query}
-              placeholder="Paste a DOI, PMID, PMCID, title or journal"
+              placeholder="DOI, PMID, title, author or journal"
               maxLength={300}
               autoComplete="off"
               spellCheck={false}
