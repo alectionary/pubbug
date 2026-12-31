@@ -430,6 +430,32 @@ test("stata_misplaced_div_paren: catches ((a + b/2)) and allows ((a + b)/2)", ()
   assert.equal(hits[0]?.line, 1);
 });
 
+test("Loop 7 guards: replace-missing fill marks var non-missing; preserve/count/restore suppresses duplicates drop force", () => {
+  const script = [
+    "replace pre_branches = 0 if missing(pre_branches)",
+    "gen byte has_branch = pre_branches > 0",
+    "gen hi_branch = 1 if pre_branches > 5",
+    "preserve",
+    "quietly duplicates drop id, force",
+    "local n_ids = _N",
+    "restore",
+    "duplicates drop id, force",
+    "regress y x",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "loop7_guards.do", content: script });
+  assert.equal(
+    hits.filter((f) => f.rule === "stata_cond_bool_missing_gt" || f.rule === "stata_missing_gt_trap")
+      .length,
+    0,
+  );
+  const dupHits = hits.filter((f) => f.rule === "stata_duplicates_drop_force");
+  assert.deepEqual(
+    dupHits.map((f) => f.line),
+    [8],
+  );
+});
+
 test("auditMlCodeFiles dispatches all 10 new Stata rules end-to-end", () => {
   const mega = [
     'local treated "1 2"',

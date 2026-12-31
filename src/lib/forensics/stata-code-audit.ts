@@ -1247,7 +1247,16 @@ export function auditStataCodeFile(file: {
         const rhsRaw = m[2].trim();
         const isMissingRhs = /^\.(?:[a-z])?(?:\s|$)/i.test(rhsRaw);
         const exprPart = rhsRaw.replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
-        if (
+        const isFillMissingWithNonMissing =
+          !isMissingRhs &&
+          isGuaranteedNonMissingStataExpr(exprPart, knownNonMissingVars, knownNumericLocals) &&
+          new RegExp(
+            `\\bif\\s+\\(?\\s*(?:mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\(\\s*${escapeRegExp(m[1])}\\s*\\)|${escapeRegExp(m[1])}\\s*(?:==|>=)\\s*\\.)\\s*\\)?\\s*$`,
+            "i",
+          ).test(rhsRaw);
+        if (isFillMissingWithNonMissing) {
+          knownNonMissingVars.add(varLower);
+        } else if (
           isMissingRhs ||
           !isGuaranteedNonMissingStataExpr(exprPart, knownNonMissingVars, knownNumericLocals)
         ) {
@@ -1882,16 +1891,40 @@ function auditStataHighRoiPatterns(
         beforeComma.length > 0 && !/^(?:if|in)\b/i.test(beforeComma);
       const topOpts = stripParenContents(stataOptionsAfterComma(innerCmd));
       if (hasVarlist && /\bforce\b/i.test(topOpts)) {
-        findings.push({
-          id: `stata-duplicates-drop-force-${fileName}-${lineNum}`,
-          file: fileName,
-          line: lineNum,
-          rule: "stata_duplicates_drop_force",
-          severity: "HIGH",
-          title: "`duplicates drop <varlist>, force` discards non-identical rows arbitrarily",
-          snippet: cmd.slice(0, 160),
-          explanation: `\`duplicates drop\` with a subset variable list (\`${beforeComma.slice(0, 60)}\`) and \`, force\` keeps only the first observation per key in the current sort order and silently discards differing values in all other columns.`,
-        });
+        // Guard: `preserve ... duplicates drop <key>, force ... [only _N/count reads] ... restore`
+        // only counts distinct keys and immediately discards the deduplicated copy.
+        let isCountOnlyBeforeRestore = false;
+        let sawRestore = false;
+        for (let k = i + 1; k < Math.min(cleanedCmds.length, i + 8); k += 1) {
+          const nxt = stripOptionalByPrefix(cleanedCmds[k] ?? "").trim();
+          if (!nxt) continue;
+          if (/^restore\b/i.test(nxt)) {
+            sawRestore = true;
+            break;
+          }
+          if (
+            /^(?:count\s*$|loc(?:a(?:l)?)?\s+[a-zA-Z_]\w*\s*(?:=|\s)\s*(?:_N|r\(N\))\s*$|sca(?:l(?:a(?:r)?)?)?\s+[a-zA-Z_]\w*\s*=\s*(?:_N|r\(N\))\s*$|ret(?:u(?:r(?:n)?)?)?\s+sca(?:l(?:a(?:r)?)?)?\s+[a-zA-Z_]\w*\s*=\s*(?:_N|r\(N\))\s*$|di(?:s(?:p(?:l(?:a(?:y)?)?)?)?)?\s+[^,]*\b(?:_N|r\(N\))\b)/i.test(
+              nxt,
+            )
+          ) {
+            isCountOnlyBeforeRestore = true;
+            continue;
+          }
+          isCountOnlyBeforeRestore = false;
+          break;
+        }
+        if (!(sawRestore && isCountOnlyBeforeRestore)) {
+          findings.push({
+            id: `stata-duplicates-drop-force-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_duplicates_drop_force",
+            severity: "HIGH",
+            title: "`duplicates drop <varlist>, force` discards non-identical rows arbitrarily",
+            snippet: cmd.slice(0, 160),
+            explanation: `\`duplicates drop\` with a subset variable list (\`${beforeComma.slice(0, 60)}\`) and \`, force\` keeps only the first observation per key in the current sort order and silently discards differing values in all other columns.`,
+          });
+        }
       }
     }
 
@@ -2277,6 +2310,26 @@ function auditStataEconEpiPatterns(
         knownNonMissing.add(destLower);
       } else {
         knownNonMissing.delete(destLower);
+      }
+    } else {
+      const repFillMatch = cmd.match(/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/i);
+      if (repFillMatch?.[1] && repFillMatch[2]) {
+        const varLower = repFillMatch[1].toLowerCase();
+        const rhsRaw = repFillMatch[2].trim();
+        const isMissingRhs = /^\.(?:[a-z])?(?:\s|$)/i.test(rhsRaw);
+        const exprPart = rhsRaw.replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
+        if (
+          !isMissingRhs &&
+          isGuaranteedNonMissingStataExpr(exprPart) &&
+          new RegExp(
+            `\\bif\\s+\\(?\\s*(?:mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\(\\s*${escapeRegExp(repFillMatch[1])}\\s*\\)|${escapeRegExp(repFillMatch[1])}\\s*(?:==|>=)\\s*\\.)\\s*\\)?\\s*$`,
+            "i",
+          ).test(rhsRaw)
+        ) {
+          knownNonMissing.add(varLower);
+        } else if (isMissingRhs || !isGuaranteedNonMissingStataExpr(exprPart)) {
+          knownNonMissing.delete(varLower);
+        }
       }
     }
 
