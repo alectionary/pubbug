@@ -65,7 +65,7 @@ def ready(base, sha, attempts=8):
             time.sleep(1)
 
 
-def routed(port, sha, attempts=4):
+def routed(port, sha, attempts=4, full=True):
     for attempt in range(attempts):
         try:
             headers = subprocess.check_output([
@@ -79,7 +79,18 @@ def routed(port, sha, attempts=4):
             if attempt + 1 == attempts:
                 raise
             time.sleep(1)
-    ready("https://pubbug.org", sha, 3)
+    if full:
+        ready("https://pubbug.org", sha, 3)
+        return
+    for attempt in range(attempts):
+        try:
+            if json.loads(check("https://pubbug.org", "/api/version"))["sha"] == sha:
+                return
+            raise ValueError("Unexpected PubBug revision")
+        except (subprocess.CalledProcessError, ValueError, TypeError, KeyError):
+            if attempt + 1 == attempts:
+                raise
+            time.sleep(1)
 
 
 def verify_rollback(port):
@@ -157,7 +168,7 @@ def activate(sha, release):
     env.write_text(f"PUBBUG_SHA={sha}\n")
     check_retention(release)
     prior = (current / "revision").read_text().strip()
-    routed(old, prior)
+    routed(old, prior, full=False)
     new = next(port for port in PORTS if port != old)
     slot = ROOT / "slots" / new
     run("systemctl", "stop", unit(new))
@@ -181,7 +192,7 @@ def activate(sha, release):
             verify_rollback(old)
         run("systemctl", "disable", "--now", unit(new))
         if reload_started:
-            routed(old, prior)
+            routed(old, prior, full=False)
         raise
     print(f"Caddy verified {sha} on {new}, draining {old}", flush=True)
     time.sleep(10)
