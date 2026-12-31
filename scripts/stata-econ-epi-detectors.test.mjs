@@ -332,6 +332,49 @@ test("stata_missing_gt_trap guard: keep if x < . / drop if missing(x) provenance
   );
 });
 
+test("stata_missing_gt_trap guards: egen total/sum, missing-propagating math RHS, and egen xtile", () => {
+  const script = [
+    "use panel.dta, clear",
+    "bysort year: egen long n_lf = total(panel == 1)",
+    "keep if n_lf >= 220",
+    "gen lnincome = log(income + 1) if income > 0",
+    "gen evalue_lb = .",
+    "replace evalue_lb = fe_rr + sqrt(fe_rr * (fe_rr - 1)) if fe_rr >= 1",
+    "egen cflisenq = xtile(cflisen) if cflisen >= 0, n(4) by(yr)",
+    "gen flagged = 0",
+    "replace flagged = fe_rr + 1 if fe_rr >= 1",
+    "replace hhinckat_1 = 5 if hhincome >= 3000",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "math_egen_guards.do", content: script }).filter(
+    (f) => f.rule === "stata_missing_gt_trap",
+  );
+  // Line 9 (replace onto non-missing 0) and line 10 (constant assignment) must still fire
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [9, 10],
+  );
+});
+
+test("stata_unstable_sort_order_dep guard: expand after unique key produces identical copies", () => {
+  const script = [
+    "use countries.dta, clear",
+    "isid country_code",
+    "expand 39",
+    "bysort country_code: gen year = 1988 + _n",
+    "bysort country_code: gen bad = _n",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "expand_unique.do", content: script }).filter(
+    (f) => f.rule === "stata_unstable_sort_order_dep",
+  );
+  // Line 4 sorts identical copies (safe); line 5 runs after rows diverged (fires)
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [5],
+  );
+});
+
 test("stata_if_cmd_on_var: catches programming if on dataset variable and skips scalars", () => {
   const script = [
     "gen no_kids_postt = 0",

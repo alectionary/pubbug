@@ -68,7 +68,46 @@ const STATA_EGEN_NONMISS_RE =
   /^egen\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:count|rownonmiss|rowmiss)\s*\(/i;
 
 const STATA_EGEN_ROWTOTAL_RE =
-  /^egen\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*rowtotal\s*\(/i;
+  /^egen\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:rowtotal|total|sum)\s*\(/i;
+
+const STATA_MISSING_PROPAGATING_FN_SET = new Set([
+  "ln",
+  "log",
+  "log10",
+  "log2",
+  "sqrt",
+  "exp",
+  "abs",
+  "sin",
+  "cos",
+  "tan",
+  "asin",
+  "acos",
+  "atan",
+  "asinh",
+  "sinh",
+  "cosh",
+  "tanh",
+  "round",
+  "floor",
+  "ceil",
+  "int",
+  "trunc",
+]);
+
+function exprPropagatesVarMissing(rawRhs: string, varName: string): boolean {
+  const rhs = rawRhs.trim();
+  if (!rhs) return false;
+  if (!new RegExp(`\\b${varName}\\b`, "i").test(rhs)) return false;
+  // Reject logical/relational/ternary/string constructs that can absorb missingness into 0/1 or text.
+  if (/[=<>!&|~?:"']/.test(rhs)) return false;
+  // Every function call in rhs must be a strict missing-propagating math function.
+  for (const m of rhs.matchAll(/\b([a-zA-Z_]\w*)\s*\(/g)) {
+    const fn = m[1]?.toLowerCase() ?? "";
+    if (!STATA_MISSING_PROPAGATING_FN_SET.has(fn)) return false;
+  }
+  return /^[a-zA-Z0-9_.\s()+\-*/^,]+$/.test(rhs);
+}
 
 function extractPureArithVarDeps(rawExpr: string): Set<string> | null {
   const expr = rawExpr.trim();
@@ -812,6 +851,7 @@ export function auditStataCodeFile(file: {
   }
 
   const knownNonMissingVars = new Set<string>();
+  const allMissingVars = new Set<string>();
   const copiedFrom = new Map<string, string>();
   const arithMissingDeps = new Map<string, Set<string>>();
   let inSyntheticDataset = false;
@@ -936,6 +976,20 @@ export function auditStataCodeFile(file: {
           (arithMissingDeps.get(replaceTargetLower)?.has(varLower) ?? false));
 
       const isSelfPropagatingArithReplace = isStataSelfPropagatingArithReplace(cmd, varName);
+      const genRhsMatch = cmd.match(
+        /^g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s+(?:(?:byte|int|long|float|double)\s+)?[a-zA-Z_]\w*\s*=\s*(.+?)\s+if\b/i,
+      );
+      const repRhsMatch = cmd.match(/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+?)\s+if\b/i);
+      const isMissingPropagatingGenOrBlankReplace =
+        (genRhsMatch?.[1] !== undefined && exprPropagatesVarMissing(genRhsMatch[1], varName)) ||
+        (repRhsMatch?.[1] !== undefined &&
+          repRhsMatch[2] !== undefined &&
+          allMissingVars.has(repRhsMatch[1].toLowerCase()) &&
+          exprPropagatesVarMissing(repRhsMatch[2], varName));
+      const isMissingPropagatingEgen = new RegExp(
+        `^egen\\s+(?:(?:byte|int|long|float|double)\\s+)?[a-zA-Z_]\\w*\\s*=\\s*(?:xtile|pctile|rank|std)\\s*\\(\\s*${varName}\\s*\\)`,
+        "i",
+      ).test(cmd);
       const hasConjoinedUpperBound = hasStataFiniteUpperBoundInIf(cmd, varName);
       const hasAdjacentKeepUpperBound =
         /^keep\s+if\b/i.test(cmd) && hasAdjacentKeepFiniteUpperBound(statements, stmtIdx, varName);
@@ -943,6 +997,8 @@ export function auditStataCodeFile(file: {
       const hasGuard =
         isIdempotentMissingAssign ||
         isSelfPropagatingArithReplace ||
+        isMissingPropagatingGenOrBlankReplace ||
+        isMissingPropagatingEgen ||
         hasConjoinedUpperBound ||
         hasAdjacentKeepUpperBound ||
         knownNonMissingVars.has(varLower) ||
@@ -1039,6 +1095,7 @@ export function auditStataCodeFile(file: {
       postSetObsMaxRow = null;
       exactSetObsTailRow = null;
       knownNonMissingVars.clear();
+      allMissingVars.clear();
       copiedFrom.clear();
       arithMissingDeps.clear();
       syntheticColLastRow.clear();
@@ -1117,8 +1174,14 @@ export function auditStataCodeFile(file: {
           if (!hasTopLevelQualifier(rhsRaw)) {
             if (isGuaranteedNonMissingStataExpr(rhsRaw)) {
               knownNonMissingVars.add(varLower);
+              allMissingVars.delete(varLower);
             } else {
               knownNonMissingVars.delete(varLower);
+              if (/^\.(?:[a-z])?$/i.test(rhsRaw)) {
+                allMissingVars.add(varLower);
+              } else {
+                allMissingVars.delete(varLower);
+              }
             }
             if (/^[a-zA-Z_]\w*$/.test(rhsRaw)) {
               copiedFrom.set(varLower, rhsRaw.toLowerCase());
@@ -1150,6 +1213,7 @@ export function auditStataCodeFile(file: {
           knownNonMissingVars.delete(varLower);
         }
         if (!isMissingRhs) {
+          allMissingVars.delete(varLower);
           copiedFrom.delete(varLower);
           arithMissingDeps.delete(varLower);
         }
@@ -1554,6 +1618,7 @@ function auditStataHighRoiPatterns(
   let emittedUnseededStochastic = false;
   let inProgramDef = false;
   const uniqueKeySets: string[][] = [];
+  let identicalCopyKeySets: string[][] = [];
 
   const cleanedCmds = statements.map((s) => stripStataExecPrefixes(s.code));
 
@@ -1567,15 +1632,22 @@ function auditStataHighRoiPatterns(
     if (STATA_PROGRAM_DEF_RE.test(codeNoStrings)) {
       inProgramDef = true;
       uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
     } else if (inProgramDef && /^end\b/i.test(codeNoStrings)) {
       inProgramDef = false;
       uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
     }
 
-    if (/^(?:use|sysuse|webuse|clear|append|joinby|cross|expand|restore|import|insheet|frame\s+change)\b/i.test(codeNoStrings)) {
+    if (/^expand\b/i.test(codeNoStrings)) {
+      identicalCopyKeySets = uniqueKeySets.map((ks) => [...ks]);
       uniqueKeySets.length = 0;
+    } else if (/^(?:use|sysuse|webuse|clear|append|joinby|cross|restore|import|insheet|frame\s+change)\b/i.test(codeNoStrings)) {
+      uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
     } else if (/^collapse\b/i.test(codeNoStrings)) {
       uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
       const byOpt = stataOptionsAfterComma(codeNoStrings).match(/\bby\s*\(([^)]+)\)/i);
       if (byOpt?.[1]) {
         const keys = extractSortKeyTokens(byOpt[1]);
@@ -1583,6 +1655,7 @@ function auditStataHighRoiPatterns(
       }
     } else if (/^contract\b/i.test(codeNoStrings)) {
       uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
       const keyPart = extractTopLevelExprBeforeComma(codeNoStrings)
         .replace(/^contract\s+/i, "")
         .replace(/\s+(?:if|in)\b[\s\S]*$/i, "");
@@ -1590,6 +1663,7 @@ function auditStataHighRoiPatterns(
       if (keys.length > 0) uniqueKeySets.push(keys);
     } else if (/^reshape\s+(?:long|wide)\b/i.test(codeNoStrings)) {
       uniqueKeySets.length = 0;
+      identicalCopyKeySets = [];
       const opts = stataOptionsAfterComma(codeNoStrings);
       const iOpt = opts.match(/\bi\s*\(([^)]+)\)/i)?.[1];
       const jOpt = opts.match(/\bj\s*\(([^)]+)\)/i)?.[1];
@@ -1655,7 +1729,8 @@ function auditStataHighRoiPatterns(
       const isProvablyUniqueSort =
         sortInfo !== null &&
         sortKeySet !== null &&
-        uniqueKeySets.some((ks) => ks.length > 0 && ks.every((k) => sortKeySet.has(k)));
+        (uniqueKeySets.some((ks) => ks.length > 0 && ks.every((k) => sortKeySet.has(k))) ||
+          identicalCopyKeySets.some((ks) => ks.length > 0 && ks.every((k) => sortKeySet.has(k))));
       if (sortInfo && !isProvablyUniqueSort) {
         let pairedLine: number | null = null;
         if (
@@ -1697,6 +1772,15 @@ function auditStataHighRoiPatterns(
           });
         }
       }
+    }
+
+    // Any gen/replace/egen after expand can make expanded copies diverge
+    if (
+      identicalCopyKeySets.length > 0 &&
+      !/^expand\b/i.test(codeNoStrings) &&
+      /\b(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace|egen)\b/i.test(codeNoStrings)
+    ) {
+      identicalCopyKeySets = [];
     }
 
     // Track composite unique keys created by `bysort g1 [g2]: gen n = _n`
