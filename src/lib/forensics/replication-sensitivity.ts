@@ -17,6 +17,8 @@
  *   sensitivity bounds, influence-function SEs, and exact robustness value (RV).
  */
 
+import { preprocessStataLineAligned } from "./stata-code-audit";
+
 export type ReplicationSeverity = "error" | "warning" | "info";
 export type ReplicationPeerSource =
   | "reproai"
@@ -61,7 +63,7 @@ const PORTABLE_TILDE_CACHE_RE =
 const EXPANDUSER_TILDE_RE = /expanduser\s*\(\s*["']~\//i;
 const WINDOWS_ESCAPE_FP_RE = /^[A-Za-z]:\\+[nrtbfv0](?:[\s"'.,;:)}\]]|$)/;
 const PARENT_ESCAPE_RE = /["']((?:\.\.\/){2,}[^"'\r\n]*)["']/;
-const STATA_PROMPT_RE = /^\s*\.\s+\S/;
+const STATA_PROMPT_RE = /^\s*\.\s+[A-Za-z_]/;
 const STATA_HASH_STMT_RE = /^\s*#(?!d(?:e(?:l(?:i(?:m(?:i(?:t)?)?)?)?)?)?\b)/i;
 const STATA_VERSION_RE = /^\s*version\s+\d/im;
 const STATA_VERSION_SENSITIVE_RE =
@@ -142,29 +144,7 @@ function isBenignAbsolutePathMatch(line: string, matchedPath: string): boolean {
 }
 
 export function preprocessStataSource(text: string): string {
-  const withoutBlocks = text.replace(/\/\*[\s\S]*?\*\//g, (match) => {
-    const nlCount = (match.match(/\r?\n/g) ?? []).length;
-    return nlCount > 0 ? "\n".repeat(nlCount) : " ";
-  });
-
-  const rawLines = withoutBlocks.split(/\r?\n/);
-  const out: string[] = [];
-  let i = 0;
-  while (i < rawLines.length) {
-    let cur = rawLines[i] ?? "";
-    let joined = 0;
-    while (/(?<![:/])\/\/\/[^\n]*$/.test(cur) && i + 1 < rawLines.length) {
-      cur = cur.replace(/(?<![:/])\/\/\/[^\n]*$/, " ") + (rawLines[i + 1] ?? "");
-      i += 1;
-      joined += 1;
-    }
-    out.push(cur.replace(/(?<![:/])\/\/[^\n]*$/, ""));
-    for (let k = 0; k < joined; k += 1) {
-      out.push("");
-    }
-    i += 1;
-  }
-  return out.join("\n");
+  return preprocessStataLineAligned(text);
 }
 
 export function auditReplicationScript(input: ReplicationScriptInput): ReplicationDiagnostic[] {

@@ -12,12 +12,20 @@ export function isStataFile(name: string, content: string): boolean {
   return false;
 }
 
-const LOOP_START_RE = /^\s*(?:forvalues|foreach|while)\b/i;
+const LOOP_START_RE =
+  /^\s*(?:forv(?:a(?:l(?:u(?:e(?:s)?)?)?)?)?|fore(?:a(?:c(?:h)?)?)?|while)\b/i;
 const ESTIMATION_CMD_RE =
   /\b(?:reg(?:ress)?|reghdfe|xtreg|areg|ivregress|ivreg2|logit|probit|ologit|mlogit|poisson|ppmlhdfe|nbreg|stcox|ttest|prtest)\b/i;
 
 const STATA_PREFIX_STRIP_RE =
-  /^\s*(?:(?:quietly|qui|capture|cap|noisily|noi)\s+)*/i;
+  /^\s*(?:(?:qui(?:e(?:t(?:l(?:y)?)?)?)?|cap(?:t(?:u(?:r(?:e)?)?)?)?|noi(?:s(?:i(?:l(?:y)?)?)?)?)(?:\s*:\s*|\s+))+/i;
+const STATA_BY_PREFIX_RE = /^\s*by(?:s(?:o(?:r(?:t)?)?)?)?\s+[^:;{}]+?:\s*/i;
+
+const STATA_DELIMIT_RE =
+  /^\s*#d(?:e(?:l(?:i(?:m(?:i(?:t)?)?)?)?)?)?(?:\s+(;|cr))?\s*$/i;
+const STATA_RAW_BLOCK_START_RE =
+  /^(?:(?:mata|python)\s*:?|input(?:\s+(?!.*[=:])[^;]+)?)(?:\s*;)?$/i;
+const STATA_RAW_BLOCK_END_RE = /^\s*end(?:\s*;)?\s*(?:\/\/.*|\/\*.*\*\/\s*)?$/;
 
 const STATA_ID_KEY_SET = new Set([
   "prolificpid",
@@ -48,92 +56,483 @@ const STATA_LOG_OUTCOME_RE =
   /^(?:ln|log|log1p|log10|log2|asinh|ihs)(?:_|\d|[A-Z])|_(?:ln|log|log1p|asinh|ihs)(?:$|_)/i;
 
 const STATA_LOG_ASSIGN_RE =
-  /^(?:gen(?:erate)?|egen|replace)\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:ln|log|log10|log2|asinh)\s*\(/i;
+  /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|egen|replace)\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:ln|log|log10|log2|asinh)\s*\(/i;
 
-interface StataLogicalStatement {
+const STATA_GT_CMD_RE =
+  /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace|keep|drop|egen)\b[^#\n]*?\bif\s+([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)\b/i;
+
+const STATA_GEN_ASSIGN_RE =
+  /^g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s+(?:(?:byte|int|long|float|double|str(?:\d+|L))\s+)?([a-zA-Z_]\w*)\s*=\s*(.+)$/i;
+
+const STATA_EGEN_NONMISS_RE =
+  /^egen\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(?:count|rownonmiss|rowmiss)\s*\(/i;
+
+const STATA_DUP_TAG_RE =
+  /^dup(?:l(?:i(?:c(?:a(?:t(?:e(?:s)?)?)?)?)?)?)?\s+tag\b/i;
+
+const STATA_DUP_TAG_GEN_OPT_RE =
+  /\bg(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s*\(\s*([a-zA-Z_]\w*)\s*\)/i;
+
+const STATA_CLONEVAR_RE = /^clonevar\s+([a-zA-Z_]\w*)\s*=\s*([a-zA-Z_]\w*)\s*$/i;
+
+const STATA_DATA_LOAD_RE =
+  /^(?:clear|use|sysuse|webuse|import|insheet|infile|infix|odbc|fdause)\b/i;
+
+export interface StataLogicalStatement {
   line: number;
   code: string;
 }
 
-export function preprocessStataStatements(content: string): StataLogicalStatement[] {
-  let stripped = "";
-  let i = 0;
-  const n = content.length;
-  let inQuote = false;
-  let inBlockComment = false;
+interface StrippedStataLine {
+  text: string;
+  hasContinuation: boolean;
+}
 
-  while (i < n) {
-    const ch = content[i] ?? "";
-    const next = content[i + 1] ?? "";
-    if (inBlockComment) {
-      if (ch === "*" && next === "/") {
-        inBlockComment = false;
-        stripped += "  ";
+function stripStataCommandPrefixes(code: string): string {
+  let cur = code.trim();
+  while (true) {
+    const next = cur
+      .replace(STATA_PREFIX_STRIP_RE, "")
+      .replace(STATA_BY_PREFIX_RE, "")
+      .trim();
+    if (next === cur) break;
+    cur = next;
+  }
+  return cur;
+}
+
+function stripStataCommentsAndRawBlocks(content: string): StrippedStataLine[] {
+  const rawLines = content.split(/\r?\n/);
+  const result: StrippedStataLine[] = [];
+  let blockDepth = 0;
+  let inCodeBeforeBlock = false;
+  let inRawBlock = false;
+
+  for (let lineIdx = 0; lineIdx < rawLines.length; lineIdx += 1) {
+    const rawLine = rawLines[lineIdx] ?? "";
+    if (inRawBlock) {
+      result.push({ text: "", hasContinuation: false });
+      if (STATA_RAW_BLOCK_END_RE.test(rawLine)) {
+        inRawBlock = false;
+      }
+      continue;
+    }
+
+    const startedInBlock = blockDepth > 0;
+    let outLine = "";
+    let hasContinuation = false;
+    let inDoubleQuote = false;
+    let compoundDepth = 0;
+    let i = 0;
+    const len = rawLine.length;
+
+    while (i < len) {
+      const ch = rawLine[i] ?? "";
+      const next = rawLine[i + 1] ?? "";
+      const next2 = rawLine[i + 2] ?? "";
+
+      if (blockDepth > 0) {
+        if (ch === "/" && next === "*") {
+          blockDepth += 1;
+          outLine += "  ";
+          i += 2;
+        } else if (ch === "*" && next === "/") {
+          blockDepth -= 1;
+          outLine += "  ";
+          i += 2;
+        } else {
+          outLine += " ";
+          i += 1;
+        }
+        continue;
+      }
+
+      if (compoundDepth > 0) {
+        if (ch === "`" && next === '"') {
+          compoundDepth += 1;
+          outLine += ch + next;
+          i += 2;
+        } else if (ch === '"' && next === "'") {
+          compoundDepth -= 1;
+          outLine += ch + next;
+          i += 2;
+        } else {
+          outLine += ch;
+          i += 1;
+        }
+        continue;
+      }
+
+      if (inDoubleQuote) {
+        outLine += ch;
+        if (ch === '"') inDoubleQuote = false;
+        i += 1;
+        continue;
+      }
+
+      if (ch === "`" && next === '"') {
+        compoundDepth = 1;
+        outLine += ch + next;
         i += 2;
+        continue;
+      }
+
+      if (ch === '"') {
+        inDoubleQuote = true;
+        outLine += ch;
+        i += 1;
+        continue;
+      }
+
+      if (ch === "/" && next === "*") {
+        if (outLine.trim().length > 0) {
+          inCodeBeforeBlock = true;
+        }
+        blockDepth = 1;
+        outLine += "  ";
+        i += 2;
+        continue;
+      }
+
+      const prevIsWsOrBoundary =
+        i === 0 || /\s/.test(rawLine[i - 1] ?? "") || outLine.endsWith(" ");
+
+      if (ch === "/" && next === "/" && next2 === "/" && prevIsWsOrBoundary) {
+        hasContinuation = true;
+        break;
+      }
+
+      if (ch === "/" && next === "/" && prevIsWsOrBoundary) {
+        break;
+      }
+
+      outLine += ch;
+      i += 1;
+    }
+
+    if (blockDepth > 0) {
+      if (inCodeBeforeBlock) {
+        hasContinuation = true;
+      }
+    } else {
+      inCodeBeforeBlock = false;
+    }
+
+    if (!startedInBlock && blockDepth === 0 && !hasContinuation) {
+      const trimmed = outLine.trim();
+      if (trimmed && !trimmed.startsWith("*")) {
+        const strippedCmd = trimmed.replace(STATA_PREFIX_STRIP_RE, "").trim();
+        if (STATA_RAW_BLOCK_START_RE.test(strippedCmd)) {
+          inRawBlock = true;
+          result.push({ text: "", hasContinuation: false });
+          continue;
+        }
+      }
+    }
+
+    result.push({ text: outLine, hasContinuation });
+  }
+
+  return result;
+}
+
+function splitStataSemicolons(line: string): { parts: string[]; endsWithSemi: boolean } {
+  const parts: string[] = [];
+  let cur = "";
+  let inDoubleQuote = false;
+  let compoundDepth = 0;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i] ?? "";
+    const next = line[i + 1] ?? "";
+
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        cur += ch + next;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        cur += ch + next;
+        i += 1;
       } else {
-        stripped += ch === "\n" ? "\n" : " ";
+        cur += ch;
+      }
+      continue;
+    }
+
+    if (inDoubleQuote) {
+      cur += ch;
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      cur += ch + next;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '"') {
+      inDoubleQuote = true;
+      cur += ch;
+      continue;
+    }
+
+    if (ch === ";") {
+      parts.push(cur);
+      cur = "";
+      continue;
+    }
+
+    cur += ch;
+  }
+
+  const endsWithSemi = parts.length > 0 && cur.trim() === "";
+  if (cur.trim() !== "") {
+    parts.push(cur);
+  }
+  return { parts, endsWithSemi };
+}
+
+function endsWithTopLevelOpenBrace(text: string): boolean {
+  const trimmed = text.trimEnd();
+  if (!trimmed.endsWith("{")) return false;
+  if (trimmed.length >= 2 && trimmed[trimmed.length - 2] === "$") return false;
+  let inDoubleQuote = false;
+  let compoundDepth = 0;
+  let parenDepth = 0;
+  for (let i = 0; i < trimmed.length - 1; i += 1) {
+    const ch = trimmed[i] ?? "";
+    const next = trimmed[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
         i += 1;
       }
       continue;
     }
-    if (inQuote) {
-      stripped += ch;
-      if (ch === '"' || ch === "\n") inQuote = false;
+    if (inDoubleQuote) {
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
       i += 1;
       continue;
     }
     if (ch === '"') {
-      inQuote = true;
-      stripped += ch;
-      i += 1;
+      inDoubleQuote = true;
       continue;
     }
-    if (ch === "/" && next === "*") {
-      inBlockComment = true;
-      stripped += "  ";
-      i += 2;
-      continue;
-    }
-    stripped += ch;
-    i += 1;
+    if (ch === "(" || ch === "[") parenDepth += 1;
+    else if (ch === ")" || ch === "]") parenDepth = Math.max(0, parenDepth - 1);
   }
+  return !inDoubleQuote && compoundDepth === 0 && parenDepth === 0;
+}
 
-  const rawLines = stripped.split(/\r?\n/);
-  const out: StataLogicalStatement[] = [];
+export function preprocessStataLineAligned(content: string): string {
+  const strippedLines = stripStataCommentsAndRawBlocks(content);
+  const out: string[] = Array.from({ length: strippedLines.length }, () => "");
+  let delimitSemicolon = false;
+  let semiBuf = "";
+  let semiStartIdx = -1;
+
+  const flushSemi = (includeSemi: boolean) => {
+    const trimmed = semiBuf.trim();
+    if (trimmed && semiStartIdx >= 0 && !trimmed.startsWith("*")) {
+      const piece = includeSemi ? `${trimmed};` : trimmed;
+      const existing = out[semiStartIdx] ?? "";
+      out[semiStartIdx] = existing ? `${existing} ${piece}` : piece;
+    }
+    semiBuf = "";
+    semiStartIdx = -1;
+  };
+
   let idx = 0;
-  while (idx < rawLines.length) {
-    const startLine = idx + 1;
-    let acc = rawLines[idx] ?? "";
-    while (idx + 1 < rawLines.length) {
-      const contIdx = acc.indexOf("///");
-      if (contIdx >= 0) {
-        acc = acc.slice(0, contIdx) + " " + (rawLines[idx + 1] ?? "");
+  while (idx < strippedLines.length) {
+    const entry = strippedLines[idx] ?? { text: "", hasContinuation: false };
+    const delimMatch = entry.text.match(STATA_DELIMIT_RE);
+    if (delimMatch) {
+      if (delimitSemicolon) {
+        flushSemi(false);
+      }
+      const mode = delimMatch[1]?.toLowerCase();
+      if (mode === ";") delimitSemicolon = true;
+      else if (mode === "cr") delimitSemicolon = false;
+      out[idx] = entry.text;
+      idx += 1;
+      continue;
+    }
+
+    if (!delimitSemicolon) {
+      const startIdx = idx;
+      let acc = entry.text;
+      let hasCont = entry.hasContinuation;
+      while (hasCont && idx + 1 < strippedLines.length) {
         idx += 1;
+        const nextEntry = strippedLines[idx] ?? { text: "", hasContinuation: false };
+        acc = `${acc} ${nextEntry.text}`;
+        hasCont = nextEntry.hasContinuation;
+      }
+      out[startIdx] = acc;
+      idx += 1;
+      continue;
+    }
+
+    const { parts, endsWithSemi } = splitStataSemicolons(entry.text);
+    if (parts.length === 0) {
+      idx += 1;
+      continue;
+    }
+
+    for (let p = 0; p < parts.length; p += 1) {
+      const part = parts[p] ?? "";
+      const terminated = p < parts.length - 1 || endsWithSemi;
+      if (semiStartIdx < 0 && part.trim() !== "") {
+        semiStartIdx = idx;
+      }
+      semiBuf = semiBuf ? `${semiBuf} ${part}` : part;
+      if (terminated) {
+        flushSemi(true);
       } else {
-        break;
+        const trimmedBuf = semiBuf.trim();
+        if (
+          trimmedBuf &&
+          !trimmedBuf.startsWith("*") &&
+          (trimmedBuf === "}" || endsWithTopLevelOpenBrace(trimmedBuf))
+        ) {
+          flushSemi(false);
+        }
       }
     }
     idx += 1;
-    const trimmed = acc.trim();
-    if (!trimmed || trimmed.startsWith("*") || trimmed.startsWith("//")) continue;
-    const code = trimmed.replace(/(?:^|\s)\/\/.*$/, "").trim();
-    if (!code) continue;
-    out.push({ line: startLine, code });
   }
+
+  if (delimitSemicolon) {
+    flushSemi(false);
+  }
+
+  return out.join("\n");
+}
+
+export function preprocessStataStatements(content: string): StataLogicalStatement[] {
+  const strippedLines = stripStataCommentsAndRawBlocks(content);
+  const out: StataLogicalStatement[] = [];
+  let delimitSemicolon = false;
+  let semiBuf = "";
+  let semiStartLine = -1;
+
+  const flushSemi = () => {
+    const trimmed = semiBuf.trim();
+    if (trimmed && semiStartLine > 0 && !trimmed.startsWith("*")) {
+      out.push({ line: semiStartLine, code: trimmed });
+    }
+    semiBuf = "";
+    semiStartLine = -1;
+  };
+
+  let idx = 0;
+  while (idx < strippedLines.length) {
+    const entry = strippedLines[idx] ?? { text: "", hasContinuation: false };
+    const delimMatch = entry.text.match(STATA_DELIMIT_RE);
+    if (delimMatch) {
+      if (delimitSemicolon) {
+        flushSemi();
+      }
+      const mode = delimMatch[1]?.toLowerCase();
+      if (mode === ";") delimitSemicolon = true;
+      else if (mode === "cr") delimitSemicolon = false;
+      idx += 1;
+      continue;
+    }
+
+    if (!delimitSemicolon) {
+      const startLine = idx + 1;
+      let acc = entry.text;
+      let hasCont = entry.hasContinuation;
+      while (hasCont && idx + 1 < strippedLines.length) {
+        idx += 1;
+        const nextEntry = strippedLines[idx] ?? { text: "", hasContinuation: false };
+        acc = `${acc} ${nextEntry.text}`;
+        hasCont = nextEntry.hasContinuation;
+      }
+      idx += 1;
+      const trimmed = acc.trim();
+      if (!trimmed || trimmed.startsWith("*")) continue;
+      out.push({ line: startLine, code: trimmed });
+      continue;
+    }
+
+    const lineNum = idx + 1;
+    const { parts, endsWithSemi } = splitStataSemicolons(entry.text);
+    if (parts.length === 0) {
+      idx += 1;
+      continue;
+    }
+
+    for (let p = 0; p < parts.length; p += 1) {
+      const part = parts[p] ?? "";
+      const terminated = p < parts.length - 1 || endsWithSemi;
+      if (semiStartLine < 0 && part.trim() !== "") {
+        semiStartLine = lineNum;
+      }
+      semiBuf = semiBuf ? `${semiBuf} ${part}` : part;
+      if (terminated) {
+        flushSemi();
+      } else {
+        const trimmedBuf = semiBuf.trim();
+        if (
+          trimmedBuf &&
+          !trimmedBuf.startsWith("*") &&
+          (trimmedBuf === "}" || endsWithTopLevelOpenBrace(trimmedBuf))
+        ) {
+          flushSemi();
+        }
+      }
+    }
+    idx += 1;
+  }
+
+  if (delimitSemicolon) {
+    flushSemi();
+  }
+
   return out;
 }
 
 function stataOptionsAfterComma(code: string): string {
   let depth = 0;
-  let inQuote = false;
-  for (let i = 0; i < code.length; i++) {
+  let inDoubleQuote = false;
+  let compoundDepth = 0;
+  for (let i = 0; i < code.length; i += 1) {
     const ch = code[i] ?? "";
-    if (inQuote) {
-      if (ch === '"') inQuote = false;
+    const next = code[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 1;
+      }
+      continue;
+    }
+    if (inDoubleQuote) {
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 1;
       continue;
     }
     if (ch === '"') {
-      inQuote = true;
+      inDoubleQuote = true;
       continue;
     }
     if (ch === "(" || ch === "[" || ch === "{") depth += 1;
@@ -141,6 +540,41 @@ function stataOptionsAfterComma(code: string): string {
     else if (ch === "," && depth === 0) return code.slice(i + 1);
   }
   return "";
+}
+
+function stripStataQuotedStrings(code: string): string {
+  let out = "";
+  let inDoubleQuote = false;
+  let compoundDepth = 0;
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code[i] ?? "";
+    const next = code[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        i += 1;
+      }
+      continue;
+    }
+    if (inDoubleQuote) {
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inDoubleQuote = true;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
 }
 
 function stripParenContents(s: string): string {
@@ -151,6 +585,143 @@ function stripParenContents(s: string): string {
     cur = cur.replace(/\([^()]*\)/g, "()");
   }
   return cur;
+}
+
+function hasTopLevelQualifier(expr: string): boolean {
+  const unquoted = stripStataQuotedStrings(expr);
+  const flat = stripParenContents(unquoted);
+  return /\b(?:if|in)\b/i.test(flat);
+}
+
+function splitTopLevelCommas(s: string): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  let depth = 0;
+  let inDoubleQuote = false;
+  let compoundDepth = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i] ?? "";
+    const next = s[i + 1] ?? "";
+    if (compoundDepth > 0) {
+      if (ch === "`" && next === '"') {
+        compoundDepth += 1;
+        cur += ch + next;
+        i += 1;
+      } else if (ch === '"' && next === "'") {
+        compoundDepth -= 1;
+        cur += ch + next;
+        i += 1;
+      } else {
+        cur += ch;
+      }
+      continue;
+    }
+    if (inDoubleQuote) {
+      cur += ch;
+      if (ch === '"') inDoubleQuote = false;
+      continue;
+    }
+    if (ch === "`" && next === '"') {
+      compoundDepth = 1;
+      cur += ch + next;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inDoubleQuote = true;
+      cur += ch;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      depth += 1;
+      cur += ch;
+    } else if (ch === ")" || ch === "]" || ch === "}") {
+      depth = Math.max(0, depth - 1);
+      cur += ch;
+    } else if (ch === "," && depth === 0) {
+      parts.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim() !== "") parts.push(cur.trim());
+  return parts;
+}
+
+function stripOuterParens(expr: string): string {
+  let cur = expr.trim();
+  while (cur.startsWith("(") && cur.endsWith(")")) {
+    let depth = 0;
+    let wrapsWhole = true;
+    for (let i = 0; i < cur.length; i += 1) {
+      const ch = cur[i] ?? "";
+      if (ch === "(") depth += 1;
+      else if (ch === ")") {
+        depth -= 1;
+        if (depth === 0 && i < cur.length - 1) {
+          wrapsWhole = false;
+          break;
+        }
+      }
+    }
+    if (!wrapsWhole) break;
+    cur = cur.slice(1, -1).trim();
+  }
+  return cur;
+}
+
+function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
+  const expr = stripOuterParens(rawExpr);
+  if (!expr) return false;
+  if (expr === "_n" || expr === "_N") return true;
+  if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(expr)) return true;
+
+  const condMatch = expr.match(/^cond\s*\(([\s\S]+)\)$/i);
+  if (condMatch?.[1]) {
+    const args = splitTopLevelCommas(condMatch[1]);
+    if (args.length === 3 || args.length === 4) {
+      const trueBranch = args[1] ?? "";
+      const falseBranch = args[2] ?? "";
+      const missBranch = args[3];
+      if (!isGuaranteedNonMissingStataExpr(trueBranch)) return false;
+      if (!isGuaranteedNonMissingStataExpr(falseBranch)) return false;
+      if (missBranch !== undefined && !isGuaranteedNonMissingStataExpr(missBranch)) {
+        return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  let depth = 0;
+  const terms: string[] = [];
+  let start = 0;
+  for (let i = 0; i < expr.length; i += 1) {
+    const ch = expr[i] ?? "";
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && i > 0 && (ch === "+" || ch === "-" || ch === "*")) {
+      const before = expr.slice(start, i).trim();
+      if (before) {
+        terms.push(before);
+        start = i + 1;
+      }
+    }
+  }
+  if (terms.length > 0) {
+    terms.push(expr.slice(start).trim());
+    return terms.every((t) => isGuaranteedNonMissingStataExpr(t));
+  }
+
+  return false;
+}
+
+function extractTopLevelExprBeforeComma(expr: string): string {
+  const opts = stataOptionsAfterComma(expr);
+  if (!opts) return expr.trim();
+  const cut = expr.length - opts.length - 1;
+  return expr.slice(0, Math.max(0, cut)).trim();
 }
 
 export function auditStataCodeFile(file: {
@@ -167,7 +738,7 @@ export function auditStataCodeFile(file: {
   const csdidCalls: StataLogicalStatement[] = [];
 
   for (const stmt of statements) {
-    const cmd = stmt.code.replace(STATA_PREFIX_STRIP_RE, "").trim().replace(/;$/, "");
+    const cmd = stripStataCommandPrefixes(stmt.code).replace(/;$/, "").trim();
     if (/\b(?:splitsample|runiform\s*\()\b/i.test(cmd)) {
       splitLineNumbers.push(stmt.line);
     }
@@ -222,6 +793,11 @@ export function auditStataCodeFile(file: {
     }
   }
 
+  const knownNonMissingVars = new Set<string>();
+  const copiedFrom = new Map<string, string>();
+  let inSyntheticDataset = false;
+  const syntheticColLastRow = new Map<string, number>();
+
   let inLoop = false;
   let loopBraceDepth = 0;
   let loopStartLine = -1;
@@ -232,9 +808,9 @@ export function auditStataCodeFile(file: {
   for (const stmt of statements) {
     const lineNum = stmt.line;
     const code = stmt.code;
-    const cmd = code.replace(STATA_PREFIX_STRIP_RE, "").trim().replace(/;$/, "");
+    const cmd = stripStataCommandPrefixes(code).replace(/;$/, "").trim();
 
-    if (/^merge\s+m:m\b/i.test(cmd)) {
+    if (/^mer(?:g(?:e)?)?\s+m:m\b/i.test(cmd)) {
       findings.push({
         id: `stata-merge-mm-${file.name}-${lineNum}`,
         file: file.name,
@@ -321,14 +897,40 @@ export function auditStataCodeFile(file: {
       }
     }
 
-    const gtMatch = code.match(
-      /\b(?:gen(?:erate)?|replace|keep|drop|egen)\b[^#\n]*?\bif\s+([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)\b(?!\s*&\s*(?:!?\s*(?:mi|missing)\s*\(\s*\1\s*\)|\1\s*(?:<|!=|~=)\s*\.))/i,
-    );
+    const gtMatch = cmd.match(STATA_GT_CMD_RE);
     if (gtMatch?.[1] && gtMatch[2] && gtMatch[3]) {
       const varName = gtMatch[1];
+      const varLower = varName.toLowerCase();
+      const replaceMissingMatch = cmd.match(
+        /^replace\s+([a-zA-Z_]\w*)\s*=\s*\.(?:[a-z])?\s+if\b/i,
+      );
+      const replaceTargetLower = replaceMissingMatch?.[1]?.toLowerCase();
+      const isIdempotentMissingAssign =
+        replaceTargetLower !== undefined &&
+        (replaceTargetLower === varLower ||
+          copiedFrom.get(replaceTargetLower) === varLower);
+
       const hasGuard =
-        new RegExp(`!\\s*(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)`, "i").test(code) ||
-        new RegExp(`\\b${varName}\\s*(?:<|!=|~=)\\s*\\.`, "i").test(code) ||
+        isIdempotentMissingAssign ||
+        knownNonMissingVars.has(varLower) ||
+        new RegExp(`[!~]\\s*(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)`, "i").test(cmd) ||
+        new RegExp(
+          `\\b(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)\\s*(?:==\\s*0|(?:!=|~=)\\s*1)\\b`,
+          "i",
+        ).test(cmd) ||
+        new RegExp(`\\b0\\s*==\\s*(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)`, "i").test(
+          cmd,
+        ) ||
+        new RegExp(
+          `\\binrange\\s*\\(\\s*${varName}\\s*,[^,)]+,\\s*(?!\\.(?:[a-z])?\\s*\\))\\S[^)]*\\)`,
+          "i",
+        ).test(cmd) ||
+        new RegExp(`\\b${varName}\\s*(?:<|!=|~=)\\s*\\.(?:[a-z])?(?!\\d)`, "i").test(
+          cmd,
+        ) ||
+        new RegExp(`(?:^|[^\\w.])\\.(?:[a-z])?\\s*(?:>|!=|~=)\\s*${varName}\\b`, "i").test(
+          cmd,
+        ) ||
         /\b(?:_n|_N|_merge|year|month|day|count|obs|id)\b/i.test(varName);
       if (!hasGuard) {
         findings.push({
@@ -344,13 +946,26 @@ export function auditStataCodeFile(file: {
       }
     }
 
-    const rowReplace = code.match(
-      /^\s*replace\s+([a-zA-Z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?|"[^"]*")\s+in\s+(\d+(?:\/\d+)?)\s*$/i,
+    const rowReplace = cmd.match(
+      /^replace\s+([a-zA-Z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?|"[^"]*")\s+in\s+(\d+(?:\/\d+)?)\s*$/i,
     );
     if (rowReplace?.[1] && rowReplace[2] && rowReplace[3]) {
       const targetVar = rowReplace[1];
+      const rowSpec = rowReplace[3];
+      const targetLower = targetVar.toLowerCase();
       const isBenignSetup = /^(?:_?id|row|obs|seq|index|n|k|t|year|period)$/i.test(targetVar);
-      if (!isBenignSetup) {
+
+      let isSequentialSynthetic = false;
+      if (!rowSpec.includes("/")) {
+        const rowNum = Number(rowSpec);
+        const lastRow = syntheticColLastRow.get(targetLower);
+        if (lastRow !== undefined && rowNum === lastRow + 1) {
+          isSequentialSynthetic = true;
+          syntheticColLastRow.set(targetLower, rowNum);
+        }
+      }
+
+      if (!isBenignSetup && !isSequentialSynthetic) {
         findings.push({
           id: `stata-row-edit-${file.name}-${lineNum}`,
           file: file.name,
@@ -359,16 +974,122 @@ export function auditStataCodeFile(file: {
           severity: "HIGH",
           title: "Hardcoded single-row value override (`replace ... in <row>`)",
           snippet: code.slice(0, 160),
-          explanation: `Row-indexed assignment \`replace ${targetVar} = ${rowReplace[2]} in ${rowReplace[3]}\` manually overwrites specific dataset rows by position. Verify this is documented data cleaning rather than an undocumented value edit.`,
+          explanation: `Row-indexed assignment \`replace ${targetVar} = ${rowReplace[2]} in ${rowSpec}\` manually overwrites specific dataset rows by position. Verify this is documented data cleaning rather than an undocumented value edit.`,
         });
+      }
+    }
+
+    if (/^set\s+obs\s+\d+\b/i.test(cmd)) {
+      inSyntheticDataset = true;
+    } else if (STATA_DATA_LOAD_RE.test(cmd)) {
+      inSyntheticDataset = false;
+      knownNonMissingVars.clear();
+      copiedFrom.clear();
+      syntheticColLastRow.clear();
+    } else if (STATA_DUP_TAG_RE.test(cmd)) {
+      const opts = stataOptionsAfterComma(cmd);
+      const genOpt = opts.match(STATA_DUP_TAG_GEN_OPT_RE);
+      if (genOpt?.[1]) {
+        knownNonMissingVars.add(genOpt[1].toLowerCase());
+      }
+    } else if (STATA_EGEN_NONMISS_RE.test(cmd)) {
+      const m = cmd.match(STATA_EGEN_NONMISS_RE);
+      if (m?.[1] && !hasTopLevelQualifier(extractTopLevelExprBeforeComma(cmd))) {
+        knownNonMissingVars.add(m[1].toLowerCase());
+      }
+    } else if (STATA_CLONEVAR_RE.test(cmd)) {
+      const m = cmd.match(STATA_CLONEVAR_RE);
+      if (m?.[1] && m[2]) {
+        copiedFrom.set(m[1].toLowerCase(), m[2].toLowerCase());
+      }
+    } else if (STATA_GEN_ASSIGN_RE.test(cmd)) {
+      const m = cmd.match(STATA_GEN_ASSIGN_RE);
+      if (m?.[1] && m[2]) {
+        const varLower = m[1].toLowerCase();
+        const rhsRaw = m[2].trim();
+        const inOneMatch = rhsRaw.match(/^(.+?)\s+in\s+1\s*$/i);
+        if (inOneMatch) {
+          syntheticColLastRow.set(varLower, 1);
+          knownNonMissingVars.delete(varLower);
+          copiedFrom.delete(varLower);
+        } else {
+          if (inSyntheticDataset && !hasTopLevelQualifier(rhsRaw)) {
+            syntheticColLastRow.set(varLower, 0);
+          }
+          if (!hasTopLevelQualifier(rhsRaw)) {
+            if (isGuaranteedNonMissingStataExpr(rhsRaw)) {
+              knownNonMissingVars.add(varLower);
+            } else {
+              knownNonMissingVars.delete(varLower);
+            }
+            if (/^[a-zA-Z_]\w*$/.test(rhsRaw)) {
+              copiedFrom.set(varLower, rhsRaw.toLowerCase());
+            } else {
+              copiedFrom.delete(varLower);
+            }
+          } else {
+            knownNonMissingVars.delete(varLower);
+            copiedFrom.delete(varLower);
+          }
+        }
+      }
+    } else if (/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/i.test(cmd)) {
+      const m = cmd.match(/^replace\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/i);
+      if (m?.[1] && m[2]) {
+        const varLower = m[1].toLowerCase();
+        const rhsRaw = m[2].trim();
+        const isMissingRhs = /^\.(?:[a-z])?(?:\s|$)/i.test(rhsRaw);
+        const exprPart = rhsRaw.replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
+        if (isMissingRhs || !isGuaranteedNonMissingStataExpr(exprPart)) {
+          knownNonMissingVars.delete(varLower);
+        }
+        if (!isMissingRhs) {
+          copiedFrom.delete(varLower);
+        }
+        for (const [copyKey, srcVal] of copiedFrom.entries()) {
+          if (srcVal === varLower) copiedFrom.delete(copyKey);
+        }
+      }
+    } else if (/^mvdecode\b/i.test(cmd)) {
+      const varPart = extractTopLevelExprBeforeComma(cmd)
+        .replace(/^mvdecode\s+/i, "")
+        .replace(/\s+(?:if|in)\b[\s\S]*$/i, "")
+        .trim();
+      if (/\b_all\b|\*/i.test(varPart)) {
+        knownNonMissingVars.clear();
+        copiedFrom.clear();
+      } else {
+        for (const tok of varPart.split(/\s+/)) {
+          const lower = tok.toLowerCase();
+          if (lower) {
+            knownNonMissingVars.delete(lower);
+            copiedFrom.delete(lower);
+          }
+        }
+      }
+    } else if (/^drop\s+(?!if\b|in\b)(.+)$/i.test(cmd)) {
+      const m = cmd.match(/^drop\s+(.+)$/i);
+      if (m?.[1]) {
+        if (/\b_all\b|\*/i.test(m[1])) {
+          knownNonMissingVars.clear();
+          copiedFrom.clear();
+          syntheticColLastRow.clear();
+        } else {
+          for (const tok of m[1].trim().split(/\s+/)) {
+            const lower = tok.toLowerCase();
+            knownNonMissingVars.delete(lower);
+            copiedFrom.delete(lower);
+            syntheticColLastRow.delete(lower);
+          }
+        }
       }
     }
 
     const upcomingSplit = splitLineNumbers.find((ln) => ln > lineNum);
     if (
       upcomingSplit !== undefined &&
-      /\begen\s+\w+\s*=\s*(?:std|mean|sd|median|iqr|pctile)\s*\(/i.test(code) &&
-      !/\bif\b/i.test(code)
+      /\begen\s+\w+\s*=\s*(?:std|mean|sd|median|iqr|pctile)\s*\(/i.test(cmd) &&
+      !/\bif\b/i.test(cmd)
     ) {
       findings.push({
         id: `stata-presplit-egen-${file.name}-${lineNum}`,
@@ -382,20 +1103,47 @@ export function auditStataCodeFile(file: {
       });
     }
 
-    if (LOOP_START_RE.test(code)) {
+    const unquotedForBraces = stripStataQuotedStrings(cmd);
+    const braceDelta =
+      (unquotedForBraces.match(/\{/g)?.length ?? 0) -
+      (unquotedForBraces.match(/\}/g)?.length ?? 0);
+
+    if (LOOP_START_RE.test(cmd)) {
       inLoop = true;
       loopStartLine = lineNum;
       loopSeedLine = -1;
       loopHasEst = false;
       loopSeedSnippet = "";
-      loopBraceDepth = (code.match(/\{/g)?.length ?? 0) - (code.match(/\}/g)?.length ?? 0);
-    } else if (inLoop) {
-      loopBraceDepth += (code.match(/\{/g)?.length ?? 0) - (code.match(/\}/g)?.length ?? 0);
-      if (/\bset\s+seed\b/i.test(code)) {
+      loopBraceDepth = braceDelta;
+      if (/\bset\s+seed\b/i.test(cmd)) {
         loopSeedLine = lineNum;
         loopSeedSnippet = code.slice(0, 160);
       }
-      if (ESTIMATION_CMD_RE.test(code)) {
+      if (ESTIMATION_CMD_RE.test(cmd)) {
+        loopHasEst = true;
+      }
+      if (loopBraceDepth <= 0 && unquotedForBraces.includes("{")) {
+        if (loopSeedLine > 0 && loopHasEst) {
+          findings.push({
+            id: `stata-seed-loop-${file.name}-${loopSeedLine}`,
+            file: file.name,
+            line: loopSeedLine,
+            rule: "stata_seed_loop",
+            severity: "MEDIUM",
+            title: "`set seed` varied inside estimation loop (check for seed sensitivity)",
+            snippet: loopSeedSnippet,
+            explanation: `\`set seed\` at line ${loopSeedLine} runs inside the loop started at line ${loopStartLine} alongside estimation commands. Confirm whether the loop is a documented Monte Carlo / robustness sweep (e.g. specification curve) rather than cherry-picking a single seed.`,
+          });
+        }
+        inLoop = false;
+      }
+    } else if (inLoop) {
+      loopBraceDepth += braceDelta;
+      if (/\bset\s+seed\b/i.test(cmd)) {
+        loopSeedLine = lineNum;
+        loopSeedSnippet = code.slice(0, 160);
+      }
+      if (ESTIMATION_CMD_RE.test(cmd)) {
         loopHasEst = true;
       }
       if (loopBraceDepth <= 0) {
