@@ -453,6 +453,10 @@ function matSet(m: number[][], r: number, c: number, v: number): void {
   if (row) row[c] = v;
 }
 
+function normalizeDiagProb(p: { value: number; isPct: boolean }): number {
+  return p.isPct || p.value > 1.05 ? p.value / 100 : p.value;
+}
+
 export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const AUC_RE = /\b(?:auc(?:[\s-]*roc)?|auroc|roc[\s-]*auc|c[\s-]*stat(?:istic)?)\b/i;
@@ -566,12 +570,12 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       const scale = isPct ? 100 : 1;
       const unit = isPct ? "%" : "";
 
-      const sens = rawProbs.sens.value / scale;
-      const spec = rawProbs.spec.value / scale;
+      const sens = normalizeDiagProb(rawProbs.sens);
+      const spec = normalizeDiagProb(rawProbs.spec);
       if (sens <= 0.05 || spec <= 0.05) continue;
 
       if (curIsBalancedAccCol && rawProbs.acc) {
-        const acc = rawProbs.acc.value / scale;
+        const acc = normalizeDiagProb(rawProbs.acc);
         const expectedBal = (sens + spec) / 2;
         const balGap = Math.abs(acc - expectedBal);
         if (balGap > 0.015) {
@@ -647,7 +651,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       }
 
       if (rawProbs.acc && !curIsBalancedAccCol) {
-        const acc = rawProbs.acc.value / scale;
+        const acc = normalizeDiagProb(rawProbs.acc);
         const lo = Math.min(sens, spec);
         const hi = Math.max(sens, spec);
         if (acc > hi + 0.015 || acc < lo - 0.015) {
@@ -677,31 +681,60 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       }
 
       if (rawProbs.auc) {
-        const aucVal =
-          rawProbs.auc.isPct || rawProbs.auc.value > 1.05
-            ? rawProbs.auc.value / 100
-            : rawProbs.auc.value;
+        const aucVal = normalizeDiagProb(rawProbs.auc);
+        const rectLo = sens * spec;
+        const rectHi = 1 - (1 - sens) * (1 - spec);
         const balAcc = (sens + spec) / 2;
-        if (aucVal > 0 && aucVal <= 1 && aucVal < balAcc - 0.015) {
-          const gap = balAcc - aucVal;
-          findings.push({
-            id: `clin-auc-bal-${tbl.id}-${rIdx}`,
-            detector: "clinical_bayes",
-            label: "Table AUC-ROC below balanced-accuracy ROC bound",
-            severity: gap >= 0.03 ? "CRITICAL" : "HIGH",
-            excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(2)}${unit}, Spec=${(spec * scale).toFixed(2)}${unit}, AUC-ROC=${aucVal.toFixed(3)}`,
-            reported: `AUC-ROC = ${aucVal.toFixed(3)}`,
-            computed: `≥ ${balAcc.toFixed(3)} (balanced accuracy = (Sens+Spec)/2)`,
-            explanation: `A piecewise-linear ROC curve passing through (0, 0), (1 − Spec, Sens), and (1, 1) encloses area (Sens + Spec)/2 = ${balAcc.toFixed(3)}, which exceeds the printed AUC-ROC (${aucVal.toFixed(3)}) by ${gap.toFixed(3)}. This indicates the ROC curve and operating-point Sens/Spec likely came from different models, thresholds, or evaluation sets (or a non-monotonic ROC).`,
-            assumption:
-              "Applies to a proper/concave ROC curve containing the printed (1 − Spec, Sens) operating point on the same evaluation cohort.",
-          });
+        if (aucVal > 0 && aucVal <= 1) {
+          if (aucVal < rectLo - 0.015) {
+            const gap = rectLo - aucVal;
+            findings.push({
+              id: `clin-auc-rect-${tbl.id}-${rIdx}`,
+              detector: "clinical_bayes",
+              label: "Table AUC-ROC below unconditional monotonic ROC lower bound (Sens × Spec)",
+              severity: "CRITICAL",
+              excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(2)}${unit}, Spec=${(spec * scale).toFixed(2)}${unit}, AUC-ROC=${aucVal.toFixed(3)}`,
+              reported: `AUC-ROC = ${aucVal.toFixed(3)}`,
+              computed: `≥ ${rectLo.toFixed(3)} (exact monotonic lower bound = Sens × Spec; concave bound = ${balAcc.toFixed(3)})`,
+              explanation: `Even for an arbitrary non-concave monotonic ROC curve passing through (1 − Spec, Sens), the inscribed rectangle encloses area Sens × Spec = ${rectLo.toFixed(3)}, exceeding printed AUC-ROC (${aucVal.toFixed(3)}) by ${gap.toFixed(3)}. This indicates a swapped 1 − Specificity column, mismatched threshold/cohort, or table error.`,
+              assumption:
+                "Applies to any monotonic ROC curve containing the printed (1 − Spec, Sens) operating point on the same evaluation cohort.",
+            });
+          } else if (aucVal > rectHi + 0.015) {
+            const gap = aucVal - rectHi;
+            findings.push({
+              id: `clin-auc-hi-${tbl.id}-${rIdx}`,
+              detector: "clinical_bayes",
+              label: "Table AUC-ROC exceeds unconditional monotonic ROC upper bound",
+              severity: "CRITICAL",
+              excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(2)}${unit}, Spec=${(spec * scale).toFixed(2)}${unit}, AUC-ROC=${aucVal.toFixed(3)}`,
+              reported: `AUC-ROC = ${aucVal.toFixed(3)}`,
+              computed: `≤ ${rectHi.toFixed(3)} (exact monotonic upper bound = 1 − (1 − Sens)(1 − Spec))`,
+              explanation: `Any monotonic ROC curve passing through (1 − Spec, Sens) has area at most 1 − (1 − Sens)(1 − Spec) = ${rectHi.toFixed(3)}, which is exceeded by printed AUC-ROC (${aucVal.toFixed(3)}) by ${gap.toFixed(3)}.`,
+              assumption:
+                "Applies to any monotonic ROC curve containing the printed (1 − Spec, Sens) operating point on the same evaluation cohort.",
+            });
+          } else if (balAcc >= 0.6 && aucVal > 0.56 && aucVal < balAcc - 0.025) {
+            const gap = balAcc - aucVal;
+            findings.push({
+              id: `clin-auc-bal-${tbl.id}-${rIdx}`,
+              detector: "clinical_bayes",
+              label: "Table AUC-ROC substantially below concave balanced-accuracy ROC bound",
+              severity: "MEDIUM",
+              excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(2)}${unit}, Spec=${(spec * scale).toFixed(2)}${unit}, AUC-ROC=${aucVal.toFixed(3)}`,
+              reported: `AUC-ROC = ${aucVal.toFixed(3)}`,
+              computed: `≥ ${balAcc.toFixed(3)} (concave bound = (Sens+Spec)/2; monotonic floor = ${rectLo.toFixed(3)})`,
+              explanation: `A concave/proper ROC curve passing through (1 − Spec, Sens) encloses at least (Sens + Spec)/2 = ${balAcc.toFixed(3)}, exceeding printed AUC-ROC (${aucVal.toFixed(3)}) by ${gap.toFixed(3)}. Inspect the published ROC plot to confirm whether the empirical curve is strongly non-concave or whether Sens/Spec came from a different cohort/column.`,
+              assumption:
+                "Applies to a proper/concave ROC curve; non-concave empirical ROC curves dipping below the diagonal can legitimately satisfy Sens × Spec ≤ AUC < (Sens + Spec)/2.",
+            });
+          }
         }
       }
 
       if (rawProbs.ppv && rawProbs.npv && sens < 0.999 && spec < 0.999) {
-        const ppv = rawProbs.ppv.value / scale;
-        const npv = rawProbs.npv.value / scale;
+        const ppv = normalizeDiagProb(rawProbs.ppv);
+        const npv = normalizeDiagProb(rawProbs.npv);
         if (ppv > 0.02 && ppv < 0.98 && npv > 0.02 && npv < 0.98) {
           const d1 = sens * (1 - ppv) + ppv * (1 - spec);
           const d2 = spec * (1 - npv) + npv * (1 - sens);
@@ -2424,6 +2457,12 @@ export function scanTabularOutOfRangePValues(
         parsedNums.push({ rIdx, val, raw: normRaw, hasDot: normRaw.includes(".") });
       }
       if (!parsedNums.some((x) => x.hasDot && x.val >= 0 && x.val <= 1)) continue;
+      const oobCount = parsedNums.filter(
+        (x) => (x.val > 1.005 && x.hasDot) || x.val < -0.001,
+      ).length;
+      if (parsedNums.length >= 4 && oobCount * 2 > parsedNums.length) {
+        continue;
+      }
 
       for (const item of parsedNums) {
         if ((item.val > 1.005 && item.val < 100 && item.hasDot) || item.val < -0.001) {
@@ -4206,9 +4245,9 @@ export function pctFitsAnySubDenominator(
 const SUMMARY_ORDER_LABEL_RE =
   /\b(?:median|iqr|interquartile|min\s*[-–—]\s*max|q1\s*[-–—,;/]\s*q3)\b/i;
 const SUMMARY_ORDER_SKIP_RE =
-  /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±|\bM\s*[[(]\s*(?:iqr|q1|min)/i;
+  /\b(?:ci|95%|or|hr|rr)\b|\bM\s*[[(]\s*(?:iqr|q1|min)/i;
 const SUMMARY_ORDER_CELL_RE =
-  /^([+-]?\d+(?:\.\d+)?)\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*[\])]$/;
+  /^([+-]?\d+(?:\.\d+)?)(?:\s*(?:ml|mL|mg|kg|g|mm|cm|m|%|s|ms|min|hr|h|d|days?|wk|mo|yr|years?))?\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,|;)\s*([+-]?\d+(?:\.\d+)?)(?:\s*(?:ml|mL|mg|kg|g|mm|cm|m|%|s|ms|min|hr|h|d|days?|wk|mo|yr|years?))?\s*[\])]$/i;
 const ARM_SUM_NONCOUNT_RE =
   /±|%\s*(?:of\s+)?(?:total\s+)?energy\b|\b(?:percent(?:age)?\s+of\s+energy|energy\s*\(%\)|mean|median|age|score|bmi|height|weight|rate|ratio|p[\s-]?val)\b/i;
 const ARM_SUM_INT_CELL_RE = /^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?\s*%?\s*\))?$/;
@@ -4737,6 +4776,13 @@ export function scanSummaryOrderingTables(
         }
         if (SUMMARY_ORDER_SKIP_RE.test(`${rLbl} ${cHdr}`)) continue;
         const rawCell = (row[cIdx] ?? "").trim();
+        if (rawCell.includes("±")) continue;
+        if (
+          /\b(?:mean|sd|se)\b/i.test(`${rLbl} ${cHdr}`) &&
+          !SUMMARY_ORDER_LABEL_RE.test(`${rLbl} ${cHdr}`)
+        ) {
+          continue;
+        }
         if (/\bn\s*\(\s*%\s*\)|%/i.test(`${rLbl} ${cHdr}`) && /^\d+\s*\(\s*\d{1,2},\d\s*\)$/.test(rawCell)) {
           continue;
         }
@@ -6028,6 +6074,542 @@ export function scanRowDenominatorCountPercentTables(
   return findings;
 }
 
+const OVERALL_SUBGROUP_TOTAL_RE =
+  /^(?:all\b|overall\b|total\b|full\s+(?:cohort|sample)|entire\s+(?:cohort|sample)|combined\b|statewide\b|pooled\b|pennsylvania\b|national\b)/i;
+const OVERALL_SUBGROUP_SKIP_COL_RE =
+  /\b(?:p[\s._-]*val|p$|sig\.?|diff|delta|change|ratio|or\b|hr\b|rr\b|beta|coef|se\b|sem\b|sd\b|ci\b|95%|iqr|min|max|range|n\b|count|%|percent|t[\s-]*stat|f[\s-]*stat|z[\s-]*stat|chi|wald)\b/i;
+const OVERALL_SUBGROUP_SKIP_ROW_RE =
+  /^(?:n\b|sample\s+size|number\s+of|total\b|sum\b|count\b|farms?\b|patients?\b|subjects?\b|cases?\b|events?\b|deaths?\b|%|percent)/i;
+
+function parseCellMeanLead(raw: string): { val: number; isCountPct: boolean; isMeanSd: boolean } | null {
+  const s = raw.trim().replace(/[−–—]/g, "-");
+  if (!s || /^[-–—.]+$/.test(s)) return null;
+  const meanSd = s.match(/^([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:±|\+\/-)\s*\d+(?:,\d{3})*(?:\.\d+)?$/);
+  if (meanSd?.[1]) {
+    const val = Number(meanSd[1].replace(/,/g, ""));
+    return Number.isFinite(val) ? { val, isCountPct: false, isMeanSd: true } : null;
+  }
+  const paren = s.match(/^([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*\(\s*([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(%?)\s*\)$/);
+  if (paren?.[1] && paren[2]) {
+    const val = Number(paren[1].replace(/,/g, ""));
+    const isCountPct = paren[3] === "%" || (!paren[1].includes(".") && paren[2].includes("."));
+    return Number.isFinite(val) ? { val, isCountPct, isMeanSd: !isCountPct } : null;
+  }
+  if (/^[+-]?\d+(?:,\d{3})*(?:\.\d+)?$/.test(s)) {
+    const val = Number(s.replace(/,/g, ""));
+    return Number.isFinite(val) ? { val, isCountPct: false, isMeanSd: false } : null;
+  }
+  return null;
+}
+
+export function scanOverallMeanOutsideSubgroups(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const tblCtx = `${tbl.caption} ${tbl.headers.join(" ")} ${tbl.notes ?? ""}`;
+    if (/\b(?:adjusted|ls[- ]?mean|least[- ]?squares|marginal|predicted|log|standardized|z[- ]?score|regression|odds\s+ratio|hazard\s+ratio|difference|change)\b/i.test(tblCtx)) {
+      continue;
+    }
+    const totIdx = tbl.headers.findIndex(
+      (h, idx) => idx > 0 && OVERALL_SUBGROUP_TOTAL_RE.test((h ?? "").trim()) && !OVERALL_SUBGROUP_SKIP_COL_RE.test((h ?? "").trim()),
+    );
+    if (totIdx < 1) continue;
+    const subCols: number[] = [];
+    for (let c = 1; c < tbl.headers.length; c++) {
+      if (c === totIdx) continue;
+      const h = (tbl.headers[c] ?? "").trim();
+      if (!h || OVERALL_SUBGROUP_SKIP_COL_RE.test(h) || OVERALL_SUBGROUP_TOTAL_RE.test(h)) continue;
+      subCols.push(c);
+    }
+    if (subCols.length < 2) continue;
+
+    type RowCand = {
+      rIdx: number;
+      rowLabel: string;
+      totVal: number;
+      subVals: number[];
+      minSub: number;
+      maxSub: number;
+      sumSub: number;
+      inside: boolean;
+    };
+    const cands: RowCand[] = [];
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const rowLabel = (row[0] ?? "").trim();
+      if (!rowLabel || OVERALL_SUBGROUP_SKIP_ROW_RE.test(rowLabel)) continue;
+      if (/\bn\s*\(\s*%\s*\)|\(\s*%\s*\)|\b(?:count|number|sum|total\s+n)\b/i.test(rowLabel)) continue;
+      const totParsed = parseCellMeanLead(row[totIdx] ?? "");
+      if (!totParsed || totParsed.isCountPct) continue;
+      const subVals: number[] = [];
+      let bad = false;
+      for (const c of subCols) {
+        const sp = parseCellMeanLead(row[c] ?? "");
+        if (!sp || sp.isCountPct) {
+          bad = true;
+          break;
+        }
+        subVals.push(sp.val);
+      }
+      if (bad || subVals.length < 2) continue;
+      const minSub = Math.min(...subVals);
+      const maxSub = Math.max(...subVals);
+      const sumSub = subVals.reduce((a, b) => a + b, 0);
+      if (Math.abs(totParsed.val - sumSub) <= Math.max(1.5, 0.03 * Math.abs(sumSub)) && subVals.every((v) => v > 0)) {
+        continue;
+      }
+      const tol = Math.max(0.05, 0.01 * Math.max(Math.abs(maxSub - minSub), Math.abs(totParsed.val)));
+      const inside = totParsed.val >= minSub - tol && totParsed.val <= maxSub + tol;
+      cands.push({ rIdx, rowLabel, totVal: totParsed.val, subVals, minSub, maxSub, sumSub, inside });
+    }
+
+    const insideCount = cands.filter((c) => c.inside).length;
+    if (insideCount < 2) continue;
+
+    for (const c of cands) {
+      if (c.inside) continue;
+      const span = Math.max(c.maxSub - c.minSub, 0.01);
+      const gap = c.totVal < c.minSub ? c.minSub - c.totVal : c.totVal - c.maxSub;
+      if (gap <= Math.max(0.05, 0.005 * Math.abs(c.totVal), 0.1 * span)) continue;
+      const dir = c.totVal > c.maxSub ? "exceeds every subgroup" : "is strictly below every subgroup";
+      findings.push({
+        id: `clin-mean-hull-${tbl.id}-${c.rIdx}`,
+        detector: "clinical_rct_2x2",
+        label: `Overall mean sits strictly outside all ${c.subVals.length} subgroup means (${tbl.id})`,
+        severity: "CRITICAL",
+        excerpt: `${tbl.id} · ${c.rowLabel.slice(0, 50)}: ${tbl.headers[totIdx]} = ${c.totVal} vs subgroups [${c.subVals.join(", ")}]`,
+        reported: `Overall = ${c.totVal}`,
+        computed: `Must lie within [${c.minSub}, ${c.maxSub}] (convex hull of subgroup means)`,
+        explanation: `In ${tbl.id} (${c.rowLabel}), ${insideCount} sibling rows lie inside the subgroup range, yet printed overall mean (${c.totVal}) ${dir} [${c.minSub}, ${c.maxSub}].`,
+        assumption:
+          "Applies when the Overall/Total column summarizes the exhaustive union of the listed subgroup columns on the same unadjusted scale.",
+      });
+    }
+  }
+  return findings;
+}
+
+const STRICT_SE_COL_RE = /^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|standard\s+error)(?:\s*\([^)]*\))?$/i;
+const NOTE_SE_IN_PARENS_RE = /\bstandard\s+errors?\s+(?:are\s+)?in\s+parenthes(?:es|is)\b/i;
+const NOTE_NON_SE_PARENS_RE = /\b(?:t[- ]?stat|z[- ]?stat|p[- ]?val|confidence\s+interval|ci\s+in\s+parenthes)/i;
+
+export function scanNegativeStandardErrors(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const seCols: number[] = [];
+    for (let c = 1; c < tbl.headers.length; c++) {
+      if (STRICT_SE_COL_RE.test((tbl.headers[c] ?? "").trim())) seCols.push(c);
+    }
+    if (seCols.length > 0) {
+      let negCount = 0;
+      let sampleEx = "";
+      let sampleVal = "";
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || isSpanningRow(row)) continue;
+        for (const c of seCols) {
+          const raw = (row[c] ?? "").trim().replace(/[−–—]/g, "-");
+          const m = raw.match(/^\(?(-0?\.\d+|-[1-9]\d*(?:\.\d+)?)\)?$/);
+          if (m?.[1] && Number(m[1]) < -0.0005) {
+            negCount++;
+            if (!sampleEx) {
+              sampleEx = `${tbl.id} · ${(row[0] ?? `Row ${rIdx + 1}`).slice(0, 40)} (${tbl.headers[c]}): ${raw}`;
+              sampleVal = m[1];
+            }
+          }
+        }
+      }
+      if (negCount > 0) {
+        findings.push({
+          id: `clin-neg-se-col-${tbl.id}`,
+          detector: "clinical_ci_p",
+          label: `Impossible negative standard error(s) in SE column (${tbl.id})`,
+          severity: "CRITICAL",
+          excerpt: sampleEx,
+          reported: `${negCount} negative SE value(s) (e.g., ${sampleVal})`,
+          computed: "SE ≥ 0 always",
+          explanation: `Standard errors are non-negative standard deviations of sampling distributions; ${tbl.id} prints ${negCount} negative value(s) in its SE column (e.g., ${sampleVal}).`,
+          assumption: "Applies to columns explicitly reporting standard errors (not t-statistics or coefficients).",
+        });
+      }
+    }
+
+    const noteText = `${tbl.caption} ${tbl.notes ?? ""} ${tbl.rows.slice(-4).map((r) => r.join(" ")).join(" ")}`;
+    if (NOTE_SE_IN_PARENS_RE.test(noteText) && !NOTE_NON_SE_PARENS_RE.test(noteText)) {
+      let negParenCount = 0;
+      let totalParenCount = 0;
+      let sampleEx = "";
+      let sampleVal = "";
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || isSpanningRow(row)) continue;
+        const rowLbl = (row[0] ?? "").trim();
+        if (/\b(?:note|source|r\s*[²2]|obs|observations|n\s*=|f[- ]?stat)\b/i.test(rowLbl)) continue;
+        for (let c = 1; c < row.length; c++) {
+          const raw = (row[c] ?? "").trim().replace(/[−–—]/g, "-");
+          const m = raw.match(/^\(\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*\)$/);
+          if (!m?.[1]) continue;
+          const v = Number(m[1]);
+          if (!Number.isFinite(v)) continue;
+          totalParenCount++;
+          if (v < -0.0005) {
+            negParenCount++;
+            if (!sampleEx) {
+              sampleEx = `${tbl.id} · Row ${rIdx + 1} (${tbl.headers[c] ?? `Col ${c + 1}`}): ${raw}`;
+              sampleVal = m[1];
+            }
+          }
+        }
+      }
+      if (negParenCount >= 2 && totalParenCount >= 2) {
+        findings.push({
+          id: `clin-neg-se-paren-${tbl.id}`,
+          detector: "clinical_ci_p",
+          label: `Impossible negative parenthesized standard errors (${tbl.id})`,
+          severity: "CRITICAL",
+          excerpt: sampleEx,
+          reported: `${negParenCount}/${totalParenCount} parenthesized SEs are negative (e.g., (${sampleVal}))`,
+          computed: "SE ≥ 0 always",
+          explanation: `${tbl.id} notes state that standard errors are reported in parentheses, yet ${negParenCount} parenthesized entries are negative (e.g., (${sampleVal})).`,
+          assumption: "Applies when table notes explicitly state standard errors in parentheses rather than t-statistics.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+const RAW_P_COL_RE = /^(?:p|p[\s._-]*val(?:ue)?|raw\s+p|unadj(?:usted)?\.?\s*p(?:[\s._-]*val(?:ue)?)?)$/i;
+const ADJ_P_COL_RE = /^(?:p\s*\*|adj(?:usted)?\.?\s*p(?:[\s._-]*val(?:ue)?)?|p[\s._-]*adj|bonf(?:erroni)?\.?\s*p|holm\.?\s*p|bh\.?\s*p|fdr|q[\s._-]*val(?:ue)?)$/i;
+const Z_COL_RE = /^(?:z|z[\s._-]*(?:stat(?:istic)?|score|val(?:ue)?))$/i;
+
+function parseSimplePVal(raw: string): { val: number; isLt: boolean; raw: string; halfUlp: number } | null {
+  const s = raw.trim().replace(/[†‡§*]+$/g, "").trim();
+  const m = s.match(/^(<\s*)?(0?\.\d+|1(?:\.0+)?)$/);
+  if (!m?.[2]) return null;
+  const val = Number(m[2]);
+  if (!Number.isFinite(val) || val < 0 || val > 1) return null;
+  const dot = m[2].indexOf(".");
+  const dec = dot === -1 ? 0 : m[2].length - dot - 1;
+  return { val, isLt: Boolean(m[1]), raw: s, halfUlp: 0.5 * 10 ** -dec };
+}
+
+export function scanGeneralAdjustedPValueOrder(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const rawPCol = tbl.headers.findIndex((h) => RAW_P_COL_RE.test((h ?? "").trim()));
+    const adjPCol = tbl.headers.findIndex((h, idx) => idx !== rawPCol && ADJ_P_COL_RE.test((h ?? "").trim()));
+    const zCol = tbl.headers.findIndex((h) => Z_COL_RE.test((h ?? "").trim()));
+
+    if (rawPCol !== -1 && adjPCol !== -1) {
+      const adjHdr = (tbl.headers[adjPCol] ?? "P*").trim();
+      const isQOnly = /^q[\s._-]*val/i.test(adjHdr);
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || Math.max(rawPCol, adjPCol) >= row.length || isSpanningRow(row)) continue;
+        const pRaw = parseSimplePVal(row[rawPCol] ?? "");
+        const pAdj = parseSimplePVal(row[adjPCol] ?? "");
+        if (!pRaw || !pAdj || pRaw.isLt || pRaw.val <= 0) continue;
+        if (isQOnly && pRaw.val >= 0.05) continue;
+        const rawLo = Math.max(0, pRaw.val - pRaw.halfUlp);
+        const adjHi = pAdj.val + pAdj.halfUlp;
+        if (adjHi < rawLo - 1e-4 && pAdj.val < 0.85 * pRaw.val) {
+          const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 50);
+          findings.push({
+            id: `clin-padj-lt-praw-${tbl.id}-${rIdx}`,
+            detector: "clinical_ci_p",
+            label: `Adjusted p-value (${pAdj.raw}) is smaller than raw p-value (${pRaw.raw})`,
+            severity: pAdj.val < 0.5 * pRaw.val ? "CRITICAL" : "HIGH",
+            excerpt: `${tbl.id} · ${rowLabel}: ${tbl.headers[rawPCol]}=${pRaw.raw}, ${adjHdr}=${pAdj.raw}`,
+            reported: `${adjHdr} = ${pAdj.raw} < ${tbl.headers[rawPCol]} = ${pRaw.raw}`,
+            computed: `p_adj ≥ p_raw = ${pRaw.raw} under Bonferroni/Holm/BH adjustment`,
+            explanation: `In ${tbl.id} (${rowLabel}), multiplicity-adjusted ${adjHdr} = ${pAdj.raw} is strictly smaller than unadjusted p = ${pRaw.raw}, which is mathematically impossible under Bonferroni, Holm, or Benjamini–Hochberg adjustments.`,
+            assumption:
+              "Applies to standard multiple-testing p-value adjustments (Bonferroni, Holm, Benjamini–Hochberg).",
+          });
+        }
+      }
+    }
+
+    if (zCol !== -1 && rawPCol !== -1) {
+      const tblCtx = `${tbl.caption} ${tbl.headers.join(" ")}`;
+      if (/\b(?:delong|auc|roc|mann[- ]?whitney|wilcoxon|z[- ]?test|wald)\b/i.test(tblCtx)) {
+        for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+          const row = tbl.rows[rIdx];
+          if (!row || Math.max(zCol, rawPCol) >= row.length || isSpanningRow(row)) continue;
+          const zRaw = (row[zCol] ?? "").trim().replace(/[−–—]/g, "-");
+          if (!/^[+-]?\d+(?:\.\d+)?$/.test(zRaw)) continue;
+          const zVal = Math.abs(Number(zRaw));
+          const pRaw = parseSimplePVal(row[rawPCol] ?? "");
+          if (!pRaw || !Number.isFinite(zVal) || zVal < 0.05 || zVal > 12) continue;
+          const pExact = pFromZ(zVal);
+          const contradLt = pRaw.isLt && pRaw.val <= 0.001 && pExact > 0.002;
+          const contradEq = !pRaw.isLt && Math.abs(pRaw.val - pExact) > 0.05 && Math.max(pRaw.val / Math.max(pExact, 1e-6), pExact / Math.max(pRaw.val, 1e-6)) > 3;
+          if (contradLt || contradEq) {
+            const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 50);
+            findings.push({
+              id: `clin-z-p-${tbl.id}-${rIdx}`,
+              detector: "clinical_ci_p",
+              label: `Table Z-statistic contradicts reported p-value (${tbl.id})`,
+              severity: "HIGH",
+              excerpt: `${tbl.id} · ${rowLabel}: Z=${zRaw}, p=${pRaw.raw}`,
+              reported: `Z = ${zRaw}, p = ${pRaw.raw}`,
+              computed: `Two-tailed normal p = ${pExact.toFixed(4)}`,
+              explanation: `In ${tbl.id} (${rowLabel}), Z = ${zRaw} yields exact two-tailed p = ${pExact.toFixed(4)}, contradicting printed p = ${pRaw.raw}.`,
+              assumption: "Applies to two-tailed standard normal Z-tests (such as DeLong ROC comparisons).",
+            });
+          }
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanMultiArmContingencyPValues(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const pCol = tbl.headers.findIndex(
+      (h) => STRICT_PVAL_COL_RE.test((h ?? "").trim()) || /^p$/i.test((h ?? "").trim()),
+    );
+    if (pCol < 0) continue;
+    const armCols: Array<{ i: number; n: number; h: string }> = [];
+    for (let c = 1; c < tbl.headers.length; c++) {
+      if (c === pCol) continue;
+      const h = (tbl.headers[c] ?? "").trim();
+      if (POOLED_HEADER_RE.test(h)) continue;
+      const mn = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (mn?.[1]) {
+        const n = Number(mn[1].replace(/,/g, ""));
+        if (n >= 5) armCols.push({ i: c, n, h });
+      }
+    }
+    if (armCols.length < 3 || armCols.length > 10) continue;
+
+    type RowChi = {
+      rIdx: number;
+      rowLabel: string;
+      counts: number[];
+      ns: number[];
+      chi2: number;
+      pExact: number;
+      pRep: { val: number; isLt: boolean; raw: string };
+      matches: boolean;
+    };
+    const evaluated: RowChi[] = [];
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const pRep = parseSimplePVal(row[pCol] ?? "");
+      if (!pRep) continue;
+      const counts: number[] = [];
+      const ns: number[] = [];
+      let ok = true;
+      for (const arm of armCols) {
+        const cell = (row[arm.i] ?? "").trim();
+        const m = cell.match(SIMPLE_COUNT_PCT_RE);
+        if (!m?.[1] || !m[2]) {
+          ok = false;
+          break;
+        }
+        const k = Number(m[1]);
+        const pct = Number(m[2]);
+        if (k < 0 || k > arm.n || pct > 100.5 || Math.abs(pct - (100 * k) / arm.n) > 3.5) {
+          ok = false;
+          break;
+        }
+        counts.push(k);
+        ns.push(arm.n);
+      }
+      if (!ok) continue;
+      const totalK = counts.reduce((a, b) => a + b, 0);
+      const totalN = ns.reduce((a, b) => a + b, 0);
+      if (totalK === 0 || totalK === totalN) continue;
+      let chi2 = 0;
+      let minExp = Infinity;
+      for (let j = 0; j < counts.length; j++) {
+        const k = counts[j] ?? 0;
+        const n = ns[j] ?? 0;
+        const e1 = (n * totalK) / totalN;
+        const e0 = (n * (totalN - totalK)) / totalN;
+        minExp = Math.min(minExp, e1, e0);
+        if (e1 > 0) chi2 += (k - e1) ** 2 / e1;
+        if (e0 > 0) chi2 += (n - k - e0) ** 2 / e0;
+      }
+      if (minExp < 5) continue;
+      const pExact = pFromChi2(chi2, counts.length - 1);
+      const matches = pRep.isLt
+        ? pExact <= pRep.val * 2.5
+        : Math.abs(pExact - pRep.val) <= Math.max(0.08, 0.35 * Math.max(pExact, pRep.val));
+      evaluated.push({
+        rIdx,
+        rowLabel: (row[0] ?? `Row ${rIdx + 1}`).slice(0, 55),
+        counts,
+        ns,
+        chi2,
+        pExact,
+        pRep,
+        matches,
+      });
+    }
+
+    const matchingSiblings = evaluated.filter((e) => e.matches).length;
+    if (matchingSiblings < 1) continue;
+
+    for (const e of evaluated) {
+      const severeFalseSig = (e.pRep.isLt ? e.pRep.val <= 0.01 : e.pRep.val <= 0.01) && e.pExact >= 0.25;
+      const severeFalseNull = !e.pRep.isLt && e.pRep.val >= 0.25 && e.pExact <= 0.005;
+      if (severeFalseSig || severeFalseNull) {
+        const summary = e.counts.map((k, idx) => `${k}/${e.ns[idx]}`).join(", ");
+        findings.push({
+          id: `clin-2xk-p-${tbl.id}-${e.rIdx}`,
+          detector: "clinical_rct_2x2",
+          label: `2×${e.counts.length} contingency p-value severely contradicts arm counts (${tbl.id})`,
+          severity: "CRITICAL",
+          excerpt: `${tbl.id} · ${e.rowLabel}: [${summary}], printed p = ${e.pRep.raw}`,
+          reported: `p = ${e.pRep.raw}`,
+          computed: `2×${e.counts.length} Pearson χ²(${e.counts.length - 1}) = ${e.chi2.toFixed(2)}, p = ${e.pExact.toFixed(4)}`,
+          explanation: `Recomputing the 2×${e.counts.length} contingency table (${summary}) yields χ²(${e.counts.length - 1}) = ${e.chi2.toFixed(2)}, p = ${e.pExact.toFixed(4)} (${matchingSiblings} sibling row(s) match Pearson χ²), reversing printed p = ${e.pRep.raw}.`,
+          assumption:
+            "Applies to unadjusted 2×k Pearson chi-square tests across independent column arms without row-level missingness.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+const PER_UNIT_SCALE_RE = /\bper\s+(\d+)\s*[- ]?(?:point|pt|unit|year|yr|mmhg|mg|kg|cm|sd|increment|step)s?\b/i;
+
+function parseRatioCiTriple(raw: string): { est: number; lo: number; hi: number; dEst: number; dLo: number; dHi: number } | null {
+  const s = raw.trim().replace(/[−–—]/g, "-");
+  const m = s.match(/^(\d+\.\d+)\s*[[(]\s*(\d+\.\d+)\s*(?:-|to|,)\s*(\d+\.\d+)\s*[\])]$/i);
+  if (!m?.[1] || !m[2] || !m[3]) return null;
+  const est = Number(m[1]);
+  const lo = Number(m[2]);
+  const hi = Number(m[3]);
+  if (!(est > 0 && lo > 0 && hi > lo)) return null;
+  return {
+    est,
+    lo,
+    hi,
+    dEst: roundingHalfStep(m[1]),
+    dLo: roundingHalfStep(m[2]),
+    dHi: roundingHalfStep(m[3]),
+  };
+}
+
+export function scanScaledRatioPowerLawAndFisherZ(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const tblCtx = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    const isRatioTbl = RATIO_HEAD_RE.test(tblCtx);
+
+    if (isRatioTbl) {
+      type ScaledRow = { rIdx: number; baseLabel: string; scaleK: number; col: number; triple: NonNullable<ReturnType<typeof parseRatioCiTriple>> };
+      const scaledRows: ScaledRow[] = [];
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || isSpanningRow(row)) continue;
+        const lbl = (row[0] ?? "").trim();
+        const sm = lbl.match(PER_UNIT_SCALE_RE);
+        if (!sm?.[1]) continue;
+        const k = Number(sm[1]);
+        if (!Number.isInteger(k) || k < 1 || k > 20) continue;
+        const baseLabel = lbl
+          .replace(PER_UNIT_SCALE_RE, "")
+          .replace(/[(),:\s]+/g, " ")
+          .trim()
+          .toLowerCase();
+        for (let c = 1; c < row.length; c++) {
+          const triple = parseRatioCiTriple(row[c] ?? "");
+          if (triple) {
+            scaledRows.push({ rIdx, baseLabel, scaleK: k, col: c, triple });
+          }
+        }
+      }
+
+      for (const r1 of scaledRows) {
+        if (r1.scaleK !== 1) continue;
+        for (const rk of scaledRows) {
+          if (rk.scaleK <= 1 || rk.col !== r1.col) continue;
+          if (rk.baseLabel !== r1.baseLabel && Math.abs(rk.rIdx - r1.rIdx) > 2) continue;
+          if (r1.baseLabel && rk.baseLabel && r1.baseLabel !== rk.baseLabel) continue;
+          const k = rk.scaleK;
+          const checks: Array<{ name: string; b1: number; d1: number; bk: number; dk: number }> = [
+            { name: "OR/HR", b1: r1.triple.est, d1: r1.triple.dEst, bk: rk.triple.est, dk: rk.triple.dEst },
+            { name: "lower 95% CI", b1: r1.triple.lo, d1: r1.triple.dLo, bk: rk.triple.lo, dk: rk.triple.dLo },
+            { name: "upper 95% CI", b1: r1.triple.hi, d1: r1.triple.dHi, bk: rk.triple.hi, dk: rk.triple.dHi },
+          ];
+          for (const ch of checks) {
+            const expLo = Math.max(0, ch.b1 - ch.d1) ** k - ch.dk;
+            const expHi = (ch.b1 + ch.d1) ** k + ch.dk;
+            const expMid = ch.b1 ** k;
+            if (ch.bk < expLo - 0.015 || ch.bk > expHi + 0.015) {
+              findings.push({
+                id: `clin-or-power-${tbl.id}-${r1.rIdx}-${rk.rIdx}-${ch.name}`,
+                detector: "clinical_ci_p",
+                label: `Scaled ${k}-unit ${ch.name} contradicts 1-unit power law (${tbl.id})`,
+                severity: "HIGH",
+                excerpt: `${tbl.id} · 1-unit ${r1.triple.est} (${r1.triple.lo}–${r1.triple.hi}) vs ${k}-unit ${rk.triple.est} (${rk.triple.lo}–${rk.triple.hi})`,
+                reported: `${k}-unit ${ch.name} = ${ch.bk}`,
+                computed: `${ch.b1}^${k} = ${expMid.toFixed(3)} (rounding range [${expLo.toFixed(3)}, ${expHi.toFixed(3)}])`,
+                explanation: `Scaling a 1-unit ratio ${ch.b1} to ${k} units must satisfy (${ch.b1})^${k} = ${expMid.toFixed(3)} (within [${expLo.toFixed(3)}, ${expHi.toFixed(3)}] under rounding), contradicting printed ${ch.bk}.`,
+                assumption: "Applies to linear-in-log-odds / log-hazard regression scaling of the same predictor.",
+              });
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    const rCiCol = tbl.headers.findIndex((h) =>
+      /^(?:r|pooled\s+r|correlation)\s*\(\s*(?:bonferroni\s+)?(?:95%\s*)?ci\s*\)$/i.test((h ?? "").trim()),
+    );
+    if (rCiCol !== -1) {
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row || rCiCol >= row.length || isSpanningRow(row)) continue;
+        const raw = (row[rCiCol] ?? "").trim().replace(/[−–—]/g, "-");
+        const m = raw.match(/^([+-]?0?\.\d+)\s*[[(]\s*([+-]?0?\.\d+)\s*(?:-|to|,)\s*([+-]?0?\.\d+)\s*[\])]$/i);
+        if (!m?.[1] || !m[2] || !m[3]) continue;
+        const r = Number(m[1]);
+        const lo = Number(m[2]);
+        const hi = Number(m[3]);
+        if (!(lo > -0.98 && hi < 0.98 && lo < r && r < hi)) continue;
+        const zMid = Math.tanh((Math.atanh(lo) + Math.atanh(hi)) / 2);
+        const linMid = (lo + hi) / 2;
+        if (Math.abs(r - zMid) > 0.08 && Math.abs(r - linMid) > 0.06) {
+          const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 50);
+          findings.push({
+            id: `clin-fisher-z-ci-${tbl.id}-${rIdx}`,
+            detector: "clinical_ci_p",
+            label: `Correlation r is severely asymmetric inside its own CI (${tbl.id})`,
+            severity: "HIGH",
+            excerpt: `${tbl.id} · ${rowLabel}: ${raw}`,
+            reported: `r = ${r} with CI (${lo}, ${hi})`,
+            computed: `Fisher-z CI center = ${zMid.toFixed(3)} (linear midpoint = ${linMid.toFixed(3)})`,
+            explanation: `In ${tbl.id} (${rowLabel}), correlation r = ${r} sits far off-center inside (${lo}, ${hi}), whose Fisher-z midpoint is ${zMid.toFixed(3)} (Δ = ${Math.abs(r - zMid).toFixed(3)}), consistent with a copy-pasted or misprinted CI.`,
+            assumption: "Applies to symmetric Fisher-z or Wald correlation confidence intervals (not heavily skewed bootstrap intervals).",
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -6052,6 +6634,11 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanTableCountPercentAndArmSums(tables),
           ...scanRowDenominatorCountPercentTables(tables),
           ...scanSummaryOrderingTables(tables),
+          ...scanOverallMeanOutsideSubgroups(tables),
+          ...scanNegativeStandardErrors(tables),
+          ...scanGeneralAdjustedPValueOrder(tables),
+          ...scanMultiArmContingencyPValues(tables),
+          ...scanScaledRatioPowerLawAndFisherZ(tables),
           ...scanAnovaEtaSquaredTables(tables, text),
           ...scanAnovaMeanSquareTables(tables),
           ...scanNegativeRSquaredTables(tables),
