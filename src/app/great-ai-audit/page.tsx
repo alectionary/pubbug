@@ -24,6 +24,7 @@ import {
 } from "./AuditVisuals";
 import { AuditShowcase } from "./AuditShowcase";
 import { HeroSearch } from "./HeroSearch";
+import { ScriptShowcase } from "./ScriptShowcase";
 import styles from "./audit.module.css";
 
 const path = "/great-ai-audit";
@@ -129,13 +130,6 @@ export default function GreatAiAudit() {
 
   return (
     <div className={styles.page}>
-      <link
-        rel="preload"
-        as="fetch"
-        href={"/report-index?v=" + encodeURIComponent(version)}
-        crossOrigin="anonymous"
-        fetchPriority="low"
-      />
       <JsonLd
         data={[
           breadcrumbJsonLd([
@@ -172,7 +166,7 @@ export default function GreatAiAudit() {
           <span className={styles.eyebrowDate}>Snapshot {summary.asOf}</span>
         </div>
 
-        <div className={styles.heroSplit}>
+        <div className={styles.heroGrid}>
           <div className={styles.heroIntro}>
             <h1 className={styles.heroTitle}>{title}</h1>
             <p className={styles.heroLead}>
@@ -182,17 +176,29 @@ export default function GreatAiAudit() {
               by paper identifier and checks original spreadsheets, tables, and
               formulas one calculation at a time.
             </p>
+            <p className={styles.heroScope}>
+              <Scale size={15} aria-hidden="true" />
+              <span>
+                A listing is a lead, not a verdict. Only linked PubBug rechecks
+                describe calculations verified against source files.
+              </span>
+            </p>
           </div>
-          <AuditShowcase />
-        </div>
 
-        <HeroSearch
-          totalPapers={summary.totalPapers}
-          totalSources={summary.totalSources}
-          recheckedCount={summary.recheckedCount}
-          multiSourceCount={summary.multiSourceCount}
-          version={version}
-        />
+          <div className={styles.heroStage}>
+            <AuditShowcase />
+          </div>
+
+          <div className={styles.heroSearchArea}>
+            <HeroSearch
+              totalPapers={summary.totalPapers}
+              totalSources={summary.totalSources}
+              recheckedCount={summary.recheckedCount}
+              multiSourceCount={summary.multiSourceCount}
+              version={version}
+            />
+          </div>
+        </div>
 
         <div className={styles.metricsStrip} aria-label="Audit overview numbers">
           <a className={styles.metricCard} href={directory}>
@@ -240,16 +246,6 @@ export default function GreatAiAudit() {
             </span>
           </a>
         </div>
-
-        <p className={styles.epistemicBanner}>
-          <Scale size={16} aria-hidden="true" />
-          <span>
-            A listing means someone published a report about a paper; it does
-            not establish an error or misconduct. Only linked PubBug rechecks
-            describe calculations we independently verified against the source
-            files.
-          </span>
-        </p>
 
         <nav className={styles.jumpNav} aria-label="On this page">
           <a href="#three-outcomes">Three outcomes</a>
@@ -494,14 +490,23 @@ export default function GreatAiAudit() {
       </section>
 
       <section id="reproduce" className={styles.section}>
-        <div className={styles.sectionHead}>
-          <h2>Reproduce the checks or test your own files</h2>
-          <p className={styles.sectionLead}>
-            Every Python script below downloads the publisher’s original file,
-            verifies its SHA-256 hash, and prints both the match and shifted
-            control. You can also screen your own manuscript or Excel workbook
-            privately in this browser without uploading it.
-          </p>
+        <div className={styles.reproduceSplit}>
+          <div className={styles.reproduceIntro}>
+            <h2>Reproduce the checks or test your own files</h2>
+            <p className={styles.sectionLead}>
+              Every Python script below downloads the publisher’s original file,
+              verifies its SHA-256 hash, and prints both the match and shifted
+              control. You can also screen your own manuscript or Excel workbook
+              privately in this browser without uploading it.
+            </p>
+            <div className={styles.reproduceCmd}>
+              <code>python3 recheck-reports.py</code>
+              <a href="/recheck-reports.py" download>
+                <Download size={14} aria-hidden="true" /> Download script
+              </a>
+            </div>
+          </div>
+          <ScriptShowcase />
         </div>
 
         <div className={styles.artifactGrid}>

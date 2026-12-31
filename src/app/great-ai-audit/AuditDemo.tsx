@@ -57,21 +57,21 @@ const buttons: ReadonlyArray<{
 
 async function script(a: Act<Scene>) {
   a.mark("open");
-  await a.wait(800);
+  await a.wait(600);
   await a.move({ at: "run", x: 0.84, y: 0.56 });
-  await a.wait(160);
+  await a.wait(120);
   await a.click();
   await a.set({ phase: "checking", row: 0 });
   a.mark("checking");
   await a.move("rest");
-  await a.wait(320);
+  await a.wait(260);
   await a.set({ row: 1 });
-  await a.wait(320);
+  await a.wait(260);
   await a.set({ row: 2 });
-  await a.wait(380);
+  await a.wait(300);
   await a.set({ phase: "verified", row: 3 });
   a.mark("verified");
-  await a.wait(1600);
+  await a.wait(900);
 }
 
 export default function AuditDemo() {
