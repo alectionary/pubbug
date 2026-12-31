@@ -75,6 +75,8 @@ test("stata_cond_bool_missing_gt: catches unguarded cond(v > k, ...) and bare bo
     "gen byte high_bmi = (bmi > 30)",
     "g secondary = cond(educ > 20 & educ <= 40, 1, 0)",
     "g safe_cond = cond(educ > 40 & !missing(educ), 1, 0)",
+    "gen double best12 = max(cond(deadlift1 > 0, deadlift1, .), cond(deadlift2 > 0, deadlift2, .))",
+    "gen double adj = cond(deadlift3 > 0 & abs(deadlift3 - best3) < 0.005, total - best3, total)",
     "gen byte weekly = (sexfreq >= 4) if sf_asked",
     "gen byte post = (year >= 2018)",
   ].join("\n");

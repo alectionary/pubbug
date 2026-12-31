@@ -2373,11 +2373,26 @@ function auditStataEconEpiPatterns(
       for (const call of condCalls) {
         const cArgs = splitTopLevelCommas(call.inner);
         const condExpr = cArgs[0];
+        const trueBranch = cArgs[1]?.trim() ?? "";
+        const falseBranch = cArgs[2]?.trim() ?? "";
         if (!condExpr || (cArgs.length !== 3 && cArgs.length !== 4)) continue;
         const gtM = condExpr.match(/\b([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)\b/);
         if (gtM?.[1] && gtM[2] && gtM[3]) {
           const v = gtM[1];
+          const isMissingPropagatingIdempotentCond =
+            /^\.(?:[a-z])?$/i.test(falseBranch) && exprPropagatesVarMissing(trueBranch, v);
+          const andParts = !condExpr.includes("|") ? splitTopLevelAndParts(condExpr) : null;
+          const hasConjoinedMissingPropagatingUpperBound =
+            andParts !== null &&
+            andParts.some((part) => {
+              const ub = part
+                .trim()
+                .match(/^(.+?)\s*<=?\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/);
+              return ub?.[1] !== undefined && exprPropagatesVarMissing(ub[1], v);
+            });
           if (
+            !isMissingPropagatingIdempotentCond &&
+            !hasConjoinedMissingPropagatingUpperBound &&
             !knownNonMissing.has(v.toLowerCase()) &&
             !hasMissingGuardInExpr(condExpr, v) &&
             !(ifCond && hasMissingGuardInExpr(ifCond, v))
