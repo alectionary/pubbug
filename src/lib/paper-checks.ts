@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { CalculationMatch } from "./domain/calculation-review";
 import { searchIdentifier } from "./domain/paper-directory";
 import type { UnifiedCase } from "./ledger";
-import { getProcessSingleton } from "./process-cache";
+import { getProcessLazyArray, getProcessSingleton } from "./process-cache";
 
 export type CheckedPaper = {
   doi: string;
@@ -30,15 +30,17 @@ function keys(row: {
   );
 }
 
-export function loadPaperChecks(): CheckedPaper[] {
-  return getProcessSingleton("paper-checks:rows", () =>
+const { ensure: loadPaperChecks, proxy: paperChecks } = getProcessLazyArray<CheckedPaper>(
+  "paper-checks:rows",
+  () =>
     readFileSync(join(process.cwd(), "data/paper-checks.jsonl"), "utf8")
       .trim()
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as CheckedPaper),
-  );
-}
+);
+
+export { loadPaperChecks, paperChecks };
 
 function loadPaperCheckIndex(): Map<string, CheckedPaper> {
   return getProcessSingleton(
@@ -49,25 +51,6 @@ function loadPaperCheckIndex(): Map<string, CheckedPaper> {
       ),
   );
 }
-
-export const paperChecks: CheckedPaper[] = new Proxy([] as CheckedPaper[], {
-  get(_target, prop) {
-    const arr = loadPaperChecks();
-    const value: unknown = Reflect.get(arr, prop, arr);
-    return typeof value === "function"
-      ? (value as (...args: unknown[]) => unknown).bind(arr)
-      : value;
-  },
-  has(_target, prop) {
-    return Reflect.has(loadPaperChecks(), prop);
-  },
-  ownKeys() {
-    return Reflect.ownKeys(loadPaperChecks());
-  },
-  getOwnPropertyDescriptor(_target, prop) {
-    return Reflect.getOwnPropertyDescriptor(loadPaperChecks(), prop);
-  },
-});
 
 export function savedChecks(identifier: string) {
   return loadPaperCheckIndex().get((searchIdentifier(identifier) || identifier).toLowerCase());

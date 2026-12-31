@@ -8,6 +8,7 @@ const mirror = require("../src/lib/mirror.ts");
 const externalReports = require("../src/lib/external-reports.ts");
 const ledger = require("../src/lib/ledger.ts");
 const paperChecks = require("../src/lib/paper-checks.ts");
+const paperObservations = require("../src/lib/paper-observations.ts");
 const workGraph = require("../src/lib/domain/work-graph.ts");
 
 test("process-cache shares singletons across globalThis and bounds LRU maps", () => {
@@ -62,6 +63,8 @@ test("heavy static loaders register in globalThis process cache to prevent route
   externalReports.getReportCitations();
   void ledger.STATIC_CASES.length;
   paperChecks.loadPaperChecks();
+  assert.ok(paperObservations.observedPapers.length > 0);
+  assert.deepEqual([...paperObservations.observedPapers], paperObservations.observedPapers);
   workGraph.getWorkGraph();
 
   const registry = globalThis[Symbol.for("pubbug.processCache.v1")];

@@ -52,3 +52,39 @@ export function setBoundedLru<K, V>(map: Map<K, V>, key: K, value: V, maxSize: n
   }
   map.set(key, value);
 }
+
+export function getProcessLazyArray<T>(key: string, load: () => T[]): { ensure: () => T[]; proxy: T[] } {
+  const holder = getProcessSingleton(key, () => ({
+    items: [] as T[],
+    loaded: false,
+  }));
+  function ensure(): T[] {
+    if (!holder.loaded) {
+      holder.items.push(...load());
+      holder.loaded = true;
+    }
+    return holder.items;
+  }
+  const proxy = new Proxy(holder.items, {
+    get(target, prop) {
+      ensure();
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function"
+        ? (val as (...args: unknown[]) => unknown).bind(target)
+        : val;
+    },
+    has(target, prop) {
+      ensure();
+      return Reflect.has(target, prop);
+    },
+    ownKeys(target) {
+      ensure();
+      return Reflect.ownKeys(target);
+    },
+    getOwnPropertyDescriptor(target, prop) {
+      ensure();
+      return Reflect.getOwnPropertyDescriptor(target, prop);
+    },
+  });
+  return { ensure, proxy };
+}

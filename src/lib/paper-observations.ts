@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { readFallbackDataText } from "./data-file";
 import { mergeFeed } from "./observation-feed";
-import { getProcessSingleton, getProcessSlot } from "./process-cache";
+import { getProcessLazyArray, getProcessSingleton, getProcessSlot } from "./process-cache";
 
 type SourceFile = { label: string; url: string; hash: string; filename?: string };
 
@@ -79,30 +79,16 @@ function readPaperObservations(): ObservedPaper[] {
   return JSON.parse(raw) as ObservedPaper[];
 }
 
-function ensureObservedPapers(): ObservedPaper[] {
-  return getProcessSingleton("paper-observations:base", () => [
+const { ensure: ensureObservedPapers, proxy: observedPapers } = getProcessLazyArray<ObservedPaper>(
+  "paper-observations:base",
+  () => [
     ...readWorkbookObservations(),
     ...readCheckedObservations(),
     ...readPaperObservations(),
-  ]);
-}
+  ],
+);
 
-export const observedPapers: ObservedPaper[] = new Proxy([] as ObservedPaper[], {
-  get(_target, prop) {
-    const arr = ensureObservedPapers();
-    const val: unknown = Reflect.get(arr, prop, arr);
-    return typeof val === "function" ? (val as (...args: unknown[]) => unknown).bind(arr) : val;
-  },
-  has(_target, prop) {
-    return Reflect.has(ensureObservedPapers(), prop);
-  },
-  ownKeys() {
-    return Reflect.ownKeys(ensureObservedPapers());
-  },
-  getOwnPropertyDescriptor(_target, prop) {
-    return Reflect.getOwnPropertyDescriptor(ensureObservedPapers(), prop);
-  },
-});
+export { observedPapers };
 
 function catalog(papers: ObservedPaper[]) {
   const index = new Map(papers.flatMap(paper =>
