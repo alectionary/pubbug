@@ -11,7 +11,6 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Download,
-  FlaskConical,
   Layers,
   SlidersHorizontal,
 } from "lucide-react";
@@ -60,6 +59,141 @@ function badgeToneClass(kind: RecheckOutcomeKind): string {
   }
 }
 
+function formatPercent(count: number, total: number): string {
+  if (total <= 0 || count <= 0) return "0%";
+  const pct = (count / total) * 100;
+  if (pct >= 100) return "100%";
+  if (pct >= 99.9) return pct.toFixed(2) + "%";
+  if (pct < 1) return pct.toFixed(2) + "%";
+  return pct.toFixed(1) + "%";
+}
+
+const SEED_SEGMENTS = 24;
+
+function SeedMatchStrip({
+  count,
+  total,
+  tone,
+}: {
+  count: number;
+  total: number;
+  tone: "match" | "control";
+}) {
+  const ratio = total > 0 ? Math.max(0, Math.min(1, count / total)) : 0;
+  const filledFull =
+    count === total
+      ? SEED_SEGMENTS
+      : count <= 0
+        ? 0
+        : Math.floor(ratio * SEED_SEGMENTS);
+  const hasEdgeMiss =
+    tone === "match" && count > 0 && count < total && filledFull >= SEED_SEGMENTS - 1;
+  const tracePx =
+    tone === "control" && count > 0 && filledFull === 0
+      ? Math.max(2, Math.min(7.5, Math.round(ratio * SEED_SEGMENTS * 7.5 * 10) / 10))
+      : 0;
+
+  return (
+    <svg
+      className={styles.seedStripSvg}
+      viewBox="0 0 240 10"
+      width="240"
+      height="10"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {Array.from({ length: SEED_SEGMENTS }, (_, idx) => {
+        const x = idx * 10 + 0.5;
+        if (tone === "match") {
+          if (hasEdgeMiss && idx === SEED_SEGMENTS - 1) {
+            return (
+              <g key={idx}>
+                <rect
+                  x={x}
+                  y={0.5}
+                  width={5.6}
+                  height={9}
+                  rx={1.5}
+                  className={styles.seedCellMatch}
+                />
+                <rect
+                  x={x + 6}
+                  y={0.5}
+                  width={1.6}
+                  height={9}
+                  rx={0.8}
+                  className={styles.seedCellMiss}
+                />
+              </g>
+            );
+          }
+          const matched = idx < filledFull || (count > 0 && filledFull === 0 && idx === 0);
+          return (
+            <rect
+              key={idx}
+              x={x}
+              y={0.5}
+              width={7.6}
+              height={9}
+              rx={1.6}
+              className={matched ? styles.seedCellMatch : styles.seedCellEmpty}
+            />
+          );
+        }
+
+        if (idx < filledFull) {
+          return (
+            <rect
+              key={idx}
+              x={x}
+              y={0.5}
+              width={7.6}
+              height={9}
+              rx={1.6}
+              className={styles.seedCellControl}
+            />
+          );
+        }
+
+        if (idx === 0 && tracePx > 0) {
+          return (
+            <g key={idx}>
+              <rect
+                x={x}
+                y={0.5}
+                width={7.6}
+                height={9}
+                rx={1.6}
+                className={styles.seedCellEmpty}
+              />
+              <rect
+                x={x}
+                y={0.5}
+                width={tracePx}
+                height={9}
+                rx={1.1}
+                className={styles.seedCellControl}
+              />
+            </g>
+          );
+        }
+
+        return (
+          <rect
+            key={idx}
+            x={x}
+            y={0.5}
+            width={7.6}
+            height={9}
+            rx={1.6}
+            className={styles.seedCellEmpty}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
 export type VisualProofPanelProps = {
   correlations: ShoulderCorrelationRow[];
   seedControls: SeedControlCase[];
@@ -67,6 +201,7 @@ export type VisualProofPanelProps = {
 
 const proofModes = ["correlations", "seeds"] as const;
 type ProofMode = (typeof proofModes)[number];
+type SeedViewMode = "compare" | "control";
 
 export function VisualProofPanel({
   correlations,
@@ -74,6 +209,7 @@ export function VisualProofPanel({
 }: VisualProofPanelProps) {
   const [mode, setMode] = useState<ProofMode>("correlations");
   const [sortBy, setSortBy] = useState<"gap" | "order">("gap");
+  const [seedView, setSeedView] = useState<SeedViewMode>("compare");
   const [selectedId, setSelectedId] = useState<string>(
     correlations[0]?.id ?? "",
   );
@@ -81,6 +217,18 @@ export function VisualProofPanel({
     correlations: null,
     seeds: null,
   });
+
+  const seedTotals = useMemo(() => {
+    let matched = 0;
+    let control = 0;
+    let total = 0;
+    for (const item of seedControls) {
+      matched += item.matchedCount;
+      control += item.controlCount;
+      total += item.totalCount;
+    }
+    return { matched, control, total };
+  }, [seedControls]);
 
   const sortedCorrelations = useMemo(() => {
     if (sortBy === "order") return correlations;
@@ -349,31 +497,56 @@ export function VisualProofPanel({
         aria-labelledby="proof-tab-seeds"
         hidden={mode !== "seeds"}
         className={styles.proofPanel}
+        data-seed-view={seedView}
       >
-        <div className={styles.seedIntro}>
-          <FlaskConical size={16} aria-hidden="true" />
-          <span>
-            Each reported random-number generator seed is paired against a
-            shifted or nearby control seed under the exact same tolerance.
-          </span>
+        <div className={styles.proofToolbar}>
+          <div className={styles.proofLegend}>
+            <span className={styles.legendItem}>
+              <span className={styles.legendDotGreen} aria-hidden="true" />
+              Reported seed ({formatNumber(seedTotals.matched)} /{" "}
+              {formatNumber(seedTotals.total)})
+            </span>
+            <span className={styles.legendItem}>
+              <span className={styles.legendDotAmber} aria-hidden="true" />
+              Control shift ({formatNumber(seedTotals.control)} /{" "}
+              {formatNumber(seedTotals.total)})
+            </span>
+          </div>
+
+          <div
+            className={styles.miniToggle}
+            role="group"
+            aria-label="Seed comparison view"
+          >
+            <button
+              type="button"
+              className={styles.miniToggleBtn}
+              aria-pressed={seedView === "compare"}
+              onClick={() => setSeedView("compare")}
+            >
+              Compare both
+            </button>
+            <button
+              type="button"
+              className={styles.miniToggleBtn}
+              aria-pressed={seedView === "control"}
+              onClick={() => setSeedView("control")}
+            >
+              Highlight control drop
+            </button>
+          </div>
         </div>
 
         <div className={styles.seedGrid}>
           {seedControls.map((item) => {
-            const matchedPct =
-              item.totalCount > 0
-                ? clampPct(
-                    (item.matchedCount / item.totalCount) * 100,
-                    item.matchedCount > 0 ? 2 : 0,
-                  )
-                : 0;
-            const controlPct =
-              item.totalCount > 0
-                ? clampPct(
-                    (item.controlCount / item.totalCount) * 100,
-                    item.controlCount > 0 ? 2 : 0,
-                  )
-                : 0;
+            const matchedPctLabel = formatPercent(
+              item.matchedCount,
+              item.totalCount,
+            );
+            const controlPctLabel = formatPercent(
+              item.controlCount,
+              item.totalCount,
+            );
             const isBlacklightLive =
               item.id === "PMC13166171" ||
               item.label.includes("PMC13166171") ||
@@ -382,44 +555,68 @@ export function VisualProofPanel({
               item.recheckUrl.includes("PMC13166171");
 
             return (
-              <article key={item.id} className={styles.seedCard}>
+              <article
+                key={item.id}
+                className={styles.seedCard}
+                data-focus-control={seedView === "control" ? "true" : undefined}
+              >
                 <div className={styles.seedHeader}>
-                  <span className={styles.seedId}>{item.label}</span>
+                  <span className={styles.seedCitation}>{item.paper}</span>
                   <span className={styles.seedDoi}>{item.doi}</span>
                 </div>
-                <h4 className={styles.seedTitle}>{item.paper}</h4>
 
-                <div className={styles.seedBars}>
-                  <div className={styles.seedBarRow}>
-                    <div className={styles.seedBarMeta}>
-                      <span>{item.matchedLabel}</span>
-                      <strong className={styles.seedCountMatch}>
-                        {formatNumber(item.matchedCount)} /{" "}
-                        {formatNumber(item.totalCount)}
-                      </strong>
+                <h4 className={styles.seedTitle}>{item.label}</h4>
+
+                <div className={styles.seedScoreboard}>
+                  <div className={styles.seedScoreCol} data-kind="match">
+                    <div className={styles.seedScoreTop}>
+                      <span className={styles.seedScoreRole}>Reported seed</span>
+                      <span className={styles.seedPctMatch}>
+                        {matchedPctLabel}
+                      </span>
                     </div>
-                    <div className={styles.seedBarTrack} aria-hidden="true">
-                      <div
-                        className={styles.seedBarFillMatch}
-                        style={{ width: matchedPct.toFixed(1) + "%" }}
-                      />
-                    </div>
+                    <strong className={styles.seedScoreNumMatch}>
+                      {formatNumber(item.matchedCount)} /{" "}
+                      {formatNumber(item.totalCount)}
+                    </strong>
+                    <span className={styles.seedScoreSub}>
+                      {item.matchedLabel}
+                    </span>
                   </div>
 
-                  <div className={styles.seedBarRow}>
-                    <div className={styles.seedBarMeta}>
-                      <span>{item.controlLabel}</span>
-                      <strong className={styles.seedCountControl}>
-                        {formatNumber(item.controlCount)} /{" "}
-                        {formatNumber(item.totalCount)}
-                      </strong>
+                  <div className={styles.seedScoreCol} data-kind="control">
+                    <div className={styles.seedScoreTop}>
+                      <span className={styles.seedScoreRole}>Control</span>
+                      <span className={styles.seedPctControl}>
+                        {controlPctLabel}
+                      </span>
                     </div>
-                    <div className={styles.seedBarTrack} aria-hidden="true">
-                      <div
-                        className={styles.seedBarFillControl}
-                        style={{ width: controlPct.toFixed(1) + "%" }}
-                      />
-                    </div>
+                    <strong className={styles.seedScoreNumControl}>
+                      {formatNumber(item.controlCount)} /{" "}
+                      {formatNumber(item.totalCount)}
+                    </strong>
+                    <span className={styles.seedScoreSub}>
+                      {item.controlLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <div className={styles.seedStrips}>
+                  <div className={styles.seedStripRow}>
+                    <span className={styles.seedStripLabel}>Seed</span>
+                    <SeedMatchStrip
+                      count={item.matchedCount}
+                      total={item.totalCount}
+                      tone="match"
+                    />
+                  </div>
+                  <div className={styles.seedStripRow}>
+                    <span className={styles.seedStripLabel}>Control</span>
+                    <SeedMatchStrip
+                      count={item.controlCount}
+                      total={item.totalCount}
+                      tone="control"
+                    />
                   </div>
                 </div>
 
@@ -454,7 +651,7 @@ export function VisualProofPanel({
                       className={styles.cardLink}
                       href="/investigations/blacklight#PMC13166171"
                     >
-                      Run 59,744-offset browser check{" "}
+                      Browser check{" "}
                       <ArrowUpRight size={14} aria-hidden="true" />
                     </a>
                   )}
@@ -462,6 +659,24 @@ export function VisualProofPanel({
               </article>
             );
           })}
+        </div>
+
+        <div className={styles.proofFooter}>
+          <p className={styles.proofCaption}>
+            Each reported generator seed is tested against a shifted row/draw or
+            neighboring seed under the exact same tolerance. All four collapse
+            under the control, while original instrument logs remain necessary
+            to establish provenance.
+          </p>
+          <div className={styles.proofLinks}>
+            <a className={styles.proofLink} href="/investigations/rechecks">
+              All recheck walkthroughs{" "}
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+            <a className={styles.proofLink} href="/recheck-reports.py" download>
+              <Download size={14} aria-hidden="true" /> recheck-reports.py
+            </a>
+          </div>
         </div>
       </div>
     </div>

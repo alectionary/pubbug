@@ -502,7 +502,7 @@ const SEED_CONTROLS: SeedControlCase[] = [
     matchedLabel: "Seed 0 (7 cols × 384 rows)",
     matchedCount: 2688,
     totalCount: 2688,
-    controlLabel: "Shifted +1 row (all 4 at age floor 65)",
+    controlLabel: "Shifted +1 row (age floor 65)",
     controlCount: 4,
     tolerance: "≤ 10⁻¹²",
     note: "43 ages below 65 are clipped to 65; all 4 rotated matches occur at that floor.",

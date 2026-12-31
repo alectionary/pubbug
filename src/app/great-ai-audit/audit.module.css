@@ -197,9 +197,10 @@
   gap: 10px;
 }
 
-.searchLabel {
+.page .searchLabel {
   font: 600 15.5px/1.35 var(--sans);
   color: var(--ink);
+  margin: 0;
 }
 
 .searchRow {
@@ -224,10 +225,11 @@
   pointer-events: none;
 }
 
-.searchInput {
+.page .searchInput {
   width: 100%;
   min-width: 0;
   min-height: 48px;
+  margin: 0;
   padding: 10px 14px 10px 42px;
   font: 400 16px/1.4 var(--sans);
   color: var(--ink);
@@ -522,11 +524,11 @@
   gap: 16px;
 }
 
-.featuredCard {
+.page article.featuredCard {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 20px;
+  padding: 20px 22px;
   border: 1px solid var(--line);
   border-top: 3px solid var(--green);
   border-radius: 12px;
@@ -993,142 +995,227 @@
   gap: 10px 16px;
 }
 
-.seedIntro {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  font: 450 14.5px/1.5 var(--sans);
-  color: var(--dim);
-  margin-bottom: 16px;
-}
-
-.seedIntro svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--green-dark);
-}
-
 .seedGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
-.seedCard {
+.page article.seedCard {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 18px;
+  gap: 12px;
+  padding: 20px 22px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--canvas);
   min-width: 0;
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page article.seedCard:hover {
+    border-color: var(--control);
+    box-shadow: var(--shadow-card);
+  }
 }
 
 .seedHeader {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 4px 10px;
+  gap: 4px 12px;
 }
 
-.seedId {
-  font: 600 12.5px/1.3 var(--sans);
-  color: var(--green-dark);
-}
-
-.seedDoi {
-  font: 450 12px/1.3 var(--mono);
-  color: var(--muted);
-}
-
-.seedTitle {
-  font: 550 18px/1.25 var(--serif);
-  margin: 0;
-  color: var(--ink);
-}
-
-.seedBars {
-  display: grid;
-  gap: 9px;
-}
-
-.seedBarRow {
-  display: grid;
-  gap: 4px;
-}
-
-.seedBarMeta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
+.seedCitation {
+  font: 550 12.5px/1.35 var(--sans);
   color: var(--dim);
 }
 
-.seedCountMatch {
-  font: 600 13px/1.3 var(--mono);
-  color: var(--green-dark);
-}
-
-.seedCountControl {
-  font: 600 13px/1.3 var(--mono);
+.seedDoi {
+  font: 450 11.5px/1.35 var(--mono);
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
-.seedBarTrack {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--well);
+.seedTitle {
+  font: 550 20px/1.2 var(--serif);
+  letter-spacing: -0.016em;
+  margin: -2px 0 0;
+  color: var(--ink);
+}
+
+.seedScoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
   overflow: hidden;
 }
 
-.seedBarFillMatch {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--green);
+.seedScoreCol {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 14px;
+  min-width: 0;
+  transition: opacity 180ms var(--ease), background-color 180ms var(--ease);
 }
 
-.seedBarFillControl {
-  height: 100%;
+.seedScoreCol[data-kind="match"] {
+  background: color-mix(in srgb, var(--wash) 34%, var(--surface));
+}
+
+.seedScoreCol + .seedScoreCol {
+  border-left: 1px solid var(--line);
+}
+
+.seedCard[data-focus-control="true"] .seedScoreCol[data-kind="match"] {
+  opacity: 0.42;
+  background: var(--surface);
+}
+
+.seedCard[data-focus-control="true"] .seedScoreCol[data-kind="control"] {
+  background: color-mix(in srgb, var(--amber-bg) 70%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--amber-line);
+}
+
+.seedScoreTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.seedScoreRole {
+  font: 550 11.5px/1.25 var(--sans);
+  color: var(--muted);
+}
+
+.seedPctMatch,
+.seedPctControl {
+  font: 600 11px/1.2 var(--mono);
+  padding: 2px 6px;
   border-radius: 999px;
-  background: var(--control);
+}
+
+.seedPctMatch {
+  background: var(--wash);
+  color: var(--green-dark);
+}
+
+.seedPctControl {
+  background: var(--well);
+  color: var(--dim);
+}
+
+.seedScoreNumMatch,
+.seedScoreNumControl {
+  font: 600 clamp(17px, 1.65vw, 20px) / 1.15 var(--mono);
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+}
+
+.seedScoreNumMatch {
+  color: var(--green-dark);
+}
+
+.seedScoreNumControl {
+  color: var(--muted);
+}
+
+.seedCard[data-focus-control="true"] .seedScoreNumControl {
+  color: var(--ink);
+}
+
+.seedScoreSub {
+  font: 450 12px/1.35 var(--sans);
+  color: var(--dim);
+}
+
+.seedStrips {
+  display: grid;
+  gap: 6px;
+}
+
+.seedStripRow {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  transition: opacity 180ms var(--ease);
+}
+
+.seedCard[data-focus-control="true"] .seedStripRow:first-child {
+  opacity: 0.42;
+}
+
+.seedStripLabel {
+  font: 500 11.5px/1.2 var(--sans);
+  color: var(--muted);
+}
+
+.seedStripSvg {
+  width: 100%;
+  height: 10px;
+  display: block;
+}
+
+.seedCellEmpty {
+  fill: var(--well);
+  stroke: color-mix(in srgb, var(--line) 85%, transparent);
+  stroke-width: 0.75;
+}
+
+.seedCellMatch {
+  fill: var(--green);
+}
+
+.seedCellMiss {
+  fill: var(--amber);
+}
+
+.seedCellControl {
+  fill: var(--amber);
 }
 
 .seedSpec {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
-  padding: 9px 11px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
 }
 
 .seedSpecRow {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 4px 10px;
+  gap: 2px 12px;
 }
 
 .seedSpecRow dt {
   color: var(--muted);
+  font-weight: 500;
 }
 
 .seedSpecRow dd {
   margin: 0;
   color: var(--ink);
+  text-align: right;
 }
 
 .seedSpecRow code {
-  font: 500 12.5px/1.35 var(--mono);
+  font: 500 12px/1.35 var(--mono);
+  color: var(--ink);
 }
 
 .seedNote {
-  font: 400 13.5px/1.5 var(--sans);
+  font: 400 13.5px/1.52 var(--sans);
   color: var(--dim);
   margin: 0;
 }
@@ -1167,10 +1254,11 @@
   pointer-events: none;
 }
 
-.ledgerSearchInput {
+.page .ledgerSearchInput {
   width: 100%;
   min-width: 0;
   min-height: 40px;
+  margin: 0;
   padding: 7px 12px 7px 35px;
   border-radius: 8px;
   border: 1px solid var(--control);
@@ -1206,11 +1294,11 @@
   gap: 14px;
 }
 
-.ledgerCard {
+.page article.ledgerCard {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding: 18px 20px;
+  padding: 20px 22px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
@@ -1796,6 +1884,17 @@
   max-width: 68ch;
 }
 
+.closing p a {
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+}
+
+.closing p a:hover {
+  text-decoration-color: currentColor;
+}
+
 .closingActions {
   display: flex;
   flex-wrap: wrap;
@@ -2007,7 +2106,8 @@
   .searchSubmit {
     width: 100%;
   }
-  .compareBox {
+  .compareBox,
+  .seedScoreboard {
     grid-template-columns: minmax(0, 1fr);
   }
   .compareCol + .compareCol {
@@ -2015,6 +2115,13 @@
     border-top: 1px solid var(--line);
     padding-left: 0;
     padding-top: 8px;
+  }
+  .seedScoreCol + .seedScoreCol {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .seedSpecRow dd {
+    text-align: left;
   }
   .readoutStats {
     grid-template-columns: minmax(0, 1fr);
