@@ -728,11 +728,26 @@ function stripOuterParens(expr: string): string {
   return cur;
 }
 
-function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
+function isGuaranteedNonMissingStataExpr(
+  rawExpr: string,
+  knownNonMissingVars?: ReadonlySet<string>,
+  knownNumericLocals?: ReadonlySet<string>,
+): boolean {
   const expr = stripOuterParens(rawExpr);
   if (!expr) return false;
   if (expr === "_n" || expr === "_N") return true;
   if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(expr)) return true;
+  if (
+    knownNonMissingVars &&
+    /^[a-zA-Z_]\w*$/.test(expr) &&
+    knownNonMissingVars.has(expr.toLowerCase())
+  ) {
+    return true;
+  }
+  const localRef = expr.match(/^`([a-zA-Z_]\w*)'$/);
+  if (localRef?.[1] && knownNumericLocals?.has(localRef[1].toLowerCase())) {
+    return true;
+  }
 
   const condMatch = expr.match(/^cond\s*\(([\s\S]+)\)$/i);
   if (condMatch?.[1]) {
@@ -741,9 +756,16 @@ function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
       const trueBranch = args[1] ?? "";
       const falseBranch = args[2] ?? "";
       const missBranch = args[3];
-      if (!isGuaranteedNonMissingStataExpr(trueBranch)) return false;
-      if (!isGuaranteedNonMissingStataExpr(falseBranch)) return false;
-      if (missBranch !== undefined && !isGuaranteedNonMissingStataExpr(missBranch)) {
+      if (!isGuaranteedNonMissingStataExpr(trueBranch, knownNonMissingVars, knownNumericLocals)) {
+        return false;
+      }
+      if (!isGuaranteedNonMissingStataExpr(falseBranch, knownNonMissingVars, knownNumericLocals)) {
+        return false;
+      }
+      if (
+        missBranch !== undefined &&
+        !isGuaranteedNonMissingStataExpr(missBranch, knownNonMissingVars, knownNumericLocals)
+      ) {
         return false;
       }
       return true;
@@ -768,7 +790,9 @@ function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
   }
   if (terms.length > 0) {
     terms.push(expr.slice(start).trim());
-    return terms.every((t) => isGuaranteedNonMissingStataExpr(t));
+    return terms.every((t) =>
+      isGuaranteedNonMissingStataExpr(t, knownNonMissingVars, knownNumericLocals),
+    );
   }
 
   return false;
@@ -851,6 +875,7 @@ export function auditStataCodeFile(file: {
   }
 
   const knownNonMissingVars = new Set<string>();
+  const knownNumericLocals = new Set<string>();
   const allMissingVars = new Set<string>();
   const copiedFrom = new Map<string, string>();
   const arithMissingDeps = new Map<string, Set<string>>();
@@ -1105,6 +1130,17 @@ export function auditStataCodeFile(file: {
         postSetObsMaxRow = null;
         exactSetObsTailRow = null;
       }
+      const localNumMatch = cmd.match(
+        /^loc(?:a(?:l)?)?\s+([a-zA-Z_]\w*)\s*(?:=\s*|\s+)([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*$/i,
+      );
+      if (localNumMatch?.[1]) {
+        knownNumericLocals.add(localNumMatch[1].toLowerCase());
+      } else {
+        const localAnyMatch = cmd.match(/^loc(?:a(?:l)?)?\s+([a-zA-Z_]\w*)\b/i);
+        if (localAnyMatch?.[1]) {
+          knownNumericLocals.delete(localAnyMatch[1].toLowerCase());
+        }
+      }
       const keepIfNonMiss = cmd.match(/^keep\s+if\s+(.+)$/i);
       const dropIfNonMiss = cmd.match(/^drop\s+if\s+(.+)$/i);
       if (keepIfNonMiss?.[1] && !keepIfNonMiss[1].includes("|")) {
@@ -1172,7 +1208,9 @@ export function auditStataCodeFile(file: {
             syntheticColLastRow.set(varLower, 0);
           }
           if (!hasTopLevelQualifier(rhsRaw)) {
-            if (isGuaranteedNonMissingStataExpr(rhsRaw)) {
+            if (
+              isGuaranteedNonMissingStataExpr(rhsRaw, knownNonMissingVars, knownNumericLocals)
+            ) {
               knownNonMissingVars.add(varLower);
               allMissingVars.delete(varLower);
             } else {
@@ -1209,7 +1247,10 @@ export function auditStataCodeFile(file: {
         const rhsRaw = m[2].trim();
         const isMissingRhs = /^\.(?:[a-z])?(?:\s|$)/i.test(rhsRaw);
         const exprPart = rhsRaw.replace(/\s+(?:if|in)\b[\s\S]*$/i, "").trim();
-        if (isMissingRhs || !isGuaranteedNonMissingStataExpr(exprPart)) {
+        if (
+          isMissingRhs ||
+          !isGuaranteedNonMissingStataExpr(exprPart, knownNonMissingVars, knownNumericLocals)
+        ) {
           knownNonMissingVars.delete(varLower);
         }
         if (!isMissingRhs) {

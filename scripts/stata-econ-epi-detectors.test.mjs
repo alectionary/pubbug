@@ -356,6 +356,26 @@ test("stata_missing_gt_trap guards: egen total/sum, missing-propagating math RHS
   );
 });
 
+test("stata_missing_gt_trap guard: propagates non-missing through _n/numeric-local arithmetic chains", () => {
+  const script = [
+    "use macro.dta, clear",
+    "local pretrends = 0",
+    "gen t = _n - `pretrends'",
+    "gen h = t - 1",
+    "drop if h > 10",
+    "gen d_post = event_ride > 99 if ride >= 99",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "lp_horizon.do", content: script }).filter(
+    (f) => f.rule === "stata_missing_gt_trap",
+  );
+  // Line 5 (h derived from _n - 0 - 1) is suppressed; line 6 (ride >= 99) still fires
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [6],
+  );
+});
+
 test("stata_unstable_sort_order_dep guard: expand after unique key produces identical copies", () => {
   const script = [
     "use countries.dta, clear",
