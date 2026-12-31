@@ -6333,7 +6333,6 @@ function scanJointRowRecordReuse(
       const b = mats[bIdx];
       if (!b) continue;
       const sameSheet = aIdx === bIdx;
-      // Suppress benign main-vs-supplement shared-cohort re-plots
       if (!sameSheet && a.isSupp !== b.isSupp) continue;
       const sharedCols = Math.min(a.nCols, b.nCols);
       if (sharedCols < 3) continue;
@@ -6453,7 +6452,6 @@ function scanJointRowRecordReuse(
         .toSorted((p, q) => p.i - q.i);
       if (chosen.length < 3) continue;
 
-      // Group chosen pairs into contiguous runs (prevents scattered summary extractions)
       const groups: typeof chosen[] = [];
       let curGroup: typeof chosen = [];
       for (const m of chosen) {
@@ -6470,7 +6468,6 @@ function scanJointRowRecordReuse(
       }
       if (curGroup.length >= 3) groups.push(curGroup);
 
-      // Focus on short 2D multi-column blocks (3-15 rows); longer runs are handled by column/partial detectors
       if (!sameSheet && groups.length > 3) continue;
 
       for (const grp of groups) {
@@ -6503,7 +6500,6 @@ function scanJointRowRecordReuse(
         }
         if (distinctNonInt.size < 6 || distinctAll.size < 8) continue;
 
-        // Require at least 2 columns that are not constant or evenly spaced linear grids
         const colList = [...colSet].toSorted((p, q) => p - q);
         let nonGridCols = 0;
         for (const c of colList) {
@@ -6518,7 +6514,6 @@ function scanJointRowRecordReuse(
         }
         if (nonGridCols < 2) continue;
 
-        // Suppress cross-sheet shared-entity re-plots where leading text row labels match identically
         if (!sameSheet) {
           const firstMatchCol = colList[0] ?? 0;
           let sameLabelBlock = false;

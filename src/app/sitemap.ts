@@ -82,6 +82,7 @@ const staticRoutes: readonly {
   { path: "/notebook", changeFrequency: "weekly", priority: 0.85 },
   { path: "/context", changeFrequency: "monthly", priority: 0.7 },
   { path: "/preflight", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/zotero", changeFrequency: "monthly", priority: 0.85 },
   { path: "/extension", changeFrequency: "monthly", priority: 0.8 },
   { path: "/companion", changeFrequency: "monthly", priority: 0.8 },
   { path: "/agents", changeFrequency: "weekly", priority: 0.8 },

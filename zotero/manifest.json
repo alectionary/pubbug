@@ -1,10 +1,10 @@
 {
   "manifest_version": 2,
   "name": "PubBug for Zotero",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "author": "PubBug",
-  "description": "See public discussions, open questions and checks while reading papers. Reference matching stays in Zotero.",
-  "homepage_url": "https://pubbug.org/extension#zotero",
+  "description": "Check selected references for retractions, corrections, findings and discussion. Matching stays in Zotero.",
+  "homepage_url": "https://pubbug.org/zotero",
   "applications": {
     "zotero": {
       "id": "discussion@pubbug.org",

@@ -40,6 +40,7 @@ import {
 import { PassedChecks } from "./PassedChecks";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/CopyButton";
+import { useReviewBaseline } from "./useReviewBaseline";
 import s from "./ManuscriptChecker.module.css";
 
 const NOTE_FIELDS = [
@@ -161,13 +162,14 @@ export function ManuscriptChecker() {
   const [pdfName, setPdfName] = useState("");
   const [notes, setNotes] = useState<string[]>(() => NOTE_FIELDS.map(() => ""));
   const [result, setResult] = useState<DeterministicResult>();
-  const [baseline, setBaseline] = useState<SavedBaseline>();
-  const [baselineError, setBaselineError] = useState("");
+  const { baseline, baselineError, savedInBrowser, storeBaseline, forgetBaseline } =
+    useReviewBaseline(NOTEBOOK_BASELINE_KEY, readSavedBaseline);
   const delta = baseline && result ? compareFlags(baseline.keys, flagKeys(result)) : undefined;
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
   const connectExcerpt = useCallback((element: HTMLTextAreaElement | null) => {
     textareaRef.current = element;
     if (element?.value) setText(element.value);
@@ -237,8 +239,6 @@ export function ManuscriptChecker() {
       const saved = loadByokConfigs();
       setByokConfigs(saved);
       setByokHydrated(true);
-      const savedBaseline = readSavedBaseline();
-      if (savedBaseline) setBaseline(savedBaseline);
       const firstConfigured = BYOK_PROVIDERS.find((p) => Boolean(saved[p.id]));
       if (firstConfigured) {
         const cfg = saved[firstConfigured.id];
@@ -278,30 +278,25 @@ export function ManuscriptChecker() {
   }
 
   async function openPdf(file: File) {
-    resetAgent();
+    setConfirmed(false);
     setBusy("Opening PDF…");
     setError("");
-    setAiError("");
     try {
       const pages = await readPages(file, setBusy);
       const review = await runLocalInspect(pages, true);
+      resetAgent();
       setNotes(NOTE_FIELDS.map(() => ""));
       setText("");
       setPdfPages(pages);
       setPdfName(file.name);
       setResult(review);
-      setAiAudit(null);
       setCustomQuestion("");
     } catch (e) {
-      setResult(undefined);
-      setPdfPages(null);
-      setPdfName("");
-      setError(
-        e instanceof Error &&
-          /^(Choose a PDF|This PDF has|No readable text)/.test(e.message)
+      const reason =
+        e instanceof Error && /^(Choose a PDF|This PDF has|No readable text)/.test(e.message)
           ? e.message
-          : "Could not read this PDF. Try an unlocked copy or paste the text.",
-      );
+          : "Couldn’t open this PDF. Try an unlocked copy or paste the text.";
+      setError(hasManuscript ? `${reason} Your current draft and review are unchanged.` : reason);
     } finally {
       setBusy("");
     }
@@ -429,30 +424,31 @@ export function ManuscriptChecker() {
     }
     if (!confirmed) return;
     setConfirmed(false);
-    const preScan = await ensureDeterministicScan();
-    const promptText = buildPrivateManuscriptPrompt({
-      manuscriptText: manuscriptSourceText,
-      focus,
-      preScanFlags: preScan?.flags.map((f) => ({
-        where: f.where,
-        label: f.label,
-        quote: f.quote,
-        reason: f.reason,
-      })),
-      contextGuardrails: preScan?.context.map((c) => c.advice),
-      customQuestion,
-    });
-
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setAiAudit(null);
     setAiRunning(true);
     setAiError("");
-    setAiProgress(`Connecting directly to ${activeMeta.label}…`);
+    setAiProgress("Checking locally…");
     const started = Date.now();
 
     try {
+      const preScan = await ensureDeterministicScan();
+      if (controller.signal.aborted) return;
+      const promptText = buildPrivateManuscriptPrompt({
+        manuscriptText: manuscriptSourceText,
+        focus,
+        preScanFlags: preScan?.flags.map((f) => ({
+          where: f.where,
+          label: f.label,
+          quote: f.quote,
+          reason: f.reason,
+        })),
+        contextGuardrails: preScan?.context.map((c) => c.advice),
+        customQuestion,
+      });
+      setAiProgress(`Connecting directly to ${activeMeta.label}…`);
       const raw = await runByokStream(
         config,
         promptText,
@@ -526,21 +522,7 @@ export function ManuscriptChecker() {
       flagCount: scan.flags.length,
       savedAt: new Date().toISOString(),
     };
-    setBaseline(next);
-    try {
-      localStorage.setItem(NOTEBOOK_BASELINE_KEY, JSON.stringify(next));
-      setBaselineError("");
-    } catch {
-      setBaselineError("Could not save baseline to browser storage. Comparison remains active in this tab.");
-    }
-  }
-
-  function forgetBaseline() {
-    setBaseline(undefined);
-    setBaselineError("");
-    try {
-      localStorage.removeItem(NOTEBOOK_BASELINE_KEY);
-    } catch {}
+    storeBaseline(next);
   }
 
   const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
@@ -618,7 +600,7 @@ export function ManuscriptChecker() {
             </div>
             <div className={s.privacyPanelItem}>
               <strong>When you finish</strong>
-              <p>Clear all wipes the draft, question, results, notes, and unsaved key from this tab. Delete saved keys separately under model settings.</p>
+              <p>Clear draft removes the draft, question, results, notes and unsaved key from this tab. Use Forget baseline to remove a saved comparison. Delete saved keys in model settings.</p>
             </div>
           </aside>
         )}
@@ -653,8 +635,10 @@ export function ManuscriptChecker() {
           >
             <label className={dragging ? `${s.dropzone} ${s.dropActive}` : s.dropzone}>
               <input
+                ref={pdfInputRef}
                 className={s.dropzoneInput}
                 type="file"
+                aria-describedby={error ? "manuscript-error" : undefined}
                 accept=".pdf,application/pdf"
                 disabled={Boolean(busy) || aiRunning}
                 onChange={(e) => {
@@ -686,6 +670,18 @@ export function ManuscriptChecker() {
             </label>
           </div>
 
+          {(notes.some(Boolean) || aiAudit || customQuestion || reply) && (
+            <p className={s.statusRow}>
+              A new PDF starts a fresh review and clears the notes and question.
+              {notes.some(Boolean) && " Download the review first to keep your notes."}
+            </p>
+          )}
+          {busy && (
+            <p className={s.statusRow} role="status">{busy}</p>
+          )}
+          {error && (
+            <p className={s.errorRow} id="manuscript-error" role="alert">{error}</p>
+          )}
           <div className={s.divider} aria-hidden="true">
             <span>or paste manuscript text or tables</span>
           </div>
@@ -724,21 +720,26 @@ export function ManuscriptChecker() {
           {baseline && (
             <div className={s.baselineBanner} role="status">
               <strong>
-                Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.flagCount}{" "}
+                {savedInBrowser ? `Baseline saved in this browser on ${baseline.savedAt.slice(0, 10)}` : "Baseline in this tab only"} · {baseline.flagCount}{" "}
                 {baseline.flagCount === 1 ? "flag" : "flags"} · {baseline.matches}{" "}
                 {baseline.matches === 1 ? "calculation" : "calculations"} matched
               </strong>
-              <p>Stores flag fingerprints and counts only. No manuscript text is saved.</p>
+              <p>The comparison keeps the date, input type, counts and flag fingerprints. Clearing the draft leaves the comparison in place. No manuscript text is saved.</p>
               <div className={s.baselineActions}>
                 <button
                   type="button"
                   className={s.secondaryBtn}
+                  disabled={Boolean(busy) || aiRunning}
                   onClick={() => {
-                    textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    if (pdfPages) {
+                      pdfInputRef.current?.click();
+                      return;
+                    }
                     textareaRef.current?.focus();
+                    textareaRef.current?.select();
                   }}
                 >
-                  Check next draft
+                  {pdfPages ? "Choose next PDF" : text ? "Select text for replacement" : "Enter next draft"}
                 </button>
                 <button type="button" className={s.secondaryBtn} onClick={forgetBaseline}>
                   Forget baseline
@@ -752,19 +753,9 @@ export function ManuscriptChecker() {
               {baselineError}
             </p>
           )}
-          {busy && (
-            <p className={s.statusRow} role="status">
-              {busy}
-            </p>
-          )}
-          {error && (
-            <p className={s.errorRow} role="alert">
-              {error}
-            </p>
-          )}
           {text.length > limit && (
             <p className={s.errorRow} role="alert">
-              Paste up to 500,000 characters at a time.
+              Paste up to {limit.toLocaleString("en")} characters at a time.
             </p>
           )}
         </div>
@@ -801,7 +792,7 @@ export function ManuscriptChecker() {
                 setNotes(NOTE_FIELDS.map(() => ""));
               }}
             >
-              Clear all
+              Clear draft
             </button>
           </div>
           <div className={s.footerLinks}>
@@ -862,6 +853,7 @@ export function ManuscriptChecker() {
             <button
               type="button"
               className={s.secondaryBtn}
+              disabled={Boolean(busy)}
               onClick={() => saveBaselineForNextDraft(result)}
             >
               {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
@@ -934,7 +926,7 @@ export function ManuscriptChecker() {
             {AUDIT_FOCUSES.map((item) => (
               <button
                 key={item.id}
-                disabled={aiRunning}
+                disabled={aiRunning || Boolean(busy)}
                 type="button"
                 className={focus === item.id ? "chip-btn active" : "chip-btn"}
                 onClick={() => {
@@ -951,7 +943,7 @@ export function ManuscriptChecker() {
             <input
               className={s.questionInput}
               type="text"
-              disabled={aiRunning}
+              disabled={aiRunning || Boolean(busy)}
               value={customQuestion}
               spellCheck={false}
               autoComplete="off"
@@ -1114,7 +1106,7 @@ export function ManuscriptChecker() {
                 <input
                   type="checkbox"
                   checked={confirmed}
-                  disabled={aiRunning}
+                  disabled={aiRunning || Boolean(busy)}
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
                 <span>
@@ -1485,6 +1477,7 @@ export function ManuscriptChecker() {
                 spellCheck={false}
                 autoComplete="off"
                 value={notes[i]}
+                disabled={Boolean(busy)}
                 onChange={(e) =>
                   setNotes(notes.map((v, j) => (j === i ? e.target.value : v)))
                 }
