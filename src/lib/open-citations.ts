@@ -1,6 +1,6 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { getProcessMap } from "./process-cache";
+import { getProcessMap, setBoundedLru, touchBoundedLru } from "./process-cache";
 
 const folder="/srv/pubbug-map";
 const origin="https://doi.org/10.35092/yhjc35276431.v1";
@@ -17,6 +17,12 @@ type CachedDb={sig:string;checkedAt:number;db:DatabaseSync;stmts:Map<string,Prep
 
 const occPool=getProcessMap<string,CachedOcc>("open-citations:occPool");
 const dbPool=getProcessMap<string,CachedDb>("open-citations:dbPool");
+type CachedTitle={title:string;doi?:string;journal?:string;year?:string;expires:number};
+const MAX_TITLE_CACHE=2_000;
+const MAX_DOI_PMID_CACHE=1_000;
+const EPMC_TTL_MS=60*60*1000;
+const titleCache=getProcessMap<number,CachedTitle>("open-citations:titleCache");
+const doiPmidCache=getProcessMap<string,{pmid:number;expires:number}>("open-citations:doiPmidCache");
 
 function closeCachedOcc(path:string){
   const existing=occPool.get(path);
@@ -208,15 +214,38 @@ export type Pairs=NonNullable<ReturnType<typeof citationPairs>>;
 export async function paperTitles(index:Pairs,request=fetch){
   const paper:Link={pmid:index.pmid || 0};
   const rows=[paper,...index.incoming.links,...index.outgoing.links];
+  if(!index.pmid || (process.env.PUBBUG_LIVE==="0" && request===fetch)) return paper;
+  const useCache=request===fetch;
+  const now=Date.now();
+  if(useCache){
+    for(const row of rows){
+      if(row.title || row.pmid<=0) continue;
+      const cached=touchBoundedLru(titleCache,row.pmid);
+      if(!cached) continue;
+      if(cached.expires<=now){
+        titleCache.delete(row.pmid);
+        continue;
+      }
+      if(row.doi && cached.doi && row.doi.toLowerCase()!==cached.doi.toLowerCase()) continue;
+      row.title=cached.title;
+      row.titleSource="Europe PMC";
+      if(cached.journal) row.journal??=cached.journal;
+      if(cached.year) row.year??=cached.year;
+    }
+  }
   const ids=new Set(rows.filter(r=>!r.title && r.pmid>0).map(r=>r.pmid));
-  if(!ids.size || (!index.pmid) || (process.env.PUBBUG_LIVE==="0" && request===fetch)) return paper;
+  if(!ids.size) return paper;
   const query="SRC:MED AND ("+[...ids].map(n=>"EXT_ID:"+n).join(" OR ")+")";
   const url="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&pageSize=51&query="+encodeURIComponent(query);
   try{
-    const response=await request(url,{signal:AbortSignal.timeout(2200),redirect:"error",next:{revalidate:86400}});
-    if(!response.ok || Number(response.headers.get("content-length"))>1000000) return paper;
+    const response=await request(url,{signal:AbortSignal.timeout(2200),redirect:"error",cache:"no-store"});
+    if(!response.ok || Number(response.headers.get("content-length"))>1000000){
+      await response.body?.cancel();
+      return paper;
+    }
     const records=(await response.json())?.resultList?.result;
     if(!Array.isArray(records)) return paper;
+    const expires=Date.now()+EPMC_TTL_MS;
     for(const row of rows){
       if(row.title) continue;
       const matches=records.filter(r=>r?.source==="MED" && r.id===String(row.pmid));
@@ -228,6 +257,16 @@ export async function paperTitles(index:Pairs,request=fetch){
       row.titleSource="Europe PMC";
       if(typeof journalTitle==="string") row.journal??=journalTitle;
       if(typeof pubYear==="string") row.year??=pubYear;
+      if(useCache){
+        const entry:CachedTitle={
+          title,
+          ...(typeof doi==="string"?{doi}:{}),
+          ...(typeof journalTitle==="string"?{journal:journalTitle}:{}),
+          ...(typeof pubYear==="string"?{year:pubYear}:{}),
+          expires,
+        };
+        setBoundedLru(titleCache,row.pmid,entry,MAX_TITLE_CACHE);
+      }
     }
   }catch{return paper;}
   return paper;
@@ -235,16 +274,32 @@ export async function paperTitles(index:Pairs,request=fetch){
 
 export async function resolveCitationDoi(doi:string,request=fetch){
   if(!/^10\.\d{4,9}\/[a-z\d._;()/:-]{1,240}$/i.test(doi) || (process.env.PUBBUG_LIVE==="0" && request===fetch)) return 0;
+  const useCache=request===fetch;
+  const key=doi.toLowerCase();
+  if(useCache){
+    const cached=touchBoundedLru(doiPmidCache,key);
+    if(cached){
+      if(cached.expires>Date.now()) return cached.pmid;
+      doiPmidCache.delete(key);
+    }
+  }
   try{
     const query='SRC:MED AND DOI:"'+doi+'"';
     const response=await request("https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&pageSize=2&query="+encodeURIComponent(query),
-      {signal:AbortSignal.timeout(2200),redirect:"error",next:{revalidate:86400}});
-    if(!response.ok || Number(response.headers.get("content-length"))>100000) return 0;
+      {signal:AbortSignal.timeout(2200),redirect:"error",cache:"no-store"});
+    if(!response.ok || Number(response.headers.get("content-length"))>100000){
+      await response.body?.cancel();
+      return 0;
+    }
     const data=await response.json();
     const rows=data?.resultList?.result;
     if(data?.hitCount!==1 || !Array.isArray(rows) || rows.length!==1) return 0;
     const row=rows[0];
-    if(row?.source!=="MED" || typeof row.doi!=="string" || row.doi.toLowerCase()!==doi.toLowerCase() || !/^[1-9]\d{0,7}$/.test(row.id)) return 0;
-    return Number(row.id);
+    if(row?.source!=="MED" || typeof row.doi!=="string" || row.doi.toLowerCase()!==key || !/^[1-9]\d{0,7}$/.test(row.id)) return 0;
+    const pmid=Number(row.id);
+    if(useCache){
+      setBoundedLru(doiPmidCache,key,{pmid,expires:Date.now()+EPMC_TTL_MS},MAX_DOI_PMID_CACHE);
+    }
+    return pmid;
   }catch{return 0;}
 }

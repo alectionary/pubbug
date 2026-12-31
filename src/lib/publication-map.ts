@@ -8,6 +8,7 @@ import { lookup } from "./mirror";
 import { literatureFor } from "./domain/literature";
 import { getWorkGraph, workContextForDoi } from "./domain/work-graph";
 import { crossref, doiKey, resolveWork, citingPage, fallbackPage, reconcile } from "./domain/map-sources";
+import { getProcessSlot } from "./process-cache";
 import { compareRows, readIndex, type Citing } from "./map-index";
 
 type GraphIndexes = {
@@ -15,10 +16,10 @@ type GraphIndexes = {
   awardDois: Map<string, string[]>;
 };
 
-let graphIndexesCache: GraphIndexes | undefined;
+const graphIndexesSlot = getProcessSlot<GraphIndexes>("publication-map:graphIndexes");
 
 function getGraphIndexes(): GraphIndexes {
-  if (graphIndexesCache) return graphIndexesCache;
+  if (graphIndexesSlot.value) return graphIndexesSlot.value;
   const researcherDois = new Map<string, string[]>();
   const awardDois = new Map<string, string[]>();
   for (const workNode of Object.values(getWorkGraph().works)) {
@@ -41,8 +42,9 @@ function getGraphIndexes(): GraphIndexes {
       }
     }
   }
-  graphIndexesCache = { researcherDois, awardDois };
-  return graphIndexesCache;
+  const built = { researcherDois, awardDois };
+  graphIndexesSlot.value = built;
+  return built;
 }
 
 export const sampleDoi="10.1371/journal.pone.0201264";
