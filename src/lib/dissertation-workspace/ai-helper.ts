@@ -98,13 +98,13 @@ export function buildAiHelperPrompt(options: {
   let taskInstructions = "";
   if (task === "refit-r") {
     taskInstructions = [
-      "TASK: Write a clean, self-contained R script (using `lavaan`) to refit the dissertation's published model(s) from printed summary statistics (e.g., correlation matrix + SDs + N), write `outputs/comparison.csv` comparing published vs. computed fit indices, and register the compute job + exhibit binding so Thesis Workbench tracks freshness automatically.",
+      "TASK: Write a clean, self-contained R script (using `lavaan`) to refit the dissertation's published model(s) from printed summary statistics (e.g., correlation matrix + SDs + N), write `outputs/comparison.csv` comparing published vs. computed fit indices, and register the compute job + exhibit binding so Dissertation Workspace tracks freshness automatically.",
       `Project: ${manifest.title}`,
       `Chapters:\n${chaptersSummary || "- (none yet)"}`,
     ].join("\n\n");
   } else if (task === "digitize-table") {
     taskInstructions = [
-      "TASK: Convert the printed table I paste below (or attach as a page screenshot) into a clean comma-separated `.csv` file saved under `simulation/` or `outputs/`, verify row/column symmetry or totals, and bind it to the matching chapter exhibit so Thesis Workbench can preview it and track freshness automatically.",
+      "TASK: Convert the printed table I paste below (or attach as a page screenshot) into a clean comma-separated `.csv` file saved under `simulation/` or `outputs/`, verify row/column symmetry or totals, and bind it to the matching chapter exhibit so Dissertation Workspace can preview it and track freshness automatically.",
       `Project: ${manifest.title}`,
       `Chapters:\n${chaptersSummary || "- (none yet)"}`,
       "",
@@ -122,7 +122,7 @@ export function buildAiHelperPrompt(options: {
         ].join("\n")
       : "Describe the numeric mismatch here: [PASTE PRINTED VS COMPUTED NUMBERS]";
     taskInstructions = [
-      "TASK: Help me triage this dissertation disagreement using the Two-Hypothesis Rule. First test whether an estimator boundary, scaling factor, rounding rule, or formula choice on our side (Hypothesis 1: ours) explains the difference before considering an author transcription issue (Hypothesis 2: draft). Return an updated disagreement entry so Thesis Workbench refreshes the dashboard and Verification Report automatically.",
+      "TASK: Help me triage this dissertation disagreement using the Two-Hypothesis Rule. First test whether an estimator boundary, scaling factor, rounding rule, or formula choice on our side (Hypothesis 1: ours) explains the difference before considering an author transcription issue (Hypothesis 2: draft). Return an updated disagreement entry so Dissertation Workspace refreshes the dashboard and Verification Report automatically.",
       `Project: ${manifest.title}`,
       disBlock,
     ].join("\n\n");
@@ -205,7 +205,7 @@ export function buildAiHelperPrompt(options: {
         ].join("\n")
       : [
           "",
-          `After you respond, I will paste your message back into Thesis Workbench and click 'Apply & Auto-Update Report' to save any scripts/CSVs, update the triage cards, re-run offline checks, and regenerate ${DEFAULT_DOSSIER_FILENAME} automatically.`,
+          `After you respond, I will paste your message back into Dissertation Workspace and click 'Apply & Auto-Update Report' to save any scripts/CSVs, update the triage cards, re-run offline checks, and regenerate ${DEFAULT_DOSSIER_FILENAME} automatically.`,
         ].join("\n");
 
   const rawPrompt = `${taskInstructions}\n\n${baseRules}\n\n${bundleFormat}\n${localAgentFooter}`;
