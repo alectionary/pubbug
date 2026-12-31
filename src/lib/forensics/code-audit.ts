@@ -76,6 +76,7 @@ export interface CodeAuditFinding {
     | "stata_sequential_scaling_shadow"
     | "stata_if_cmd_on_var"
     | "stata_misplaced_div_paren"
+    | "stata_spaced_relational_op"
     | "r_as_numeric_factor"
     | "r_presplit_preprocess"
     | "r_omics_raw_pvalue_as_fdr"

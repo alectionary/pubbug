@@ -452,7 +452,145 @@ test("Loop 7 guards: replace-missing fill marks var non-missing; preserve/count/
   );
 });
 
-test("auditMlCodeFiles dispatches all 10 new Stata rules end-to-end", () => {
+test("stata_spaced_relational_op: catches `> =` and `< =` while ignoring `>=`, `<=`, and strings", () => {
+  const script = [
+    "gen eligible = (age > = 18)",
+    "replace flag = 1 if income < = 500",
+    "gen ok1 = (age >= 18)",
+    "replace ok2 = 1 if income <= 500",
+    'label var eligible "age > = 18"',
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "spaced_op.do", content: script }).filter(
+    (f) => f.rule === "stata_spaced_relational_op",
+  );
+  assert.deepEqual(
+    hits.map((f) => f.line),
+    [1, 2],
+  );
+});
+
+test("Precision guard: preserve/restore stack preserves unique keys and non-missing proofs across blocks", () => {
+  const script = [
+    "use panel.dta, clear",
+    "isid firm year",
+    "keep if !missing(sales)",
+    "preserve",
+    "collapse (mean) sales, by(firm)",
+    "restore",
+    "bysort firm year: gen prev = sales[_n-1]",
+    "gen hi_sales = cond(sales > 100, 1, 0)",
+    "gen hi_sales2 = 1 if sales > 100",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "preserve_stack.do", content: script });
+  assert.equal(
+    hits.filter(
+      (f) =>
+        f.rule === "stata_unstable_sort_order_dep" ||
+        f.rule === "stata_cond_bool_missing_gt" ||
+        f.rule === "stata_missing_gt_trap",
+    ).length,
+    0,
+  );
+});
+
+test("Precision guard: order-invariant sort-key idioms suppress unstable sort while non-key tie-breaks still flag", () => {
+  const safeScript = [
+    "bysort firm (year): gen first_yr = year[1]",
+    "bysort firm (year): gen last_yr = year[_N]",
+    "bysort firm (score): replace score = score[_n-1] if missing(score)",
+    "sort grp",
+    "gen grp_id = sum(grp != grp[_n-1])",
+    "bysort firm: gen tag = (_n == 1)",
+    "count if tag == 1",
+  ].join("\n");
+
+  const safeHits = auditStataCodeFile({ name: "sort_safe.do", content: safeScript }).filter(
+    (f) => f.rule === "stata_unstable_sort_order_dep",
+  );
+  assert.equal(safeHits.length, 0);
+
+  const unsafeScript = [
+    "bysort firm (year): gen first_sales = sales[1]",
+    "bysort firm: gen picked = sales if _n == 1",
+  ].join("\n");
+  const unsafeHits = auditStataCodeFile({ name: "sort_unsafe.do", content: unsafeScript }).filter(
+    (f) => f.rule === "stata_unstable_sort_order_dep",
+  );
+  assert.deepEqual(
+    unsafeHits.map((f) => f.line),
+    [1, 2],
+  );
+});
+
+test("Precision guard: group-constant egen/gegen columns suppress duplicates drop force and keep if _n==1 when only keys+constants survive", () => {
+  const safeScript = [
+    "egen mean_y = mean(y), by(firm)",
+    "gegen tot_x = total(x), by(firm)",
+    "keep firm mean_y tot_x",
+    "duplicates drop firm, force",
+    "bysort firm: keep if _n == 1",
+  ].join("\n");
+
+  const safeHits = auditStataCodeFile({ name: "group_const_safe.do", content: safeScript }).filter(
+    (f) =>
+      f.rule === "stata_duplicates_drop_force" || f.rule === "stata_unstable_sort_order_dep",
+  );
+  assert.equal(safeHits.length, 0);
+
+  const unsafeScript = [
+    "egen mean_y = mean(y), by(firm)",
+    "keep firm mean_y raw_cost",
+    "duplicates drop firm, force",
+  ].join("\n");
+  const unsafeHits = auditStataCodeFile({ name: "group_const_unsafe.do", content: unsafeScript }).filter(
+    (f) => f.rule === "stata_duplicates_drop_force",
+  );
+  assert.equal(unsafeHits.length, 1);
+});
+
+test("Precision guard: expanded non-missingness tracking (keep <= finite, assert, gegen, inlist zero-fill, sum())", () => {
+  const script = [
+    "keep if age <= 65",
+    "assert !missing(score)",
+    "gegen n_obs = count(x), by(id)",
+    "replace rev = 0 if inlist(rev, .)",
+    "gen cum_n = sum(x)",
+    "gen a = cond(age > 30, 1, 0)",
+    "gen b = 1 if score > 50",
+    "gen c = cond(n_obs > 5, 1, 0)",
+    "gen d = rev > 0",
+    "gen e = cum_n > 10",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "nonmiss_expanded.do", content: script }).filter(
+    (f) => f.rule === "stata_missing_gt_trap" || f.rule === "stata_cond_bool_missing_gt",
+  );
+  assert.equal(hits.length, 0);
+});
+
+test("Precision guard: svmat synthetic tables and event-study omitted base period suppress hardcoded_row_replace", () => {
+  const script = [
+    "svmat M, names(col)",
+    "replace col1 = 99 in 3",
+    "use raw.dta, clear",
+    "gen coef = .",
+    "replace coef = _b[t1] in 1",
+    "replace coef = 0 in 2",
+    "replace income = 500 in 4",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "synthetic_event.do", content: script }).filter(
+    (f) => f.rule === "stata_hardcoded_row_replace",
+  );
+  assert.deepEqual(
+    hits.map((f) => f.line),
+    [7],
+  );
+});
+
+test("auditMlCodeFiles dispatches all 11 Stata econ/epi rules end-to-end", () => {
   const mega = [
     'local treated "1 2"',
     "program define mk",
@@ -474,6 +612,7 @@ test("auditMlCodeFiles dispatches all 10 new Stata rules end-to-end", () => {
     "  replace x = 1",
     "}",
     "gen idx = ((a + b/2)) - c",
+    "gen eligible = (age > = 18)",
   ].join("\n");
 
   const report = auditMlCodeFiles([{ name: "mega.do", content: mega }], "test-mega");
@@ -489,6 +628,7 @@ test("auditMlCodeFiles dispatches all 10 new Stata rules end-to-end", () => {
     "stata_sequential_scaling_shadow",
     "stata_if_cmd_on_var",
     "stata_misplaced_div_paren",
+    "stata_spaced_relational_op",
   ]) {
     assert.ok(rules.has(expected), `Missing expected rule ${expected}`);
   }
