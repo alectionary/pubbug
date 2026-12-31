@@ -45,9 +45,9 @@ test("Stata code-audit catches missing-as-infinity, row edits, pre-split egen, a
     "use survey.dta, clear",
     "gen high_inc = 1 if income > 50000 & !missing(income)",
     "gen adult = 1 if age >= 18 & age < .",
+    "set seed 20261224",
     "splitsample, generate(split) split(0.8 0.2)",
     "egen z_train = std(income) if split == 1",
-    "set seed 20261224",
     "reghdfe outcome treatment, absorb(firm year) vce(cluster firm)",
   ].join("\n");
   assert.equal(auditStataCodeFile({ name: "clean.do", content: cleanDo }).length, 0);
