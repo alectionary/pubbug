@@ -34,9 +34,9 @@ function clampPct(value: number, min = 0): number {
   return Math.max(min, Math.min(100, value));
 }
 
-function corrToX(value: number): number {
+function corrToPct(value: number): number {
   const clamped = Math.max(-1, Math.min(1, value));
-  return 10 + ((clamped + 1) / 2) * 220;
+  return ((clamped + 1) / 2) * 100;
 }
 
 function badgeToneClass(kind: RecheckOutcomeKind): string {
@@ -336,85 +336,6 @@ export function VisualProofPanel({
           </div>
         </div>
 
-        <div className={styles.dumbbellAxis} aria-hidden="true">
-          <span className={styles.dumbbellAxisLabel}>Pair</span>
-          <span className={styles.dumbbellAxisScale}>
-            <span>{"\u2212"}1.0</span>
-            <span>0</span>
-            <span>+1.0</span>
-          </span>
-          <span className={styles.dumbbellAxisValues}>
-            Published {"\u2192"} Raw · {"\u0394"}
-          </span>
-        </div>
-
-        <div className={styles.dumbbellList}>
-          {sortedCorrelations.map((row) => {
-            const xRep = corrToX(row.reported);
-            const xWork = corrToX(row.workbook);
-            const isSelected = activeRow?.id === row.id;
-
-            return (
-              <button
-                key={row.id}
-                type="button"
-                className={styles.dumbbellRow}
-                data-selected={isSelected ? "true" : undefined}
-                aria-pressed={isSelected}
-                onClick={() => setSelectedId(row.id)}
-              >
-                <span className={styles.dumbbellLabel}>{row.pair}</span>
-                <svg
-                  className={styles.dumbbellSvg}
-                  viewBox="0 0 240 20"
-                  width="240"
-                  height="20"
-                  aria-hidden="true"
-                >
-                  <line
-                    x1={10}
-                    y1={10}
-                    x2={230}
-                    y2={10}
-                    className={styles.dumbbellTrack}
-                  />
-                  <line
-                    x1={120}
-                    y1={2}
-                    x2={120}
-                    y2={18}
-                    className={styles.dumbbellZero}
-                  />
-                  <line
-                    x1={xRep}
-                    y1={10}
-                    x2={xWork}
-                    y2={10}
-                    className={styles.dumbbellSpan}
-                  />
-                  <circle
-                    cx={xRep}
-                    cy={10}
-                    r={4.5}
-                    className={styles.dumbbellDotAmber}
-                  />
-                  <circle
-                    cx={xWork}
-                    cy={10}
-                    r={4.5}
-                    className={styles.dumbbellDotGreen}
-                  />
-                </svg>
-                <span className={styles.dumbbellValues}>
-                  {formatSigned(row.reported)} {"\u2192"}{" "}
-                  {formatSigned(row.workbook)} · {"\u0394"}{" "}
-                  {formatDelta(row.gap)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
         {activeRow !== undefined && (
           <div className={styles.proofReadout} aria-live="polite">
             <strong className={styles.readoutTitle}>{activeRow.pair}</strong>
@@ -441,6 +362,67 @@ export function VisualProofPanel({
             </dl>
           </div>
         )}
+
+        <div className={styles.dumbbellAxis} aria-hidden="true">
+          <span className={styles.dumbbellAxisLabel}>Pair</span>
+          <span className={styles.dumbbellAxisScale}>
+            <span>{"\u2212"}1.0</span>
+            <span>0</span>
+            <span>+1.0</span>
+          </span>
+          <span className={styles.dumbbellAxisValues}>
+            Published {"\u2192"} Raw · {"\u0394"}
+          </span>
+        </div>
+
+        <div className={styles.dumbbellList}>
+          {sortedCorrelations.map((row) => {
+            const pRep = corrToPct(row.reported);
+            const pWork = corrToPct(row.workbook);
+            const spanStart = Math.min(pRep, pWork);
+            const spanWidth = Math.abs(pRep - pWork);
+            const isSelected = activeRow?.id === row.id;
+
+            return (
+              <button
+                key={row.id}
+                type="button"
+                className={styles.dumbbellRow}
+                data-selected={isSelected ? "true" : undefined}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedId(row.id)}
+              >
+                <span className={styles.dumbbellLabel}>{row.pair}</span>
+                <span className={styles.dumbbellPlot} aria-hidden="true">
+                  <span className={styles.dumbbellInner}>
+                    <span className={styles.dumbbellTrackLine} />
+                    <span className={styles.dumbbellZeroLine} />
+                    <span
+                      className={styles.dumbbellSpanLine}
+                      style={{
+                        left: spanStart.toFixed(2) + "%",
+                        width: spanWidth.toFixed(2) + "%",
+                      }}
+                    />
+                    <span
+                      className={styles.dumbbellDotAmber}
+                      style={{ left: pRep.toFixed(2) + "%" }}
+                    />
+                    <span
+                      className={styles.dumbbellDotGreen}
+                      style={{ left: pWork.toFixed(2) + "%" }}
+                    />
+                  </span>
+                </span>
+                <span className={styles.dumbbellValues}>
+                  {formatSigned(row.reported)} {"\u2192"}{" "}
+                  {formatSigned(row.workbook)} · {"\u0394"}{" "}
+                  {formatDelta(row.gap)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
         <div className={styles.proofFooter}>
           <p className={styles.proofCaption}>

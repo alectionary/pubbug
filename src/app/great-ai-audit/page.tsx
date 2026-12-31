@@ -14,6 +14,7 @@ import {
   VisualProofPanel,
 } from "./AuditVisuals";
 import { AuditShowcase } from "./AuditShowcase";
+import { CopyCommand } from "./CopyCommand";
 import { HeroSearch } from "./HeroSearch";
 import { ScriptShowcase } from "./ScriptShowcase";
 import styles from "./audit.module.css";
@@ -184,8 +185,11 @@ export default function GreatAiAudit() {
         </div>
 
         <div className={styles.metricsStrip} aria-label="Audit overview numbers">
-          <a className={styles.metricCard} href={directory}>
-            <strong className={styles.metricValue}>
+          <a
+            className={`${styles.metricCard} ${styles.metricCardPrimary}`}
+            href={directory}
+          >
+            <strong className={styles.metricValuePrimary}>
               {format(summary.totalPapers)}
             </strong>
             <span className={styles.metricLabel}>
@@ -452,9 +456,12 @@ export default function GreatAiAudit() {
             </p>
             <div className={styles.reproduceCmd}>
               <code>python3 recheck-reports.py</code>
-              <a href="/recheck-reports.py" download>
-                <Download size={14} aria-hidden="true" /> Download script
-              </a>
+              <div className={styles.reproduceCmdActions}>
+                <CopyCommand command="python3 recheck-reports.py" />
+                <a href="/recheck-reports.py" download>
+                  <Download size={14} aria-hidden="true" /> Download script
+                </a>
+              </div>
             </div>
           </div>
           <ScriptShowcase />
@@ -484,9 +491,12 @@ export default function GreatAiAudit() {
         </div>
       </section>
 
-      <footer className={styles.closing}>
+      <section
+        className={styles.closing}
+        aria-labelledby="closing-heading"
+      >
         <div>
-          <h2>Did the paper change?</h2>
+          <h2 id="closing-heading">Did the paper change?</h2>
           <p>
             Check the journal&apos;s version of record for errata or retraction
             notices. PubBug tracks{" "}
@@ -509,7 +519,7 @@ export default function GreatAiAudit() {
             Corrections and replies
           </a>
         </div>
-      </footer>
+      </section>
     </div>
   );
 }
