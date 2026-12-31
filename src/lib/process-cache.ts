@@ -20,8 +20,8 @@ export function getProcessSingleton<T>(key: string, create: () => T): T {
   return value;
 }
 
-export function getProcessSlot<T>(key: string): { value: T | undefined } {
-  return getProcessSingleton(key, () => ({ value: undefined as T | undefined }));
+export function getProcessSlot<T>(key: string, initial?: T): { value: T | undefined } {
+  return getProcessSingleton(key, () => ({ value: initial }));
 }
 
 export function getProcessMap<K, V>(key: string): Map<K, V> {
