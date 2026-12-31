@@ -65,14 +65,21 @@ def ready(base, sha, attempts=8):
             time.sleep(1)
 
 
-def routed(port, sha):
-    headers = subprocess.check_output([
-        "curl", "--noproxy", "*", "-fsS", "--max-time", "5", "-D", "-", "-o", "/dev/null",
-        "http://127.0.0.1:3278/api/version",
-    ]).decode().lower().splitlines()
-    if f"x-pubbug-port: {port}" not in headers:
-        raise RuntimeError("Caddy is serving an unexpected PubBug slot")
-    ready("https://pubbug.org", sha, 2)
+def routed(port, sha, attempts=4):
+    for attempt in range(attempts):
+        try:
+            headers = subprocess.check_output([
+                "curl", "--noproxy", "*", "-fsS", "--max-time", "10", "-D", "-", "-o", "/dev/null",
+                "http://127.0.0.1:3278/api/version",
+            ]).decode().lower().splitlines()
+            if f"x-pubbug-port: {port}" in headers:
+                break
+            raise RuntimeError("Caddy is serving an unexpected PubBug slot")
+        except (subprocess.CalledProcessError, RuntimeError):
+            if attempt + 1 == attempts:
+                raise
+            time.sleep(1)
+    ready("https://pubbug.org", sha, 3)
 
 
 def verify_rollback(port):

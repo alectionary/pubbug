@@ -110,6 +110,7 @@ class Cutover(unittest.TestCase):
         self.warm = set()
         self.checked = set()
         self.bad = None
+        self.transient_timeouts = 0
         self.reloads = 0
         allowed = {".next", "revision", "server.js", "release.env"}
         policy = {"allowed": allowed, "valid": lambda d: {p.name for p in d.iterdir()} <= allowed}
@@ -159,6 +160,9 @@ class Cutover(unittest.TestCase):
                 return b"{}"
             routes = [{"dial": f"127.0.0.1:{port}"} for port in ports]
             return json.dumps({"server": {"routes": [{"upstreams": routes}]}}).encode()
+        if self.transient_timeouts > 0 and self.reloads and url.startswith("http://127.0.0.1:3278/"):
+            self.transient_timeouts -= 1
+            raise subprocess.CalledProcessError(28, args)
         if self.bad in ("timeout", "mixed", "unknown") and self.reloads:
             raise subprocess.CalledProcessError(28, args)
         if url.startswith("http://127.0.0.1:3278/"):
@@ -215,6 +219,15 @@ class Cutover(unittest.TestCase):
         self.assertEqual((self.root / "current").resolve(), self.new)
         self.assertEqual((self.new / ".next/static/a.js").read_text(), "a")
         self.assertFalse((self.root / "active/static/a.js").exists())
+
+    def test_promote_retries_transient_post_reload_timeout(self):
+        self.transient_timeouts = 2
+        deploy.activate("b" * 40, self.new)
+        self.assertEqual(self.transient_timeouts, 0)
+        self.assertEqual(self.reloads, 1)
+        self.assertEqual(self.live, "3280")
+        self.assertEqual(self.running, {"3280"})
+        self.assertEqual((self.root / "current").resolve(), self.new)
 
     def test_rollback_cleans_up_before_second_timeout(self):
         self.bad = "timeout"
