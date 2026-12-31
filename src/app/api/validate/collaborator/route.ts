@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { screenCollaborator } from "@/lib/forensics/collaborator";
+import { getProcessMap, setBoundedLru } from "@/lib/process-cache";
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,10 @@ const CollaboratorRequestSchema = z.object({
     .max(200),
 });
 
-const buckets = new Map<string, { count: number; reset: number }>();
+const MAX_RATE_LIMIT_BUCKETS = 2_000;
+const buckets = getProcessMap<string, { count: number; reset: number }>(
+  "api:validate-collaborator:buckets",
+);
 
 function checkRateLimit(req: NextRequest): boolean {
   const key =
@@ -31,7 +35,7 @@ function checkRateLimit(req: NextRequest): boolean {
   }
   const current = buckets.get(key);
   if (!current || current.reset <= now) {
-    buckets.set(key, { count: 1, reset: now + 300000 });
+    setBoundedLru(buckets, key, { count: 1, reset: now + 300000 }, MAX_RATE_LIMIT_BUCKETS);
     return true;
   }
   if (current.count >= 20) return false;

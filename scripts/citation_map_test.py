@@ -24,7 +24,12 @@ class CitationTests(unittest.TestCase):
         self.assertTrue(rows[1]["grouped"])
         self.assertFalse(rows[0]["grouped"])
         self.assertRaises(ValueError,cm.parse,b'<!ENTITY bad>')
-        cm.database(":memory:").close()
+        mem=cm.database(":memory:")
+        try:
+            self.assertEqual(mem.execute("PRAGMA busy_timeout").fetchone()[0],60000)
+            self.assertEqual(mem.execute("PRAGMA synchronous").fetchone()[0],1)
+        finally:
+            mem.close()
 
     def test_idle_writer_and_document_fanout(self):
         import json,sqlite3,tempfile

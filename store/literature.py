@@ -144,11 +144,29 @@ def read_article(job):
     except (OSError,ValueError,ET.ParseError,LookupError,HTTPException):
         return ("retry",[],None,None)
 
+def is_lock_error(err):
+    msg = str(err).lower()
+    return "locked" in msg or "busy" in msg
+
+def write_tx(db, fn, retries=5, base_delay=0.25):
+    for attempt in range(retries + 1):
+        try:
+            result = fn()
+            db.commit()
+            return result
+        except sqlite3.OperationalError as err:
+            if db.in_transaction:
+                db.rollback()
+            if not is_lock_error(err) or attempt >= retries:
+                raise
+            time.sleep(min(base_delay * (2 ** attempt), 5.0))
+
 def open_db(path):
     db=sqlite3.connect(path,timeout=60)
     db.execute("PRAGMA busy_timeout=60000")
     db.executescript("""
     PRAGMA journal_mode=DELETE;
+    PRAGMA synchronous=NORMAL;
     CREATE TABLE IF NOT EXISTS papers(doi TEXT PRIMARY KEY,work TEXT,cursor TEXT,total INTEGER,updated INTEGER DEFAULT 0,due INTEGER DEFAULT 0,error TEXT);
     CREATE TABLE IF NOT EXISTS links(doi TEXT,wid TEXT,pmc TEXT,title TEXT,year INTEGER,state TEXT,checked INTEGER DEFAULT 0,contexts TEXT,xml TEXT,PRIMARY KEY(doi,wid));
     CREATE INDEX IF NOT EXISTS by_xml ON links(xml) WHERE xml IS NOT NULL;
@@ -219,7 +237,8 @@ def update(db,doi,work,cursor,now):
             if not doi.startswith("10."):
                 raise ValueError("identity mismatch")
             work=dict(id="OpenCitations",doi=doi)
-        db.execute("UPDATE papers SET work=? WHERE doi=?",(json.dumps(work),doi))
+        work_json=json.dumps(work)
+        write_tx(db,lambda:db.execute("UPDATE papers SET work=? WHERE doi=?",(work_json,doi)))
     else:
         work=json.loads(work)
     wid=work["id"].split("/")[-1]
@@ -232,22 +251,24 @@ def update(db,doi,work,cursor,now):
         rows,total,nxt=citation_page(wid,cursor)
     else:
         raise ValueError("invalid work")
-    generation=db.execute("SELECT generation FROM papers WHERE doi=?",(doi,)).fetchone()[0]
-    if not cursor:
-        generation=now
-    for row in rows:
-        key=row["id"] if row["id"].startswith("br/") else row["id"].split("/")[-1]
-        if not re.fullmatch(r"W[0-9]+|br/\d+",key) or key==wid:
-            continue
-        pmc=pmcid(row)
-        db.execute("""INSERT INTO links(doi,wid,pmc,title,year,state,generation) VALUES(?,?,?,?,?,?,?)
-        ON CONFLICT(doi,wid) DO UPDATE SET generation=excluded.generation,title=excluded.title,year=excluded.year,pmc=excluded.pmc,
-        state=CASE WHEN links.pmc<>excluded.pmc THEN excluded.state ELSE links.state END""",
-        (doi,key,pmc,(row.get("title") or key)[:360],row.get("publication_year"),"pending" if pmc else "metadata",generation))
-    if not nxt and generation and db.execute("SELECT count(*) FROM links WHERE doi=? AND generation=?",(doi,generation)).fetchone()[0]>=total:
-        db.execute("DELETE FROM links WHERE doi=? AND generation<>?",(doi,generation))
-    db.execute("UPDATE papers SET cursor=?,total=?,updated=?,due=?,error=NULL,generation=? WHERE doi=?",
-               (nxt,total,now,now+(0 if nxt else DAY*7),generation,doi))
+    def apply_updates():
+        generation=db.execute("SELECT generation FROM papers WHERE doi=?",(doi,)).fetchone()[0]
+        if not cursor:
+            generation=now
+        for row in rows:
+            key=row["id"] if row["id"].startswith("br/") else row["id"].split("/")[-1]
+            if not re.fullmatch(r"W[0-9]+|br/\d+",key) or key==wid:
+                continue
+            pmc=pmcid(row)
+            db.execute("""INSERT INTO links(doi,wid,pmc,title,year,state,generation) VALUES(?,?,?,?,?,?,?)
+            ON CONFLICT(doi,wid) DO UPDATE SET generation=excluded.generation,title=excluded.title,year=excluded.year,pmc=excluded.pmc,
+            state=CASE WHEN links.pmc<>excluded.pmc THEN excluded.state ELSE links.state END""",
+            (doi,key,pmc,(row.get("title") or key)[:360],row.get("publication_year"),"pending" if pmc else "metadata",generation))
+        if not nxt and generation and db.execute("SELECT count(*) FROM links WHERE doi=? AND generation=?",(doi,generation)).fetchone()[0]>=total:
+            db.execute("DELETE FROM links WHERE doi=? AND generation<>?",(doi,generation))
+        db.execute("UPDATE papers SET cursor=?,total=?,updated=?,due=?,error=NULL,generation=? WHERE doi=?",
+                   (nxt,total,now,now+(0 if nxt else DAY*7),generation,doi))
+    write_tx(db,apply_updates)
 
 def publish(path, data):
     tmp=path.with_suffix(".tmp")
@@ -287,52 +308,57 @@ def export(db,cases,root):
     publish(root/"monitoring.json",monitoring)
     publish(root/"index.json",summaries)
 
+def save_article_batch(db,jobs,results,now):
+    def apply_batch():
+        for job,result in zip(jobs,results):
+            state,contexts,url,frame=result
+            if frame:
+                digest,citing,refs,rows=frame
+                db.execute("INSERT OR REPLACE INTO extracted VALUES(?,?,?,?,?,?,?)",(job[0],job[1],url,digest,citing,json.dumps(refs),json.dumps(rows[0])))
+            db.execute("UPDATE links SET state=?,checked=?,contexts=?,xml=? WHERE doi=? AND wid=?",(state,now,json.dumps(contexts),url,job[0],job[1]))
+    write_tx(db,apply_batch)
+
 def run():
     db=open_db("literature.db")
-    root=Path("public")
-    root.mkdir(exist_ok=True)
-    records=request("https://pubbug.org/api/cases",timeout=60)["cases"]
-    cases=[c for c in records if re.fullmatch(r"[a-zA-Z0-9_-]+",c["caseId"]) and re.match(r"^(10\.\d+/|pmid:\d+$)",c["doi"],re.I)]
-    sources=sorted({c["doi"].lower() for c in cases})
-    db.executemany("INSERT OR IGNORE INTO papers(doi) VALUES(?)",[(d,) for d in sources])
-    db.commit()
-    db.execute("CREATE TEMP TABLE active(doi TEXT PRIMARY KEY)")
-    db.executemany("INSERT INTO active VALUES(?)",[(d,) for d in sources])
-    db.commit()
-    export(db,cases,root)
-    deadline=time.monotonic()+int(os.getenv("RUN_SECONDS","780"))
-    paused=False
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        while time.monotonic()<deadline:
-            now=int(time.time())
-            rows=[] if paused else db.execute("SELECT doi,work,cursor FROM papers JOIN active USING(doi) WHERE due<=? ORDER BY updated,doi LIMIT 20",(now,)).fetchall()
-            for doi,work,cursor in rows:
-                try:
-                    update(db,doi,work,cursor,now)
-                except (OSError,ValueError,KeyError,HTTPException) as err:
-                    code=getattr(err,"code",0)
-                    db.execute("UPDATE papers SET error=?,due=?,cursor=CASE WHEN ?=400 THEN NULL ELSE cursor END WHERE doi=?",(str(code),now+(DAY if code==404 else 1800),code,doi))
-                    if code in (401,429,403):
-                        paused=True
-                        break
-                finally:
-                    db.commit()
-            jobs=db.execute("""SELECT doi,wid,pmc,work FROM (
-            SELECT doi,wid,pmc,work,prior.last_seen,row_number() OVER (PARTITION BY doi ORDER BY checked,year DESC,wid) AS rank
-            FROM links JOIN (SELECT doi,max(checked) AS last_seen FROM links GROUP BY doi) prior USING(doi) JOIN papers USING(doi) JOIN active USING(doi) WHERE state='pending' OR (state='retry' AND checked<?) OR (state IN ('checked','unavailable') AND checked<?))
-            ORDER BY rank,last_seen,doi LIMIT 60""",(now-DAY,now-30*DAY)).fetchall()
-            results=list(pool.map(read_article,[(pmc,identifiers(json.loads(work))) for _,_,pmc,work in jobs]))
-            for job,result in zip(jobs,results):
-                state,contexts,url,frame=result
-                if frame:
-                    digest,citing,refs,rows=frame
-                    db.execute("INSERT OR REPLACE INTO extracted VALUES(?,?,?,?,?,?,?)",(job[0],job[1],url,digest,citing,json.dumps(refs),json.dumps(rows[0])))
-                db.execute("UPDATE links SET state=?,checked=?,contexts=?,xml=? WHERE doi=? AND wid=?",(state,now,json.dumps(contexts),url,job[0],job[1]))
-            db.commit()
-            export(db,cases,root)
-            print("indexed",db.execute("SELECT count(*) FROM papers WHERE updated>0").fetchone()[0],db.execute("SELECT state,count(*) FROM links GROUP BY state").fetchall(),flush=True)
-            if not rows and not jobs:
-                break
+    try:
+        root=Path("public")
+        root.mkdir(exist_ok=True)
+        records=request("https://pubbug.org/api/cases",timeout=60)["cases"]
+        cases=[c for c in records if re.fullmatch(r"[a-zA-Z0-9_-]+",c["caseId"]) and re.match(r"^(10\.\d+/|pmid:\d+$)",c["doi"],re.I)]
+        sources=sorted({c["doi"].lower() for c in cases})
+        write_tx(db,lambda:db.executemany("INSERT OR IGNORE INTO papers(doi) VALUES(?)",[(d,) for d in sources]))
+        db.execute("CREATE TEMP TABLE active(doi TEXT PRIMARY KEY)")
+        db.executemany("INSERT INTO active VALUES(?)",[(d,) for d in sources])
+        db.commit()
+        export(db,cases,root)
+        deadline=time.monotonic()+int(os.getenv("RUN_SECONDS","780"))
+        paused=False
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            while time.monotonic()<deadline:
+                now=int(time.time())
+                rows=[] if paused else db.execute("SELECT doi,work,cursor FROM papers JOIN active USING(doi) WHERE due<=? ORDER BY updated,doi LIMIT 20",(now,)).fetchall()
+                for doi,work,cursor in rows:
+                    try:
+                        update(db,doi,work,cursor,now)
+                    except (OSError,ValueError,KeyError,HTTPException) as err:
+                        code=getattr(err,"code",0)
+                        write_tx(db,lambda code=code,doi=doi:db.execute("UPDATE papers SET error=?,due=?,cursor=CASE WHEN ?=400 THEN NULL ELSE cursor END WHERE doi=?",(str(code),now+(DAY if code==404 else 1800),code,doi)))
+                        if code in (401,429,403):
+                            paused=True
+                            break
+                jobs=db.execute("""SELECT doi,wid,pmc,work FROM (
+                SELECT doi,wid,pmc,work,prior.last_seen,row_number() OVER (PARTITION BY doi ORDER BY checked,year DESC,wid) AS rank
+                FROM links JOIN (SELECT doi,max(checked) AS last_seen FROM links GROUP BY doi) prior USING(doi) JOIN papers USING(doi) JOIN active USING(doi) WHERE state='pending' OR (state='retry' AND checked<?) OR (state IN ('checked','unavailable') AND checked<?))
+                ORDER BY rank,last_seen,doi LIMIT 60""",(now-DAY,now-30*DAY)).fetchall()
+                results=list(pool.map(read_article,[(pmc,identifiers(json.loads(work))) for _,_,pmc,work in jobs]))
+                if jobs:
+                    save_article_batch(db,jobs,results,now)
+                export(db,cases,root)
+                print("indexed",db.execute("SELECT count(*) FROM papers WHERE updated>0").fetchone()[0],db.execute("SELECT state,count(*) FROM links GROUP BY state").fetchall(),flush=True)
+                if not rows and not jobs:
+                    break
+    finally:
+        db.close()
 
 if __name__=="__main__":
     run()

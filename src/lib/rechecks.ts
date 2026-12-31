@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readFallbackDataText } from "./data-file";
 import { replays } from "./domain/blacklight";
+import { getProcessSingleton } from "./process-cache";
 
 const source = "https://pmc-oa-opendata.s3.amazonaws.com/";
 const files = (pmc: string, ...names: string[]) =>
@@ -207,37 +208,35 @@ type WorkbookObservation = {
   notes: { text: string; reports?: unknown[] }[];
 };
 
-let workbookReplaysCache: Map<string, { title: string; url: string }> | undefined;
-
 function getWorkbookReplays() {
-  if (workbookReplaysCache) return workbookReplaysCache;
-  let raw: string;
-  try {
-    raw = readFileSync(join(process.cwd(), "data", "workbook-observations.json"), "utf8");
-  } catch (error) {
-    raw = readFallbackDataText("workbook-observations.json", error);
-  }
-  const workbooks = JSON.parse(raw) as WorkbookObservation[];
-  workbookReplaysCache = new Map(
-    workbooks.flatMap((p) => {
-      const note = p.notes.find((n) => "reports" in n && n.reports?.length);
-      return note
-        ? [
-            [
-              p.doi.toLowerCase(),
-              {
-                title: note.text,
-                url:
-                  "https://pubbug.org/paper/" +
-                  encodeURIComponent(p.doi) +
-                  "#observations",
-              },
-            ] as const,
-          ]
-        : [];
-    }),
-  );
-  return workbookReplaysCache;
+  return getProcessSingleton("rechecks:workbookReplays", () => {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "workbook-observations.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("workbook-observations.json", error);
+    }
+    const workbooks = JSON.parse(raw) as WorkbookObservation[];
+    return new Map(
+      workbooks.flatMap((p) => {
+        const note = p.notes.find((n) => "reports" in n && n.reports?.length);
+        return note
+          ? [
+              [
+                p.doi.toLowerCase(),
+                {
+                  title: note.text,
+                  url:
+                    "https://pubbug.org/paper/" +
+                    encodeURIComponent(p.doi) +
+                    "#observations",
+                },
+              ] as const,
+            ]
+          : [];
+      }),
+    );
+  });
 }
 
 export function replayFor(doi: string) {

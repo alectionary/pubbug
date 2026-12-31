@@ -6,12 +6,13 @@ import { caseReading } from "./domain/case-reading";
 import { paperDirectory, type PaperRow } from "./domain/paper-directory";
 import { unifiedCases, type CommunitySnapshot } from "./ledger";
 import { observationCatalog, type ObservedPaper } from "./paper-observations";
+import { getProcessSlot } from "./process-cache";
 import { searchCatalog, searchMetadata, type SearchCatalog } from "./search-metadata";
 
-let encoder:ReturnType<typeof loadEncoder> | undefined;
+const encoderSlot = getProcessSlot<ReturnType<typeof loadEncoder>>("discovery:encoder");
 function build(papers:ObservedPaper[], catalog:SearchCatalog) {
-  try { encoder ??= loadEncoder(process.env.PUBBUG_SEARCH_MODEL ?? "/srv/pubbug-search"); } catch { encoder=undefined; }
-  const encode=encoder;
+  try { encoderSlot.value ??= loadEncoder(process.env.PUBBUG_SEARCH_MODEL ?? "/srv/pubbug-search"); } catch { encoderSlot.value = undefined; }
+  const encode=encoderSlot.value;
   const cases=unifiedCases(null);
   const documents=paperDirectory(cases,null,papers);
   const passages=new Map<string,Passage[]>();
@@ -81,17 +82,23 @@ function build(papers:ObservedPaper[], catalog:SearchCatalog) {
 }
 
 type Supplement=ReturnType<typeof build>;
-let active: {snapshot:CommunitySnapshot|null; catalog:SearchCatalog; papers:ObservedPaper[]; supplement:Supplement; index:ReturnType<Supplement>} | undefined;
+const activeSlot = getProcessSlot<{
+  snapshot: CommunitySnapshot | null;
+  catalog: SearchCatalog;
+  papers: ObservedPaper[];
+  supplement: Supplement;
+  index: ReturnType<Supplement>;
+}>("discovery:active");
 function indexFor(papers:ObservedPaper[],snapshot:CommunitySnapshot|null) {
   const catalog=searchCatalog();
-  if (active?.papers!==papers || active.catalog!==catalog) {
+  if (activeSlot.value?.papers!==papers || activeSlot.value.catalog!==catalog) {
     const supplement=build(papers,catalog);
-    active={papers,catalog,snapshot,supplement,index:supplement(snapshot)};
-  } else if (active.snapshot!==snapshot) {
-    active.index=active.supplement(snapshot);
-    active.snapshot=snapshot;
+    activeSlot.value={papers,catalog,snapshot,supplement,index:supplement(snapshot)};
+  } else if (activeSlot.value.snapshot!==snapshot) {
+    activeSlot.value.index=activeSlot.value.supplement(snapshot);
+    activeSlot.value.snapshot=snapshot;
   }
-  return active.index;
+  return activeSlot.value.index;
 }
 
 export function discoveryReader(load:()=>Promise<CommunitySnapshot>,now=Date.now) {

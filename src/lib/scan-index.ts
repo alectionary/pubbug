@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { paperChecks, type CheckedPaper } from "./paper-checks";
+import { getProcessSlot } from "./process-cache";
 import {
   isLatestScannerVersion,
   isScanSuiteId,
@@ -127,15 +128,18 @@ type CachedDbEntry = {
   stats?: ScanIndexStats;
 };
 
-let cachedDb: CachedDbEntry | null = null;
-let cachedBundled:
-  | {
-      papers: ScannedPaperRecord[];
-      byId: Map<string, ScannedPaperRecord>;
-      stats: ScanIndexStats;
-      runs: ScanRunRecord[];
-    }
-  | null = null;
+type BundledScanIndex = {
+  papers: ScannedPaperRecord[];
+  byId: Map<string, ScannedPaperRecord>;
+  stats: ScanIndexStats;
+  runs: ScanRunRecord[];
+};
+
+const cachedDbSlot = getProcessSlot<CachedDbEntry | null>("scan-index:db");
+const cachedBundledSlot = getProcessSlot<BundledScanIndex>("scan-index:bundled");
+const bundledSearchSlot = getProcessSlot<ReturnType<typeof paperIndex<ScannedPaperRecord>>>(
+  "scan-index:bundledSearch",
+);
 
 function resolveDbPath(): string {
   const configured = process.env.PUBBUG_SCANS_DB;
@@ -186,33 +190,35 @@ function getCachedDbEntry(): CachedDbEntry | null {
   const dbPath = resolveDbPath();
   if (!dbPath) return null;
   const now = Date.now();
-  if (cachedDb && cachedDb.path === dbPath && now - cachedDb.checkedAt < STAT_TTL_MS) {
-    return cachedDb;
+  const existing = cachedDbSlot.value;
+  if (existing && existing.path === dbPath && now - existing.checkedAt < STAT_TTL_MS) {
+    return existing;
   }
   try {
     const st = statSync(dbPath);
     const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
-    if (cachedDb && cachedDb.path === dbPath && cachedDb.sig === sig) {
-      cachedDb.checkedAt = now;
-      return cachedDb;
+    if (existing && existing.path === dbPath && existing.sig === sig) {
+      existing.checkedAt = now;
+      return existing;
     }
-    if (cachedDb) {
+    if (existing) {
       try {
-        cachedDb.db.close();
+        existing.db.close();
       } catch {}
-      cachedDb = null;
+      cachedDbSlot.value = null;
     }
     const db = new DatabaseSync(dbPath, { readOnly: true });
     db.exec("CREATE VIRTUAL TABLE temp.search_terms USING fts5vocab(main, papers_fts, col)");
-    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
-    cachedDb = { path: dbPath, sig, checkedAt: now, db, stmts: createStatements(db) };
-    return cachedDb;
+    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
+    const entry: CachedDbEntry = { path: dbPath, sig, checkedAt: now, db, stmts: createStatements(db) };
+    cachedDbSlot.value = entry;
+    return entry;
   } catch {
-    if (cachedDb) {
+    if (cachedDbSlot.value) {
       try {
-        cachedDb.db.close();
+        cachedDbSlot.value.db.close();
       } catch {}
-      cachedDb = null;
+      cachedDbSlot.value = null;
     }
     return null;
   }
@@ -230,7 +236,7 @@ function emptySuiteStats(): Record<ScanSuiteId, SuiteCoverageStats> {
 }
 
 function bundledFromPaperChecks() {
-  if (cachedBundled) return cachedBundled;
+  if (cachedBundledSlot.value) return cachedBundledSlot.value;
   const papers: ScannedPaperRecord[] = [];
   const byId = new Map<string, ScannedPaperRecord>();
   const bySuite = emptySuiteStats();
@@ -368,8 +374,8 @@ function bundledFromPaperChecks() {
     bySuite,
   };
 
-  cachedBundled = { papers, byId, stats, runs };
-  return cachedBundled;
+  cachedBundledSlot.value = { papers, byId, stats, runs };
+  return cachedBundledSlot.value;
 }
 
 type DbPaperRow = {
@@ -727,8 +733,6 @@ function correctScanTerms(entry: CachedDbEntry, terms: string[], clauses: string
   return corrections;
 }
 
-let bundledSearch: ReturnType<typeof paperIndex<ScannedPaperRecord>> | undefined;
-
 function orderByClause(sort: ScanSortMode): string {
   switch (sort) {
     case "citations":
@@ -759,7 +763,7 @@ export function searchScanIndex(options: ScanSearchOptions = {}): ScanSearchResu
   if (!db || !dbEntry) {
     const bundled = bundledFromPaperChecks().papers;
     const ranked = q && !directId
-      ? (bundledSearch ??= paperIndex(bundled, () => ({})))(q)
+      ? (bundledSearchSlot.value ??= paperIndex(bundled, () => ({})))(q)
       : { rows: bundled, corrections: [] };
     const filtered = ranked.rows.filter((row) => {
       if (suite && !row.scans.some((s) => s.suiteId === suite)) return false;

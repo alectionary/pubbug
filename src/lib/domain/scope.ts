@@ -2,22 +2,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type contextsData from "../../../data/claim-context.json";
 import { readFallbackDataText } from "../data-file";
+import { getProcessSingleton } from "../process-cache";
 import { specialists } from "./specialist";
 
 type ContextsMap = typeof contextsData;
-let contextsCache: ContextsMap | undefined;
 
 function getContexts(): ContextsMap {
-  if (!contextsCache) {
+  return getProcessSingleton("scope:contexts", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "claim-context.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("claim-context.json", error);
     }
-    contextsCache = JSON.parse(raw) as ContextsMap;
-  }
-  return contextsCache;
+    return JSON.parse(raw) as ContextsMap;
+  });
 }
 import type { UnifiedCase } from "../ledger";
 import { caseReading } from "./case-reading";

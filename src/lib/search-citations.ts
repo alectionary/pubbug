@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import signals from "../../data/search-citations.json";
 import { normalizeWords } from "./domain/paper-search";
+import { getProcessSlot } from "./process-cache";
 
 type Signal = { wid:string; pmc:string; title:string; kind:string; index:number; digest:string };
 const sources: Record<string, Signal[]> = signals;
@@ -21,30 +22,32 @@ type CachedCitationDb = {
   recent: Prepared;
 };
 
-let cachedDb: CachedCitationDb | null = null;
+const cachedDbSlot = getProcessSlot<CachedCitationDb | null>("search-citations:db");
 
 function closeCitationDb() {
-  if (!cachedDb) return;
-  try { cachedDb.db.close(); } catch {}
-  cachedDb = null;
+  const existing = cachedDbSlot.value;
+  if (!existing) return;
+  try { existing.db.close(); } catch {}
+  cachedDbSlot.value = null;
 }
 
 function getCitationDb(path: string): CachedCitationDb | null {
   const now = Date.now();
-  if (cachedDb && cachedDb.path === path && now - cachedDb.checkedAt < STAT_TTL_MS) {
-    return cachedDb;
+  const existing = cachedDbSlot.value;
+  if (existing && existing.path === path && now - existing.checkedAt < STAT_TTL_MS) {
+    return existing;
   }
   try {
     const st = statSync(path);
     const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
-    if (cachedDb && cachedDb.path === path && cachedDb.sig === sig) {
-      cachedDb.checkedAt = now;
-      return cachedDb;
+    if (existing && existing.path === path && existing.sig === sig) {
+      existing.checkedAt = now;
+      return existing;
     }
     closeCitationDb();
     const db = new DatabaseSync(path, { readOnly: true });
-    db.exec("PRAGMA busy_timeout=100; PRAGMA query_only=ON;");
-    cachedDb = {
+    db.exec("PRAGMA busy_timeout=100; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
+    const entry: CachedCitationDb = {
       path,
       sig,
       checkedAt: now,
@@ -52,7 +55,8 @@ function getCitationDb(path: string): CachedCitationDb | null {
       verify: db.prepare("SELECT contexts,pmc,title FROM links WHERE doi=? AND wid=? AND state='checked'"),
       recent: db.prepare("SELECT wid,pmc,title FROM links WHERE doi=? ORDER BY year DESC, wid LIMIT 8"),
     };
-    return cachedDb;
+    cachedDbSlot.value = entry;
+    return entry;
   } catch {
     closeCitationDb();
     return null;

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { readFallbackDataText, readHeadFromDataFile } from "./data-file";
 import { doiToPaperSlug } from "./domain/paper-id";
+import { getProcessSingleton } from "./process-cache";
 import { normalizeIdentifier } from "./proof";
 import { replayFor } from "./rechecks";
 
@@ -70,77 +71,64 @@ const TOPICS: Record<string, string> = {
   retracted_source_dependency: "Retracted reference",
 };
 
-let auditLinksCache: AuditLinksData | undefined;
-let cohortCache: CohortData | undefined;
-let coverageCache: CoverageData | undefined;
-let aliasesCache: Record<string, string> | undefined;
-let citationsCache: Record<string, Citation> | undefined;
-let indexCache: ReportIndex | undefined;
-let totalsCache: ScanTotals | undefined;
-
 export function getAuditLinks(): AuditLinksData {
-  if (!auditLinksCache) {
+  return getProcessSingleton("external-reports:auditLinks", () => {
     let raw: string;
     try {
       raw = readFileSync("data/audit-links.json", "utf8");
     } catch (error) {
       raw = readFallbackDataText("audit-links.json", error);
     }
-    auditLinksCache = JSON.parse(raw) as AuditLinksData;
-  }
-  return auditLinksCache;
+    return JSON.parse(raw) as AuditLinksData;
+  });
 }
 
 export function getExternalReportsData(): CohortData {
-  if (!cohortCache) {
+  return getProcessSingleton("external-reports:cohort", () => {
     let raw: string;
     try {
       raw = readFileSync("data/external-reports.json", "utf8");
     } catch (error) {
       raw = readFallbackDataText("external-reports.json", error);
     }
-    cohortCache = JSON.parse(raw) as CohortData;
-  }
-  return cohortCache;
+    return JSON.parse(raw) as CohortData;
+  });
 }
 
 export function getCoverage(): CoverageData {
-  if (!coverageCache) {
+  return getProcessSingleton("external-reports:coverage", () => {
     let raw: string;
     try {
       raw = readFileSync("data/external-coverage.json", "utf8");
     } catch (error) {
       raw = readFallbackDataText("external-coverage.json", error);
     }
-    coverageCache = JSON.parse(raw) as CoverageData;
-  }
-  return coverageCache;
+    return JSON.parse(raw) as CoverageData;
+  });
 }
 
 function getAliases(): Record<string, string> {
-  if (!aliasesCache) {
+  return getProcessSingleton("external-reports:aliases", () => {
     let raw: string;
     try {
       raw = readFileSync("data/audit-aliases.json", "utf8");
     } catch (error) {
       raw = readFallbackDataText("audit-aliases.json", error);
     }
-    aliasesCache = JSON.parse(raw) as Record<string, string>;
-  }
-  return aliasesCache;
+    return JSON.parse(raw) as Record<string, string>;
+  });
 }
 
 export function getReportCitations(): Record<string, Citation> {
-  if (!citationsCache) {
+  return getProcessSingleton("external-reports:citations", () => {
     let raw: string;
     try {
       raw = readFileSync("data/report-citations.json", "utf8");
     } catch (error) {
       raw = readFallbackDataText("report-citations.json", error);
     }
-    citationsCache = JSON.parse(raw) as Record<string, Citation>;
-  }
-  return citationsCache;
+    return JSON.parse(raw) as Record<string, Citation>;
+  });
 }
 
 function readReleaseHeader(): string {
@@ -157,22 +145,22 @@ export const snapshot =
   readReleaseHeader();
 
 function getScanTotals(): ScanTotals {
-  if (totalsCache) return totalsCache;
-  const cohort = getExternalReportsData();
-  const screening = getCoverage();
-  const values = Object.values(screening.coverage);
-  totalsCache = {
-    papers: cohort.papers.length,
-    xml: values.filter((r) => r.article).length,
-    tested: values.filter((r) => r.workbooks).length,
-    matched: screening.matches,
-    pairs: values.reduce((n, r) => n + r.pairs, 0),
-  };
-  return totalsCache;
+  return getProcessSingleton("external-reports:totals", () => {
+    const cohort = getExternalReportsData();
+    const screening = getCoverage();
+    const values = Object.values(screening.coverage);
+    return {
+      papers: cohort.papers.length,
+      xml: values.filter((r) => r.article).length,
+      tested: values.filter((r) => r.workbooks).length,
+      matched: screening.matches,
+      pairs: values.reduce((n, r) => n + r.pairs, 0),
+    };
+  });
 }
 
 function getIndex(): ReportIndex {
-  if (indexCache) return indexCache;
+  return getProcessSingleton("external-reports:index", () => {
   const cohort = getExternalReportsData();
   const mappings = getAliases();
   const registry = getAuditLinks();
@@ -285,8 +273,8 @@ function getIndex(): ReportIndex {
     new Set(directory.flatMap((p) => p.links.map((l) => l.source))),
   ).toSorted();
 
-  indexCache = { byId, slugs, directory, sources };
-  return indexCache;
+  return { byId, slugs, directory, sources };
+  });
 }
 
 function lazyArrayProxy<T>(load: () => T[]): T[] {

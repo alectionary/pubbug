@@ -10,6 +10,7 @@ import { leads } from "@/lib/checks";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
 import { auditLibraryCopy } from "@/lib/mirror";
+import { getProcessMap, setBoundedLru } from "@/lib/process-cache";
 import { community } from "@/lib/store";
 
 const AuditRequestSchema = z.object({
@@ -20,7 +21,8 @@ const AuditRequestSchema = z.object({
   extraText: z.string().max(40000).optional(),
 });
 
-const buckets = new Map<string, { count: number; reset: number }>();
+const MAX_RATE_LIMIT_BUCKETS = 2_000;
+const buckets = getProcessMap<string, { count: number; reset: number }>("api:audit:buckets");
 
 function checkRateLimit(req: NextRequest): boolean {
   const key =
@@ -35,7 +37,7 @@ function checkRateLimit(req: NextRequest): boolean {
   }
   const current = buckets.get(key);
   if (!current || current.reset <= now) {
-    buckets.set(key, { count: 1, reset: now + 300000 });
+    setBoundedLru(buckets, key, { count: 1, reset: now + 300000 }, MAX_RATE_LIMIT_BUCKETS);
     return true;
   }
   if (current.count >= 25) return false;

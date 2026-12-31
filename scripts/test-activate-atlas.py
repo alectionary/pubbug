@@ -109,6 +109,7 @@ class Cutover(unittest.TestCase):
         self.running = {"3279"}
         self.warm = set()
         self.checked = set()
+        self.predeploy_paths = set()
         self.bad = None
         self.transient_timeouts = 0
         self.reloads = 0
@@ -171,6 +172,10 @@ class Cutover(unittest.TestCase):
         port = self.live if public else url.split(":")[2].split("/")[0]
         self.assertIn(port, self.running)
         path = "/" + url.split("/", 3)[3]
+        if port == "3279" and public and self.reloads == 0:
+            self.predeploy_paths.add(path)
+            if self.bad == "old-heavy" and path != "/api/version":
+                raise subprocess.CalledProcessError(28, args)
         if port == "3280":
             (self.checked if public else self.warm).add(path)
             if self.bad == "public" and public:
@@ -214,11 +219,20 @@ class Cutover(unittest.TestCase):
 
     def test_promote_after_health_checks_and_keep_old_chunks(self):
         deploy.activate("b" * 40, self.new)
+        self.assertEqual(self.predeploy_paths, {"/api/version"})
         self.assertEqual(self.running, {"3280"})
         self.assertEqual(self.live, "3280")
         self.assertEqual((self.root / "current").resolve(), self.new)
         self.assertEqual((self.new / ".next/static/a.js").read_text(), "a")
         self.assertFalse((self.root / "active/static/a.js").exists())
+
+    def test_predeploy_check_survives_overloaded_old_slot_heavy_endpoints(self):
+        self.bad = "old-heavy"
+        deploy.activate("b" * 40, self.new)
+        self.assertEqual(self.predeploy_paths, {"/api/version"})
+        self.assertEqual(self.live, "3280")
+        self.assertEqual(self.running, {"3280"})
+        self.assertEqual((self.root / "current").resolve(), self.new)
 
     def test_promote_retries_transient_post_reload_timeout(self):
         self.transient_timeouts = 2

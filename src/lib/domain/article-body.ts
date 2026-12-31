@@ -1,21 +1,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readFallbackDataText } from "../data-file";
+import { getProcessSingleton } from "../process-cache";
 
 type ArticleEntry = { revision: string | null; paragraphs: string[] };
-let articlesCache: Record<string, ArticleEntry> | undefined;
 
 function getArticles(): Record<string, ArticleEntry> {
-  if (!articlesCache) {
+  return getProcessSingleton("article-body:data", () => {
     let raw: string;
     try {
       raw = readFileSync(join(process.cwd(), "data", "article-bodies.json"), "utf8");
     } catch (error) {
       raw = readFallbackDataText("article-bodies.json", error);
     }
-    articlesCache = JSON.parse(raw) as Record<string, ArticleEntry>;
-  }
-  return articlesCache;
+    return JSON.parse(raw) as Record<string, ArticleEntry>;
+  });
 }
 
 export function articleBody(id: string | undefined, revision: string | undefined) {

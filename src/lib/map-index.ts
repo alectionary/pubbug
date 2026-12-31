@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { SourceRef } from "./domain/map-sources";
+import { getProcessMap } from "./process-cache";
 
 export type TableHit={anchor:string;label:string;row:number;grouped:boolean;inferred?:boolean;numbers:string[]};
 export type Citing={wid:string;pmc:string;year:number|null;title:string;state:string;xml:string|null;citing:string;tables:TableHit[];retracted?:boolean};
@@ -18,7 +19,7 @@ type CachedMapDb={
   mapped:boolean;
   stmts:Map<string,Prepared>;
 };
-const mapDbPool=new Map<string,CachedMapDb>();
+const mapDbPool=getProcessMap<string,CachedMapDb>("map-index:dbPool");
 
 function fileSig(path:string):string{
   try{
@@ -60,7 +61,7 @@ function getMapDb(dir:string):CachedMapDb|null{
   }
   try{
     const db=new DatabaseSync(litPath,{readOnly:true});
-    db.exec("PRAGMA busy_timeout=250; PRAGMA query_only=ON;");
+    db.exec("PRAGMA busy_timeout=250; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
     let mapped=false;
     if(mapSig!=="missing"){
       try{

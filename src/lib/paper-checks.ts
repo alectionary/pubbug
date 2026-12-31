@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { CalculationMatch } from "./domain/calculation-review";
 import { searchIdentifier } from "./domain/paper-directory";
 import type { UnifiedCase } from "./ledger";
+import { getProcessLazyArray, getProcessSingleton } from "./process-cache";
 
 export type CheckedPaper = {
   doi: string;
@@ -29,53 +30,27 @@ function keys(row: {
   );
 }
 
-const lazyChecks: CheckedPaper[] = [];
-let checksLoaded = false;
-let cachedIndex: Map<string, CheckedPaper> | undefined;
-
-export function loadPaperChecks(): CheckedPaper[] {
-  if (!checksLoaded) {
-    const rows = readFileSync(join(process.cwd(), "data/paper-checks.jsonl"), "utf8")
+const { ensure: loadPaperChecks, proxy: paperChecks } = getProcessLazyArray<CheckedPaper>(
+  "paper-checks:rows",
+  () =>
+    readFileSync(join(process.cwd(), "data/paper-checks.jsonl"), "utf8")
       .trim()
       .split("\n")
       .filter(Boolean)
-      .map((line) => JSON.parse(line) as CheckedPaper);
-    lazyChecks.push(...rows);
-    checksLoaded = true;
-  }
-  return lazyChecks;
-}
+      .map((line) => JSON.parse(line) as CheckedPaper),
+);
+
+export { loadPaperChecks, paperChecks };
 
 function loadPaperCheckIndex(): Map<string, CheckedPaper> {
-  if (!cachedIndex) {
-    cachedIndex = new Map(
-      loadPaperChecks().flatMap((row) => keys(row).map((id) => [id, row] as const)),
-    );
-  }
-  return cachedIndex;
+  return getProcessSingleton(
+    "paper-checks:index",
+    () =>
+      new Map(
+        loadPaperChecks().flatMap((row) => keys(row).map((id) => [id, row] as const)),
+      ),
+  );
 }
-
-export const paperChecks: CheckedPaper[] = new Proxy(lazyChecks, {
-  get(target, prop) {
-    loadPaperChecks();
-    const value: unknown = Reflect.get(target, prop, target);
-    return typeof value === "function"
-      ? (value as (...args: unknown[]) => unknown).bind(target)
-      : value;
-  },
-  has(target, prop) {
-    loadPaperChecks();
-    return Reflect.has(target, prop);
-  },
-  ownKeys(target) {
-    loadPaperChecks();
-    return Reflect.ownKeys(target);
-  },
-  getOwnPropertyDescriptor(target, prop) {
-    loadPaperChecks();
-    return Reflect.getOwnPropertyDescriptor(target, prop);
-  },
-});
 
 export function savedChecks(identifier: string) {
   return loadPaperCheckIndex().get((searchIdentifier(identifier) || identifier).toLowerCase());

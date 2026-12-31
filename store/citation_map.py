@@ -11,9 +11,11 @@ from literature import identifiers, request, PMC, DAY
 from article_xml import parse,header,bibliography,tables,extract
 
 def database(path):
-    db=sqlite3.connect(path,uri=True)
+    db=sqlite3.connect(path,uri=True,timeout=60)
+    db.execute("PRAGMA busy_timeout=60000")
     db.executescript("""
     PRAGMA journal_mode=DELETE;
+    PRAGMA synchronous=NORMAL;
     CREATE TABLE IF NOT EXISTS sources(doi TEXT,version TEXT,digest TEXT,checked INTEGER,payload TEXT,PRIMARY KEY(doi,version));
     CREATE TABLE IF NOT EXISTS hits(doi TEXT,wid TEXT,xml TEXT,citing TEXT,checked INTEGER,payload TEXT,PRIMARY KEY(doi,wid));
     CREATE TABLE IF NOT EXISTS attempts(doi TEXT,wid TEXT,due INTEGER,PRIMARY KEY(doi,wid));
@@ -121,44 +123,51 @@ def batch(db,shared):
 
 def run():
     db=database("map.db")
-    db.execute("ATTACH 'file:/srv/pubbug-literature/literature.db?mode=ro' AS lit")
-    for _ in range(30):
-        if db.execute("SELECT 1 FROM lit.sqlite_master WHERE name='by_xml'").fetchone():
-            break
-        time.sleep(2)
-    else:
-        raise RuntimeError("install the literature worker first")
-    shared=queue(db,int(time.time()))
-    deadline=time.monotonic()+500
-    with concurrent.futures.ThreadPoolExecutor(3) as pool:
-        while time.monotonic()<deadline and shutil.disk_usage(".").free>6*1024**3 and Path("map.db").stat().st_size<1200*1024**2:
-            now=int(time.time())
-            jobs=[]
-            for doi,work in db.execute("""SELECT p.doi,p.work FROM lit.papers p LEFT JOIN attempts a ON a.doi=p.doi AND a.wid=''
-                WHERE p.work IS NOT NULL AND coalesce(a.due,0)<=? ORDER BY p.doi='10.1371/journal.pone.0201264' DESC,p.doi""",(now,)):
-                pmc=identifiers(json.loads(work))["pmcid"].upper()
-                if pmc:
-                    jobs.append((doi,"",pmc,work,""))
-                    if len(jobs)==12:
-                        break
-            with db:
-                pending=list(batch(db,shared))
-            if not jobs and not pending:
+    try:
+        db.execute("ATTACH 'file:/srv/pubbug-literature/literature.db?mode=ro' AS lit")
+        for _ in range(30):
+            if db.execute("SELECT 1 FROM lit.sqlite_master WHERE name='by_xml'").fetchone():
                 break
-            for (doi,_,_,_,_),result in zip(jobs,pool.map(load,jobs)):
+            time.sleep(2)
+        else:
+            raise RuntimeError("install the literature worker first")
+        shared=queue(db,int(time.time()))
+        deadline=time.monotonic()+500
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            while time.monotonic()<deadline and shutil.disk_usage(".").free>6*1024**3 and Path("map.db").stat().st_size<1200*1024**2:
+                now=int(time.time())
+                jobs=[]
+                cur=db.execute("""SELECT p.doi,p.work FROM lit.papers p LEFT JOIN attempts a ON a.doi=p.doi AND a.wid=''
+                    WHERE p.work IS NOT NULL AND coalesce(a.due,0)<=? ORDER BY p.doi='10.1371/journal.pone.0201264' DESC,p.doi""",(now,))
+                try:
+                    for doi,work in cur:
+                        pmc=identifiers(json.loads(work))["pmcid"].upper()
+                        if pmc:
+                            jobs.append((doi,"",pmc,work,""))
+                            if len(jobs)==12:
+                                break
+                finally:
+                    cur.close()
                 with db:
-                    db.execute("INSERT OR REPLACE INTO attempts VALUES(?,?,?)",(doi,"",now+(7*DAY if result else DAY)))
-                    if not result:
-                        continue
-                    for version,digest,payload in result:
-                        db.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?)",(doi,version,digest,now,json.dumps(payload)))
-                    db.execute("DELETE FROM mentions WHERE doi=?",(doi,))
-                    db.executemany("INSERT INTO mentions VALUES(?,?)",[(doi,code) for code in result[-1][2]["accessions"]])
-            results=list(pool.map(process,pending))
-            with db:
-                for job,result in zip(pending,results):
-                    save(db,job,result,now)
-            time.sleep(1)
+                    pending=list(batch(db,shared))
+                if not jobs and not pending:
+                    break
+                for (doi,_,_,_,_),result in zip(jobs,pool.map(load,jobs)):
+                    with db:
+                        db.execute("INSERT OR REPLACE INTO attempts VALUES(?,?,?)",(doi,"",now+(7*DAY if result else DAY)))
+                        if not result:
+                            continue
+                        for version,digest,payload in result:
+                            db.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?)",(doi,version,digest,now,json.dumps(payload)))
+                        db.execute("DELETE FROM mentions WHERE doi=?",(doi,))
+                        db.executemany("INSERT INTO mentions VALUES(?,?)",[(doi,code) for code in result[-1][2]["accessions"]])
+                results=list(pool.map(process,pending))
+                with db:
+                    for job,result in zip(pending,results):
+                        save(db,job,result,now)
+                time.sleep(1)
+    finally:
+        db.close()
 
 if __name__=="__main__":
     run()
