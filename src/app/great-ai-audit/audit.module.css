@@ -239,7 +239,7 @@
   transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease);
 }
 
-.searchInput:focus {
+.page .searchInput:focus {
   background: var(--surface);
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--wash);
@@ -2136,7 +2136,7 @@
 }
 
 @media (scripting: enabled) {
-  .ledgerCard[data-collapsed="true"] {
+  .page article.ledgerCard[data-collapsed="true"] {
     display: none;
   }
 }
