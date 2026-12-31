@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -37,6 +38,7 @@ export function HeroSearch({
   const [failed, setFailed] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [results, setResults] = useState<ReportResults | null>(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   const engineRef = useRef<ReturnType<typeof directorySearch> | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -63,6 +65,7 @@ export function HeroSearch({
       const next = event.currentTarget.value;
       setQuery(next);
       setDismissed(false);
+      setActiveIndex(-1);
 
       if (timerRef.current !== null) {
         clearTimeout(timerRef.current);
@@ -95,6 +98,7 @@ export function HeroSearch({
           return;
         }
         setResults(response);
+        setActiveIndex(-1);
       }
 
       timerRef.current = setTimeout(
@@ -108,18 +112,46 @@ export function HeroSearch({
     [ensureEngine, localReady],
   );
 
-  const handleKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Escape") return;
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    sequenceRef.current += 1;
-    setSearching(false);
-    setFailed(false);
-    setResults(null);
-    setDismissed(true);
-  }, []);
+  const previewItems = useMemo(
+    () => (results !== null ? results.items.slice(0, 5) : []),
+    [results],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Escape") {
+        if (timerRef.current !== null) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        sequenceRef.current += 1;
+        setSearching(false);
+        setFailed(false);
+        setResults(null);
+        setActiveIndex(-1);
+        setDismissed(true);
+        return;
+      }
+      if (previewItems.length === 0 || dismissed) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setActiveIndex((prev) =>
+          prev < previewItems.length - 1 ? prev + 1 : 0,
+        );
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setActiveIndex((prev) =>
+          prev > 0 ? prev - 1 : previewItems.length - 1,
+        );
+      } else if (event.key === "Enter" && activeIndex >= 0) {
+        const chosen = previewItems[activeIndex];
+        if (!chosen) return;
+        event.preventDefault();
+        window.location.assign(chosen.href);
+      }
+    },
+    [activeIndex, dismissed, previewItems],
+  );
 
   const handleClear = useCallback(() => {
     if (timerRef.current !== null) {
@@ -131,6 +163,7 @@ export function HeroSearch({
     setSearching(false);
     setFailed(false);
     setResults(null);
+    setActiveIndex(-1);
     setDismissed(false);
     inputRef.current?.focus();
   }, []);
@@ -236,9 +269,10 @@ export function HeroSearch({
             </a>
           </div>
 
-          {results !== null && results.items.length > 0 && (
+          {previewItems.length > 0 && (
             <ul className={styles.liveList}>
-              {results.items.slice(0, 5).map((item) => {
+              {previewItems.map((item, idx) => {
+                const isActive = idx === activeIndex;
                 const citation = [item.journal, item.year || ""]
                   .filter(Boolean)
                   .join(" · ");
@@ -255,8 +289,16 @@ export function HeroSearch({
                   .join(" · ");
 
                 return (
-                  <li key={item.id} className={styles.liveItem}>
-                    <a className={styles.liveItemLink} href={item.href}>
+                  <li
+                    key={item.id}
+                    className={styles.liveItem}
+                    data-active={isActive ? "true" : undefined}
+                  >
+                    <a
+                      className={styles.liveItemLink}
+                      href={item.href}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                    >
                       <span className={styles.liveItemMain}>
                         <span className={styles.liveItemTitle}>
                           {item.title || item.id}

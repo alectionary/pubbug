@@ -708,6 +708,11 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
     { id: "nuanced", label: "Nuanced check", count: counts.nuanced },
   ];
 
+  const displayedWhenCollapsed =
+    !showAll && !isFiltered && visibleRechecks.length > 6
+      ? 6
+      : visibleRechecks.length;
+
   return (
     <div className={styles.ledgerWrap}>
       <div className={styles.ledgerControls}>
@@ -761,7 +766,20 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
       </div>
 
       <div className={styles.ledgerMeta} role="status" aria-live="polite">
-        Showing {visibleRechecks.length} of {rechecks.length} rechecks
+        {displayedWhenCollapsed < visibleRechecks.length ? (
+          <>
+            <span className={styles.jsOnly}>
+              Showing {displayedWhenCollapsed} of {rechecks.length} rechecks
+            </span>
+            <span className={styles.noJsOnly}>
+              Showing {visibleRechecks.length} of {rechecks.length} rechecks
+            </span>
+          </>
+        ) : (
+          <>
+            Showing {visibleRechecks.length} of {rechecks.length} rechecks
+          </>
+        )}
       </div>
 
       {visibleRechecks.length === 0 ? (
@@ -1281,8 +1299,11 @@ export function AuditLandscape({
             {overlaps.topPairs.map((item) => (
               <li key={item.pair} className={styles.pairRow}>
                 <span className={styles.pairName}>{item.pair}</span>
-                <strong className={styles.pairCount}>
-                  {formatNumber(item.papers)} shared papers
+                <strong
+                  className={styles.pairCount}
+                  aria-label={formatNumber(item.papers) + " shared papers"}
+                >
+                  {formatNumber(item.papers)} papers
                 </strong>
               </li>
             ))}

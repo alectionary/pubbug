@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { RotateCcw } from "lucide-react";
 import AuditDemo, { type AuditDemoVariant } from "./AuditDemo";
 import styles from "./audit.module.css";
@@ -45,14 +45,45 @@ const casesById: Record<
 export function AuditShowcase() {
   const [variant, setVariant] = useState<AuditDemoVariant>("wood");
   const [take, setTake] = useState(0);
+  const buttonRefs = useRef<Record<AuditDemoVariant, HTMLButtonElement | null>>({
+    wood: null,
+    flies: null,
+    engineering: null,
+  });
   const current = casesById[variant];
+
+  const handleSwitchKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % caseOrder.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + caseOrder.length) % caseOrder.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = caseOrder.length - 1;
+    }
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    const nextVariant = caseOrder[nextIndex];
+    if (!nextVariant) return;
+    setVariant(nextVariant);
+    setTake((n) => n + 1);
+    buttonRefs.current[nextVariant]?.focus();
+  };
 
   return (
     <figure className={styles.showcase} aria-label="Independent spreadsheet recheck demonstration">
       <div className={styles.stageSwitcher} role="group" aria-label="Choose a recheck walkthrough">
-        {caseOrder.map((id) => (
+        {caseOrder.map((id, index) => (
           <button
             key={id}
+            ref={(el) => {
+              buttonRefs.current[id] = el;
+            }}
             type="button"
             className={styles.stageSwitchBtn}
             aria-pressed={variant === id}
@@ -60,6 +91,7 @@ export function AuditShowcase() {
               setVariant(id);
               setTake((n) => n + 1);
             }}
+            onKeyDown={(event) => handleSwitchKeyDown(event, index)}
           >
             {casesById[id].label}
           </button>
@@ -69,7 +101,9 @@ export function AuditShowcase() {
         <AuditDemo key={variant + "-" + String(take)} variant={variant} />
       </div>
       <figcaption className={styles.showcaseCaption}>
-        <span className={styles.srOnly}>{current.transcript}</span>
+        <span className={styles.srOnly} aria-live="polite">
+          {current.transcript}
+        </span>
         <span>
           <a href={current.href}>{current.linkLabel}</a>, {current.note}
         </span>
