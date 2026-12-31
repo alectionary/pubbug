@@ -1,0 +1,257 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { require as tsReq } from "./load-engine.mjs";
+
+const { auditStataCodeFile } = tsReq("../src/lib/forensics/stata-code-audit.ts");
+const { auditMlCodeFiles } = tsReq("../src/lib/forensics/code-audit.ts");
+
+test("Anti-FP guard 1: stata_missing_gt_trap suppresses conjoined/adjacent finite upper bounds and self-propagating arithmetic replace", () => {
+  const cleanDo = [
+    "use clinical.dta, clear",
+    "gen x_week = -4 if x >= -28 & x <= -22",
+    "keep if time_end >= -13 & time_end < 34",
+    "keep if ageatprimary >= 18",
+    "keep if ageatprimary <= 100",
+    "replace q28weight = q28weight / 100 if q28weight > 99999",
+    "replace q28weight = q28weight / 10 if q28weight > 9999",
+  ].join("\n");
+
+  const cleanHits = auditStataCodeFile({ name: "clean_gt.do", content: cleanDo }).filter(
+    (f) => f.rule === "stata_missing_gt_trap",
+  );
+  assert.equal(cleanHits.length, 0);
+
+  const tpDo = [
+    "use clinical.dta, clear",
+    "gen los_bin = 1 if los_CHE > 3",
+    "replace los_bin = 0 if los_bin == .",
+    "keep if bridge_duration_num > 450",
+    "replace flag = 1 if score >= 50",
+  ].join("\n");
+
+  const tpHits = auditStataCodeFile({ name: "tp_gt.do", content: tpDo }).filter(
+    (f) => f.rule === "stata_missing_gt_trap",
+  );
+  assert.deepEqual(
+    tpHits.map((f) => f.line),
+    [2, 4, 5],
+  );
+});
+
+test("Anti-FP guard 2: stata_hardcoded_row_replace suppresses post-set-obs table appends while still catching raw dataset overrides", () => {
+  const benignAppend = [
+    "use survey.dta, clear",
+    "collapse (mean) treat_correct, by(study case type)",
+    "set obs 10",
+    'replace study = "Bihar" in 9',
+    'replace study = "Bihar" in 10',
+    'replace type = "Vignette" in 9',
+  ].join("\n");
+
+  const benignHits = auditStataCodeFile({
+    name: "figures.do",
+    content: benignAppend,
+  }).filter((f) => f.rule === "stata_hardcoded_row_replace");
+  assert.equal(benignHits.length, 0);
+
+  const tpOverride = [
+    "use survey.dta, clear",
+    "replace outcome = 99 in 14",
+  ].join("\n");
+
+  const tpHits = auditStataCodeFile({
+    name: "tamper.do",
+    content: tpOverride,
+  }).filter((f) => f.rule === "stata_hardcoded_row_replace");
+  assert.equal(tpHits.length, 1);
+  assert.equal(tpHits[0]?.line, 2);
+});
+
+test("stata_cond_bool_missing_gt: catches unguarded cond(v > k, ...) and bare boolean gen=(v > k) while suppressing bounded/if-guarded forms", () => {
+  const script = [
+    "use workers.dta, clear",
+    "g higher_educ = cond(educ > 40, 1, 0)",
+    "g unemp_prob = cond(time_end >= 0 & job_spell == 0, 1, 0)",
+    "gen byte high_bmi = (bmi > 30)",
+    "g secondary = cond(educ > 20 & educ <= 40, 1, 0)",
+    "g safe_cond = cond(educ > 40 & !missing(educ), 1, 0)",
+    "gen byte weekly = (sexfreq >= 4) if sf_asked",
+    "gen byte post = (year >= 2018)",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "cond_gt.do", content: script }).filter(
+    (f) => f.rule === "stata_cond_bool_missing_gt",
+  );
+  assert.deepEqual(
+    hits.map((f) => f.line),
+    [2, 3, 4],
+  );
+});
+
+test("stata_contradictory_if: catches mutually exclusive == / != and impossible numeric bounds with 0 FPs on valid conjunctions", () => {
+  const script = [
+    "use birth.dta, clear",
+    "replace q31alac = . if (q25babies == 1 | q25babies == .) & q30aapg == . & q30aapg != . & q45astatus == .",
+    "keep if age > 50 & age < 30",
+    "replace q31blac = . if q30bapg == . & q31blac != .",
+    "keep if age >= 18 & age <= 65",
+    "keep if x == 1 | x != 1",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "contra.do", content: script }).filter(
+    (f) => f.rule === "stata_contradictory_if",
+  );
+  assert.deepEqual(
+    hits.map((f) => f.line),
+    [2, 3],
+  );
+});
+
+test("stata_local_scope_in_program: catches top-level local referenced inside program define and suppresses locally/syntax-bound locals", () => {
+  const script = [
+    'local treated_ids "1 2 3 6 9"',
+    "program define make_did_vars",
+    "    syntax, POLICYYEAR(integer)",
+    "    gen byte treat = 0",
+    "    foreach i of local treated_ids {",
+    "        replace treat = 1 if id == `i'",
+    "    }",
+    "end",
+    "program define safe_prog",
+    "    syntax, TREATED_IDS(numlist)",
+    "    foreach i of local treated_ids {",
+    "        replace treat = 1 if id == `i'",
+    "    }",
+    "end",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "scope.do", content: script }).filter(
+    (f) => f.rule === "stata_local_scope_in_program",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 5);
+  assert.equal(hits[0]?.severity, "CRITICAL");
+});
+
+test("stata_inlist_string_limit: catches string inlist() with >=11 total args and ignores <=10 args or numeric inlist()", () => {
+  const script = [
+    'replace Area = 2 if inlist(prov, "a","b","c","d","e","f","g","h","i","j")',
+    'replace Area = 1 if inlist(prov, "a","b","c","d","e","f","g","h","i")',
+    "replace flag = 1 if inlist(code, 1,2,3,4,5,6,7,8,9,10,11,12)",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "inlist.do", content: script }).filter(
+    (f) => f.rule === "stata_inlist_string_limit",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 1);
+});
+
+test("stata_negative_macro_varname: catches negative forvalues macro in varname and literal hyphenated varnames", () => {
+  const script = [
+    "local lead_min = -4",
+    "local lag_max = 3",
+    "forvalues k = `lead_min'/`lag_max' {",
+    "    gen evt_`k' = (rel == `k')",
+    "}",
+    "drop evt_-1",
+    "forvalues m = 1/5 {",
+    "    gen ok_`m' = (rel == `m')",
+    "}",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "negvar.do", content: script }).filter(
+    (f) => f.rule === "stata_negative_macro_varname",
+  );
+  assert.deepEqual(
+    hits.map((f) => f.line),
+    [4, 6],
+  );
+});
+
+test("stata_summarize_multivar_r_return: catches r(mean) after multi-variable summarize and suppresses single-var summarize", () => {
+  const script = [
+    "summarize res_share hhi total_twh, detail",
+    'display "Mean RES share: " %5.1f (r(mean)*100) "%"',
+    "summarize res_share",
+    'display "Actual RES share: " %5.1f (r(mean)*100) "%"',
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "sumr.do", content: script }).filter(
+    (f) => f.rule === "stata_summarize_multivar_r_return",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 2);
+});
+
+test("stata_bare_if_truthy_after_merge: catches bare keep/drop if var after unrestricted merge and suppresses keep(3) or known non-missing flags", () => {
+  const script = [
+    "use calls.dta, clear",
+    "merge m:1 date using holidays.dta",
+    "gen pre_period = (_m == 1)",
+    "drop _m",
+    "preserve",
+    "keep if vacation_create_time",
+    "restore",
+    "drop if pre_period",
+    "use calls.dta, clear",
+    "merge m:1 date using holidays.dta, keep(3) nogen",
+    "keep if vacation_create_time",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "merge_bare.do", content: script }).filter(
+    (f) => f.rule === "stata_bare_if_truthy_after_merge",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 6);
+});
+
+test("stata_sequential_scaling_shadow: catches ascending division thresholds and allows descending order", () => {
+  const script = [
+    "replace q31lac = q31lac/10 if q31lac > 50",
+    "replace q31lac = q31lac/100 if q31lac > 100",
+    "replace q28weight = q28weight/100 if q28weight > 99999",
+    "replace q28weight = q28weight/10 if q28weight > 9999",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "scale.do", content: script }).filter(
+    (f) => f.rule === "stata_sequential_scaling_shadow",
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.line, 1);
+});
+
+test("auditMlCodeFiles dispatches all 8 new Stata rules end-to-end", () => {
+  const mega = [
+    'local treated "1 2"',
+    "program define mk",
+    "  foreach i of local treated {",
+    "  }",
+    "end",
+    "g hi = cond(educ > 40, 1, 0)",
+    "replace x = . if a == . & a != .",
+    'replace r = 2 if inlist(p,"1","2","3","4","5","6","7","8","9","10")',
+    "drop evt_-1",
+    "summarize a b",
+    "di r(mean)",
+    "merge m:1 id using other.dta",
+    "keep if holiday_flag",
+    "replace lac = lac/10 if lac > 50",
+    "replace lac = lac/100 if lac > 100",
+  ].join("\n");
+
+  const report = auditMlCodeFiles([{ name: "mega.do", content: mega }], "test-mega");
+  const rules = new Set(report.findings.map((f) => f.rule));
+  for (const expected of [
+    "stata_local_scope_in_program",
+    "stata_cond_bool_missing_gt",
+    "stata_contradictory_if",
+    "stata_inlist_string_limit",
+    "stata_negative_macro_varname",
+    "stata_summarize_multivar_r_return",
+    "stata_bare_if_truthy_after_merge",
+    "stata_sequential_scaling_shadow",
+  ]) {
+    assert.ok(rules.has(expected), `Missing expected rule ${expected}`);
+  }
+});
