@@ -8,7 +8,7 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { ReportResults } from "@/lib/report-engine";
 import { directorySearch } from "../investigations/rechecks/directory-search";
 import styles from "./audit.module.css";
@@ -139,7 +139,7 @@ export function HeroSearch({
       );
     }
     if (failed) {
-      return "Live preview unavailable — press Search for the full directory.";
+      return "Live preview unavailable. Press Search for the full directory.";
     }
     if (results === null) return "";
     if (results.total === 0) {
@@ -153,7 +153,7 @@ export function HeroSearch({
       results.total === 1
         ? "1 matching paper"
         : formatNumber(results.total) + " matching papers";
-    return searching ? base + " · Updating…" : base;
+    return searching ? "Updating..." : base;
   })();
 
   return (
@@ -206,7 +206,7 @@ export function HeroSearch({
           >
             <span className={styles.liveStatus}>{statusText}</span>
             <a className={styles.liveAllLink} href={fullSearchHref}>
-              Open full search <ArrowRight size={14} aria-hidden="true" />
+              Open full search
             </a>
           </div>
 
@@ -261,7 +261,7 @@ export function HeroSearch({
 
           {results !== null && results.items.length === 0 && (
             <p className={styles.liveEmpty}>
-              No papers matched &ldquo;{trimmed}&rdquo; across {totalSources}{" "}
+              No papers matched &quot;{trimmed}&quot; across {totalSources}{" "}
               audit sources. Try a DOI, PMID, author surname, or browse all{" "}
               {formatNumber(totalPapers)} papers.
             </p>

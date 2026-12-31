@@ -6,14 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  Download,
-  Layers,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Download, SlidersHorizontal } from "lucide-react";
 import type {
   GreatAiAuditData,
   RecheckDossier,
@@ -57,15 +50,6 @@ function badgeToneClass(kind: RecheckOutcomeKind): string {
     case "nuanced":
       return styles.badgeNuanced ?? "";
   }
-}
-
-function formatPercent(count: number, total: number): string {
-  if (total <= 0 || count <= 0) return "0%";
-  const pct = (count / total) * 100;
-  if (pct >= 100) return "100%";
-  if (pct >= 99.9) return pct.toFixed(2) + "%";
-  if (pct < 1) return pct.toFixed(2) + "%";
-  return pct.toFixed(1) + "%";
 }
 
 const SEED_SEGMENTS = 24;
@@ -462,16 +446,14 @@ export function VisualProofPanel({
           <p className={styles.proofCaption}>
             All {correlations.length} correlations in Figure 1 shift when
             recomputed from the 110-row supplementary workbook, though every
-            pair keeps the same sign. Select any row to inspect raw and
-            rounded-integer recalculations.
+            pair keeps the same sign.
           </p>
           <div className={styles.proofLinks}>
             <a
               className={styles.proofLink}
               href="/investigations/rechecks#shoulder"
             >
-              Full rotator cuff recheck{" "}
-              <ArrowRight size={14} aria-hidden="true" />
+              Full rotator cuff recheck
             </a>
             <a
               className={styles.proofLink}
@@ -539,14 +521,6 @@ export function VisualProofPanel({
 
         <div className={styles.seedGrid}>
           {seedControls.map((item) => {
-            const matchedPctLabel = formatPercent(
-              item.matchedCount,
-              item.totalCount,
-            );
-            const controlPctLabel = formatPercent(
-              item.controlCount,
-              item.totalCount,
-            );
             const isBlacklightLive =
               item.id === "PMC13166171" ||
               item.label.includes("PMC13166171") ||
@@ -569,12 +543,7 @@ export function VisualProofPanel({
 
                 <div className={styles.seedScoreboard}>
                   <div className={styles.seedScoreCol} data-kind="match">
-                    <div className={styles.seedScoreTop}>
-                      <span className={styles.seedScoreRole}>Reported seed</span>
-                      <span className={styles.seedPctMatch}>
-                        {matchedPctLabel}
-                      </span>
-                    </div>
+                    <span className={styles.seedScoreRole}>Reported seed</span>
                     <strong className={styles.seedScoreNumMatch}>
                       {formatNumber(item.matchedCount)} /{" "}
                       {formatNumber(item.totalCount)}
@@ -585,12 +554,7 @@ export function VisualProofPanel({
                   </div>
 
                   <div className={styles.seedScoreCol} data-kind="control">
-                    <div className={styles.seedScoreTop}>
-                      <span className={styles.seedScoreRole}>Control</span>
-                      <span className={styles.seedPctControl}>
-                        {controlPctLabel}
-                      </span>
-                    </div>
+                    <span className={styles.seedScoreRole}>Control</span>
                     <strong className={styles.seedScoreNumControl}>
                       {formatNumber(item.controlCount)} /{" "}
                       {formatNumber(item.totalCount)}
@@ -637,7 +601,7 @@ export function VisualProofPanel({
 
                 <div className={styles.cardLinks}>
                   <a className={styles.cardLink} href={item.recheckUrl}>
-                    Read recheck <ArrowRight size={14} aria-hidden="true" />
+                    Read recheck
                   </a>
                   <a
                     className={styles.cardLink}
@@ -651,8 +615,7 @@ export function VisualProofPanel({
                       className={styles.cardLink}
                       href="/investigations/blacklight#PMC13166171"
                     >
-                      Browser check{" "}
-                      <ArrowUpRight size={14} aria-hidden="true" />
+                      Browser check
                     </a>
                   )}
                 </div>
@@ -663,15 +626,14 @@ export function VisualProofPanel({
 
         <div className={styles.proofFooter}>
           <p className={styles.proofCaption}>
-            Each reported generator seed is tested against a shifted row/draw or
-            neighboring seed under the exact same tolerance. All four collapse
-            under the control, while original instrument logs remain necessary
-            to establish provenance.
+            Each check tests the reported seed against a shifted row or
+            neighboring seed at the same tolerance. Control matches drop near
+            zero in all four papers, though original instrument logs remain
+            necessary to establish provenance.
           </p>
           <div className={styles.proofLinks}>
             <a className={styles.proofLink} href="/investigations/rechecks">
-              All recheck walkthroughs{" "}
-              <ArrowRight size={14} aria-hidden="true" />
+              All recheck walkthroughs
             </a>
             <a className={styles.proofLink} href="/recheck-reports.py" download>
               <Download size={14} aria-hidden="true" /> recheck-reports.py
@@ -802,8 +764,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
       </div>
 
       <div className={styles.ledgerMeta} role="status" aria-live="polite">
-        Showing {visibleRechecks.length} of {rechecks.length} independent
-        rechecks
+        Showing {visibleRechecks.length} of {rechecks.length} rechecks
       </div>
 
       {visibleRechecks.length === 0 ? (
@@ -876,7 +837,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
                   </div>
 
                   <details className={styles.ledgerDetails}>
-                    <summary>Calculation notes &amp; what could settle it</summary>
+                    <summary>Calculation notes</summary>
                     <p className={styles.ledgerSummary}>{item.summary}</p>
                     <p className={styles.ledgerOpenQuestion}>
                       <strong>What could settle it:</strong> {item.openQuestion}
@@ -885,11 +846,10 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
 
                   <div className={styles.cardLinks}>
                     <a className={styles.cardLink} href={item.recheckUrl}>
-                      Read recheck <ArrowRight size={14} aria-hidden="true" />
+                      Read recheck
                     </a>
                     <a className={styles.cardLink} href={item.paperUrl}>
-                      Paper &amp; reports{" "}
-                      <ArrowUpRight size={14} aria-hidden="true" />
+                      Paper and reports
                     </a>
                     {item.scriptUrl && (
                       <a
@@ -1268,18 +1228,15 @@ export function AuditLandscape({
               papers
             </span>
             <a href={activeYearBucket.href}>
-              Browse {activeYearBucket.year} in directory{" "}
-              <ArrowRight size={14} aria-hidden="true" />
+              Browse {activeYearBucket.year} in directory
             </a>
           </div>
         )}
 
         <p className={styles.yearSummary}>
           Before {firstYear}: <strong>{formatNumber(years.earlierCount)}</strong>{" "}
-          papers · Year unavailable:{" "}
-          <strong>{formatNumber(years.unknownCount)}</strong> · Peak year:{" "}
-          <strong>{years.peakYear}</strong> ({formatNumber(years.peakPapers)}{" "}
-          papers)
+          papers. Year unavailable:{" "}
+          <strong>{formatNumber(years.unknownCount)}</strong>.
         </p>
 
         <p className={styles.landscapeNote}>
@@ -1313,15 +1270,13 @@ export function AuditLandscape({
             className={styles.overlapBrowseLink}
             href="/investigations/rechecks?multiple=1"
           >
-            Browse all {formatNumber(multiCount)} multi-source papers{" "}
-            <ArrowRight size={14} aria-hidden="true" />
+            Browse all {formatNumber(multiCount)} multi-source papers
           </a>
         </div>
 
         <div className={styles.pairSection}>
           <h4 className={styles.subHeading}>
-            <Layers size={16} aria-hidden="true" /> Top overlapping source
-            combinations
+            Top overlapping source combinations
           </h4>
           <ul className={styles.pairList}>
             {overlaps.topPairs.map((item) => (
@@ -1337,8 +1292,7 @@ export function AuditLandscape({
 
         <div className={styles.consensusSection}>
           <h4 className={styles.subHeading}>
-            <CheckCircle2 size={16} aria-hidden="true" /> Papers flagged by all
-            four major automated audits
+            Papers flagged by all four major automated audits
           </h4>
           <ul className={styles.consensusList}>
             {overlaps.fourSourcePapers.map((paper) => {
@@ -1370,13 +1324,11 @@ export function AuditLandscape({
                   </div>
                   <div className={styles.consensusActions}>
                     <a className={styles.cardLink} href={paper.paperUrl}>
-                      PubBug dossier{" "}
-                      <ArrowUpRight size={14} aria-hidden="true" />
+                      PubBug dossier
                     </a>
                     {paper.recheckUrl && (
                       <a className={styles.cardLink} href={paper.recheckUrl}>
-                        Read recheck{" "}
-                        <ArrowRight size={14} aria-hidden="true" />
+                        Read recheck
                       </a>
                     )}
                   </div>

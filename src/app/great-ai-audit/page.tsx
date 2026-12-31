@@ -1,16 +1,7 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Download,
-  FileCode2,
-  FileSpreadsheet,
-  FlaskConical,
-  Scale,
-} from "lucide-react";
+import { Download } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
 import { buildGreatAiAuditData } from "@/lib/great-ai-audit";
-import type { AuditArtifact, RecheckDossier } from "@/lib/great-ai-audit-types";
+import type { RecheckDossier } from "@/lib/great-ai-audit-types";
 import {
   articleJsonLd,
   breadcrumbJsonLd,
@@ -55,23 +46,10 @@ function outcomeToneClass(kind: RecheckDossier["outcomeKind"]): string {
   }
 }
 
-function artifactIcon(kind: AuditArtifact["kind"]) {
-  switch (kind) {
-    case "script":
-      return <FileCode2 size={17} aria-hidden="true" />;
-    case "data":
-      return <FileSpreadsheet size={17} aria-hidden="true" />;
-    case "protocol":
-      return <BookOpen size={17} aria-hidden="true" />;
-    case "tool":
-      return <FlaskConical size={17} aria-hidden="true" />;
-  }
-}
-
 const readingRules = [
   {
-    heading: "A listing is a lead, not a verdict",
-    body: "Every entry links to a published external report. A flag means someone noted a pattern or discrepancy worth checking; it does not establish an error or misconduct.",
+    heading: "A listing is a lead",
+    body: "Every entry links to a published external report. A flag notes a pattern worth checking, not proof of error or misconduct.",
   },
   {
     heading: "Random draws have legitimate uses",
@@ -87,6 +65,12 @@ const readingRules = [
   },
 ];
 
+function formatFunnelPct(count: number, total: number): string {
+  const pct = (count / Math.max(1, total)) * 100;
+  if (pct >= 10 || pct === 0) return Math.round(pct) + "%";
+  return pct.toFixed(1) + "%";
+}
+
 export default function GreatAiAudit() {
   const data = buildGreatAiAuditData();
   const { summary, funnel, topics, sources, years, overlaps, rechecks } = data;
@@ -97,25 +81,29 @@ export default function GreatAiAudit() {
     {
       label: "Combined audit cohort",
       count: funnel.papers,
-      pct: 100,
-      note: "Papers grouped by DOI across Blacklight, Metascience Observatory, and synthetic-data reports.",
+      pctLabel: "100%",
+      barPct: 100,
+      note: "Already-flagged papers grouped by DOI across Blacklight, Metascience Observatory, and synthetic-data reports.",
     },
     {
       label: "Open article XML retrieved",
       count: funnel.xml,
-      pct: Math.round((funnel.xml / Math.max(1, funnel.papers)) * 100),
+      pctLabel: formatFunnelPct(funnel.xml, funnel.papers),
+      barPct: Math.round((funnel.xml / Math.max(1, funnel.papers)) * 100),
       note: format(funnel.pairs) + " printed count and percentage pairs screened for whole-number denominators.",
     },
     {
       label: "Eligible Excel workbooks screened",
       count: funnel.tested,
-      pct: Math.round((funnel.tested / Math.max(1, funnel.papers)) * 100),
+      pctLabel: formatFunnelPct(funnel.tested, funnel.papers),
+      barPct: Math.round((funnel.tested / Math.max(1, funnel.papers)) * 100),
       note: "Up to six workbooks and 20 sheets per paper tested against seven starter NumPy seeds.",
     },
     {
       label: "Matched ≥12 consecutive RNG cells",
       count: funnel.matched,
-      pct: Math.max(3, Math.round((funnel.matched / Math.max(1, funnel.papers)) * 100)),
+      pctLabel: formatFunnelPct(funnel.matched, funnel.papers),
+      barPct: Math.max(2, Math.round((funnel.matched / Math.max(1, funnel.papers)) * 100)),
       note:
         format(funnel.verifiedSecondReader) +
         " of " +
@@ -161,8 +149,6 @@ export default function GreatAiAudit() {
       <header className={styles.hero}>
         <div className={styles.eyebrow}>
           <a href="/investigations">Investigations</a>
-          <span aria-hidden="true">/</span>
-          <span>Independent guide by PubBug</span>
           <span className={styles.eyebrowDate}>Snapshot {summary.asOf}</span>
         </div>
 
@@ -172,16 +158,13 @@ export default function GreatAiAudit() {
             <p className={styles.heroLead}>
               In December 2026, independent groups used AI tools and statistical
               screens to flag {format(summary.totalPapers)} published papers
-              across {summary.totalSources} projects. PubBug links their reports
-              by paper identifier and checks original spreadsheets, tables, and
-              formulas one calculation at a time.
+              across {summary.totalSources} projects. PubBug links those reports
+              by paper identifier and rechecks original spreadsheets, tables,
+              and formulas.
             </p>
             <p className={styles.heroScope}>
-              <Scale size={15} aria-hidden="true" />
-              <span>
-                A listing is a lead, not a verdict. Only linked PubBug rechecks
-                describe calculations verified against source files.
-              </span>
+              A listing is a lead, not a verdict. Only linked PubBug rechecks
+              are verified against source files.
             </p>
           </div>
 
@@ -231,7 +214,7 @@ export default function GreatAiAudit() {
               Independent PubBug source-file rechecks
             </span>
             <span className={styles.metricSub}>
-              With reproducible Python scripts &amp; hashes
+              Reproducible Python scripts and hashes
             </span>
           </a>
           <a className={styles.metricCard} href="#screening-funnel">
@@ -255,20 +238,13 @@ export default function GreatAiAudit() {
           <a href="#audit-landscape">
             Explore {format(summary.totalPapers)} papers
           </a>
-          <a href="#reproduce">Scripts &amp; tools</a>
+          <a href="#reproduce">Scripts and tools</a>
         </nav>
       </header>
 
       <section id="three-outcomes" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>What happens when we go back to the files?</h2>
-          <p className={styles.sectionLead}>
-            Automated flags group very different things together. Returning to
-            the primary spreadsheets and tables turns up three distinct
-            outcomes: exact generator matches, confirmed repeats that leave the
-            headline untouched, and separate math discrepancies in the paper
-            itself.
-          </p>
+          <h2>Three recheck outcomes</h2>
         </div>
 
         <div className={styles.featuredGrid}>
@@ -284,7 +260,6 @@ export default function GreatAiAudit() {
                 key={item.id}
                 id={item.anchorId ?? item.id}
                 className={styles.featuredCard}
-                data-tone={item.outcomeKind}
               >
                 <div className={styles.featuredTop}>
                   <span className={styles.ledgerDomain}>{item.domain}</span>
@@ -323,12 +298,10 @@ export default function GreatAiAudit() {
 
                 <div className={styles.cardLinks}>
                   <a className={styles.cardLink} href={item.recheckUrl}>
-                    See the calculation and files{" "}
-                    <ArrowRight size={14} aria-hidden="true" />
+                    See the calculation and files
                   </a>
                   <a className={styles.cardLink} href={item.paperUrl}>
-                    Reports and discussion{" "}
-                    <ArrowUpRight size={14} aria-hidden="true" />
+                    Reports and discussion
                   </a>
                 </div>
               </article>
@@ -339,13 +312,7 @@ export default function GreatAiAudit() {
 
       <section id="visual-proof" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>See the gap in the primary numbers</h2>
-          <p className={styles.sectionLead}>
-            Two concrete comparisons from our source-file rechecks: every
-            printed correlation in a shoulder-surgery figure compared against
-            its 110-patient workbook, and four random-seed matches tested
-            against shifted or neighboring controls.
-          </p>
+          <h2>Correlations and seed controls</h2>
         </div>
 
         <VisualProofPanel
@@ -356,11 +323,10 @@ export default function GreatAiAudit() {
 
       <section id="recheck-ledger" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>All {summary.recheckedCount} independent PubBug rechecks</h2>
+          <h2>All {summary.recheckedCount} PubBug rechecks</h2>
           <p className={styles.sectionLead}>
-            Fourteen detailed rechecks, three pre-registered Blacklight replays,
-            and eight source-workbook observations. Filter by what PubBug found
-            or search by field, journal, or DOI.
+            14 detailed rechecks, 3 pre-registered Blacklight replays, and 8
+            source-workbook observations.
           </p>
         </div>
 
@@ -368,25 +334,17 @@ export default function GreatAiAudit() {
 
         <div className={styles.sectionFootLink}>
           <a href={directory + "#rechecks"}>
-            Read the full technical walkthroughs on the rechecks page{" "}
-            <ArrowRight size={15} aria-hidden="true" />
+            Read the full technical walkthroughs on the rechecks page
           </a>
           <a href="/investigations/blacklight">
-            Read the three pre-registered Blacklight replays{" "}
-            <ArrowRight size={15} aria-hidden="true" />
+            Read the three pre-registered Blacklight replays
           </a>
         </div>
       </section>
 
       <section id="screening-funnel" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>How often did the numbers match our screen?</h2>
-          <p className={styles.sectionLead}>
-            PubBug ran a narrow, reproducible check across a combined cohort of{" "}
-            {format(funnel.papers)} already-flagged papers. We tested only
-            seven starter NumPy seeds on eligible Excel sheets and verified
-            every hit with a second reader and a one-draw shift control.
-          </p>
+          <h2>Seven-seed workbook screen</h2>
         </div>
 
         <div className={styles.funnelCard}>
@@ -403,13 +361,13 @@ export default function GreatAiAudit() {
                   </div>
                   <div className={styles.funnelStepCount}>
                     <strong>{format(step.count)}</strong>
-                    <span>{step.pct}%</span>
+                    <span>{step.pctLabel}</span>
                   </div>
                 </div>
                 <div className={styles.funnelBarTrack} aria-hidden="true">
                   <div
                     className={styles.funnelBarFill}
-                    style={{ width: step.pct + "%" }}
+                    style={{ width: step.barPct + "%" }}
                   />
                 </div>
               </li>
@@ -439,20 +397,18 @@ export default function GreatAiAudit() {
 
       <section id="audit-landscape" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>Inside the {format(summary.totalPapers)}-paper directory</h2>
+          <h2>The {format(summary.totalPapers)}-paper directory</h2>
           <p className={styles.sectionLead}>
-            “Great AI Audit” is a{" "}
+            &quot;Great AI Audit&quot; is a{" "}
             <a href="https://www.statnews.com/2026/12/21/great-ai-audit-science-skeptics-exploit-findings-fuel-skepticism/">
-              name used in press coverage
+              press name
             </a>{" "}
-            for several independent projects. PubBug brings together{" "}
+            for several independent projects. This directory combines{" "}
             <a href={summary.snapshotUrl}>
-              Evidence Guide’s December 25, 2026 snapshot
+              Evidence Guide&apos;s December 25, 2026 snapshot
             </a>{" "}
-            and{" "}
-            <a href={directory + "#directory"}>additional published reports</a>{" "}
-            so you can inspect issue types, compare all {summary.totalSources}{" "}
-            sources, and see where audits overlap.
+            with{" "}
+            <a href={directory + "#directory"}>additional published reports</a>.
           </p>
         </div>
 
@@ -472,12 +428,7 @@ export default function GreatAiAudit() {
 
       <section id="how-to-read" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>How to read an audit flag</h2>
-          <p className={styles.sectionLead}>
-            Most disagreement around mass AI audits comes from treating an
-            automated flag as a final verdict. Keep four rules in view whenever
-            you look up a paper.
-          </p>
+          <h2>Reading an audit flag</h2>
         </div>
 
         <div className={styles.rulesGrid}>
@@ -493,12 +444,11 @@ export default function GreatAiAudit() {
       <section id="reproduce" className={styles.section}>
         <div className={styles.reproduceSplit}>
           <div className={styles.reproduceIntro}>
-            <h2>Reproduce the checks or test your own files</h2>
+            <h2>Scripts and tools</h2>
             <p className={styles.sectionLead}>
-              Every Python script below downloads the publisher’s original file,
-              verifies its SHA-256 hash, and prints both the match and shifted
-              control. You can also screen your own manuscript or Excel workbook
-              privately in this browser without uploading it.
+              Each Python script fetches the publisher&apos;s file, checks its
+              SHA-256 hash, and prints both the match and shifted control. The
+              browser tools below run locally without uploading your files.
             </p>
             <div className={styles.reproduceCmd}>
               <code>python3 recheck-reports.py</code>
@@ -519,18 +469,9 @@ export default function GreatAiAudit() {
               className={styles.artifactCard}
             >
               <div className={styles.artifactHead}>
-                <span className={styles.artifactIcon}>
-                  {artifactIcon(artifact.kind)}
-                </span>
                 <strong>{artifact.title}</strong>
-                {artifact.download ? (
+                {artifact.download && (
                   <Download
-                    size={15}
-                    aria-hidden="true"
-                    className={styles.artifactAction}
-                  />
-                ) : (
-                  <ArrowRight
                     size={15}
                     aria-hidden="true"
                     className={styles.artifactAction}
@@ -547,26 +488,25 @@ export default function GreatAiAudit() {
         <div>
           <h2>Did the paper change?</h2>
           <p>
-            Check the journal’s version of record for errata or retraction
+            Check the journal&apos;s version of record for errata or retraction
             notices. PubBug tracks{" "}
             <a href="/outcomes">corrections, retractions, and author replies</a>{" "}
-            across its own cases ({format(summary.ledgerOverlapCount)} papers in
-            this directory also appear in PubBug’s{" "}
-            <a href="/cases">verification ledger</a>). To share an explanation,
+            across its own cases, and {format(summary.ledgerOverlapCount)}{" "}
+            papers in this directory also appear in PubBug&apos;s{" "}
+            <a href="/cases">verification ledger</a>. To share an explanation,
             raw export, or newer file, open any paper record and join its
             discussion.
           </p>
         </div>
         <div className={styles.closingActions}>
           <a className={styles.primaryCta} href={directory}>
-            Search all {format(summary.totalPapers)} papers{" "}
-            <ArrowRight size={16} aria-hidden="true" />
+            Search all {format(summary.totalPapers)} papers
           </a>
           <a className={styles.secondaryCta} href="/tools/source-data-checker">
             Check a workbook locally
           </a>
           <a className={styles.secondaryCta} href="/outcomes">
-            Corrections &amp; replies
+            Corrections and replies
           </a>
         </div>
       </footer>

@@ -18,11 +18,10 @@ export function ScriptShowcase() {
           when shifted by one row.
         </span>
         <span>
-          Output ·{" "}
           <a href="/recheck-reports.py" download>
             recheck-reports.py
-          </a>{" "}
-          (SHA-256 + shift check)
+          </a>
+          , SHA-256 and shift check
         </span>
         <button type="button" onClick={() => setTake((n) => n + 1)}>
           <RotateCcw size={14} aria-hidden="true" />

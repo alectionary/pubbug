@@ -83,17 +83,17 @@ const SOURCE_FOCUS: Record<string, string> = {
   Blacklight:
     "Seeded random number generator sequences in supplementary workbooks.",
   "Casey Handmer · Physics":
-    "Automated physics paper reviews indexed in Evidence Guide.",
+    "Physics paper reviews from Evidence Guide.",
   "Casey Handmer · ScienceAudit":
-    "Broad scientific paper reviews indexed in Evidence Guide.",
+    "Cross-field paper reviews from Evidence Guide.",
   "Xingyu Zhang · SciAudit":
-    "Automated scientific paper audit reports indexed in Evidence Guide.",
+    "Automated paper audits from Evidence Guide.",
   "Audit Academia · review":
-    "Structured paper review reports indexed in Evidence Guide.",
+    "Structured paper reviews from Evidence Guide.",
   "Sean Westwood · author corrections":
     "Documented author-reviewed paper checks and correction records.",
   "Audit Academia · recomputation":
-    "Direct numerical recomputation reports indexed in Evidence Guide.",
+    "Numerical recomputations from Evidence Guide.",
   "X discussion":
     "Selected public X threads pointing to specific columns or figure panels.",
 };
@@ -146,7 +146,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "File first 4 items",
     calculatedValue: "3.64 (max 3.712)",
     summary:
-      "NumPy seed 42 reproduces all 1,538 student grades and 4,056 survey answers (nearby seeds 40–44 match 9–18 grades). Separately, the first four survey items average 3.64 and no single item exceeds 3.712, below Table 3’s 4.17.",
+      "NumPy seed 42 reproduces all 1,538 student grades and 4,056 survey answers (nearby seeds 40–44 match 9–18 grades). Separately, the first four survey items average 3.64 and no single item exceeds 3.712, below Table 3's 4.17.",
     openQuestion:
       "What respondent weights, recoding, or separate export produced the Table 3 averages?",
     scriptUrl: "/recheck-reports.py",
@@ -177,7 +177,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Exact 3-decimal match",
     calculatedValue: "1 / 96 match",
     summary:
-      "Across 96 comparable protein–clinical correlations, Table 2 and Table S3 agree on sign but only one pair (CCL15 vs CRP) agrees to three decimals (SPP1 vs LDL is 0.499 vs 0.764). None cross the 0.3 selection cutoff.",
+      "Across 96 comparable protein-clinical correlations, Table 2 and Table S3 agree on sign but only one pair (CCL15 vs CRP) agrees to three decimals (SPP1 vs LDL is 0.499 vs 0.764). None cross the 0.3 selection cutoff.",
     openQuestion:
       "Did Table 2 and Table S3 use different participant subsets, transformations, or analysis versions?",
     scriptUrl: "/recheck-eight.py",
@@ -212,14 +212,14 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
   gait: {
     domain: "Dual-task gait",
     outcomeKind: "mismatch",
-    reportedLabel: "Table 7 Cohen’s d",
+    reportedLabel: "Table 7 Cohen's d",
     reportedValue: "0.86",
     calculatedLabel: "From printed means/SD",
     calculatedValue: "1.60 (1.58–1.63)",
     summary:
       "Group means of 73.4% (SD 8.9) and 85.7% (SD 6.2) with 45 participants per arm yield a pooled SD of 7.67 and |d| = 1.60 (1.58–1.63 allowing rounding), compared with 0.86 printed in Table 7. The planned 40 per arm gives about 60% power at d = 0.5.",
     openQuestion:
-      "What raw task scores and denominator produced the reported Cohen’s d of 0.86?",
+      "What raw task scores and denominator produced the reported Cohen's d of 0.86?",
     scriptUrl: "/recheck-eight.py",
   },
   baijiu: {
@@ -324,7 +324,7 @@ const BLACKLIGHT_META: Record<string, RecheckMeta> = {
     calculatedLabel: "MATLAB default stream",
     calculatedValue: "1,248 / 1,248",
     summary:
-      "Rebuilding MATLAB’s default uniform stream from zero-based draws 13,012 and 13,876 matches all 864 entries on one Figure 4 sheet and 384 on the other within 5 × 10⁻⁶, while shifting by 1 draw drops matches to 0.",
+      "Rebuilding MATLAB's default uniform stream from zero-based draws 13,012 and 13,876 matches all 864 entries on one Figure 4 sheet and 384 on the other within 5 × 10⁻⁶, while shifting by 1 draw drops matches to 0.",
     openQuestion:
       "Which files preserve the device readouts, and which show a simulation of programming error?",
     scriptUrl: "/replay-blacklight.py",
@@ -389,7 +389,7 @@ const WORKBOOK_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Seed 42 / GNRI cap",
     calculatedValue: "17,100 match / 301 exceed",
     summary:
-      "Two NumPy seed 42 runs reproduce 17,100 baseline and surgical values across 900 rows in columns B–T. Separately, 301 rows list a Geriatric Nutritional Risk Index above the formula’s upper bound even after allowing for rounding.",
+      "Two NumPy seed 42 runs reproduce 17,100 baseline and surgical values across 900 rows in columns B–T. Separately, 301 rows list a Geriatric Nutritional Risk Index above the formula's upper bound even after allowing for rounding.",
     openQuestion:
       "Which original clinical records and albumin measurements entered Tables 1 and 2?",
   },
@@ -415,7 +415,7 @@ const WORKBOOK_RECHECK_META: Record<string, RecheckMeta> = {
     summary:
       "The paper mentions synthetic examples without specifying whether Table S1 is included. In rows 47–224, 660 cells match NumPy seed 42 normal draws after bounds and rounding, and rows 212–224 repeat rows 148–160 (52 cells) while reproducing the reported B-cell area summary.",
     openQuestion:
-      "Does Table S1 include the paper’s synthetic examples, and which dataset trained the classifier?",
+      "Does Table S1 include the paper's synthetic examples, and which dataset trained the classifier?",
   },
   "10.3389/fendo.2026.1997068": {
     domain: "Obesity exercise",
@@ -437,7 +437,7 @@ const WORKBOOK_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "VR 30 vs pooled 60",
     calculatedValue: "5.16 ± 0.95 vs 3.19 ± 2.28",
     summary:
-      "NumPy seed 42 reproduces all 120 baseline and week-4 simulator sickness scores and 52 of 60 week-8 scores (4 of 8 misses repeat week 4). Although Methods restrict the scale to the VR arm, pooling all 60 reconstructed scores matches Table 2’s VR mean and SD.",
+      "NumPy seed 42 reproduces all 120 baseline and week-4 simulator sickness scores and 52 of 60 week-8 scores (4 of 8 misses repeat week 4). Although Methods restrict the scale to the VR arm, pooling all 60 reconstructed scores matches Table 2's VR mean and SD.",
     openQuestion:
       "Which participants completed the simulator sickness scale and which scores entered Table 2?",
   },
@@ -563,7 +563,7 @@ const AUDIT_ARTIFACTS: AuditArtifact[] = [
   {
     title: "cardiomyopathy-correlations.csv",
     detail:
-      "All 96 comparable Table 2 versus Table S3 protein–clinical correlations from the heart-failure proteomics study.",
+      "All 96 comparable Table 2 versus Table S3 protein-clinical correlations from the heart-failure proteomics study.",
     href: "/cardiomyopathy-correlations.csv",
     kind: "data",
     download: true,
@@ -571,7 +571,7 @@ const AUDIT_ARTIFACTS: AuditArtifact[] = [
   {
     title: "shoulder-correlations.csv",
     detail:
-      "All 15 Figure 1 versus raw workbook Pearson correlations (and integer-rounded inputs) for the rotator-cuff study.",
+      "All 15 Figure 1 versus raw workbook Pearson correlations, plus integer-rounded inputs, for the rotator-cuff study.",
     href: "/shoulder-correlations.csv",
     kind: "data",
     download: true,
@@ -579,7 +579,7 @@ const AUDIT_ARTIFACTS: AuditArtifact[] = [
   {
     title: "blacklight-protocol.md",
     detail:
-      "Pre-registered 18 December 2026 selection rule (rows 1, 251, and 500) and verification protocol.",
+      "Pre-registered December 18, 2026 selection rule for rows 1, 251, and 500, plus the verification protocol.",
     href: "/blacklight-protocol.md",
     kind: "protocol",
     download: true,
@@ -592,9 +592,9 @@ const AUDIT_ARTIFACTS: AuditArtifact[] = [
     kind: "tool",
   },
   {
-    title: "Paper & Statistics Audit Tool",
+    title: "Paper and statistics checker",
     detail:
-      "Browser-local checker for paper statistics, tables, and numerical consistency checks.",
+      "Browser-local checker for paper statistics, tables, and numerical consistency.",
     href: "/audit",
     kind: "tool",
   },
