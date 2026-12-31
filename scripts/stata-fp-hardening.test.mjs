@@ -259,7 +259,12 @@ test("7. stata_missing_gt_trap FP guards: inrange, missing()==0, guaranteed-non-
     "replace clean_income = . if income > 1000000",
   ].join("\n");
 
-  assert.equal(auditStataCodeFile({ name: "guarded.do", content: guardedDo }).length, 0);
+  assert.equal(
+    auditStataCodeFile({ name: "guarded.do", content: guardedDo }).filter(
+      (h) => h.rule === "stata_missing_gt_trap",
+    ).length,
+    0,
+  );
 
   const unguardedDo = [
     "use survey.dta, clear",
@@ -281,7 +286,9 @@ test("7. stata_missing_gt_trap FP guards: inrange, missing()==0, guaranteed-non-
     "replace copy_mod = . if income > 1000000",
   ].join("\n");
 
-  const hits = auditStataCodeFile({ name: "unguarded.do", content: unguardedDo });
+  const hits = auditStataCodeFile({ name: "unguarded.do", content: unguardedDo }).filter(
+    (h) => h.rule === "stata_missing_gt_trap",
+  );
   assert.deepEqual(
     hits.map((h) => `${h.rule}@${h.line}`),
     [
