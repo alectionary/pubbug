@@ -4,7 +4,14 @@ import { z } from "zod";
 import type { Entry } from "./community";
 import { STATIC_CASES } from "./ledger";
 import pins from "../../data/review-pins.json";
-import { appliesTo } from "./review-scope";
+import { createScopeMatcher } from "./review-scope";
+
+let staticScopeMatcher: ReturnType<typeof createScopeMatcher<(typeof STATIC_CASES)[number]>> | undefined;
+
+function getStaticScopeMatcher() {
+  if (!staticScopeMatcher) staticScopeMatcher = createScopeMatcher(STATIC_CASES);
+  return staticScopeMatcher;
+}
 
 const REVIEWS_PATH = "/var/lib/pubbug-editorial/reviews.json";
 
@@ -42,7 +49,7 @@ export function attachAssessments(entries: Entry[], reports: Record<string, unkn
     const target = row.comment || row;
     const pin = pins[String(row.number) as keyof typeof pins];
     const versioned = (pin && pin[0] === row.created) || ("claimRevisionHash" in target && target.claimRevisionHash);
-    if (!row.draft && versioned && !STATIC_CASES.some(c => appliesTo(c,row))) return entry;
+    if (!row.draft && versioned && !getStaticScopeMatcher().find(row)) return entry;
     const { fingerprint: _fingerprint, ...editorial } = parsed.data;
     return { ...entry, editorial };
   });

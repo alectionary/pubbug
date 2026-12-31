@@ -21,9 +21,9 @@ OBJECT = re.compile(r"\b(data(?:sets?)?|estimates?|parameters?|rates?|values?|re
 NEGATIVE = re.compile(r"\b(no|not|never|unlike|without|failed|exclud(?:e[ds]?|ing)|remov(?:e[ds]?|ing|al)|omit(?:s|ted|ting)?|omission|dropp(?:ed|ing)|left out|leav(?:e|ing) out|discard(?:ed|ing)?|rather than|instead of|didn.t|cannot|couldn.t)\b",re.I)
 IGNORE = set("their these those other section figure table result results report reported source supplementary supplemental patients sample study studies based where which methods method paper analysis values between groups group using calculated compared primary trial outcome effect relative risk confidence interval".split())
 
-def request(url, binary=False):
+def request(url, binary=False, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent":"PubBug/1.0 (https://pubbug.org)"})
-    with urllib.request.urlopen(req,timeout=15) as response:
+    with urllib.request.urlopen(req,timeout=timeout) as response:
         payload = response.read(LIMIT+1)
         if len(payload)>LIMIT:
             raise ValueError("response too large")
@@ -145,7 +145,8 @@ def read_article(job):
         return ("retry",[],None,None)
 
 def open_db(path):
-    db=sqlite3.connect(path)
+    db=sqlite3.connect(path,timeout=60)
+    db.execute("PRAGMA busy_timeout=60000")
     db.executescript("""
     PRAGMA journal_mode=DELETE;
     CREATE TABLE IF NOT EXISTS papers(doi TEXT PRIMARY KEY,work TEXT,cursor TEXT,total INTEGER,updated INTEGER DEFAULT 0,due INTEGER DEFAULT 0,error TEXT);
@@ -290,7 +291,7 @@ def run():
     db=open_db("literature.db")
     root=Path("public")
     root.mkdir(exist_ok=True)
-    records=request("https://pubbug.org/api/cases")["cases"]
+    records=request("https://pubbug.org/api/cases",timeout=60)["cases"]
     cases=[c for c in records if re.fullmatch(r"[a-zA-Z0-9_-]+",c["caseId"]) and re.match(r"^(10\.\d+/|pmid:\d+$)",c["doi"],re.I)]
     sources=sorted({c["doi"].lower() for c in cases})
     db.executemany("INSERT OR IGNORE INTO papers(doi) VALUES(?)",[(d,) for d in sources])

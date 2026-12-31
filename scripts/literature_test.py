@@ -37,6 +37,32 @@ class Discovery(unittest.TestCase):
                 finally:
                     reader.close()
 
+    def test_open_db_configures_busy_timeout_and_delete_journal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = lit.open_db(Path(folder) / "literature.db")
+            try:
+                self.assertEqual(db.execute("PRAGMA busy_timeout").fetchone()[0], 60000)
+                self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")
+            finally:
+                db.close()
+
+    def test_request_passes_custom_timeout(self):
+        seen = []
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, _n):
+                return b'{"cases":[]}'
+        def fake_urlopen(req, timeout=None):
+            seen.append((req.full_url, timeout))
+            return FakeResponse()
+        with patch.object(lit.urllib.request, "urlopen", side_effect=fake_urlopen):
+            lit.request("https://example.org/default")
+            lit.request("https://pubbug.org/api/cases", timeout=60)
+        self.assertEqual(seen, [("https://example.org/default", 15), ("https://pubbug.org/api/cases", 60)])
+
     def test_reference_and_scope(self):
         sentences=context("We used the diabetes coefficient from Table 6 "+ref+".")
         self.assertEqual(lit.classify(sentences,case)["kind"],"result_candidate")

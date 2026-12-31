@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { records } from "@/lib/challenge";
 import type { CuratedUpdate } from "@/lib/community";
 import { currentReviewQueue, unifiedCases } from "@/lib/ledger";
@@ -6,9 +7,39 @@ import { community } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 type CommunitySnapshot = Awaited<ReturnType<typeof community>>;
+type SerializedBody = {
+  body: Uint8Array<ArrayBuffer>;
+  etag: string;
+};
 
+const encoder = new TextEncoder();
 const curatedUpdatesCache = new WeakMap<CommunitySnapshot, CuratedUpdate[]>();
-const inboxJsonCache = new WeakMap<CommunitySnapshot, string>();
+const inboxJsonCache = new WeakMap<CommunitySnapshot, SerializedBody>();
+const communityJsonCache = new WeakMap<CommunitySnapshot, SerializedBody>();
+
+const CACHE_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+} as const;
+
+function serializeJson(value: unknown): SerializedBody {
+  const body = encoder.encode(JSON.stringify(value));
+  const etag = `W/"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;
+  return { body, etag };
+}
+
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const target = etag.replace(/^W\//, "");
+  for (const raw of header.split(",")) {
+    const token = raw.trim();
+    if (!token) continue;
+    if (token === "*" || token === etag || token.replace(/^W\//, "") === target) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function parseEventDate(raw: string | null | undefined): number {
   if (!raw) return 0;
@@ -94,10 +125,10 @@ function buildCuratedUpdates(data: CommunitySnapshot): CuratedUpdate[] {
   return sorted;
 }
 
-function buildInboxJson(data: CommunitySnapshot): string {
+function buildInboxBody(data: CommunitySnapshot): SerializedBody {
   const cached = inboxJsonCache.get(data);
   if (cached) return cached;
-  const json = JSON.stringify({
+  const serialized = serializeJson({
     comments: data.comments.map((c) => ({
       number: c.number,
       status: c.status,
@@ -143,40 +174,43 @@ function buildInboxJson(data: CommunitySnapshot): string {
       date,
     })),
   });
-  inboxJsonCache.set(data, json);
-  return json;
+  inboxJsonCache.set(data, serialized);
+  return serialized;
+}
+
+function buildCommunityBody(data: CommunitySnapshot): SerializedBody {
+  const cached = communityJsonCache.get(data);
+  if (cached) return cached;
+  const serialized = serializeJson({
+    ...data,
+    updates: records(data).map(({ entry, doi, label, url, date }) => ({
+      number: entry.number,
+      handle: entry.handle,
+      doi,
+      label,
+      url,
+      date,
+    })),
+    curatedUpdates: buildCuratedUpdates(data),
+    reviewQueue: currentReviewQueue(data),
+  });
+  communityJsonCache.set(data, serialized);
+  return serialized;
 }
 
 export async function GET(req?: Request) {
   try {
     const data = await community();
     const mode = req ? new URL(req.url).searchParams.get("mode") : null;
-    if (mode === "inbox") {
-      return new Response(buildInboxJson(data), {
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
-        },
-      });
+    const serialized = mode === "inbox" ? buildInboxBody(data) : buildCommunityBody(data);
+    const headers: Record<string, string> = {
+      ...CACHE_HEADERS,
+      ETag: serialized.etag,
+    };
+    if (matchesIfNoneMatch(req?.headers.get("if-none-match") ?? null, serialized.etag)) {
+      return new Response(null, { status: 304, headers });
     }
-    return Response.json(
-      {
-        ...data,
-        updates: records(data).map(({ entry, doi, label, url, date }) => ({
-          number: entry.number,
-          handle: entry.handle,
-          doi,
-          label,
-          url,
-          date,
-        })),
-        curatedUpdates: buildCuratedUpdates(data),
-        reviewQueue: currentReviewQueue(data),
-      },
-      {
-        headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" },
-      },
-    );
+    return new Response(serialized.body, { headers });
   } catch {
     return Response.json(
       { error: "Community unavailable" },

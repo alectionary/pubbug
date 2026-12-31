@@ -73,12 +73,44 @@ export function communityScope({ number, draft }: CommunitySnapshot["queue"][num
 export function appliesTo(c: CaseScope, entry: ResponseEntry) {
   const target = entry.comment ?? (entry as ReviewEntry);
   if (entry.comment && entry.comment.doi.toLowerCase() !== c.doi.toLowerCase()) return false;
-  if (entry.finding && ![c.caseId, c.pbId, c.slug].includes(entry.finding)) return false;
+  if (entry.finding && entry.finding !== c.caseId && entry.finding !== c.pbId && entry.finding !== c.slug) return false;
   if (target.caseId || target.claimRevisionHash)
     return target.caseId === c.caseId && target.claimRevisionHash === c.claimRevisionHash;
   if (!c.claimRevisionHash) return Boolean(entry.finding);
   const pin = pins[String(entry.number) as keyof typeof pins];
   return Boolean(pin) && pin[0] === entry.created && pin[1] === c.caseId && pin[2] === c.claimRevisionHash;
+}
+
+function pushBucket<T>(map: Map<string, T[]>, key: string, item: T) {
+  const bucket = map.get(key);
+  if (bucket) bucket.push(item);
+  else map.set(key, [item]);
+}
+
+export function createScopeMatcher<T extends CaseScope>(targets: readonly T[]) {
+  const byAnyId = new Map<string, T[]>();
+  const byCaseId = new Map<string, T[]>();
+  for (const c of targets) {
+    pushBucket(byCaseId, c.caseId, c);
+    pushBucket(byAnyId, c.caseId, c);
+    if (c.pbId && c.pbId !== c.caseId) pushBucket(byAnyId, c.pbId, c);
+    if (c.slug && c.slug !== c.caseId && c.slug !== c.pbId) pushBucket(byAnyId, c.slug, c);
+  }
+  return {
+    find(entry: ResponseEntry): T | undefined {
+      if (entry.finding) {
+        return byAnyId.get(entry.finding)?.find((c) => appliesTo(c, entry));
+      }
+      const target = entry.comment ?? (entry as ReviewEntry);
+      if (target.caseId || target.claimRevisionHash) {
+        if (!target.caseId) return undefined;
+        return byCaseId.get(target.caseId)?.find((c) => appliesTo(c, entry));
+      }
+      const pin = pins[String(entry.number) as keyof typeof pins];
+      if (!pin || pin[0] !== entry.created || typeof pin[1] !== "string" || !pin[1]) return undefined;
+      return byCaseId.get(pin[1])?.find((c) => appliesTo(c, entry));
+    },
+  };
 }
 
 function discussionFromSorted(c: UnifiedCase, sortedDoiComments: CommentEntry[]) {

@@ -21,10 +21,11 @@ export const dynamic = "force-dynamic";
 type CommunityData = NonNullable<Awaited<ReturnType<typeof community>>>;
 
 type SerializedBody = {
-  json: string;
+  body: Uint8Array<ArrayBuffer>;
   etag: string;
 };
 
+const encoder = new TextEncoder();
 const unfilteredJsonCache = new WeakMap<CommunityData, SerializedBody>();
 let staticUnfiltered: SerializedBody | undefined;
 const priorCache = new WeakMap<CommunityData, SerializedBody>();
@@ -40,8 +41,10 @@ const PRIOR_HEADERS = {
   "Cache-Control": "public, max-age=30, stale-while-revalidate=60",
 } as const;
 
-function weakEtag(raw: string): string {
-  return `W/"${createHash("sha256").update(raw).digest("hex").slice(0, 32)}"`;
+function serializeJson(value: unknown): SerializedBody {
+  const body = encoder.encode(JSON.stringify(value));
+  const etag = `W/"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;
+  return { body, etag };
 }
 
 function matchesIfNoneMatch(header: string | null, etag: string): boolean {
@@ -76,12 +79,11 @@ function buildPriorBody(data: CommunityData | null): SerializedBody {
       pmcid: w.pmcid,
     })),
   }));
-  const json = JSON.stringify({
+  return serializeJson({
     schema: LEDGER_SCHEMA,
     count: cases.length,
     cases,
   });
-  return { json, etag: weakEtag(json) };
 }
 
 export async function GET(req: Request) {
@@ -126,7 +128,7 @@ export async function GET(req: Request) {
     if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
       return new Response(null, { status: 304, headers });
     }
-    return new Response(serialized.json, { headers });
+    return new Response(serialized.body, { headers });
   }
 
   if (isDefaultUnfiltered) {
@@ -135,7 +137,7 @@ export async function GET(req: Request) {
       const sorted = unifiedCases(data).toSorted((a, b) =>
         compareImpact(a.impact, b.impact),
       );
-      const json = JSON.stringify({
+      serialized = serializeJson({
         schema: LEDGER_SCHEMA,
         visibilityPolicy: VISIBILITY_POLICY,
         communityAvailable: Boolean(data),
@@ -145,7 +147,6 @@ export async function GET(req: Request) {
           Object.assign(toInvestigationPacket(c), { standing: reviewStanding(c, data) }),
         ),
       });
-      serialized = { json, etag: weakEtag(json) };
       if (data) unfilteredJsonCache.set(data, serialized);
       else staticUnfiltered = serialized;
     }
@@ -156,7 +157,7 @@ export async function GET(req: Request) {
     if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
       return new Response(null, { status: 304, headers });
     }
-    return new Response(serialized.json, { headers });
+    return new Response(serialized.body, { headers });
   }
 
   let list = unifiedCases(data);
