@@ -66,12 +66,9 @@ export function getProcessLazyArray<T>(key: string, load: () => T[]): { ensure: 
     return holder.items;
   }
   const proxy = new Proxy(holder.items, {
-    get(target, prop) {
+    get(target, prop, receiver) {
       ensure();
-      const val: unknown = Reflect.get(target, prop, target);
-      return typeof val === "function"
-        ? (val as (...args: unknown[]) => unknown).bind(target)
-        : val;
+      return Reflect.get(target, prop, receiver);
     },
     has(target, prop) {
       ensure();
