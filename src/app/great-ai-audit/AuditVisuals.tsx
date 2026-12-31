@@ -496,7 +496,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
   const isFiltered = filter !== "all" || normalizedQuery.length > 0;
 
   const visibleRechecks = useMemo(() => {
-    return rechecks.filter((item) => {
+    const filtered = rechecks.filter((item) => {
       if (
         filter === "rng" &&
         item.outcomeKind !== "rng" &&
@@ -531,7 +531,11 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
         .toLowerCase();
       return haystack.includes(normalizedQuery);
     });
-  }, [filter, normalizedQuery, rechecks]);
+    if (isFiltered) return filtered;
+    return filtered.toSorted(
+      (a, b) => Number(Boolean(a.featured)) - Number(Boolean(b.featured)),
+    );
+  }, [filter, isFiltered, normalizedQuery, rechecks]);
 
   const filterButtons: ReadonlyArray<{
     id: RecheckFilter;
@@ -605,7 +609,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
         <>
           <div className={styles.ledgerGrid}>
             {visibleRechecks.map((item, index) => {
-              const collapsed = !showAll && !isFiltered && index >= 8;
+              const collapsed = !showAll && !isFiltered && index >= 6;
               const badgeClasses = [
                 styles.badge,
                 badgeToneClass(item.outcomeKind),
@@ -656,10 +660,13 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
                     </div>
                   </div>
 
-                  <p className={styles.ledgerSummary}>{item.summary}</p>
-                  <p className={styles.ledgerOpenQuestion}>
-                    <strong>What could settle it:</strong> {item.openQuestion}
-                  </p>
+                  <details className={styles.ledgerDetails}>
+                    <summary>Calculation notes &amp; what could settle it</summary>
+                    <p className={styles.ledgerSummary}>{item.summary}</p>
+                    <p className={styles.ledgerOpenQuestion}>
+                      <strong>What could settle it:</strong> {item.openQuestion}
+                    </p>
+                  </details>
 
                   <div className={styles.cardLinks}>
                     <a className={styles.cardLink} href={item.recheckUrl}>
@@ -693,7 +700,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
             })}
           </div>
 
-          {!isFiltered && visibleRechecks.length > 8 && (
+          {!isFiltered && visibleRechecks.length > 6 && (
             <div className={styles.showMoreWrap}>
               <button
                 type="button"

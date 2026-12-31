@@ -3,6 +3,7 @@ export function Window(props:{
   title?:string;
   url?:string;
   urlShape?:"pill";
+  chrome?:"terminal" | "glass" | "card" | "hairline";
   toolbar?:ReactNode;
   className?:string;
   lights?:"grey" | "color" | "white";
@@ -16,4 +17,12 @@ export function Bar(props:{
   shrink?:boolean;
   className?:string;
   style?:CSSProperties;
+}):ReactNode;
+export function Prompt(props:{
+  path?:string;
+  className?:string;
+  children:ReactNode;
+}):ReactNode;
+export function Caret(props:{
+  still?:boolean;
 }):ReactNode;
