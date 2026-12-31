@@ -9,7 +9,7 @@ const DissertationWorkspacePanel = dynamic(() => import("./DissertationWorkspace
 import type { inspectScripts as InspectScriptsFn, projectChecks as ProjectChecksFn } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {
   LockKeyhole,
   Upload,
@@ -197,7 +197,30 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
   } | null>(null);
   const showSeqRef = useRef(0);
   const controller = useRef<AbortController | null>(null);
-  const [showDissertationWorkspace, setShowDissertationWorkspace] = useState(false);
+  const [dissertationWorkspaceOverride, setDissertationWorkspaceOverride] = useState<boolean | null>(null);
+  const urlRequestsWorkspace = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        return (
+          params.get("workspace") === "1" ||
+          window.location.hash === "#dissertation-workspace"
+        );
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+  const showDissertationWorkspace =
+    dissertationWorkspaceOverride ?? urlRequestsWorkspace;
+  const setShowDissertationWorkspace = (
+    next: boolean | ((prev: boolean) => boolean),
+  ) =>
+    setDissertationWorkspaceOverride((prev) =>
+      typeof next === "function" ? next(prev ?? urlRequestsWorkspace) : next,
+    );
   const [cache, setCache] = useState(new Map<string, string>());
   function applySession(next: CompanionSession | null) {
     pairingEpoch.current++;

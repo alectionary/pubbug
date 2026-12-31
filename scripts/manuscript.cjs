@@ -2,6 +2,21 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
 
+async function checkResultSpacing(articles, expected) {
+  const results = await articles.evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    return {
+      inset: parseFloat(style.paddingInlineStart) > 0 && parseFloat(style.paddingInlineEnd) > 0,
+      fits: node.scrollWidth <= node.clientWidth + 1,
+    };
+  }));
+  assert.ok(results.length >= expected, "Missing review results");
+  for (const result of results) {
+    assert.ok(result.inset, "Review text is flush against the edge of its result");
+    assert.ok(result.fits, "Review text extends outside its result");
+  }
+}
+
 async function checkBaselineRecovery(page, key) {
   const action = name => page.getByRole("button", { name, exact: true }).first();
   const save = action("Save baseline for next draft");
@@ -115,6 +130,7 @@ async function checkBaselineRecovery(page, key) {
       await page.getByText("Page 1 · Percentage").waitFor();
       await page.getByText("Matching calculations (1)").click();
       await page.getByText("Page 2 · Percentage").waitFor();
+      await checkResultSpacing(page.locator('[aria-label="Private results"] article:visible'), 2);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.getByText("Review notes and manual checks").click();
       await page.getByLabel("Methods, controls and exclusions").fill("PRIVATE-TEST notes");
@@ -172,6 +188,7 @@ async function checkBaselineRecovery(page, key) {
       await send.click();
       await page.getByText("Direct review 1", { exact: true }).waitFor();
       await page.getByText("Reproduced math issues (1)").waitFor();
+      await checkResultSpacing(page.locator('[aria-label="Private AI audit results"] article:visible'), 2);
       assert.equal(calls[0].url, "https://generativelanguage.googleapis.com/v1beta/models/fixture-model:streamGenerateContent?alt=sse");
       assert.equal(calls[0].headers["x-goog-api-key"], privateKey);
       assert.ok(await send.isDisabled());

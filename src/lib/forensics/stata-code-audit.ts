@@ -694,7 +694,6 @@ function isGuaranteedNonMissingStataExpr(rawExpr: string): boolean {
     return false;
   }
 
-  // Split on top-level +, -, * (excluding unary leading +/-)
   let depth = 0;
   const terms: string[] = [];
   let start = 0;
@@ -980,7 +979,6 @@ export function auditStataCodeFile(file: {
       }
     }
 
-    // Update script-local tracking state after checking current statement
     if (/^set\s+obs\s+\d+\b/i.test(cmd)) {
       inSyntheticDataset = true;
     } else if (STATA_DATA_LOAD_RE.test(cmd)) {

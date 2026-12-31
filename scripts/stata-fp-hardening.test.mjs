@@ -66,7 +66,6 @@ test("2. Compound double quotes (`\"...\"') and plain double quotes shield //, /
   assert.equal(auditStataCodeFile({ name: "quoted.do", content: quotedDo }).length, 0);
   assert.equal(auditReplicationScript({ path: "code/quoted.do", content: quotedDo }).length, 0);
 
-  // Comma inside compound quotes must not mask an unguarded csdid missing base_period(universal)
   const badCsdid = [
     `csdid y x if label == \`"a, base_period(universal)"', ivar(id) time(year) gvar(g)`,
     "honestdid, pre(1/3) post(4/6)",
@@ -218,7 +217,6 @@ test("6. Prefix & abbreviation normalization catches colon prefixes, loop abbrev
   assert.ok(rulesAndLines.has("stata_seed_loop@8"));
   assert.ok(rulesAndLines.has("stata_seed_loop@12"));
 
-  // #delimit ; loop with abbreviated forv still catches stata_seed_loop
   const delimLoopDo = [
     "#delimit ;",
     "qui forv s = 1/5 {",
@@ -263,7 +261,6 @@ test("7. stata_missing_gt_trap FP guards: inrange, missing()==0, guaranteed-non-
 
   assert.equal(auditStataCodeFile({ name: "guarded.do", content: guardedDo }).length, 0);
 
-  // TPs that MUST still fire
   const unguardedDo = [
     "use survey.dta, clear",
     "gen bad_inrange = 1 if income > 50000 & inrange(income, 0, .)",

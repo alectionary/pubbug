@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Thesis Workbench</title>
+  <title>Dissertation Workspace</title>
   <style>
     :root {
       --bg: #fafafa;
@@ -431,9 +431,9 @@
 <body>
   <header>
     <div class="brand">
-      <div class="logo">TW</div>
+      <div class="logo">DW</div>
       <div class="brand-title">
-        <h1 id="thesis-title">Thesis Workbench</h1>
+        <h1 id="thesis-title">Dissertation Workspace</h1>
       </div>
       <span class="offline-pill"><span class="offline-dot"></span>Runs on your laptop</span>
     </div>
@@ -762,8 +762,8 @@
       document.getElementById("project-main").classList.toggle("hidden", hubMode);
       const hasProj = Boolean(currentState && !currentState.noProject);
       document.getElementById("thesis-title").textContent = hubMode
-        ? "Thesis Workbench"
-        : (currentState?.manifest?.title || "Thesis Workbench");
+        ? "Dissertation Workspace"
+        : (currentState?.manifest?.title || "Dissertation Workspace");
       document.getElementById("btn-hub").style.display = !hubMode || hasProj ? "" : "none";
       document.getElementById("btn-hub").textContent = hubMode && hasProj ? "Back" : "Switch";
       document.getElementById("btn-check-all").style.display = hubMode ? "none" : "";
@@ -1908,7 +1908,7 @@
     async function loadState() {
       currentState = await api("/api/state");
       if (currentState?.noProject) {
-        document.getElementById("thesis-title").textContent = "Thesis Workbench";
+        document.getElementById("thesis-title").textContent = "Dissertation Workspace";
         showHub(true);
         return;
       }

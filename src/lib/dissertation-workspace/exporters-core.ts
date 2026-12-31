@@ -723,13 +723,13 @@ export function generateCodecheckCertificateHtml(
 </head>
 <body>
 <div class="cert-toolbar">
-  <div>${showBackLink ? `<a class="cert-btn" href="/#dossier">&larr; Back to Thesis Workbench</a>` : ""}</div>
+  <div>${showBackLink ? `<a class="cert-btn" href="/#dossier">&larr; Back to Dissertation Workspace</a>` : ""}</div>
   <button class="cert-btn primary" type="button" onclick="window.print()">Print / Save PDF</button>
 </div>
 <main class="certificate">
   <header class="cert-header">
     <div>
-      <p class="eyebrow">Thesis Workbench · CODECHECK-Aligned Verification Certificate</p>
+      <p class="eyebrow">Dissertation Workspace · CODECHECK-Aligned Verification Certificate</p>
       <h1>${escapeHtml(manifest.title || "Untitled Dissertation")}</h1>
       <div class="muted">${manifest.author ? `Author: <strong>${escapeHtml(manifest.author)}</strong>` : "Author: <em>Not specified in thesis.yaml</em>"}</div>
     </div>
