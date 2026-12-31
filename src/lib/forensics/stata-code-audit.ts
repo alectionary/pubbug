@@ -817,6 +817,7 @@ export function auditStataCodeFile(file: {
   let inSyntheticDataset = false;
   let afterCollapseSummary = false;
   let postSetObsMaxRow: number | null = null;
+  let exactSetObsTailRow: number | null = null;
   const syntheticColLastRow = new Map<string, number>();
 
   let inLoop = false;
@@ -996,7 +997,10 @@ export function auditStataCodeFile(file: {
           isSequentialSynthetic = true;
           syntheticColLastRow.set(targetLower, rowNum);
         }
-        if (postSetObsMaxRow !== null && rowNum >= 1 && rowNum <= postSetObsMaxRow) {
+        if (
+          (postSetObsMaxRow !== null && rowNum >= 1 && rowNum <= postSetObsMaxRow) ||
+          (exactSetObsTailRow !== null && rowNum === exactSetObsTailRow)
+        ) {
           isPostSetObsAppend = true;
         }
       }
@@ -1019,6 +1023,7 @@ export function auditStataCodeFile(file: {
     if (setObsMatch?.[1]) {
       inSyntheticDataset = true;
       const obsCount = Number(setObsMatch[1]);
+      exactSetObsTailRow = Number.isFinite(obsCount) && obsCount > 0 ? obsCount : null;
       postSetObsMaxRow =
         afterCollapseSummary && Number.isFinite(obsCount) && obsCount > 0 && obsCount <= 50
           ? obsCount
@@ -1027,10 +1032,12 @@ export function auditStataCodeFile(file: {
     } else if (/^(?:collapse|contract)\b/i.test(cmd)) {
       afterCollapseSummary = true;
       postSetObsMaxRow = null;
-    } else if (STATA_DATA_LOAD_RE.test(cmd)) {
+      exactSetObsTailRow = null;
+    } else if (STATA_DATA_LOAD_RE.test(cmd) || /^(?:mer(?:g(?:e)?)?|append|joinby|cross|restore|frame\s+change)\b/i.test(cmd)) {
       inSyntheticDataset = false;
       afterCollapseSummary = false;
       postSetObsMaxRow = null;
+      exactSetObsTailRow = null;
       knownNonMissingVars.clear();
       copiedFrom.clear();
       arithMissingDeps.clear();
@@ -1039,6 +1046,36 @@ export function auditStataCodeFile(file: {
       afterCollapseSummary = false;
       if (!/^replace\s+[a-zA-Z_]\w*\s*=\s*.+\s+in\s+\d+/i.test(cmd) && !STATA_GEN_ASSIGN_RE.test(cmd)) {
         postSetObsMaxRow = null;
+        exactSetObsTailRow = null;
+      }
+      const keepIfNonMiss = cmd.match(/^keep\s+if\s+(.+)$/i);
+      const dropIfNonMiss = cmd.match(/^drop\s+if\s+(.+)$/i);
+      if (keepIfNonMiss?.[1] && !keepIfNonMiss[1].includes("|")) {
+        const cond = keepIfNonMiss[1];
+        for (const m of cond.matchAll(
+          /\b([a-zA-Z_]\w*)\s*(?:<\s*\.|(?:!=|~=)\s*\.(?![a-zA-Z0-9_]))/g,
+        )) {
+          if (m[1]) knownNonMissingVars.add(m[1].toLowerCase());
+        }
+        for (const m of cond.matchAll(
+          /(?:!|~)\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\s*\(\s*([a-zA-Z_]\w*)\s*\)/gi,
+        )) {
+          if (m[1]) knownNonMissingVars.add(m[1].toLowerCase());
+        }
+      } else if (
+        dropIfNonMiss?.[1] &&
+        !dropIfNonMiss[1].includes("&") &&
+        !dropIfNonMiss[1].includes("|")
+      ) {
+        const cond = dropIfNonMiss[1].trim();
+        const dropMissVar =
+          cond.match(/^mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\s*\(\s*([a-zA-Z_]\w*)\s*\)$/i)?.[1] ??
+          cond.match(
+            /^([a-zA-Z_]\w*)\s*(?:(?:==|>=)\s*\.(?![a-zA-Z0-9_])|>=?\s*-?\d+(?:\.\d+)?)$/,
+          )?.[1];
+        if (dropMissVar) {
+          knownNonMissingVars.add(dropMissVar.toLowerCase());
+        }
       }
       if (STATA_DUP_TAG_RE.test(cmd)) {
       const opts = stataOptionsAfterComma(cmd);
@@ -1535,7 +1572,7 @@ function auditStataHighRoiPatterns(
       uniqueKeySets.length = 0;
     }
 
-    if (/^(?:use|sysuse|webuse|clear|append|joinby|cross|expand|restore|import|insheet)\b/i.test(codeNoStrings)) {
+    if (/^(?:use|sysuse|webuse|clear|append|joinby|cross|expand|restore|import|insheet|frame\s+change)\b/i.test(codeNoStrings)) {
       uniqueKeySets.length = 0;
     } else if (/^collapse\b/i.test(codeNoStrings)) {
       uniqueKeySets.length = 0;
@@ -1551,6 +1588,52 @@ function auditStataHighRoiPatterns(
         .replace(/\s+(?:if|in)\b[\s\S]*$/i, "");
       const keys = extractSortKeyTokens(keyPart);
       if (keys.length > 0) uniqueKeySets.push(keys);
+    } else if (/^reshape\s+(?:long|wide)\b/i.test(codeNoStrings)) {
+      uniqueKeySets.length = 0;
+      const opts = stataOptionsAfterComma(codeNoStrings);
+      const iOpt = opts.match(/\bi\s*\(([^)]+)\)/i)?.[1];
+      const jOpt = opts.match(/\bj\s*\(([^)]+)\)/i)?.[1];
+      const iKeys = iOpt ? extractSortKeyTokens(iOpt) : [];
+      if (/^reshape\s+long\b/i.test(codeNoStrings)) {
+        const jKeyRaw = jOpt ? jOpt.trim().split(/\s+/)[0] ?? "" : "";
+        const jKeys = extractSortKeyTokens(jKeyRaw);
+        if (iKeys.length > 0 && jKeys.length > 0) {
+          uniqueKeySets.push([...iKeys, ...jKeys]);
+        }
+      } else if (iKeys.length > 0) {
+        uniqueKeySets.push(iKeys);
+      }
+    } else if (/^xtset\s+/i.test(codeNoStrings)) {
+      const vars = extractSortKeyTokens(
+        extractTopLevelExprBeforeComma(codeNoStrings).replace(/^xtset\s+/i, ""),
+      );
+      if (vars.length >= 2 && vars[0] && vars[1]) {
+        uniqueKeySets.push([vars[0], vars[1]]);
+      }
+    } else if (/^tsset\s+/i.test(codeNoStrings)) {
+      const vars = extractSortKeyTokens(
+        extractTopLevelExprBeforeComma(codeNoStrings).replace(/^tsset\s+/i, ""),
+      );
+      if (vars.length >= 2 && vars[0] && vars[1]) {
+        uniqueKeySets.push([vars[0], vars[1]]);
+      } else if (vars.length === 1 && vars[0]) {
+        uniqueKeySets.push([vars[0]]);
+      }
+    } else if (/^isid\s+/i.test(codeNoStrings) && !/\busing\b/i.test(codeNoStrings)) {
+      const vars = extractSortKeyTokens(
+        extractTopLevelExprBeforeComma(codeNoStrings).replace(/^isid\s+/i, ""),
+      );
+      if (vars.length > 0) {
+        uniqueKeySets.push(vars);
+      }
+    } else if (/^mer(?:g(?:e)?)?\s+1:1\s+/i.test(codeNoStrings)) {
+      const keyPart = extractTopLevelExprBeforeComma(codeNoStrings)
+        .replace(/^mer(?:g(?:e)?)?\s+1:1\s+/i, "")
+        .replace(/\s+using\b[\s\S]*$/i, "");
+      const vars = extractSortKeyTokens(keyPart).filter((k) => k !== "_n");
+      if (vars.length > 0) {
+        uniqueKeySets.push(vars);
+      }
     }
 
     if (/\bset\s+sortseed\b/i.test(codeNoStrings)) {
@@ -1571,7 +1654,6 @@ function auditStataHighRoiPatterns(
       const sortKeySet = sortInfo ? new Set(sortInfo.sortKeys) : null;
       const isProvablyUniqueSort =
         sortInfo !== null &&
-        sortInfo.kind !== "bysort" &&
         sortKeySet !== null &&
         uniqueKeySets.some((ks) => ks.length > 0 && ks.every((k) => sortKeySet.has(k)));
       if (sortInfo && !isProvablyUniqueSort) {
@@ -1618,20 +1700,33 @@ function auditStataHighRoiPatterns(
     }
 
     // Track composite unique keys created by `bysort g1 [g2]: gen n = _n`
+    // and unique group keys after `bysort g1 [g2] [(s)]: keep if _n == 1|_n == _N`
     const bySplit = splitTopLevelColon(codeNoStrings);
     if (bySplit && /^by(?:s(?:o(?:rt?)?)?)?\s+/i.test(bySplit.prefix)) {
-      const byGenN = stripStataExecPrefixes(bySplit.body).match(
+      const innerByBody = stripStataExecPrefixes(bySplit.body);
+      const groupPartRaw = extractTopLevelExprBeforeComma(bySplit.prefix).replace(
+        /^by(?:s(?:o(?:rt?)?)?)?\s+/i,
+        "",
+      );
+      const groupKeysOnly = extractSortKeyTokens(stripParenContents(groupPartRaw));
+      const byGenN = innerByBody.match(
         /^g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*|`[a-zA-Z_]\w*')\s*=\s*_n\s*$/i,
       );
-      if (byGenN?.[1]) {
-        const groupPart = extractTopLevelExprBeforeComma(bySplit.prefix).replace(
-          /^by(?:s(?:o(?:rt?)?)?)?\s+/i,
-          "",
-        );
-        const groupKeys = extractSortKeyTokens(groupPart);
-        if (groupKeys.length > 0) {
-          uniqueKeySets.push([...groupKeys, byGenN[1].toLowerCase()]);
-        }
+      if (byGenN?.[1] && groupKeysOnly.length > 0) {
+        uniqueKeySets.push([...groupKeysOnly, byGenN[1].toLowerCase()]);
+      } else if (
+        /^keep\s+if\s+(?:_n\s*==\s*(?:1|_N)|(?:1|_N)\s*==\s*_n)\s*$/i.test(innerByBody) &&
+        groupKeysOnly.length > 0
+      ) {
+        uniqueKeySets.push(groupKeysOnly);
+      }
+    }
+    const dupDropKeys = codeNoStrings.match(/^dup(?:l(?:i(?:c(?:a(?:t(?:e(?:s)?)?)?)?)?)?)?\s+drop\s+([^,]+),/i);
+    if (dupDropKeys?.[1] && /\bforce\b/i.test(stripParenContents(stataOptionsAfterComma(codeNoStrings)))) {
+      const beforeComma = dupDropKeys[1].trim();
+      if (beforeComma.length > 0 && !/^(?:if|in)\b/i.test(beforeComma)) {
+        const dKeys = extractSortKeyTokens(beforeComma);
+        if (dKeys.length > 0) uniqueKeySets.push(dKeys);
       }
     }
 

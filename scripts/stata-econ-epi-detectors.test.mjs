@@ -263,6 +263,75 @@ test("stata_unstable_sort_order_dep guards: unique keys from collapse by() and b
   );
 });
 
+test("stata_unstable_sort_order_dep guards: xtset/tsset/isid/reshape/merge 1:1/bysort keep-first unique provenance", () => {
+  const script = [
+    "use panel.dta, clear",
+    "xtset pidp wave",
+    "bysort pidp (wave): gen prev_care = care[_n-1]",
+    "use wide.dta, clear",
+    "reshape long inc_, i(hhid) j(year)",
+    "bysort hhid (year): gen d_inc = inc_ - inc_[_n-1]",
+    "use events.dta, clear",
+    "isid patid eventdate",
+    "bysort patid (eventdate): gen gap = eventdate - eventdate[_n-1]",
+    "use multi.dta, clear",
+    "bysort patid (eventdate): keep if _n == _N",
+    "bysort patid: gen tag = _n",
+    "use panel2.dta, clear",
+    "xtset pidp",
+    "bysort pidp (wave): gen bad_prev = care[_n-1]",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "panel_unique.do", content: script }).filter(
+    (f) => f.rule === "stata_unstable_sort_order_dep",
+  );
+  // Line 11 (first deduplication before patid is unique) and line 15 (1-var xtset does not guarantee wave uniqueness) still fire
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [11, 15],
+  );
+});
+
+test("stata_hardcoded_row_replace guard: set obs N immediate tail-row append vs interior row override", () => {
+  const script = [
+    "use icd10.dta, clear",
+    "set obs 17935",
+    'replace code = "U50.9" in 17935',
+    'replace description = "Pending" in 17935',
+    "use survey.dta, clear",
+    "set obs 50",
+    "replace outcome = 99 in 17",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "tail_append.do", content: script }).filter(
+    (f) => f.rule === "stata_hardcoded_row_replace",
+  );
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [7],
+  );
+});
+
+test("stata_missing_gt_trap guard: keep if x < . / drop if missing(x) provenance and merge invalidation", () => {
+  const script = [
+    "use cohort.dta, clear",
+    "keep if height < .",
+    "replace tall = 1 if height > 180",
+    "drop if missing(weight)",
+    "replace heavy = 1 if weight > 100",
+    "merge 1:1 id using extra.dta",
+    "replace heavy2 = 1 if weight > 100",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "nonmiss_prov.do", content: script }).filter(
+    (f) => f.rule === "stata_missing_gt_trap",
+  );
+  assert.deepEqual(
+    hits.map((h) => h.line),
+    [7],
+  );
+});
+
 test("stata_if_cmd_on_var: catches programming if on dataset variable and skips scalars", () => {
   const script = [
     "gen no_kids_postt = 0",
