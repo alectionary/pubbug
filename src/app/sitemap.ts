@@ -61,6 +61,7 @@ const staticRoutes: readonly {
     priority: 0.85,
   },
   { path: "/great-ai-audit", changeFrequency: "weekly", priority: 0.95 },
+  { path: "/investigations/auditors", changeFrequency: "weekly", priority: 0.9 },
   { path: "/investigations/rechecks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/investigations", changeFrequency: "daily", priority: 0.9 },
   {

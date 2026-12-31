@@ -29,15 +29,30 @@ const resultsFor = cache(async (params: Props["searchParams"]) =>
 );
 
 function canonical(results: ReportResults) {
-  const { q, source, topic, period, sort, multiple, rechecked } =
-    results.filters;
+  const {
+    q,
+    source,
+    excludeSource,
+    topic,
+    period,
+    journal,
+    sort,
+    multiple,
+    minSources,
+    rechecked,
+    unrechecked,
+  } = results.filters;
   const filtered = !!(
     q ||
     source ||
+    excludeSource ||
     topic ||
     period ||
+    journal ||
     multiple ||
+    minSources ||
     rechecked ||
+    unrechecked ||
     sort !== "best"
   );
   const suffix = !filtered && results.page > 1 ? "?page=" + results.page : "";
@@ -102,7 +117,11 @@ export default async function Rechecks({ searchParams }: Props) {
           Search {reportDirectory.length.toLocaleString("en")} papers across{" "}
           {reportSources.length} sources. A report alone doesn’t establish an
           error. <a href="/great-ai-audit">What did the Great AI Audit find?</a>{" "}
-          <a href="#rechecks">See what PubBug checked ↓</a>
+          ·{" "}
+          <a href="/investigations/auditors">
+            API, batch lookup &amp; feed spec
+          </a>{" "}
+          · <a href="#rechecks">See what PubBug checked ↓</a>
         </p>
         <Directory initial={results} version={version} />
         <details>

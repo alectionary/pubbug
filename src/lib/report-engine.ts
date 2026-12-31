@@ -2,7 +2,7 @@ import type { reportSnapshot } from "./report-snapshot";
 
 export type ReportSnapshot = ReturnType<typeof reportSnapshot>;
 
-const topics = {
+export const CENTRAL_INDEX_TOPICS = {
   numbers: "Calculations & statistics",
   images: "Images & figures",
   repeated: "Repeated data & tables",
@@ -10,8 +10,13 @@ const topics = {
   records: "Files & references",
   materials: "Reagents & cell lines",
   other: "Other or unspecified",
-};
-function topicOf(detail: string): keyof typeof topics {
+} as const;
+
+export type CentralIndexTopicKey = keyof typeof CENTRAL_INDEX_TOPICS;
+
+const topics = CENTRAL_INDEX_TOPICS;
+
+export function topicOfDetail(detail: string): CentralIndexTopicKey {
   if (/RNG/.test(detail)) return "rng";
   if (/^(Image|Figure)/.test(detail)) return "images";
   if (/^(Repeated|Similar|Spreadsheet)/.test(detail)) return "repeated";
@@ -21,7 +26,7 @@ function topicOf(detail: string): keyof typeof topics {
   return "other";
 }
 
-function fold(value: string) {
+export function foldSearchText(value: string) {
   return value
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
@@ -32,17 +37,19 @@ function fold(value: string) {
 
 function prepare(p: ReportSnapshot["papers"][number]) {
   const { id, title, journal, year, authors, pmid, pmcid, recheck } = p;
-  const sources = new Set(p.links.map((l) => l.source)).size;
+  const sourceNames = new Set(p.links.map((l) => l.source));
+  const sources = sourceNames.size;
   const links = p.links.map((l) => {
-    const topic = topicOf(l.detail);
+    const topic = topicOfDetail(l.detail);
     return {
       ...l,
       topic,
-      text: fold([l.source, l.detail, l.url, topics[topic]].join(" ")),
+      text: foldSearchText([l.source, l.detail, l.url, topics[topic]].join(" ")),
     };
   });
-  const heading = fold(title);
-  const text = fold(
+  const heading = foldSearchText(title);
+  const journalFolded = foldSearchText(journal);
+  const text = foldSearchText(
     [
       title,
       authors,
@@ -66,12 +73,14 @@ function prepare(p: ReportSnapshot["papers"][number]) {
     era,
     title,
     journal,
+    journalFolded,
     year,
     authors: authors || "",
     pmid,
     pmcid,
     recheck,
     sources,
+    sourceNames,
     links,
     text,
     heading,
@@ -92,10 +101,12 @@ const sorts = {
   sources: "Most sources",
   title: "Title A–Z",
 };
-const pageSize = 15;
+const DEFAULT_PAGE_SIZE = 15;
+const MAX_PAGE_SIZE = 100;
 export type ReportParams = Record<string, string | string[] | undefined>;
 const single = (value: ReportParams[string]) =>
   typeof value === "string" ? value.trim() : "";
+
 function parseQuery(raw: string) {
   let q = raw.toLowerCase();
   try {
@@ -111,8 +122,15 @@ function parseQuery(raw: string) {
     .replace(/^(?:doi|pmid|pmcid)\s*[:=]?\s*(?=10\.|\d|pmc)/, "");
   if (/^(10\.\d{4,9}\/|pmc\d+|\d{6,})/.test(q))
     q = q.replace(/[?#].*$/, "").replace(/[.,/]+$/, "");
-  const phrase = fold(q);
+  const phrase = foldSearchText(q);
   return { q, phrase, words: phrase.split(" ").filter(Boolean) };
+}
+
+function parsePositiveInt(raw: string, fallback: number, min: number, max: number): number {
+  if (!raw) return fallback;
+  const parsed = Math.trunc(Number(raw));
+  if (!Number.isFinite(parsed) || parsed < min) return fallback;
+  return Math.min(max, parsed);
 }
 
 export function createReportSearch(snapshot: ReportSnapshot) {
@@ -137,19 +155,36 @@ export function createReportSearch(snapshot: ReportSnapshot) {
   return function searchReports(params: ReportParams) {
     const query = single(params.q).slice(0, 300);
     const source = reportSources.find((s) => s === params.source) ?? "";
+    const excludeSource =
+      reportSources.find((s) => s === params.excludeSource) ?? "";
     const topic = Object.keys(topics).find((s) => s === params.topic) ?? "";
     const period = Object.keys(periods).find((s) => s === params.period) ?? "";
     const sort = Object.keys(sorts).find((s) => s === params.sort) ?? "best";
+    const journal = single(params.journal).slice(0, 120);
+    const journalFolded = foldSearchText(journal);
     const rechecked = params.rechecked === "1";
+    const unrechecked = params.unrechecked === "1";
     const multiple = params.multiple === "1";
+    const minSourcesRaw = parsePositiveInt(single(params.minSources), 0, 2, 10);
+    const minSources = minSourcesRaw >= 2 ? minSourcesRaw : 0;
+    const pageSize = parsePositiveInt(
+      single(params.limit),
+      DEFAULT_PAGE_SIZE,
+      1,
+      MAX_PAGE_SIZE,
+    );
     const filters = {
       q: query,
       source,
+      excludeSource,
       topic,
       period,
+      journal,
       sort,
       rechecked,
+      unrechecked,
       multiple,
+      minSources,
     };
     const { q, phrase, words } = parseQuery(query);
     const counts = new Map<string, number>();
@@ -164,6 +199,8 @@ export function createReportSearch(snapshot: ReportSnapshot) {
         (row.doi === q || row.pmid === q || row.pmcid.toLowerCase() === q);
       if (!exact && identifier) continue;
       if (query && !words.length) continue;
+      if (excludeSource && row.sourceNames.has(excludeSource)) continue;
+      if (journalFolded && !row.journalFolded.includes(journalFolded)) continue;
       const missing =
         exact || !words.length
           ? []
@@ -182,8 +219,12 @@ export function createReportSearch(snapshot: ReportSnapshot) {
       const { era } = row;
       const inPeriod =
         !period || era === period || period === "year-" + row.year;
-      const inRecheck = !rechecked || row.recheck;
-      const inMultiple = !multiple || row.sources > 1;
+      const inRecheck =
+        (!rechecked || Boolean(row.recheck)) &&
+        (!unrechecked || !row.recheck);
+      const inMultiple =
+        (!multiple || row.sources > 1) &&
+        (!minSources || row.sources >= minSources);
       const scoped =
         !source && !topic
           ? links
@@ -217,7 +258,10 @@ export function createReportSearch(snapshot: ReportSnapshot) {
         count(era);
         if (row.year) count("year-" + row.year);
       }
-      if (inPeriod && inMultiple && row.recheck) count("rechecked");
+      if (inPeriod && inMultiple) {
+        if (row.recheck) count("rechecked");
+        else count("unrechecked");
+      }
       if (inPeriod && inRecheck && row.sources > 1) count("multiple");
       if (!inPeriod || !inRecheck || !inMultiple) continue;
       const score = exact
@@ -270,7 +314,7 @@ export function createReportSearch(snapshot: ReportSnapshot) {
         const {
           id,
           title,
-          journal,
+          journal: itemJournal,
           year,
           authors,
           pmid,
@@ -283,12 +327,13 @@ export function createReportSearch(snapshot: ReportSnapshot) {
           url: link.url,
           source: link.source,
           detail: link.detail,
+          topic: link.topic,
         }));
         return {
           id,
           href: "/paper/" + encodeURIComponent(id) + "#external-reports",
           title,
-          journal,
+          journal: itemJournal,
           year,
           authors,
           pmid,
@@ -305,6 +350,7 @@ export function createReportSearch(snapshot: ReportSnapshot) {
       items,
       page,
       pages,
+      pageSize,
       start,
       total: matches.length,
       counts: Object.fromEntries(counts),

@@ -1,4 +1,5 @@
 import { byDoi } from "../registry";
+import { externalReports } from "../external-reports";
 import { findWouldFollowWith } from "../domain/recompute";
 import { normalizeIdentifier, calculate, type Proof } from "../proof";
 import { isRecord } from "../guards";
@@ -284,6 +285,35 @@ export async function runAntiFalsePositivePreflight(
       outcome: "pass",
       detail: "No existing PubBug finding matches this DOI.",
     });
+  }
+
+  if (normDoi) {
+    let ext: ReturnType<typeof externalReports> = null;
+    try {
+      ext = externalReports(normDoi);
+    } catch {
+      ext = null;
+    }
+    if (ext) {
+      const distinctSources = [...new Set(ext.links.map((l) => l.source))].toSorted();
+      const recheckNote = ext.recheck
+        ? ` Independent PubBug recheck already exists (${ext.recheck.title}: ${ext.recheck.url}); confirm you are not duplicating already-rechecked work.`
+        : "";
+      checks.push({
+        id: "external_audit_leads",
+        label: "Central audit index prior leads",
+        outcome: "pass",
+        detail: `Central index lists ${ext.links.length} external audit lead(s) across ${distinctSources.length} source(s) (${distinctSources.join(", ")}) for ${normDoi}. External links are attributed leads, not verdicts; credit prior discovery and verify independently from primary sources.${recheckNote}`,
+      });
+    } else {
+      checks.push({
+        id: "external_audit_leads",
+        label: "Central audit index prior leads",
+        outcome: "pass",
+        detail:
+          "No external audit leads indexed for this DOI in PubBug's central index (not a clean bill of health).",
+      });
+    }
   }
 
   let publisherUpdates: Array<{ label: string; doi: string; date?: string | undefined }> = [];

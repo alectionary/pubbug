@@ -16,6 +16,7 @@ import {
   Link2,
   SlidersHorizontal,
   Check,
+  Download,
 } from "lucide-react";
 import type { ReportResults } from "@/lib/report-search";
 import { directorySearch } from "./directory-search";
@@ -34,6 +35,16 @@ function searchString(filters: Filters, page = 1) {
   }
   if (page > 1) values.set("page", String(page));
   return values.size ? "?" + values : "";
+}
+
+function exportHref(
+  filters: Filters,
+  page: number,
+  format: "json" | "ndjson" | "csv",
+) {
+  const params = new URLSearchParams(searchString(filters, page).slice(1));
+  params.set("format", format);
+  return "/api/v1/index?" + params.toString();
 }
 
 const Paper = memo(function Paper({
@@ -114,11 +125,15 @@ const Paper = memo(function Paper({
 const cleared: Filters = {
   q: "",
   source: "",
+  excludeSource: "",
   topic: "",
   period: "",
+  journal: "",
   sort: "best",
   rechecked: false,
+  unrechecked: false,
   multiple: false,
+  minSources: 0,
 };
 
 export function Directory({
@@ -146,9 +161,13 @@ export function Directory({
   const filterCount = [
     filters.topic,
     filters.source,
+    filters.excludeSource,
     filters.period,
+    filters.journal,
     filters.multiple,
+    filters.minSources >= 2,
     filters.rechecked,
+    filters.unrechecked,
   ].filter(Boolean).length;
   const active = !!searchString({ ...filters, sort: "best" });
 
@@ -206,15 +225,23 @@ export function Directory({
     function restore() {
       if (window.location.pathname !== path) return;
       const params = new URLSearchParams(location.search);
+      const minSourcesParam = Number(params.get("minSources"));
       update(
         {
           q: params.get("q") || "",
           source: params.get("source") || "",
+          excludeSource: params.get("excludeSource") || "",
           topic: params.get("topic") || "",
           period: params.get("period") || "",
+          journal: params.get("journal") || "",
           sort: params.get("sort") || "best",
           rechecked: params.get("rechecked") === "1",
+          unrechecked: params.get("unrechecked") === "1",
           multiple: params.get("multiple") === "1",
+          minSources:
+            Number.isFinite(minSourcesParam) && minSourcesParam >= 2
+              ? Math.trunc(minSourcesParam)
+              : 0,
         },
         "restore",
         Number(params.get("page")) || 1,
@@ -318,21 +345,104 @@ export function Directory({
             )}
             {options("topic", "All topics", results.topics)}
             {options("period", "All years", results.periods)}
-            {(["rechecked", "multiple"] as const).map((key) => (
-              <label key={key}>
+            <select
+              name="excludeSource"
+              aria-label="Exclude source"
+              value={filters.excludeSource}
+              onChange={(event) =>
+                update({ ...filters, excludeSource: event.target.value })
+              }
+            >
+              <option value="">Exclude source</option>
+              {results.sources.map((sourceName) => (
+                <option key={sourceName} value={sourceName}>
+                  Exclude: {sourceName}
+                </option>
+              ))}
+            </select>
+            <select
+              name="minSources"
+              aria-label="Minimum sources"
+              value={filters.minSources >= 2 ? String(filters.minSources) : ""}
+              onChange={(event) => {
+                const parsed = Number(event.target.value);
+                update({
+                  ...filters,
+                  minSources:
+                    Number.isFinite(parsed) && parsed >= 2
+                      ? Math.trunc(parsed)
+                      : 0,
+                });
+              }}
+            >
+              <option value="">Any source count</option>
+              <option value="2">2+ sources</option>
+              <option value="3">3+ sources</option>
+              <option value="4">4+ sources</option>
+            </select>
+            <input
+              type="text"
+              name="journal"
+              className={styles.journalInput}
+              aria-label="Filter by journal"
+              placeholder="Filter by journal"
+              value={filters.journal}
+              maxLength={120}
+              autoComplete="off"
+              onChange={(event) =>
+                update({ ...filters, journal: event.target.value }, "type")
+              }
+            />
+            <div className={styles.filterChecks}>
+              <label>
                 <input
                   type="checkbox"
-                  name={key}
+                  name="rechecked"
                   value="1"
-                  checked={filters[key]}
+                  checked={filters.rechecked}
                   onChange={(event) =>
-                    update({ ...filters, [key]: event.target.checked })
+                    update({
+                      ...filters,
+                      rechecked: event.target.checked,
+                      unrechecked: event.target.checked
+                        ? false
+                        : filters.unrechecked,
+                    })
                   }
                 />
-                {key === "rechecked" ? "PubBug rechecked" : "Multiple sources"}{" "}
-                <span>{number(counts[key] || 0)}</span>
+                PubBug rechecked <span>{number(counts.rechecked || 0)}</span>
               </label>
-            ))}
+              <label>
+                <input
+                  type="checkbox"
+                  name="unrechecked"
+                  value="1"
+                  checked={filters.unrechecked}
+                  onChange={(event) =>
+                    update({
+                      ...filters,
+                      unrechecked: event.target.checked,
+                      rechecked: event.target.checked
+                        ? false
+                        : filters.rechecked,
+                    })
+                  }
+                />
+                Not yet rechecked <span>{number(counts.unrechecked || 0)}</span>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="multiple"
+                  value="1"
+                  checked={filters.multiple}
+                  onChange={(event) =>
+                    update({ ...filters, multiple: event.target.checked })
+                  }
+                />
+                Multiple sources <span>{number(counts.multiple || 0)}</span>
+              </label>
+            </div>
           </div>
           <div className={styles.sort}>
             {options("sort", "Sort papers", results.sorts)}
@@ -387,6 +497,37 @@ export function Directory({
             <span aria-live="polite">{copied || "Copy link"}</span>
           </button>
         </div>
+        <div className={styles.exportBar}>
+          <div className={styles.exportGroup}>
+            <span className={styles.exportLabel}>
+              <Download size={14} aria-hidden /> Export slice:
+            </span>
+            <a
+              className={styles.exportLink}
+              href={exportHref(results.filters, page, "json")}
+              download
+            >
+              JSON
+            </a>
+            <a
+              className={styles.exportLink}
+              href={exportHref(results.filters, page, "ndjson")}
+              download
+            >
+              NDJSON
+            </a>
+            <a
+              className={styles.exportLink}
+              href={exportHref(results.filters, page, "csv")}
+              download
+            >
+              CSV
+            </a>
+          </div>
+          <a className={styles.auditorLink} href="/investigations/auditors">
+            For AI auditors &amp; API →
+          </a>
+        </div>
       </form>
       {error ? (
         <p role="alert">
@@ -414,24 +555,19 @@ export function Directory({
                 Try a shorter title or paste the DOI. Some papers only have
                 identifiers.
               </p>
-              {filters.q &&
-                (filters.source ||
-                  filters.topic ||
-                  filters.period ||
-                  filters.multiple ||
-                  filters.rechecked) && (
-                  <a
-                    onClick={(event) => go(event, { ...cleared, q: filters.q })}
-                    href={
-                      path +
-                      "?q=" +
-                      encodeURIComponent(filters.q) +
-                      "#directory"
-                    }
-                  >
-                    Search without filters
-                  </a>
-                )}
+              {filters.q && filterCount > 0 && (
+                <a
+                  onClick={(event) => go(event, { ...cleared, q: filters.q })}
+                  href={
+                    path +
+                    "?q=" +
+                    encodeURIComponent(filters.q) +
+                    "#directory"
+                  }
+                >
+                  Search without filters
+                </a>
+              )}
               <a href={reset} onClick={(event) => go(event, cleared)}>
                 Browse all papers
               </a>

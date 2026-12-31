@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
+import { getCentralIndexSummary } from "@/lib/central-index";
 import { buildGreatAiAuditData } from "@/lib/great-ai-audit";
 import type { RecheckDossier } from "@/lib/great-ai-audit-types";
 import {
@@ -74,9 +75,43 @@ function formatFunnelPct(count: number, total: number): string {
 
 export default function GreatAiAudit() {
   const data = buildGreatAiAuditData();
+  const indexSummary = getCentralIndexSummary();
   const { summary, funnel, topics, sources, years, overlaps, rechecks } = data;
   const featured = rechecks.filter((item) => item.featured);
   const version = process.env.PUBBUG_SHA || "dev";
+
+  const auditorCards = [
+    {
+      title: "Batch-check up to 1,000 DOIs",
+      body: "Send a batch of DOIs, PMIDs, or PMCIDs and pass excludeSource to skip papers your own scanner already flagged.",
+      command:
+        'curl -sX POST https://pubbug.org/api/v1/index/lookup -H "content-type: application/json" -d \'{"identifiers":["10.1038/s41467-024-55782-x"],"excludeSource":"Audit Science"}\'',
+    },
+    {
+      title: "Pull un-rechecked consensus leads",
+      body:
+        "Stream " +
+        format(indexSummary.totals.unrecheckedMultiSourcePapers) +
+        " un-rechecked multi-source leads ordered by auditor overlap before reading secondary summaries.",
+      command:
+        "curl -s 'https://pubbug.org/api/v1/index/queue?minSources=2&format=ndjson'",
+    },
+    {
+      title: "Connect over MCP or CLI",
+      body: "Point an agent at https://pubbug.org/api/mcp for search_audit_index and audit_index_lookup, or query locally from the CLI.",
+      command:
+        'node bin/pubbug.mjs index lookup 10.1038/s41467-024-55782-x --exclude-source "Audit Science"',
+    },
+    {
+      title: "Validate & benchmark your own audit feed",
+      body:
+        "Dry-run a pubbug.audit-feed.v1 link feed against all " +
+        format(indexSummary.totals.papers) +
+        " indexed papers to measure novelty and source overlap.",
+      command:
+        'curl -sX POST https://pubbug.org/api/v1/index/validate-feed -H "content-type: application/json" --data-binary @audit-feed.json',
+    },
+  ];
 
   const funnelSteps = [
     {
@@ -242,6 +277,7 @@ export default function GreatAiAudit() {
           <a href="#audit-landscape">
             Explore {format(summary.totalPapers)} papers
           </a>
+          <a href="#for-auditors">For AI auditors</a>
           <a href="#reproduce">Scripts and tools</a>
         </nav>
       </header>
@@ -427,6 +463,8 @@ export default function GreatAiAudit() {
           threeSourceCount={summary.threeSourceCount}
           fourSourceCount={summary.fourSourceCount}
           multiSourceCount={summary.multiSourceCount}
+          sourceComplementarity={indexSummary.sources}
+          pairwiseOverlaps={indexSummary.pairwiseOverlaps.slice(0, 8)}
         />
       </section>
 
@@ -442,6 +480,45 @@ export default function GreatAiAudit() {
               <p>{rule.body}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="for-auditors" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>Use this index in your AI auditor</h2>
+          <p className={styles.sectionLead}>
+            Deduplicate papers across {indexSummary.totals.sources} external
+            projects, pull un-rechecked consensus leads, or measure how much of
+            your feed is new. Every external listing is a lead to inspect
+            against primary files, not a verdict.
+          </p>
+        </div>
+
+        <div className={styles.auditorGrid}>
+          {auditorCards.map((card) => (
+            <div key={card.title} className={styles.auditorCard}>
+              <h3>{card.title}</h3>
+              <p>{card.body}</p>
+              <div className={styles.auditorCmd}>
+                <code>{card.command}</code>
+                <CopyCommand command={card.command} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.auditorActions}>
+          <a className={styles.primaryCta} href="/investigations/auditors">
+            Open the AI Auditor Workbench &amp; API guide
+          </a>
+          <a
+            className={styles.secondaryCta}
+            href="/report-index"
+            download="pubbug-central-index.json.gz"
+          >
+            <Download size={15} aria-hidden="true" /> Download gzipped full
+            snapshot
+          </a>
         </div>
       </section>
 

@@ -137,11 +137,29 @@ async function fallback(browser) {
   await page.close();
 }
 
+async function auditorWorkbench(browser) {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto(base + "/investigations/auditors");
+  assert.match(await page.title(), /Central audit index for AI auditors/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.getByRole("button", { name: "Load 5 sample papers" }).click();
+  await page.getByRole("button", { name: "Check against central index" }).click();
+  await page.locator("#workbench-panel-lookup").getByText(/PubBug paper record/).first().waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.getByRole("tab", { name: /Feed validator/ }).click();
+  await page.getByRole("button", { name: "Load sample feed" }).click();
+  await page.getByRole("button", { name: "Validate & benchmark feed" }).click();
+  await page.locator("#workbench-panel-validate").getByText(/Valid pubbug\.audit-feed\.v1 feed/).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     await auditGuide(browser);
     await auditGuideInteractive(browser);
+    await auditorWorkbench(browser);
     await offline(browser);
     await fallback(browser);
   } finally {

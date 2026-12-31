@@ -50,6 +50,7 @@ export function buildA2AAgentCard() {
         skill: `${ORIGIN}/skill.md`,
         research: `${ORIGIN}/research.txt`,
         library: `${ORIGIN}/library`,
+        centralIndex: `${ORIGIN}/investigations/auditors`,
         contribute: `${ORIGIN}/join.txt`,
         statechart: "https://github.com/dnncha/pubbug/blob/main/formal/STATECHART.md",
       },
@@ -110,6 +111,15 @@ export function buildA2AAgentCard() {
         tags: ["preflight", "anti-false-positive", "verification"],
         mcpTool: "preflight_anti_fp",
         httpEndpoint: `${ORIGIN}/api/preflight`,
+      },
+      {
+        id: "central-audit-index",
+        name: "Central Audit Index & Feed Benchmark",
+        description:
+          "Search and deduplicate across 17,546 papers flagged by 11 external audit projects, batch-lookup up to 1,000 DOIs/PMIDs/PMCIDs against leads, PubBug rechecks, ledger cases, and automated scan passes, pull the un-rechecked consensus queue, and dry-run validate pubbug.audit-feed.v1 feeds. External listings are attributed leads, not verdicts.",
+        tags: ["central-index", "deduplication", "ai-auditors", "batch-lookup", "feed-validation"],
+        mcpTool: "audit_index_lookup",
+        httpEndpoint: `${ORIGIN}/api/v1/index/lookup`,
       },
     ],
   };

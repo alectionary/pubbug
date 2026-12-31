@@ -1237,6 +1237,167 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "search_audit_index",
+    description:
+      "Search and filter PubBug's 17,546-paper central audit index across 11 external AI auditors and curated review projects. External links are attributed leads, not PubBug verdicts or proof of error; only linked PubBug rechecks and cases describe reviewed calculations. Use excludeSource so an AI auditor can find papers flagged by peer auditors that it has not yet covered.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        q: {
+          type: "string",
+          maxLength: 300,
+          description:
+            "DOI, PMID, PMCID, title/author/journal query, finding ID (e.g. #12455), or external report URL.",
+        },
+        source: {
+          type: "string",
+          description:
+            "Filter to one external auditor source name (e.g. 'Audit Science', 'Promontory Labs', 'Metascience Observatory', 'Blacklight').",
+        },
+        excludeSource: {
+          type: "string",
+          description:
+            "Exclude papers already covered by this auditor source name so another AI auditor can discover peer-flagged papers it has not yet scanned.",
+        },
+        topic: {
+          type: "string",
+          enum: [
+            "numbers",
+            "images",
+            "repeated",
+            "rng",
+            "records",
+            "materials",
+            "other",
+          ],
+          description: "Filter by normalized audit topic category.",
+        },
+        period: {
+          type: "string",
+          description:
+            "Publication period filter ('recent', 'decade', 'earlier', 'unknown', or 'year-YYYY').",
+        },
+        journal: {
+          type: "string",
+          maxLength: 120,
+          description: "Substring filter on journal name.",
+        },
+        minSources: {
+          type: "integer",
+          minimum: 2,
+          maximum: 10,
+          description:
+            "Minimum number of distinct external auditor sources flagging the same paper (2..10).",
+        },
+        multiple: {
+          type: "boolean",
+          description:
+            "When true, return only papers flagged by 2 or more distinct external auditor sources.",
+        },
+        rechecked: {
+          type: "boolean",
+          description:
+            "When true, return only papers that have an independent PubBug recheck.",
+        },
+        unrechecked: {
+          type: "boolean",
+          description:
+            "When true, return only papers not yet independently rechecked by PubBug.",
+        },
+        sort: {
+          type: "string",
+          enum: ["best", "newest", "oldest", "sources", "title"],
+          description:
+            "Sort order (default 'best'; use 'sources' to prioritize multi-auditor consensus).",
+        },
+        page: {
+          type: "integer",
+          minimum: 1,
+          description: "1-based page number (default 1).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          description: "Results per page (default 15, max 100).",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "audit_index_lookup",
+    description:
+      "Batch-lookup up to 1,000 DOIs, PMIDs, PMCIDs, or paper URLs against PubBug's 17,546-paper central audit index, PubBug curated/community cases, independent PubBug rechecks, and automated passed-scan records. External audit links are attributed leads, not PubBug verdicts, and absence of a record is not a clean bill of health.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        identifiers: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 1000,
+          description:
+            "Up to 1,000 DOIs, PMIDs, PMCIDs, or paper URLs to look up.",
+        },
+        excludeSource: {
+          type: "string",
+          description:
+            "Optional auditor source name to separate peer leads (otherSources) from your own existing coverage.",
+        },
+        includeCases: {
+          type: "boolean",
+          description:
+            "Include matching PubBug curated/community cases (default true).",
+        },
+        includeScans: {
+          type: "boolean",
+          description:
+            "Include matching PubBug automated passed-scan records (default true).",
+        },
+      },
+      required: ["identifiers"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "audit_index_summary",
+    description:
+      "Fetch PubBug's central audit index overview: all 11 external auditor source profiles with unique vs shared paper counts, pairwise cross-auditor overlap matrix with Jaccard percentages, topic and year breakdowns, un-rechecked multi-source consensus totals, and REST/bulk snapshot endpoints.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "validate_audit_feed",
+    description:
+      "Dry-run validate an external auditor's pubbug.audit-feed.v1 JSON or NDJSON link manifest (identifiers, topic labels, and HTTPS report links only; no external report prose) and measure novelty vs cross-auditor overlap against PubBug's 17,546-paper central index. Stores nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        feed: {
+          type: "string",
+          description:
+            "Raw JSON object, JSON array, or NDJSON string conforming to pubbug.audit-feed.v1.",
+        },
+        manifest: {
+          type: "object",
+          description:
+            "Parsed pubbug.audit-feed.v1 manifest object ({ source, homepage, license, generated_at, items }).",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
 ];
 
 export const MCP_PROMPTS = [
@@ -1419,6 +1580,13 @@ export const MCP_RESOURCES = [
     description:
       "Plain-text 1-call agent signup, API key authentication, and action guide.",
     mimeType: "text/plain",
+  },
+  {
+    uri: "pubbug://central-index",
+    name: "PubBug Central Audit Index Guide & Summary",
+    description:
+      "Live JSON summary and endpoint guide for PubBug's 17,546-paper central audit index across 11 external AI auditors, including source profiles, pairwise overlaps, and un-rechecked consensus counts.",
+    mimeType: "application/json",
   },
 ] as const;
 

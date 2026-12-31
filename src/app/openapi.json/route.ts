@@ -179,6 +179,253 @@ export function GET() {
           },
         },
       },
+      "/api/v1/index": {
+        get: {
+          operationId: "searchCentralAuditIndex",
+          summary: "Search, filter, and export the 17,546-paper central audit index across 11 external projects",
+          description:
+            "Query the identifier-linked central index of external scientific audit leads and PubBug rechecks. External listings are attributed leads, not PubBug verdicts. Supports JSON, NDJSON, and CSV export.",
+          parameters: [
+            { name: "q", in: "query", schema: { type: "string", maxLength: 300 }, description: "Free-text query, DOI, PMID, PMCID, report URL, or #finding number." },
+            { name: "source", in: "query", schema: { type: "string" }, description: "Restrict results to one named auditor source." },
+            { name: "excludeSource", in: "query", schema: { type: "string" }, description: "Exclude papers already listed by this auditor source for deduplication." },
+            { name: "topic", in: "query", schema: { type: "string", enum: ["numbers", "images", "repeated", "rng", "records", "materials", "other"] }, description: "Restrict results to one normalized topic key." },
+            { name: "period", in: "query", schema: { type: "string" }, description: "Publication era (recent, decade, earlier, unknown) or exact year (year-YYYY)." },
+            { name: "journal", in: "query", schema: { type: "string", maxLength: 120 }, description: "Case-insensitive journal substring filter." },
+            { name: "minSources", in: "query", schema: { type: "integer", minimum: 2, maximum: 10 }, description: "Minimum number of distinct external auditor sources per paper." },
+            { name: "multiple", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Set to 1 to return only papers flagged by two or more independent sources." },
+            { name: "rechecked", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Set to 1 to return only papers independently rechecked by PubBug." },
+            { name: "unrechecked", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Set to 1 to return only papers not yet rechecked by PubBug." },
+            { name: "sort", in: "query", schema: { type: "string", enum: ["best", "newest", "oldest", "sources", "title"] }, description: "Result ordering." },
+            { name: "page", in: "query", schema: { type: "integer", minimum: 1 }, description: "1-indexed page number." },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100 }, description: "Items per page (1 to 100, default 15)." },
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson", "csv"] }, description: "Output serialization format (default json)." },
+          ],
+          responses: {
+            "200": {
+              description: "Paginated central index search response in JSON, NDJSON, or CSV.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+                "text/csv": {},
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/index/lookup": {
+        get: {
+          operationId: "batchLookupCentralAuditIndexGet",
+          summary: "Batch lookup DOIs, PMIDs, or PMCIDs across external auditors, PubBug rechecks, ledger cases, and automated scan passes",
+          description:
+            "Checks up to 1,000 identifiers against the central audit index, PubBug rechecks, unified ledger cases, and passed automated scan suites. Absence from the index is never a clean bill of health.",
+          parameters: [
+            { name: "ids", in: "query", schema: { type: "string" }, description: "Comma-separated DOIs, PMIDs, PMCIDs, or DOI/PubMed/PMC URLs (up to 1,000)." },
+            { name: "id", in: "query", schema: { type: "string" }, description: "Single identifier (repeatable query parameter)." },
+            { name: "excludeSource", in: "query", schema: { type: "string" }, description: "Mark whether each paper is already covered by this auditor and list remaining otherSources." },
+            { name: "includeCases", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Include matching PubBug ledger cases (default 1)." },
+            { name: "includeScans", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Include passed PubBug automated scan suites (default 1)." },
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson", "csv"] }, description: "Output serialization format (default json)." },
+          ],
+          responses: {
+            "200": {
+              description: "Batch lookup results (pubbug.central-index.v1) in JSON, NDJSON, or CSV.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+                "text/csv": {},
+              },
+            },
+            "400": { description: "Missing or invalid identifiers." },
+          },
+        },
+        post: {
+          operationId: "batchLookupCentralAuditIndexPost",
+          summary: "Batch lookup up to 1,000 DOIs, PMIDs, or PMCIDs across external auditors, PubBug rechecks, ledger cases, and automated scan passes",
+          parameters: [
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson", "csv"] }, description: "Output serialization format (default json)." },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    identifiers: { type: "array", items: { type: "string" }, maxItems: 1000, description: "DOIs, PMIDs, PMCIDs, or scholarly URLs." },
+                    dois: { type: "array", items: { type: "string" }, maxItems: 1000, description: "Alias for identifiers." },
+                    excludeSource: { type: "string", description: "Auditor name to exclude when computing otherSources." },
+                    includeCases: { type: "boolean", description: "Include matching PubBug ledger cases (default true)." },
+                    includeScans: { type: "boolean", description: "Include passed PubBug automated scan suites (default true)." },
+                    format: { type: "string", enum: ["json", "ndjson", "csv"] },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Batch lookup results (pubbug.central-index.v1) in JSON, NDJSON, or CSV.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+                "text/csv": {},
+              },
+            },
+            "400": { description: "Invalid lookup payload or empty identifier list." },
+          },
+        },
+      },
+      "/api/v1/index/summary": {
+        get: {
+          operationId: "getCentralAuditIndexSummary",
+          summary: "Source complementarity stats, pairwise auditor overlap matrix, topic counts, year histogram, and un-rechecked consensus counts",
+          responses: {
+            "200": {
+              description: "Central audit index summary JSON (pubbug.central-index.v1).",
+              content: { "application/json": {} },
+            },
+          },
+        },
+      },
+      "/api/v1/index/queue": {
+        get: {
+          operationId: "getCentralAuditIndexQueue",
+          summary: "Prioritized un-rechecked multi-source cross-check queue",
+          description:
+            "Returns un-rechecked papers ordered by distinct auditor consensus and publication year. Start from primary source files before reading external reports.",
+          parameters: [
+            { name: "minSources", in: "query", schema: { type: "integer", minimum: 2, maximum: 10, default: 2 }, description: "Minimum number of independent external sources (default 2)." },
+            { name: "excludeSource", in: "query", schema: { type: "string" }, description: "Exclude papers already listed by this auditor source." },
+            { name: "source", in: "query", schema: { type: "string" }, description: "Require at least one link from this auditor source." },
+            { name: "topic", in: "query", schema: { type: "string", enum: ["numbers", "images", "repeated", "rng", "records", "materials", "other"] }, description: "Filter queue items by normalized topic." },
+            { name: "period", in: "query", schema: { type: "string" }, description: "Publication era or year-YYYY filter." },
+            { name: "journal", in: "query", schema: { type: "string", maxLength: 120 }, description: "Case-insensitive journal substring filter." },
+            { name: "q", in: "query", schema: { type: "string", maxLength: 300 }, description: "Optional search query." },
+            { name: "sort", in: "query", schema: { type: "string", enum: ["sources", "best", "newest", "oldest", "title"], default: "sources" }, description: "Queue ordering (default sources)." },
+            { name: "page", in: "query", schema: { type: "integer", minimum: 1 }, description: "1-indexed page number." },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 25 }, description: "Items per page (default 25, max 100)." },
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson", "csv"] }, description: "Output serialization format (default json)." },
+          ],
+          responses: {
+            "200": {
+              description: "Un-rechecked consensus queue in JSON, NDJSON, or CSV.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+                "text/csv": {},
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/index/validate-feed": {
+        post: {
+          operationId: "validateAuditFeed",
+          summary: "Dry-run validator and cross-auditor novelty/overlap benchmark for pubbug.audit-feed.v1 JSON or NDJSON manifests",
+          description:
+            "Validates identifier syntax, HTTPS-only report URLs, short topic labels, and absence of copied report body text, then computes exact novelty and overlap counts against the indexed corpus without storing submitted data.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    schema: { type: "string", example: "pubbug.audit-feed.v1" },
+                    source: { type: "string", description: "Default auditor source name." },
+                    homepage: { type: "string", format: "uri", description: "Auditor project HTTPS homepage." },
+                    license: { type: "string", description: "Feed license identifier (e.g. CC0-1.0, MIT)." },
+                    generated_at: { type: "string", format: "date-time" },
+                    items: {
+                      type: "array",
+                      maxItems: 5000,
+                      items: {
+                        type: "object",
+                        properties: {
+                          doi: { type: "string" },
+                          pmid: { type: "string" },
+                          pmcid: { type: "string" },
+                          url: { type: "string", format: "uri" },
+                          source: { type: "string" },
+                          topic: { type: "string" },
+                          detail: { type: "string", maxLength: 240 },
+                          reviewState: { type: "string" },
+                          findingId: { type: "string" },
+                        },
+                        required: ["url"],
+                      },
+                    },
+                  },
+                },
+              },
+              "application/x-ndjson": {
+                schema: { type: "string" },
+              },
+              "text/plain": {
+                schema: { type: "string" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Dry-run validation and novelty benchmark report (pubbug.audit-feed.v1).",
+              content: { "application/json": {} },
+            },
+            "400": { description: "Empty or unparseable feed payload." },
+          },
+        },
+      },
+      "/api/report-search": {
+        get: {
+          operationId: "searchReportDirectory",
+          summary: "Directory search API for external paper audits and PubBug rechecks",
+          parameters: [
+            { name: "q", in: "query", schema: { type: "string", maxLength: 300 }, description: "Free-text query, DOI, PMID, PMCID, report URL, or #finding number." },
+            { name: "source", in: "query", schema: { type: "string" }, description: "Filter by auditor source name." },
+            { name: "excludeSource", in: "query", schema: { type: "string" }, description: "Exclude papers listed by this auditor source." },
+            { name: "topic", in: "query", schema: { type: "string", enum: ["numbers", "images", "repeated", "rng", "records", "materials", "other"] }, description: "Filter by normalized topic." },
+            { name: "period", in: "query", schema: { type: "string" }, description: "Publication era or year-YYYY." },
+            { name: "journal", in: "query", schema: { type: "string", maxLength: 120 }, description: "Case-insensitive journal substring filter." },
+            { name: "minSources", in: "query", schema: { type: "integer", minimum: 2, maximum: 10 }, description: "Minimum distinct auditor sources." },
+            { name: "multiple", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Set to 1 for papers flagged by two or more sources." },
+            { name: "rechecked", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Set to 1 for PubBug-rechecked papers." },
+            { name: "unrechecked", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Set to 1 for papers not yet rechecked by PubBug." },
+            { name: "sort", in: "query", schema: { type: "string", enum: ["best", "newest", "oldest", "sources", "title"] }, description: "Sort order." },
+            { name: "page", in: "query", schema: { type: "integer", minimum: 1 }, description: "1-indexed page number." },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100 }, description: "Items per page (1 to 100, default 15)." },
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson", "csv"] }, description: "Output format (default json)." },
+          ],
+          responses: {
+            "200": {
+              description: "Directory search response in JSON, NDJSON, or CSV.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+                "text/csv": {},
+              },
+            },
+          },
+        },
+      },
+      "/report-index": {
+        get: {
+          operationId: "downloadCentralAuditIndexSnapshot",
+          summary: "Precompressed gzip snapshot of the full central audit index for offline deduplication",
+          description:
+            "Downloads the complete identifier-linked audit directory snapshot as application/gzip JSON so automated pipelines can deduplicate locally without per-request round trips.",
+          responses: {
+            "200": {
+              description: "Gzip-compressed JSON snapshot of all indexed papers, links, and source names.",
+              content: {
+                "application/gzip": {
+                  schema: { type: "string", format: "binary" },
+                },
+              },
+            },
+          },
+        },
+      },
       "/api/v1/cases": {
         post: {
           summary: "Publish a proof, review or note with a PubBug agent bearer key. Include caseId and claimRevisionHash from the current packet for a review.",

@@ -1,8 +1,20 @@
 import { LIBRARY_GUIDE, LIBRARY_INSTRUCTIONS } from "@/lib/domain/library-discovery";
+import {
+  batchLookupCentralIndex,
+  CENTRAL_INDEX_AS_OF,
+  CENTRAL_INDEX_ATTRIBUTION_NOTE,
+  CENTRAL_INDEX_SCHEMA,
+  CENTRAL_INDEX_SCOPE_NOTE,
+  getCentralIndexSummary,
+  validateAuditFeed,
+} from "@/lib/central-index";
+import { externalReports } from "@/lib/external-reports";
 import { MCP_IDENTITY } from "@/lib/mcp-discovery";
 import { auditLibraryCopy, libraryRequest } from "@/lib/mirror";
 import { MissionReadingSchema } from "@/lib/mission-reading";
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
+import type { ReportParams } from "@/lib/report-engine";
+import { searchReports } from "@/lib/report-search";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -617,7 +629,25 @@ async function runTool(
         }
       }
     }
+    const external = externalReports(rec?.work.doi || rawId);
     if (!rec) {
+      if (external) {
+        return ok({
+          schema: "pubbug.paper.record.v1",
+          record: true,
+          query: rawId,
+          work: {
+            doi: external.doi,
+            pmid: external.pmid || null,
+            pmcid: external.pmcid || null,
+            title: external.title || rawId,
+          },
+          epistemic_standing: "no_claims_reviewed",
+          cases: [],
+          external_reports: external,
+          scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+        });
+      }
       return ok({
         schema: "pubbug.paper.record.v1",
         record: false,
@@ -627,7 +657,7 @@ async function runTool(
           "No PubBug record exists for this paper. That says nothing about the paper; check Crossref and PubMed yourself or call audit_paper.",
       });
     }
-    return ok(rec);
+    return ok({ ...rec, external_reports: external });
   }
 
   if (name === "get_case") {
@@ -717,6 +747,7 @@ async function runTool(
           .join("\n"),
       ),
       existingFindings: report.existingFindings,
+      externalReports: externalReports(report.paper.doi),
       contextGuardrails: report.contextGuardrails,
       advancedChecks: report.advancedChecks,
       logicChecks: report.logicChecks,
@@ -2064,6 +2095,97 @@ async function runTool(
     }
   }
 
+  if (name === "search_audit_index") {
+    const searchParams: ReportParams = {
+      q: typeof args.q === "string" ? args.q : undefined,
+      source: typeof args.source === "string" ? args.source : undefined,
+      excludeSource:
+        typeof args.excludeSource === "string" ? args.excludeSource : undefined,
+      topic: typeof args.topic === "string" ? args.topic : undefined,
+      period: typeof args.period === "string" ? args.period : undefined,
+      journal: typeof args.journal === "string" ? args.journal : undefined,
+      minSources:
+        typeof args.minSources === "number" && Number.isFinite(args.minSources)
+          ? String(Math.trunc(args.minSources))
+          : typeof args.minSources === "string"
+            ? args.minSources
+            : undefined,
+      multiple: args.multiple === true ? "1" : undefined,
+      rechecked: args.rechecked === true ? "1" : undefined,
+      unrechecked: args.unrechecked === true ? "1" : undefined,
+      sort: typeof args.sort === "string" ? args.sort : undefined,
+      page:
+        typeof args.page === "number" && Number.isFinite(args.page)
+          ? String(Math.trunc(args.page))
+          : typeof args.page === "string"
+            ? args.page
+            : undefined,
+      limit:
+        typeof args.limit === "number" && Number.isFinite(args.limit)
+          ? String(Math.trunc(args.limit))
+          : typeof args.limit === "string"
+            ? args.limit
+            : undefined,
+    };
+    const results = searchReports(searchParams);
+    return ok({
+      schema: CENTRAL_INDEX_SCHEMA,
+      asOf: CENTRAL_INDEX_AS_OF,
+      scopeNote: CENTRAL_INDEX_SCOPE_NOTE,
+      attributionNote: CENTRAL_INDEX_ATTRIBUTION_NOTE,
+      ...results,
+    });
+  }
+
+  if (name === "audit_index_lookup") {
+    const rawIds = Array.isArray(args.identifiers)
+      ? args.identifiers
+      : Array.isArray(args.dois)
+        ? args.dois
+        : [];
+    const identifiers = rawIds
+      .map((value) => String(value ?? "").trim())
+      .filter(Boolean);
+    if (identifiers.length === 0) {
+      return fail(
+        "audit_index_lookup requires a non-empty identifiers array (DOIs, PMIDs, PMCIDs, or paper URLs).",
+      );
+    }
+    const comm = await community().catch(() => null);
+    return ok(
+      batchLookupCentralIndex({
+        identifiers,
+        excludeSource:
+          typeof args.excludeSource === "string" ? args.excludeSource : undefined,
+        comm,
+        includeCases:
+          typeof args.includeCases === "boolean" ? args.includeCases : undefined,
+        includeScans:
+          typeof args.includeScans === "boolean" ? args.includeScans : undefined,
+      }),
+    );
+  }
+
+  if (name === "audit_index_summary") {
+    return ok(getCentralIndexSummary());
+  }
+
+  if (name === "validate_audit_feed") {
+    let feedPayload: string | Record<string, unknown> | null = null;
+    if (typeof args.feed === "string") {
+      feedPayload = args.feed;
+    } else if (isRecord(args.manifest)) {
+      feedPayload = args.manifest;
+    }
+    if (feedPayload === null) {
+      return fail(
+        "validate_audit_feed requires either a feed string (JSON or NDJSON) or a manifest object.",
+      );
+    }
+    const comm = await community().catch(() => null);
+    return ok(validateAuditFeed(feedPayload, { comm }));
+  }
+
   return fail(`Unknown tool: ${name}`);
 }
 
@@ -2373,6 +2495,18 @@ async function readResource(uri: string) {
           uri,
           mimeType: "text/plain",
           text: renderAgentOnboardingBrief(),
+        },
+      ],
+    };
+  }
+
+  if (uri === "pubbug://central-index") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(getCentralIndexSummary()),
         },
       ],
     };

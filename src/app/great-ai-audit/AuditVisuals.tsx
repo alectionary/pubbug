@@ -8,6 +8,10 @@ import {
 } from "react";
 import { Download, SlidersHorizontal, X } from "lucide-react";
 import type {
+  PairwiseOverlapEntry,
+  SourceComplementarityEntry,
+} from "@/lib/central-index";
+import type {
   GreatAiAuditData,
   RecheckDossier,
   RecheckOutcomeKind,
@@ -921,6 +925,8 @@ export type AuditLandscapeProps = {
   threeSourceCount?: number;
   fourSourceCount?: number;
   multiSourceCount?: number;
+  sourceComplementarity?: SourceComplementarityEntry[] | undefined;
+  pairwiseOverlaps?: PairwiseOverlapEntry[] | undefined;
 };
 
 const landscapeTabs = ["topics", "sources", "years", "overlaps"] as const;
@@ -937,6 +943,8 @@ export function AuditLandscape({
   threeSourceCount,
   fourSourceCount,
   multiSourceCount,
+  sourceComplementarity,
+  pairwiseOverlaps,
 }: AuditLandscapeProps) {
   const [activeTab, setActiveTab] = useState<LandscapeTab>("topics");
   const [focusedYear, setFocusedYear] = useState<number>(years.peakYear);
@@ -1295,20 +1303,100 @@ export function AuditLandscape({
           <h4 className={styles.subHeading}>
             Top overlapping source combinations
           </h4>
-          <ul className={styles.pairList}>
-            {overlaps.topPairs.map((item) => (
-              <li key={item.pair} className={styles.pairRow}>
-                <span className={styles.pairName}>{item.pair}</span>
-                <strong
-                  className={styles.pairCount}
-                  aria-label={formatNumber(item.papers) + " shared papers"}
+          {pairwiseOverlaps && pairwiseOverlaps.length > 0 ? (
+            <ul className={styles.pairList}>
+              {pairwiseOverlaps.map((item) => (
+                <li
+                  key={item.sourceA + "::" + item.sourceB}
+                  className={styles.pairRow}
                 >
-                  {formatNumber(item.papers)} papers
-                </strong>
-              </li>
-            ))}
-          </ul>
+                  <span className={styles.pairName}>
+                    {item.sourceA} × {item.sourceB}
+                  </span>
+                  <strong
+                    className={styles.pairCount}
+                    aria-label={
+                      formatNumber(item.sharedPapers) +
+                      " shared papers (" +
+                      item.jaccardPct.toFixed(1) +
+                      "% Jaccard)"
+                    }
+                  >
+                    {formatNumber(item.sharedPapers)} shared ·{" "}
+                    {item.jaccardPct.toFixed(1)}%
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className={styles.pairList}>
+              {overlaps.topPairs.map((item) => (
+                <li key={item.pair} className={styles.pairRow}>
+                  <span className={styles.pairName}>{item.pair}</span>
+                  <strong
+                    className={styles.pairCount}
+                    aria-label={formatNumber(item.papers) + " shared papers"}
+                  >
+                    {formatNumber(item.papers)} papers
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
+
+        {sourceComplementarity && sourceComplementarity.length > 0 && (
+          <div className={styles.complementaritySection}>
+            <h4 className={styles.subHeading}>
+              Source uniqueness &amp; complementarity
+            </h4>
+            <p className={styles.compNote}>
+              Each automated scanner surfaces papers other scanners miss. Use{" "}
+              <code>excludeSource</code> in the API to hide papers your own
+              pipeline already flagged.
+            </p>
+            <div className={styles.compTable} role="list">
+              <div className={styles.compHeader} aria-hidden="true">
+                <span>Source</span>
+                <span>Total</span>
+                <span>Unique only</span>
+                <span>Shared</span>
+                <span>Un-rechecked 2+</span>
+              </div>
+              {sourceComplementarity.slice(0, 6).map((entry) => (
+                <div
+                  key={entry.name}
+                  className={styles.compRow}
+                  role="listitem"
+                >
+                  <div className={styles.compSource}>
+                    <a href={entry.directoryHref}>{entry.name}</a>
+                  </div>
+                  <div className={styles.compCell}>
+                    <span className={styles.compCellLabel}>Total</span>
+                    <strong>{formatNumber(entry.papers)}</strong>
+                  </div>
+                  <div className={styles.compCell}>
+                    <span className={styles.compCellLabel}>Unique only</span>
+                    <strong>{formatNumber(entry.uniquePapers)}</strong>
+                  </div>
+                  <div className={styles.compCell}>
+                    <span className={styles.compCellLabel}>Shared</span>
+                    <strong>{formatNumber(entry.sharedPapers)}</strong>
+                  </div>
+                  <div className={styles.compCell}>
+                    <span className={styles.compCellLabel}>
+                      Un-rechecked 2+
+                    </span>
+                    <strong>
+                      {formatNumber(entry.unrecheckedMultiSourcePapers)}
+                    </strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className={styles.consensusSection}>
           <h4 className={styles.subHeading}>

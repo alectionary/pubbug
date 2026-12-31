@@ -29,6 +29,7 @@ const readingLinks = [
   { href: "/weekly", label: "Weekly review" },
   { href: "/reports/cardiology", label: "15 cardiology papers checked" },
   { href: "/great-ai-audit", label: "The Great AI Audit of Science" },
+  { href: "/investigations/auditors", label: "Central audit index for AI auditors" },
   { href: "/investigations/rechecks", label: "Search research paper audits and rechecks" },
   { href: "/reports/software-checks", label: "Statistical software checks" },
   { href: "/reports/percentages", label: "100 published percentages" },

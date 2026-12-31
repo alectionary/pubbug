@@ -127,25 +127,48 @@
 }
 .filters {
   display: grid;
-  grid-template-columns: 1.22fr 1.07fr 0.92fr auto auto;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
   align-items: center;
-  margin: 14px 0 14px;
+  margin: 14px 0 12px;
 }
 .directory select {
   margin: 0;
   min-width: 0;
+  width: 100%;
   font-size: 14px;
   font-weight: 500;
   text-overflow: ellipsis;
   min-height: 44px;
+}
+.journalInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  font: 400 14px/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+}
+.journalInput::placeholder {
+  color: var(--muted);
+}
+.filterChecks {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
 }
 .filters label {
   display: flex;
   align-items: center;
   margin: 0;
   gap: 7px;
-  min-height: 44px;
+  min-height: 40px;
   font-weight: 500;
   cursor: pointer;
   font-size: 14px;
@@ -154,7 +177,7 @@
   font-size: 13px;
   color: var(--dim);
 }
-.filters input {
+.filters input[type="checkbox"] {
   appearance: auto;
   accent-color: var(--green-dark);
   width: 18px;
@@ -163,7 +186,7 @@
   flex: none;
   cursor: pointer;
 }
-.filters label:has(input:checked) {
+.filters label:has(input[type="checkbox"]:checked) {
   color: var(--green-dark);
   font-weight: 600;
 }
@@ -242,6 +265,58 @@
   padding: 8px;
   min-height: 44px;
   font-size: 14px;
+}
+.exportBar {
+  grid-row: 4;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.exportGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.exportLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+  font-weight: 500;
+  margin-right: 2px;
+}
+.exportLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 550 12px/1.2 var(--mono);
+  text-decoration: none;
+}
+.exportLink:hover {
+  border-color: var(--green);
+  background: var(--wash);
+  color: var(--green-dark);
+  text-decoration: none;
+}
+.auditorLink {
+  font-weight: 600;
+  color: var(--green-dark);
+  text-decoration: none;
+}
+.auditorLink:hover {
+  text-decoration: underline;
 }
 .list {
   padding: 0;
@@ -349,14 +424,8 @@
 }
 @media (max-width: 1040px) {
   .filters {
-    grid-template-columns: repeat(6, 1fr);
-    row-gap: 2px;
-  }
-  .filters select {
-    grid-column: span 2;
-  }
-  .filters label {
-    grid-column: span 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
   }
 }
 @media (max-width: 740px) {
@@ -387,7 +456,8 @@
     display: none;
   }
   .search input,
-  .directory select {
+  .directory select,
+  .journalInput {
     font-size: 16px;
     min-height: 44px;
   }
@@ -396,8 +466,9 @@
     min-height: 44px;
   }
   .filters {
-    gap: 6px;
-    margin: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 8px;
     grid-row: 2;
   }
   .filters select {
@@ -437,18 +508,12 @@
   .filters label span {
     display: none;
   }
-  .filters select {
+  .filters select,
+  .journalInput {
     font-size: 14px;
   }
   .filters {
-    grid-template-columns: 1fr 1fr;
-  }
-  .filters select,
-  .filters label {
-    grid-column: span 1;
-  }
-  .filters select:first-child {
-    grid-column: span 2;
+    grid-template-columns: minmax(0, 1fr);
   }
   .copy {
     padding: 0;

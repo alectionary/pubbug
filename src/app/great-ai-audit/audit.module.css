@@ -1751,10 +1751,152 @@
 }
 
 .pairSection,
+.complementaritySection,
 .consensusSection {
   margin-top: 20px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
+}
+
+.compNote {
+  margin: 0 0 12px;
+  font: 400 13.5px/1.5 var(--sans);
+  color: var(--dim);
+  max-width: 68ch;
+}
+
+.compNote code {
+  font: 550 12.5px/1.3 var(--mono);
+  color: var(--ink);
+  background: var(--well);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.compTable {
+  display: grid;
+  gap: 6px;
+}
+
+.compHeader,
+.compRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 0.85fr));
+  gap: 8px 12px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.compHeader {
+  padding-block: 4px 6px;
+  font: 550 12px/1.3 var(--mono);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.compHeader span:not(:first-child),
+.compCell {
+  text-align: right;
+}
+
+.compRow {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--canvas);
+  font-size: 13.5px;
+}
+
+.compSource {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.compSource a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.compSource a:hover {
+  color: var(--green-dark);
+  text-decoration: underline;
+}
+
+.compCell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.compCell strong {
+  font: 600 13.5px/1.3 var(--mono);
+  color: var(--ink);
+}
+
+.compCellLabel {
+  display: none;
+  font: 500 11px/1.25 var(--sans);
+  color: var(--muted);
+}
+
+.auditorGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.auditorCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.auditorCard h3 {
+  font: 550 18.5px/1.26 var(--serif);
+  color: var(--ink);
+  margin: 0;
+}
+
+.auditorCard p {
+  margin: 0;
+  font: 400 14px/1.52 var(--sans);
+  color: var(--dim);
+}
+
+.auditorCmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 10px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  min-width: 0;
+}
+
+.auditorCmd code {
+  flex: 1 1 200px;
+  min-width: 0;
+  font: 500 12px/1.45 var(--mono);
+  color: var(--ink);
+  background: transparent;
+  padding: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.auditorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-top: 16px;
 }
 
 .subHeading {
@@ -2171,8 +2313,27 @@
   .seedGrid,
   .rulesGrid,
   .artifactGrid,
-  .pairList {
+  .pairList,
+  .auditorGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .compHeader {
+    display: none;
+  }
+  .compRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+  .compSource {
+    grid-column: 1 / -1;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .compCell {
+    text-align: left;
+  }
+  .compCellLabel {
+    display: block;
   }
   .overlapStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2207,6 +2368,12 @@
 @media (max-width: 520px) {
   .metricsStrip {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .pairRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pairCount {
+    white-space: normal;
   }
   .stageSwitcher {
     gap: 5px;

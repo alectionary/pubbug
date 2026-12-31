@@ -1,3 +1,4 @@
+import { externalReports } from "../external-reports";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { fetchPaperDossier } from "../forensics/paper-fetch";
 import { normalizeIdentifier } from "../proof";
@@ -14,6 +15,13 @@ export type CitationRiskCategory =
   | "open_check"
   | "no_pubbug_record";
 
+export type ExternalAuditLeads = {
+  count: number;
+  sources: string[];
+  recheck_url: string | null;
+  links: Array<{ source: string; detail: string; url: string }>;
+};
+
 export type ScreenedCitation = {
   input: string;
   normalized: string;
@@ -28,6 +36,7 @@ export type ScreenedCitation = {
   case_count: number;
   notices: Array<{ type: string; label: string; date: string | null }>;
   shared_source_ids: string[];
+  external_audit_leads: ExternalAuditLeads | null;
   url: string | null;
   json_url: string | null;
 };
@@ -58,6 +67,7 @@ export type CitationGateReport = {
     open_check: number;
     no_pubbug_record: number;
     non_independent_clusters: number;
+    external_audit_leads: number;
   };
   flagged: ScreenedCitation[];
   non_independent_clusters: NonIndependentCluster[];
@@ -95,6 +105,26 @@ export function extractCitationIdentifiers(text: string, maxItems = 100): string
     if (m[1]) push(`arXiv:${m[1]}`);
   }
   return out;
+}
+
+function lookupExternalAuditLeads(
+  primaryId: string,
+  fallbackId?: string,
+): ExternalAuditLeads | null {
+  const ext =
+    externalReports(primaryId) ??
+    (fallbackId && fallbackId !== primaryId ? externalReports(fallbackId) : null);
+  if (!ext) return null;
+  return {
+    count: ext.links.length,
+    sources: [...new Set(ext.links.map((l) => l.source))].toSorted(),
+    recheck_url: ext.recheck?.url ?? null,
+    links: ext.links.map((l) => ({
+      source: l.source,
+      detail: l.detail,
+      url: l.url,
+    })),
+  };
 }
 
 function classifyCitationRisk(record: PaperRecord): CitationRiskCategory {
@@ -222,6 +252,7 @@ export async function runCitationIntegrityGate(options: {
     const rec = records[i] ?? null;
 
     if (!rec) {
+      const externalAuditLeads = lookupExternalAuditLeads(entry.normalized);
       screened.push({
         input: entry.input,
         normalized: entry.normalized,
@@ -236,6 +267,7 @@ export async function runCitationIntegrityGate(options: {
         case_count: 0,
         notices: [],
         shared_source_ids: [],
+        external_audit_leads: externalAuditLeads,
         url: null,
         json_url: null,
       });
@@ -259,6 +291,11 @@ export async function runCitationIntegrityGate(options: {
       bucket.papers.set(rec.work.doi, rec.work.title);
     }
 
+    const externalAuditLeads = lookupExternalAuditLeads(
+      rec.work.doi || entry.normalized,
+      entry.normalized,
+    );
+
     screened.push({
       input: entry.input,
       normalized: rec.work.doi || entry.normalized,
@@ -277,6 +314,7 @@ export async function runCitationIntegrityGate(options: {
         date: n.date,
       })),
       shared_source_ids: sharedIds,
+      external_audit_leads: externalAuditLeads,
       url: rec.addresses.page,
       json_url: rec.addresses.by_id[0] || null,
     });
@@ -294,6 +332,7 @@ export async function runCitationIntegrityGate(options: {
 
   const flagged = screened.filter((s) => s.risk !== "no_pubbug_record");
   const unrecorded = screened.filter((s) => s.risk === "no_pubbug_record");
+  const withExternalLeads = screened.filter((s) => s.external_audit_leads !== null);
 
   const summary = {
     total_checked: screened.length,
@@ -304,6 +343,7 @@ export async function runCitationIntegrityGate(options: {
     open_check: screened.filter((s) => s.risk === "open_check").length,
     no_pubbug_record: unrecorded.length,
     non_independent_clusters: nonIndependentClusters.length,
+    external_audit_leads: withExternalLeads.length,
   };
 
   const gateVerdict: CitationGateReport["gate_verdict"] =
@@ -324,6 +364,18 @@ export async function runCitationIntegrityGate(options: {
   }
   for (const cluster of nonIndependentClusters) {
     lines.push(`- [SHARED SOURCE] ${cluster.warning}`);
+  }
+  if (withExternalLeads.length > 0) {
+    lines.push(
+      `External audit leads (unverified attributed leads, not PubBug verdicts): ${withExternalLeads.length} paper(s) appear in PubBug's central audit index.`,
+    );
+    for (const item of withExternalLeads) {
+      const leads = item.external_audit_leads;
+      if (!leads) continue;
+      lines.push(
+        `- [EXTERNAL LEAD] ${item.normalized}: ${leads.count} link(s) across ${leads.sources.join(", ")}${leads.recheck_url ? ` (PubBug recheck: ${leads.recheck_url})` : ""}.`,
+      );
+    }
   }
   if (flagged.length === 0 && nonIndependentClusters.length === 0) {
     lines.push(`Note: ${NO_LINKED_NOTICE_SCOPE_NOTE}`);

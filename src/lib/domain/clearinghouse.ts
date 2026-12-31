@@ -1,3 +1,4 @@
+import { externalReports } from "../external-reports";
 import {
   compareImpact,
   matchesImpactFilter,
@@ -404,6 +405,13 @@ export function filterClearinghouseCases(
   return records === index.records ? records.slice() : records;
 }
 
+export type ExternalLeadsSummary = {
+  count: number;
+  sources: string[];
+  recheckUrl: string | null;
+  scope: string;
+};
+
 export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
   const uniqueInputs = [...new Set(rawDois.map((d) => String(d || "").trim()).filter(Boolean))].slice(
     0,
@@ -418,10 +426,12 @@ export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
       matched: boolean;
       highestPriority: PriorityTier | null;
       cases: ClearinghouseRecord[];
+      externalLeads: ExternalLeadsSummary | null;
       note: string;
     }
   > = {};
   let matchedCount = 0;
+  let externalLeadsMatched = 0;
 
   for (const raw of uniqueInputs) {
     const norm = normalizeIdentifier(raw).toLowerCase();
@@ -429,11 +439,22 @@ export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
     const hits = cachedHits ? cachedHits.slice() : [];
     const matched = hits.length > 0;
     if (matched) matchedCount += 1;
+    const ext = externalReports(norm);
+    if (ext) externalLeadsMatched += 1;
+    const externalLeads: ExternalLeadsSummary | null = ext
+      ? {
+          count: ext.links.length,
+          sources: [...new Set(ext.links.map((l) => l.source))].toSorted(),
+          recheckUrl: ext.recheck?.url ?? null,
+          scope: ext.scope,
+        }
+      : null;
     results[raw] = {
       normalizedDoi: norm,
       matched,
       highestPriority: hits[0]?.triage.priorityTier || null,
       cases: hits,
+      externalLeads,
       note: matched
         ? `${hits.length} clearinghouse record(s) found; inspect proofStandard and right-of-reply before acting.`
         : ABSENCE_IS_NOT_CLEAN_NOTE,
@@ -448,6 +469,7 @@ export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
     queried: uniqueInputs.length,
     matched: matchedCount,
     unmatched: uniqueInputs.length - matchedCount,
+    externalLeadsMatched,
     truncated: rawDois.length > MAX_BATCH_DOIS,
     results,
   };

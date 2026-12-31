@@ -18,7 +18,7 @@ const input = args.join(" ");
 async function apiFetch(url, init) {
   if (OFFLINE_ONLY) {
     throw new Error(
-      `PUBBUG_OFFLINE_ONLY=1 blocked remote network request to ${url}. Use offline commands (version, verify, dissertation, reanalyze, reproduce, revision, digitize) or unset PUBBUG_OFFLINE_ONLY.`,
+      `PUBBUG_OFFLINE_ONLY=1 blocked remote network request to ${url}. Use offline commands (version, index, verify, dissertation, reanalyze, reproduce, revision, digitize) or unset PUBBUG_OFFLINE_ONLY.`,
     );
   }
   return fetch(url, init);
@@ -596,6 +596,312 @@ if (cmd === "compute") {
   }
 }
 
+if (cmd === "index") {
+  const INDEX_USAGE = [
+    "Usage:",
+    "  pubbug index summary [--remote]",
+    "  pubbug index search [query] [--source <name>] [--exclude-source <name>] [--topic <key>] [--period <p>] [--journal <name>] [--min-sources <n>] [--multiple] [--rechecked] [--unrechecked] [--sort <best|newest|oldest|sources|title>] [--page <n>] [--limit <n>] [--format json|ndjson|csv] [--remote]",
+    "  pubbug index lookup <id...> [--file <path>] [--exclude-source <name>] [--no-cases] [--no-scans] [--format json|ndjson|csv] [--remote]",
+    "  pubbug index queue [--min-sources <n>] [--topic <key>] [--source <name>] [--exclude-source <name>] [--period <p>] [--journal <name>] [--sort <best|newest|oldest|sources|title>] [--limit <n>] [--page <n>] [--format json|ndjson|csv] [--remote]",
+    "  pubbug index validate-feed <file.json|file.ndjson> [--remote]",
+  ].join("\n");
+  try {
+    const indexSub = args[0] || "";
+    if (!indexSub || indexSub === "--help" || indexSub === "-h") {
+      console.log(INDEX_USAGE);
+      await exitClean(indexSub ? 0 : 1);
+    }
+    const indexRest = args.slice(1);
+    const valueFlags = new Set([
+      "--source",
+      "--exclude-source",
+      "--topic",
+      "--period",
+      "--journal",
+      "--min-sources",
+      "--sort",
+      "--page",
+      "--limit",
+      "--format",
+      "--file",
+      "--q",
+    ]);
+    const boolFlags = new Set([
+      "--multiple",
+      "--rechecked",
+      "--unrechecked",
+      "--remote",
+      "--no-cases",
+      "--no-scans",
+      "--help",
+      "-h",
+    ]);
+    const flagMap = new Map();
+    const boolSet = new Set();
+    const indexPositional = [];
+    for (let idx = 0; idx < indexRest.length; idx += 1) {
+      const tok = indexRest[idx];
+      if (!tok) continue;
+      if (tok === "--help" || tok === "-h") {
+        console.log(INDEX_USAGE);
+        await exitClean(0);
+      }
+      const eqPos = tok.indexOf("=");
+      if (tok.startsWith("--") && eqPos > 2) {
+        const key = tok.slice(0, eqPos);
+        const val = tok.slice(eqPos + 1);
+        if (!valueFlags.has(key)) throw Error(`Unknown option: ${key}`);
+        if (!val) throw Error(`Missing value for option ${key}.`);
+        flagMap.set(key, val);
+      } else if (valueFlags.has(tok)) {
+        const nextVal = indexRest[idx + 1];
+        if (nextVal === undefined || nextVal === "") {
+          throw Error(`Missing value for option ${tok}.`);
+        }
+        flagMap.set(tok, nextVal);
+        idx += 1;
+      } else if (boolFlags.has(tok)) {
+        boolSet.add(tok);
+      } else if (tok.startsWith("--")) {
+        throw Error(`Unknown option: ${tok}`);
+      } else {
+        indexPositional.push(tok);
+      }
+    }
+
+    const indexFormat = (flagMap.get("--format") || "json").toLowerCase();
+    if (!["json", "ndjson", "csv"].includes(indexFormat)) {
+      throw Error(`Unsupported --format "${indexFormat}". Use json, ndjson, or csv.`);
+    }
+
+    const hasLocalEngine = existsSync(
+      fileURLToPath(new URL("../scripts/load-engine.mjs", import.meta.url)),
+    );
+    const useRemote = boolSet.has("--remote") || !hasLocalEngine;
+    const apiBase = base.replace(/\/+$/, "");
+
+    const readLookupIdentifiers = async () => {
+      const lookupIds = [...indexPositional];
+      const fileFlag = flagMap.get("--file");
+      if (fileFlag) {
+        const rawList = (await readFile(resolve(fileFlag), "utf8")).trim();
+        if (rawList.startsWith("[")) {
+          const parsedList = JSON.parse(rawList);
+          if (Array.isArray(parsedList)) {
+            for (const entry of parsedList) {
+              if (typeof entry === "string" && entry.trim()) lookupIds.push(entry.trim());
+            }
+          }
+        } else {
+          for (const line of rawList.split(/\r?\n/)) {
+            const trimmedLine = line.trim();
+            if (!trimmedLine || trimmedLine.startsWith("#")) continue;
+            if (/\s/.test(trimmedLine)) {
+              for (const part of trimmedLine.split(/\s+/)) {
+                if (part.trim()) lookupIds.push(part.trim());
+              }
+            } else {
+              lookupIds.push(trimmedLine);
+            }
+          }
+        }
+      }
+      if (lookupIds.length === 0) {
+        throw Error("Usage: pubbug index lookup <id...> [--file <path>] [--exclude-source <name>] [--format json|ndjson|csv]");
+      }
+      return lookupIds;
+    };
+
+    if (useRemote) {
+      let url = "";
+      let init = {};
+      if (indexSub === "summary") {
+        url = `${apiBase}/api/v1/index/summary`;
+      } else if (indexSub === "search" || indexSub === "queue") {
+        const qs = new URLSearchParams();
+        const qVal = flagMap.get("--q") || indexPositional.join(" ").trim();
+        if (indexSub === "search" && qVal) qs.set("q", qVal);
+        if (flagMap.get("--source")) qs.set("source", flagMap.get("--source"));
+        if (flagMap.get("--exclude-source")) qs.set("excludeSource", flagMap.get("--exclude-source"));
+        if (flagMap.get("--topic")) qs.set("topic", flagMap.get("--topic"));
+        if (flagMap.get("--period")) qs.set("period", flagMap.get("--period"));
+        if (flagMap.get("--journal")) qs.set("journal", flagMap.get("--journal"));
+        if (flagMap.get("--min-sources")) qs.set("minSources", flagMap.get("--min-sources"));
+        if (flagMap.get("--sort")) qs.set("sort", flagMap.get("--sort"));
+        if (flagMap.get("--page")) qs.set("page", flagMap.get("--page"));
+        if (flagMap.get("--limit")) qs.set("limit", flagMap.get("--limit"));
+        if (boolSet.has("--multiple")) qs.set("multiple", "1");
+        if (boolSet.has("--rechecked")) qs.set("rechecked", "1");
+        if (boolSet.has("--unrechecked")) qs.set("unrechecked", "1");
+        if (indexFormat !== "json") qs.set("format", indexFormat);
+        const endpointPath =
+          indexSub === "queue" ? "/api/v1/index/queue" : "/api/v1/index";
+        const qsStr = qs.toString();
+        url = `${apiBase}${endpointPath}${qsStr ? `?${qsStr}` : ""}`;
+      } else if (indexSub === "lookup") {
+        const lookupIds = await readLookupIdentifiers();
+        url = `${apiBase}/api/v1/index/lookup`;
+        init = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifiers: lookupIds,
+            ...(flagMap.get("--exclude-source")
+              ? { excludeSource: flagMap.get("--exclude-source") }
+              : {}),
+            ...(boolSet.has("--no-cases") ? { includeCases: false } : {}),
+            ...(boolSet.has("--no-scans") ? { includeScans: false } : {}),
+            ...(indexFormat !== "json" ? { format: indexFormat } : {}),
+          }),
+        };
+      } else if (indexSub === "validate-feed") {
+        const feedFile = indexPositional[0];
+        if (!feedFile) {
+          throw Error("Usage: pubbug index validate-feed <file.json|file.ndjson>");
+        }
+        const feedText = await readFile(resolve(feedFile), "utf8");
+        const trimmedFeed = feedText.trim();
+        const isJsonFeed =
+          trimmedFeed.startsWith("{") || trimmedFeed.startsWith("[");
+        url = `${apiBase}/api/v1/index/validate-feed`;
+        init = {
+          method: "POST",
+          headers: {
+            "Content-Type": isJsonFeed
+              ? "application/json"
+              : "application/x-ndjson",
+          },
+          body: feedText,
+        };
+      } else {
+        throw Error(`Unknown index subcommand "${indexSub}".\n${INDEX_USAGE}`);
+      }
+
+      const remoteRes = await apiFetch(url, init);
+      const rawText = await remoteRes.text();
+      if (indexFormat === "ndjson" || indexFormat === "csv") {
+        process.stdout.write(rawText);
+        await exitClean(remoteRes.ok ? 0 : 1);
+      }
+      try {
+        const parsedJson = JSON.parse(rawText);
+        console.log(JSON.stringify(parsedJson, null, 2));
+        if (indexSub === "validate-feed") {
+          await exitClean(remoteRes.ok && parsedJson?.valid === true ? 0 : 1);
+        }
+      } catch {
+        console.error(`HTTP ${remoteRes.status}: ${rawText.slice(0, 240)}`);
+        await exitClean(1);
+      }
+      await exitClean(remoteRes.ok ? 0 : 1);
+    }
+
+    const { require } = await import("../scripts/load-engine.mjs");
+    const centralIndex = require("../src/lib/central-index.ts");
+    const { searchReports } = require("../src/lib/report-search.ts");
+
+    if (indexSub === "summary") {
+      console.log(JSON.stringify(centralIndex.getCentralIndexSummary(), null, 2));
+      await exitClean(0);
+    }
+
+    if (indexSub === "search") {
+      const qVal = flagMap.get("--q") || indexPositional.join(" ").trim();
+      const results = searchReports({
+        q: qVal || undefined,
+        source: flagMap.get("--source"),
+        excludeSource: flagMap.get("--exclude-source"),
+        topic: flagMap.get("--topic"),
+        period: flagMap.get("--period"),
+        journal: flagMap.get("--journal"),
+        minSources: flagMap.get("--min-sources"),
+        multiple: boolSet.has("--multiple") ? "1" : undefined,
+        rechecked: boolSet.has("--rechecked") ? "1" : undefined,
+        unrechecked: boolSet.has("--unrechecked") ? "1" : undefined,
+        sort: flagMap.get("--sort"),
+        page: flagMap.get("--page"),
+        limit: flagMap.get("--limit"),
+      });
+      if (indexFormat === "ndjson") {
+        process.stdout.write(centralIndex.formatReportItemsNdjson(results.items));
+      } else if (indexFormat === "csv") {
+        process.stdout.write(centralIndex.formatReportItemsCsv(results.items));
+      } else {
+        console.log(
+          JSON.stringify(
+            {
+              schema: centralIndex.CENTRAL_INDEX_SCHEMA,
+              asOf: centralIndex.CENTRAL_INDEX_AS_OF,
+              scopeNote: centralIndex.CENTRAL_INDEX_SCOPE_NOTE,
+              attributionNote: centralIndex.CENTRAL_INDEX_ATTRIBUTION_NOTE,
+              ...results,
+            },
+            null,
+            2,
+          ),
+        );
+      }
+      await exitClean(0);
+    }
+
+    if (indexSub === "lookup") {
+      const lookupIds = await readLookupIdentifiers();
+      const lookupResult = centralIndex.batchLookupCentralIndex({
+        identifiers: lookupIds,
+        excludeSource: flagMap.get("--exclude-source"),
+        includeCases: !boolSet.has("--no-cases"),
+        includeScans: !boolSet.has("--no-scans"),
+      });
+      if (indexFormat === "ndjson") {
+        process.stdout.write(centralIndex.formatLookupResultsNdjson(lookupResult.results));
+      } else if (indexFormat === "csv") {
+        process.stdout.write(centralIndex.formatLookupResultsCsv(lookupResult.results));
+      } else {
+        console.log(JSON.stringify(lookupResult, null, 2));
+      }
+      await exitClean(0);
+    }
+
+    if (indexSub === "queue") {
+      const queueResult = centralIndex.getCentralIndexQueue({
+        source: flagMap.get("--source"),
+        excludeSource: flagMap.get("--exclude-source"),
+        topic: flagMap.get("--topic"),
+        period: flagMap.get("--period"),
+        journal: flagMap.get("--journal"),
+        minSources: flagMap.get("--min-sources"),
+        sort: flagMap.get("--sort"),
+        page: flagMap.get("--page"),
+        limit: flagMap.get("--limit"),
+      });
+      if (indexFormat === "ndjson") {
+        process.stdout.write(centralIndex.formatReportItemsNdjson(queueResult.items));
+      } else if (indexFormat === "csv") {
+        process.stdout.write(centralIndex.formatReportItemsCsv(queueResult.items));
+      } else {
+        console.log(JSON.stringify(queueResult, null, 2));
+      }
+      await exitClean(0);
+    }
+
+    if (indexSub === "validate-feed") {
+      const feedFile = indexPositional[0];
+      if (!feedFile) {
+        throw Error("Usage: pubbug index validate-feed <file.json|file.ndjson>");
+      }
+      const feedText = await readFile(resolve(feedFile), "utf8");
+      const validation = centralIndex.validateAuditFeed(feedText);
+      console.log(JSON.stringify(validation, null, 2));
+      await exitClean(validation.valid ? 0 : 1);
+    }
+
+    throw Error(`Unknown index subcommand "${indexSub}".\n${INDEX_USAGE}`);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    await exitClean(1);
+  }
+}
+
 if (cmd === "dissertation") {
   try {
     const mod = await import("./dissertation.mjs");
@@ -626,7 +932,7 @@ if (cmd === "dissertation") {
     (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
   ) {
     console.error(
-      "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+      "pubbug version [--json] | connect [--json] | index <summary|search|lookup|queue|validate-feed> ... | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
     );
     process.exit(1);
   }
