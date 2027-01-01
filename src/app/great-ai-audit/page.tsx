@@ -8,6 +8,7 @@ import {
   breadcrumbJsonLd,
   buildMetadata,
   collectionListJsonLd,
+  datasetJsonLd,
 } from "@/lib/seo";
 import {
   AuditLandscape,
@@ -23,11 +24,12 @@ import styles from "./audit.module.css";
 const path = "/great-ai-audit";
 const directory = "/investigations/rechecks";
 const title = "The Great AI Audit of Science";
+const seoTitle = "The Great AI Audit of Science · Search 17,546 Papers";
 const description =
-  "Search 17,546 flagged papers across 11 audits by title, author or DOI, and inspect 25 independent PubBug checks of spreadsheets, tables and math.";
+  "Search the Great AI Audit list of 17,546 flagged papers across 11 audits by title, author or DOI, plus 25 independent PubBug source-file rechecks.";
 
 export const metadata = buildMetadata({
-  title: title + " · Findings by paper",
+  title: seoTitle,
   description,
   path,
   ogImage: "/api/og/great-ai-audit",
@@ -178,6 +180,27 @@ export default function GreatAiAudit() {
             imageUrl: "/api/og/great-ai-audit",
             datePublished: summary.asOf,
             section: "Investigations",
+          }),
+          datasetJsonLd({
+            name: "The Great AI Audit Flagged Papers Index",
+            alternateName: [
+              "Great AI Audit",
+              "Great AI Audit List",
+              "The Great AI Audit of Science",
+            ],
+            description,
+            path,
+            dateModified: summary.asOf,
+            distributions: [
+              {
+                contentUrl: "/report-index",
+                encodingFormat: "application/gzip",
+              },
+              {
+                contentUrl: "/api/v1/index",
+                encodingFormat: "application/json",
+              },
+            ],
           }),
         ]}
       />

@@ -716,6 +716,61 @@ function compactCitation(
   return doiPart ? `(${doiPart})` : "";
 }
 
+function appendCitationWithinLimit(
+  lead: string,
+  journal?: string,
+  year?: number,
+  doi?: string,
+): string {
+  const fullCitation = compactCitation(journal, year, doi);
+  if (!fullCitation) return truncateText(lead, 160);
+  const doiOnly = doi ? `(DOI ${doi})` : "";
+  const citation =
+    lead.length + fullCitation.length + 2 <= 160 || !doiOnly
+      ? fullCitation
+      : doiOnly;
+  const leadBudget = 160 - citation.length - 1;
+  if (leadBudget < 20) return truncateText(`${lead} ${citation}`, 160);
+  const trimmedLead = truncateText(lead, leadBudget);
+  const sep = /[.!?…]$/.test(trimmedLead) ? " " : ". ";
+  if (trimmedLead.length + sep.length + citation.length <= 160) {
+    return `${trimmedLead}${sep}${citation}`;
+  }
+  return `${truncateText(lead, Math.max(16, 160 - citation.length - 2))} ${citation}`;
+}
+
+export function datasetJsonLd(input: {
+  name: string;
+  alternateName?: readonly string[] | undefined;
+  description: string;
+  path: string;
+  dateModified?: string | undefined;
+  distributions: readonly {
+    contentUrl: string;
+    encodingFormat: string;
+  }[];
+}): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: input.name,
+    ...(input.alternateName && input.alternateName.length > 0
+      ? { alternateName: [...input.alternateName] }
+      : {}),
+    description: input.description,
+    url: absoluteUrl(input.path),
+    isAccessibleForFree: true,
+    license: "https://opensource.org/licenses/MIT",
+    creator: { "@id": `${SITE_URL}/#organization` },
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
+    distribution: input.distributions.map((dist) => ({
+      "@type": "DataDownload",
+      contentUrl: absoluteUrl(dist.contentUrl),
+      encodingFormat: dist.encodingFormat,
+    })),
+  };
+}
+
 export function paperSeoTitle(input: {
   rechecked?: boolean;
   paperTitle: string;
@@ -744,15 +799,13 @@ export function paperSeoTitle(input: {
   } else if (input.corrected) {
     suffix = caseCount > 0 ? "Corrected · Check" : "Correction recorded";
   } else if (caseCount > 1) {
-    suffix = `${caseCount} findings checked`;
+    suffix = `${caseCount} findings`;
   } else if (caseCount === 1) {
     const cleanHook = input.findingHeadline
       ? input.findingHeadline.replace(/\s+/g, " ").trim()
       : "";
     suffix =
-      cleanHook.length > 0 && cleanHook.length <= 24
-        ? cleanHook
-        : "Finding check";
+      cleanHook.length > 0 && cleanHook.length <= 24 ? cleanHook : "Audit";
   } else if (input.imageAudit) {
     suffix = "Image audit";
   } else if (obsCount > 0) {
@@ -766,7 +819,7 @@ export function paperSeoTitle(input: {
     suffix = `${passedCount} ${passedCount === 1 ? "check" : "checks"} passed`;
   }
 
-  const maxTitleLen = Math.max(22, 58 - suffix.length - 3);
+  const maxTitleLen = Math.max(24, 62 - suffix.length - 3);
   const shortPaper = truncateText(cleanTitle, maxTitleLen);
   return `${shortPaper} · ${suffix}`;
 }
@@ -780,14 +833,13 @@ export function paperSeoDescription(input: {
   retracted?: boolean | undefined;
   corrected?: boolean | undefined;
   caseCount?: number | undefined;
+  findingHeadline?: string | undefined;
   findingSummary?: string | undefined;
   observationLocation?: string | undefined;
   observationText?: string | undefined;
   observationCount?: number | undefined;
   passedCount?: number | undefined;
 }): string {
-  const citation = compactCitation(input.journal, input.year, input.doi);
-
   let lead = "";
   const statusTag = input.retracted
     ? "Retracted: "
@@ -804,27 +856,28 @@ export function paperSeoDescription(input: {
       ? input.observationLocation.split(" · ")[0] + ": "
       : "";
     lead = `${countPrefix}${loc}${input.observationText}`;
-  } else if (input.findingSummary) {
+  } else if (input.findingSummary || input.findingHeadline) {
     const countPrefix =
       input.caseCount && input.caseCount > 1
         ? `${input.caseCount} findings: `
         : "";
-    lead = `${statusTag}${countPrefix}${input.findingSummary}`;
+    const cleanHeadline = input.findingHeadline?.replace(/\s+/g, " ").trim() ?? "";
+    const cleanSummary = input.findingSummary?.replace(/\s+/g, " ").trim() ?? "";
+    const summaryHasHeadline =
+      cleanHeadline.length > 0 &&
+      cleanSummary.toLowerCase().startsWith(cleanHeadline.toLowerCase());
+    const body =
+      cleanHeadline && cleanSummary && !summaryHasHeadline && cleanHeadline.length <= 75
+        ? `${cleanHeadline}${/[.!?]$/.test(cleanHeadline) ? "" : "."} ${cleanSummary}`
+        : cleanSummary || cleanHeadline;
+    lead = `${statusTag}${countPrefix}${body}`;
   } else if (input.passedCount && input.passedCount > 0) {
     lead = `${input.passedCount} compatibility ${input.passedCount === 1 ? "check" : "checks"} passed in this paper with no discrepancies flagged.`;
   } else {
     lead = `${statusTag}Post-publication check and evidence record for ${truncateText(input.paperTitle, 64)}.`;
   }
 
-  if (!citation) return truncateText(lead, 160);
-  const leadBudget = 160 - citation.length - 1;
-  if (leadBudget < 20) return truncateText(`${lead} ${citation}`, 160);
-  const trimmedLead = truncateText(lead, leadBudget);
-  const sep = /[.!?…]$/.test(trimmedLead) ? " " : ". ";
-  if (trimmedLead.length + sep.length + citation.length <= 160) {
-    return `${trimmedLead}${sep}${citation}`;
-  }
-  return `${truncateText(lead, Math.max(16, 160 - citation.length - 2))} ${citation}`;
+  return appendCitationWithinLimit(lead, input.journal, input.year, input.doi);
 }
 
 export function caseSeoTitle(input: {
@@ -922,17 +975,8 @@ export function caseSeoDescription(c: {
   question: string;
   lead?: string | undefined;
 }): string {
-  const citation = compactCitation(c.journal, c.year, c.doi);
   const detail = (c.lead || c.summary || c.question || c.location || c.paperTitle)
     .replace(/\s+/g, " ")
     .trim();
-  if (!citation) return truncateText(detail, 160);
-  const detailBudget = 160 - citation.length - 1;
-  if (detailBudget < 20) return truncateText(`${detail} ${citation}`, 160);
-  const trimmed = truncateText(detail, detailBudget);
-  const sep = /[.!?…]$/.test(trimmed) ? " " : ". ";
-  if (trimmed.length + sep.length + citation.length <= 160) {
-    return `${trimmed}${sep}${citation}`;
-  }
-  return `${truncateText(detail, Math.max(16, 160 - citation.length - 2))} ${citation}`;
+  return appendCitationWithinLimit(detail, c.journal, c.year, c.doi);
 }

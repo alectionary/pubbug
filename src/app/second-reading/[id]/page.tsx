@@ -24,6 +24,7 @@ export async function generateMetadata({params}: Props) {
     title: truncateText(item.question, 58),
     description: "Read " + item.place + " in the original paper. Write a private note before comparing interpretations.",
     path: item.path,
+    robots: { index: false, follow: true },
   });
 }
 

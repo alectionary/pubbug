@@ -264,6 +264,7 @@ function buildPaperSeoContext(input: {
     retracted,
     corrected,
     caseCount: input.casesForPaper.length,
+    findingHeadline,
     findingSummary: findingSummary || recheck?.title,
     observationLocation: input.observed?.notes[0]?.location,
     observationText: input.observed?.notes[0]?.text,
@@ -401,11 +402,11 @@ async function resolveWithTimeout<T>(
   }
 }
 
-const resolvePaperContext = cache(async (identifier: string) => {
-  const [data, meta] = await Promise.all([
-    loadCommunity(),
-    dossier(identifier),
-  ]);
+function assemblePaperContext(
+  identifier: string,
+  data: Awaited<ReturnType<typeof loadCommunity>>,
+  meta: PaperDossierMeta | null,
+) {
   const observed =
     observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
   const allCases = unifiedCases(data);
@@ -537,6 +538,14 @@ const resolvePaperContext = cache(async (identifier: string) => {
     canonicalPath,
     ogUrl,
   };
+}
+
+const resolvePaperContext = cache(async (identifier: string) => {
+  const [data, meta] = await Promise.all([
+    loadCommunity(),
+    dossier(identifier),
+  ]);
+  return assemblePaperContext(identifier, data, meta);
 });
 
 function latestIsoDate(
@@ -819,35 +828,16 @@ export async function generateMetadata({ params }: Props) {
     ogUrl = "/api/og/paper?doi=" + encodeURIComponent(local.canonicalDoi);
     hasContent = true;
   } else {
-    const resolved = await resolveWithTimeout(
-      resolvePaperContext(identifier),
-      500,
-      null,
-    );
-    if (resolved) {
-      seoTitle = resolved.seoTitle;
-      seoDescription = resolved.seoDescription;
-      canonicalPath = resolved.canonicalPath;
-      ogUrl = resolved.ogUrl;
-      hasContent = resolved.hasContent;
-    } else {
-      const seo = buildPaperSeoContext({
-        canonicalDoi: local.canonicalDoi,
-        paperTitle: local.title || local.canonicalDoi,
-        journal: local.journal || undefined,
-        year: local.year,
-        shortCitation: local.shortCitation,
-        observed: local.observed,
-        saved: local.saved,
-        casesForPaper: local.cases,
-        meta: null,
-      });
-      seoTitle = seo.seoTitle;
-      seoDescription = seo.seoDescription;
-      canonicalPath = paperLink(local.canonicalDoi);
-      ogUrl = "/api/og/paper?doi=" + encodeURIComponent(local.canonicalDoi);
-      hasContent = local.hasContent;
-    }
+    const [data, meta] = await Promise.all([
+      loadCommunity(),
+      resolveWithTimeout(dossier(identifier), 500, null),
+    ]);
+    const resolved = assemblePaperContext(identifier, data, meta);
+    seoTitle = resolved.seoTitle;
+    seoDescription = resolved.seoDescription;
+    canonicalPath = resolved.canonicalPath;
+    ogUrl = resolved.ogUrl;
+    hasContent = resolved.hasContent;
   }
 
   return buildMetadata({

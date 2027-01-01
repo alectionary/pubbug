@@ -14,6 +14,7 @@ const {
   checkSeoDescription,
   checkSeoTitle,
   collectionListJsonLd,
+  datasetJsonLd,
   faqPageJsonLd,
   findingReportJsonLd,
   organizationAndWebsiteJsonLd,
@@ -255,6 +256,16 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
         },
       ],
     }),
+    datasetJsonLd({
+      name: "The Great AI Audit Flagged Papers Index",
+      alternateName: ["Great AI Audit", "Great AI Audit List"],
+      description: "Search 17,546 flagged papers across 11 audits.",
+      path: "/great-ai-audit",
+      dateModified: "2026-12-27",
+      distributions: [
+        { contentUrl: "/report-index", encodingFormat: "application/gzip" },
+      ],
+    }),
   ];
   for (const node of nodes) {
     assert.equal(node["@context"], "https://schema.org");
@@ -321,6 +332,8 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
       assert.equal(url.startsWith(`${SITE_URL}/bug/`), false, `redirecting /bug/ in sitemap: ${url}`);
       assert.equal(url.startsWith(`${SITE_URL}/pcve/`), false, `redirecting /pcve/ in sitemap: ${url}`);
       assert.equal(url.startsWith(`${SITE_URL}/checks/`), false, `redirecting /checks/ in sitemap: ${url}`);
+      assert.equal(url.startsWith(`${SITE_URL}/second-reading/`), false, `blind worksheet in sitemap: ${url}`);
+      assert.equal(url.startsWith(`${SITE_URL}/missions/`), false, `coordination mission in sitemap: ${url}`);
     }
 
     for (const required of [
@@ -391,4 +404,62 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
   } finally {
     if (prevUrl !== undefined) process.env.PUBBUG_STORE_URL = prevUrl;
   }
+});
+
+test("paper and case snippets preserve finding punchlines and key paper nouns alongside DOIs", () => {
+  const ruTitle = paperSeoTitle({
+    paperTitle:
+      "Synthetic tuning stabilizes a high-valence Ru single site for efficient electrolysis",
+    journal: "Nature Synthesis",
+    year: 2023,
+    caseCount: 1,
+    findingHeadline: "Two 100-hour curves share every rise and dip",
+  });
+  assert.ok(ruTitle.length <= 62, ruTitle);
+  assert.match(ruTitle, /high-valence Ru/i);
+
+  const ruPaperDesc = paperSeoDescription({
+    paperTitle:
+      "Synthetic tuning stabilizes a high-valence Ru single site for efficient electrolysis",
+    doi: "10.1038/s44160-023-00444-x",
+    journal: "Nature Synthesis",
+    year: 2023,
+    caseCount: 1,
+    findingHeadline: "Two 100-hour curves share every rise and dip",
+    findingSummary:
+      "Figure 6e shows Lu and colleagues’ water-splitting device at two current levels whose small fluctuations match too closely to confirm two independent tests.",
+  });
+  assert.ok(ruPaperDesc.length <= 160, ruPaperDesc);
+  assert.ok(ruPaperDesc.includes("10.1038/s44160-023-00444-x"), ruPaperDesc);
+  assert.match(ruPaperDesc, /Two 100-hour curves share every rise and dip/);
+
+  const ruCaseDesc = caseSeoDescription({
+    paperTitle:
+      "Synthetic tuning stabilizes a high-valence Ru single site for efficient electrolysis",
+    journal: "Nature Synthesis",
+    year: 2023,
+    doi: "10.1038/s44160-023-00444-x",
+    location: "Figure 6e",
+    summary:
+      "Figure 6e shows Lu and colleagues’ water-splitting device at two current levels whose small fluctuations match too closely to confirm two independent tests.",
+    question: "Are the two curves independent?",
+  });
+  assert.ok(ruCaseDesc.length <= 160, ruCaseDesc);
+  assert.ok(ruCaseDesc.includes("10.1038/s44160-023-00444-x"), ruCaseDesc);
+  assert.match(ruCaseDesc, /fluctuations match too closely/);
+});
+
+test("paper metadata does not gate community content behind external dossier timeout", () => {
+  const pageSrc = fs.readFileSync(
+    path.join(appRoot, "paper", "[...id]", "page.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    pageSrc,
+    /resolveWithTimeout\(\s*resolvePaperContext\(/,
+  );
+  assert.match(
+    pageSrc,
+    /resolveWithTimeout\(\s*dossier\(identifier\)/,
+  );
 });

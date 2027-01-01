@@ -12,8 +12,6 @@ import { normalizeIdentifier } from "@/lib/proof";
 import { SITE_URL } from "@/lib/seo";
 import { scopeOfFinding } from "@/lib/domain/accountability";
 import { records } from "@/lib/challenge";
-import { seedMissionsFromCases } from "@/lib/domain";
-import { listMissionsServer } from "@/lib/missions-server";
 import { hasStoreConfig, loadIdeasListServer } from "@/lib/ideas-server";
 import { listAgentsServer } from "@/lib/agent-passport-server";
 import { getProcessSlot } from "@/lib/process-cache";
@@ -218,19 +216,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   const allCases = unifiedCases(live);
-  const activeCases: UnifiedCase[] = [];
   for (const item of allCases) {
     const scope = scopeOfFinding(item);
     const lastMod = caseLastModified(item);
     if (!scope.inactive && !scope.impactWithdrawn) {
-      activeCases.push(item);
       push(
         item.canonicalPath,
         item.origin === "community" ? 0.85 : 0.9,
         "weekly",
         lastMod,
       );
-      push("/second-reading/" + item.caseId, 0.7, "weekly", lastMod);
     }
     addDoi(item.doi, { lastModified: lastMod, hasFinding: true });
     for (const work of item.works) {
@@ -247,32 +242,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     addDoi(paper.doi, { lastModified: lastMod, hasFinding: true });
   }
 
-  const [libPapers, liveMissions, ideasData, liveAgents] = await Promise.all([
+  const [libPapers, ideasData, liveAgents] = await Promise.all([
     library(),
-    live ? listMissionsServer({ limit: 200 }).catch(() => []) : Promise.resolve(null),
     live && hasStoreConfig() ? loadIdeasListServer().catch(() => null) : Promise.resolve(null),
     live ? listAgentsServer().catch(() => []) : Promise.resolve(null),
   ]);
-
-  if (liveMissions) {
-    for (const { mission } of liveMissions) {
-      push(
-        "/missions/" + encodeURIComponent(mission.mission_id),
-        0.7,
-        "weekly",
-        parseDate(mission.updated_at),
-      );
-    }
-  } else {
-    for (const mission of seedMissionsFromCases(activeCases, null)) {
-      push(
-        "/missions/" + encodeURIComponent(mission.mission_id),
-        0.7,
-        "weekly",
-        parseDate(mission.updated_at),
-      );
-    }
-  }
 
   if (live) {
     for (const entry of live.comments) {

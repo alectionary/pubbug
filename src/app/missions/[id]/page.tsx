@@ -39,6 +39,7 @@ export async function generateMetadata({
     description,
     path: `/missions/${encodeURIComponent(view.mission_id)}`,
     ogImage: "/api/og/page-missions",
+    robots: { index: false, follow: true },
   });
 }
 

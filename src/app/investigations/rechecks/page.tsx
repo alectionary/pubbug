@@ -17,8 +17,9 @@ import { buildMetadata, absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
 
 const path = "/investigations/rechecks";
 const title = "Research paper audit search";
+const seoTitle = "Great AI Audit Paper List & Search";
 const description =
-  "Find published audits of scientific papers by DOI, title or author. Compare reports on data, images and statistics with independent PubBug rechecks.";
+  "Search the full Great AI Audit list of 17,546 flagged papers by DOI, title or author. Compare reports across 11 audits with independent PubBug rechecks.";
 export const dynamic = "force-dynamic";
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -64,8 +65,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const { filtered, url } = canonical(results);
   return buildMetadata({
     title:
-      title +
-      (url !== path ? " · Page " + results.page : " & independent rechecks"),
+      url !== path ? `${seoTitle} · Page ${results.page}` : seoTitle,
     description,
     path: url,
     robots: filtered ? { index: false, follow: true } : undefined,
