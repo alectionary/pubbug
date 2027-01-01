@@ -3229,6 +3229,136 @@
     "kind": "check"
   },
   {
+    "id": "CHK-goceri-2023-medical-image-augmentation-metrics",
+    "doi": "10.1007/s10462-023-10453-z",
+    "paperTitle": "Medical image data augmentation: techniques, comparisons and interpretations",
+    "keys": [
+      "10.1007/s10462-023-10453-z",
+      "pmid:37362888",
+      "pmc10027281"
+    ],
+    "title": "17 of 20 binary medical AI scores in an Artificial Intelligence Review paper break confusion-matrix math",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-jia-2024-colitis-shifted-mouse-weights",
+    "doi": "10.1038/s41467-024-45473-y",
+    "paperTitle": "Porphyromonas gingivalis aggravates colitis via a gut microbiota-linoleic acid metabolism-Th17/Treg cell balance axis",
+    "keys": [
+      "10.1038/s41467-024-45473-y",
+      "pmid:38388542",
+      "pmc10883948"
+    ],
+    "title": "Mouse body weights in a Nature Communications colitis study repeat across groups and separate figures",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-liam-or-2024-ev-protein-corona-formulas",
+    "doi": "10.1038/s41565-023-01585-y",
+    "paperTitle": "Cellular uptake and in vivo distribution of mesenchymal-stem-cell-derived extracellular vesicles are protein corona dependent",
+    "keys": [
+      "10.1038/s41565-023-01585-y",
+      "pmid:38366223",
+      "pmc11186763"
+    ],
+    "title": "Nine live Excel formulas and six exact main-text midpoints alter a Nature Nanotechnology vesicle dataset",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-luo-2023-liver-cancer-succinylacetone-source-data",
+    "doi": "10.1172/jci.insight.164968",
+    "paperTitle": "Signaling metabolite succinylacetone activates HIF-1α and promotes angiogenesis in GSTZ1-deficient hepatocellular carcinoma",
+    "keys": [
+      "10.1172/jci.insight.164968",
+      "pmid:37906252",
+      "pmc10896004"
+    ],
+    "title": "Two liver-cancer binding assays share 1,614 exact-integer points across four curves",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-sarker-2019-amaranth-impossible-correlation-matrix",
+    "doi": "10.1038/s41598-019-50977-5",
+    "paperTitle": "Nutraceuticals, antioxidant pigments, and phytochemicals in the leaves of Amaranthus spinosus and Amaranthus viridis weedy species",
+    "keys": [
+      "10.1038/s41598-019-50977-5",
+      "pmid:31892700",
+      "pmc6938518"
+    ],
+    "title": "An amaranth antioxidant correlation table breaks Euclidean geometry and flips 31 strong claims",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xin-2024-znin2s4-water-splitting-spectra",
+    "doi": "10.1038/s41467-024-44725-1",
+    "paperTitle": "Large electronegativity differences between adjacent atomic sites activate and stabilize ZnIn2S4 for efficient photocatalytic overall water splitting",
+    "keys": [
+      "10.1038/s41467-024-44725-1",
+      "pmid:38184634",
+      "pmc10771526"
+    ],
+    "title": "Exact linear scaling links curves across four main figures of a ZnIn2S4 water-splitting paper",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yi-2021-microglia-pain-integer-shifts",
+    "doi": "10.1371/journal.pbio.3001154",
+    "paperTitle": "Optogenetic activation of spinal microglia triggers chronic pain in mice",
+    "keys": [
+      "10.1371/journal.pbio.3001154",
+      "pmid:33739978",
+      "pmc8011727"
+    ],
+    "title": "198 of 200 mouse spinal-nerve readings in a PLOS Biology pain-rescue plot differ by exact whole numbers",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yue-2022-sepsis-aki-impossible-specificity-roc",
+    "doi": "10.1186/s12967-022-03364-0",
+    "paperTitle": "Machine learning for the prediction of acute kidney injury in patients with sepsis",
+    "keys": [
+      "10.1186/s12967-022-03364-0",
+      "pmid:35562803",
+      "pmc9101823"
+    ],
+    "title": "Why a sepsis kidney-injury AI model's 91.3% specificity shrinks to a 49.6% coin flip",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhan-2025-glycolytic-waves-bsa-uptake",
+    "doi": "10.1038/s41467-025-60596-6",
+    "paperTitle": "Self-organizing glycolytic waves tune cellular metabolic states and fuel cancer progression",
+    "keys": [
+      "10.1038/s41467-025-60596-6",
+      "pmid:40593532",
+      "pmc12217304"
+    ],
+    "title": "1,384 unsorted cells lock row-by-row across six drug columns in a Nature Communications cancer uptake panel",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2022-global-marine-arg-ml-leakage",
+    "doi": "10.1038/s41467-022-29283-8",
+    "paperTitle": "Assessment of global health risk of antibiotic resistance genes",
+    "keys": [
+      "10.1038/s41467-022-29283-8",
+      "pmid:35322038",
+      "pmc8943045"
+    ],
+    "title": "Why a global ocean antibiotic-resistance map fell below a constant baseline on clean validation",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

@@ -1,0 +1,364 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T12:52:51.890Z",
+  "findings": [
+    {
+      "title": "All three Main Figure 2b ESR spectra follow one 850-point trace down to 5-decimal rounding",
+      "location": "Main Figure 2b (41467_2024_44725_MOESM3_ESM.xlsx, sheet 'Figure 2b', cols A to D, rows 2 to 851)",
+      "published": "Distinct ESR vacancy spectra for ZIS, D-ZIS, and D-O-ZIS across 850 g-values",
+      "required": "D-ZIS equals 0.67890 x D-O-ZIS; flat ZIS equals 0.00959 x D-O-ZIS + 0.02217",
+      "delta": "Three ESR traces reduce to one 850-point curve",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Electron spin resonance probes unpaired electrons at zinc vacancies by sweeping a magnetic field over separate powder samples. Each spectrum carries high-frequency detector noise that should fluctuate independently from sample to sample.\n\nIn the Figure 2b table, multiplying the D-O-ZIS column by 0.678904 reproduces the D-ZIS column across all 850 rows within 0.000008. All 299 up-and-down noise reversals land on the exact same g-values. Even the apparently flat ZIS baseline equals 0.009592 times D-O-ZIS plus 0.022170, matching 847 of 850 rows exactly at five decimal places and sharing all 270 of its non-quantized reversals.",
+      "steps": [
+        "Load g-value (col A) and intensities for D-O-ZIS (col B), D-ZIS (col C), and ZIS (col D) across rows 2 to 851 of sheet 'Figure 2b' (n = 850).",
+        "Fit C against B: slope = 0.6789036551, intercept = 4.04e-8, max absolute residual = 8.08e-6, second-difference correlation r = 0.999999, and 299 of 299 shared local extrema.",
+        "Fit D against B: slope = 0.0095921760, intercept = 0.0221700614, max absolute residual = 5.06e-6 (half-ULP of 5-decimal rounding), 847 of 850 exact 5-decimal matches, and 270 of 270 non-quantized direction flips matching B."
+      ],
+      "takeaway": "Figure 2b provides the paper's primary spectroscopic comparison of zinc-vacancy density across ZIS, D-ZIS, and D-O-ZIS, and the rescaled ripples are visible directly in the published figure."
+    },
+    {
+      "title": "Main Figures 5a and 5b scale three in-situ Raman curves linearly while four companion potentials stay distinct",
+      "location": "Main Figures 5a and 5b (sheets 'Figure5a', cols I to N; 'Figure 5b', cols A to F)",
+      "published": "Seven potential-dependent in-situ Raman spectra tracking HER and OER intermediates",
+      "required": "Three curves scale exactly (N = 50/49 L in 5a; affine in 5b) beside four controls",
+      "delta": "Three curves scaled in both Raman panels; 4 controls each",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "In-situ Raman spectroscopy tracks surface reaction intermediates as applied voltage steps across seven electrochemical potentials. Separate exposures at distinct potentials should carry distinct detector noise on every wavenumber channel.\n\nIn Figure 5a, the three lowest-bias curves peaking at 2520.4 inverse centimeters share exact linear multipliers across all 1,336 points. The second curve equals 0.941945 times the first, and the third equals exactly 50/49 times the second, aligning all 310 direction flips. Meanwhile, the four remaining potentials on the exact same sheet show second-difference correlations between -0.146 and 0.068.\n\nFigure 5b displays the same split for oxygen evolution. Across 1300 to 2500 inverse centimeters, three curves follow exact linear relations (0.592000 times the first minus 19.200, and 0.434731 times the first minus 15.186) with all 85 flips aligned. The other four potentials on the same sheet stay uncorrelated between -0.072 and 0.098.",
+      "steps": [
+        "On sheet 'Figure5a' (n = 1,336, rows 2 to 1337), fit col L against col J (m = 0.9419454, max |res| = 9.44e-6) and col N against col L (m = 1.0204081635 vs 50/49 = 1.0204081633, max |res| = 9.85e-6, K == M exact): all three share 310 of 310 direction flips and d2_r = 1.000000.",
+        "Check the four companion potentials on 'Figure5a' (cols B, D, F, H vs J): d2_r spans -0.1457 to 0.0680, with only 21 to 69 shared flips.",
+        "On sheet 'Figure 5b' across 1300 to 2500 cm-1 (n = 677), fit col D = 0.592000*B - 19.200 (max |res| = 7.45e-6) and col F = 0.434731*B - 15.186 (max |res| = 6.62e-6), both matching 85 of 85 flips (d2_r = 1.000000); companion cols H, J, L, N yield d2_r from -0.0721 to 0.0976."
+      ],
+      "takeaway": "Four uncorrelated potentials inside each of the two Raman sheets confirm that separate voltage runs on this spectrometer produce distinct noise profiles."
+    },
+    {
+      "title": "Main Figure 3e post-120-hour D-O-ZIS XPS equals 1.04832 times Before shifted by -0.05 eV",
+      "location": "Main Figure 3e (41467_2024_44725_MOESM3_ESM.xlsx, sheet 'Figure 3e', cols AG/AH vs AQ/AR, rows 2 to 132)",
+      "published": "D-O-ZIS S 2p XPS before and after 120 h test showing a 0.02 eV shift",
+      "required": "After-120h column equals 1.04832 x Before shifted by exact -0.05 eV (n = 131)",
+      "delta": "131 of 131 XPS points scale by 1.04832x and shift -0.05 eV",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "To establish long-term corrosion resistance, Figure 3e compares sulfur 2p X-ray photoelectron spectra before and after 120 hours of water splitting. The published panel highlights a 0.02 eV peak shift for D-O-ZIS beside large 0.59 and 0.62 eV shifts for D-ZIS and ZIS.\n\nIn the Figure 3e Source Data table, every single one of the 131 binding-energy entries for post-reaction D-O-ZIS equals the pre-reaction column minus exactly 0.05 eV. Every intensity entry equals exactly 1.04832 times the pre-reaction value within 0.000005. On the exact same worksheet, the before-and-after pairs for ZIS and D-ZIS remain distinct, with second-difference correlations of -0.338 and -0.555.",
+      "steps": [
+        "Extract D-O-ZIS Before (cols AG, AH) and After 120 h (cols AQ, AR) across rows 2 to 132 of sheet 'Figure 3e' (n = 131).",
+        "Subtract binding energies: AQ minus AG equals -0.05000 eV on all 131 rows (peaking at 163.28 eV before and 163.23 eV after, differing from the 0.02 eV label printed in Figure 3e).",
+        "Fit AR against AH: slope = 1.0483200000, intercept = -1.51e-7, max absolute residual = 5.03e-6, d2_r = 1.000000. Control pairs ZIS (cols B vs H, n = 132) and D-ZIS (cols N vs X, n = 100) yield d2_r = -0.3379 and -0.5547."
+      ],
+      "takeaway": "The 120-hour surface stability proof for D-O-ZIS depends directly on this before-and-after sulfur 2p comparison, while both control materials on the same sheet behave normally."
+    },
+    {
+      "title": "Main Figure 4b D-ZIS conductivity curve shifts ZIS by exact -0.03 V and +0.52837 across 4,000 points",
+      "location": "Main Figure 4b (41467_2024_44725_MOESM3_ESM.xlsx, sheet 'Figure 4b', cols A to F, rows 2 to 4001)",
+      "published": "Three separate current-voltage sweeps for ZIS, D-ZIS, and D-O-ZIS",
+      "required": "D-ZIS shifts ZIS by -0.03000 V and +0.52837 log I across 4,000 points; D-O-ZIS differs",
+      "delta": "4,000 CV points shifted by -0.03 V and +0.52837 log I",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Figure 4b compares logarithmic current-voltage sweeps across three catalysts to link zinc vacancies and oxygen doping to faster charge transport. Measuring separate powder pellets over 4,000 voltage steps produces distinct loop shapes and baseline current noise.\n\nIn the Figure 4b sheet, the D-ZIS voltage column equals the ZIS voltage column minus exactly 0.03 V on all 4,000 rows to machine precision. The D-ZIS log-current column equals the ZIS column plus 0.52837 across all 4,000 rows within 0.00001. Meanwhile, the third sweep for D-O-ZIS on the same sheet has 3,500 rows and a second-difference correlation of -0.0002 against ZIS.",
+      "steps": [
+        "Load ZIS (cols A, B; n = 4,000), D-ZIS (cols C, D; n = 4,000), and D-O-ZIS (cols E, F; n = 3,500) from sheet 'Figure 4b'.",
+        "Verify voltage offset: C minus A equals -0.03000000 V across all 4,000 rows (max deviation 8.33e-17 V).",
+        "Verify vertical shift: D minus B lies between 0.528365 and 0.528380 across all 4,000 rows (linear fit m = 1.00000002, b = 0.528370, max |res| = 9.99e-6, d2_r = 1.000000). Control D-O-ZIS (col F vs B, n = 3,500) gives d2_r = -0.0002."
+      ],
+      "takeaway": "In all four affected main-text figures, exact linear relations appear alongside uncorrelated internal control curves recorded on the very same sheets."
+    }
+  ],
+  "context": {
+    "about": "The study engineers zinc vacancies and adjacent oxygen dopants in ZnIn2S4 nanosheets to accelerate charge transfer and prevent sulfur photocorrosion during 120-hour photocatalytic overall water splitting.",
+    "whatWeChecked": "We audited all 24 sheets of the published Source Data workbook (41467_2024_44725_MOESM3_ESM.xlsx), verified SHA-256 equality between Springer Nature and PMC OA S3, inspected published figure images, and tested linear fits, binding-energy shifts, and second-difference correlations across Main Figures 2b, 3e, 4b, 5a, and 5b plus internal controls.",
+    "whatStillStands": "EXAFS spectra (Fig. 2c to 2d), XANES spectra (Fig. 2e to 2f), quantum yield and solar-to-hydrogen efficiency measurements (Fig. 3b to 3c), DFT calculations (Fig. 6), and transmission electron micrographs did not show linear scaling in this check. Raw spectrometer exports for Fig. 2b ESR, Fig. 3e S 2p XPS, Fig. 4b CV, and Figs. 5a and 5b in-situ Raman are needed to verify the four affected main figures."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/xin-2024-znin2s4-water-splitting-spectra/",
+  "verdict": "Linear scaling links curves across four main figures beside clean controls in every panel",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Xu Xin, Yuke Li, Youzi Zhang, Yijin Wang, Xiao Chi, Yanping Wei, Caozheng Diao, Jie Su, Ruiling Wang, Peng Guo, Jiakang Yu, Jia Zhang, Ana Jorge Sobrido, Maria-Magdalena Titirici, Xuanhua Li",
+    "shortCitation": "Xin et al. (2024)",
+    "title": "Large electronegativity differences between adjacent atomic sites activate and stabilize ZnIn2S4 for efficient photocatalytic overall water splitting",
+    "journal": "Nature Communications",
+    "year": 2024,
+    "volume": "15",
+    "pages": "337",
+    "publishedDate": "2024-01-06",
+    "doi": "10.1038/s41467-024-44725-1",
+    "pmid": "38184634",
+    "pmcid": "PMC10771526",
+    "citations": 326,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Northwestern Polytechnical University / National University of Singapore / Queen Mary University of London / Imperial College London",
+    "sampleDesign": "ESR vacancy spectra (850 points in Main Fig. 2b), 120-hour S 2p XPS stability spectra (131 points in Main Fig. 3e), conductivity CV loops (4,000 points in Main Fig. 4b), and in-situ HER and OER Raman spectra (1,336 to 1,337 points in Main Figs. 5a and 5b) across 24 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-024-44725-1) and Source Data workbook 41467_2024_44725_MOESM3_ESM.xlsx",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10771526/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "d078a1a50f7db3dd8bbb87825741096ed88df366aa1862d454a55f5d7d1ba974",
+    "sourceXmlBytes": 124837
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T12:52:51.890Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 292,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 326,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4390637262"
+    }
+  },
+  "record": "On 1 January 2027 PubPeer returned zero comments (positive control 10.1038/nature12373 returned 3 comments with status good), Crossref returned 292 citations with zero linked updates or corrections, and OpenAlex returned 326 citations with is_retracted = false for DOI 10.1038/s41467-024-44725-1. Workbook file timestamps read 2023-06-25 (created) and 2023-09-04 (modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Xin et al. (2024), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-024-44725-1"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC10771526)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10771526/"
+    ],
+    [
+      "Source Data workbook (41467_2024_44725_MOESM3_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-44725-1/MediaObjects/41467_2024_44725_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook mirror (PMC OA S3, identical SHA-256)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10771526.1/41467_2024_44725_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2024_44725_MOESM1_ESM.pdf)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-44725-1/MediaObjects/41467_2024_44725_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2024_44725_MOESM3_ESM.xlsx": "b4ea5605bd12a6d1e5cba70709d0575130ff3768a28e2bfe9334383edb05df22",
+    "comparison.jpg": "ae18dc2bd5068d195f80297fda103ff92e5af4f9008ace378b411823119efc63",
+    "comparison.mp4": "bca22bbbd753f64ddc8fbd2d99019f35a481170c7d1e750d867eece514fb95d5",
+    "reproduce.py": "c6b71ecdbd352485c6ab03fb1166cce7c14d293bfae702239ed9fde9991e79c5"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications study designs an oxygen-doped ZnIn2S4 catalyst for solar water splitting. Across four main figures in the published Source Data workbook, ESR, XPS, conductivity CV, and in-situ Raman curves follow exact linear formulas, while neighboring control curves inside each panel remain distinct.",
+    "metrics": [
+      {
+        "value": "4 main figs",
+        "label": "ESR, XPS, CV, and Raman panels affected"
+      },
+      {
+        "value": "299 / 299",
+        "label": "ESR extrema align at exact 0.67890 multiplier"
+      },
+      {
+        "value": "310 / 310",
+        "label": "HER Raman direction flips align on three potentials"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Four-figure audit of 41467_2024_44725_MOESM3_ESM.xlsx (Xin et al., 2024)",
+    "columns": [
+      "Panel and sheet",
+      "Points checked",
+      "Observed relation and internal controls"
+    ],
+    "rows": [
+      [
+        "Main Fig. 2b: D-O-ZIS vs D-ZIS ESR",
+        "850 (rows 2 to 851)",
+        "C = 0.678904*B; max|res| = 8.08e-6; d2_r = 0.999999; 299/299 flips"
+      ],
+      [
+        "Main Fig. 2b: D-O-ZIS vs flat ZIS ESR",
+        "850 (rows 2 to 851)",
+        "D = 0.009592*B + 0.022170; 847/850 5-dec exact; 270/270 flips"
+      ],
+      [
+        "Main Fig. 5a: HER Raman (J, L, N)",
+        "1,336 (rows 2 to 1337)",
+        "L = 0.941945*J; N = (50/49)*L; 310/310 flips; 4 controls d2_r -0.146 to 0.068"
+      ],
+      [
+        "Main Fig. 5b: OER Raman (B, D, F)",
+        "677 (1300-2500 cm-1)",
+        "D = 0.592000*B - 19.200; F = 0.434731*B - 15.186; 85/85 flips; 4 controls -0.072 to 0.098"
+      ],
+      [
+        "Main Fig. 3e: D-O-ZIS S 2p XPS 120 h",
+        "131 (rows 2 to 132)",
+        "AQ = AG - 0.05 eV exact; AR = 1.04832*AH; ZIS/D-ZIS controls d2_r -0.338 and -0.555"
+      ],
+      [
+        "Main Fig. 4b: ZIS vs D-ZIS CV",
+        "4,000 (rows 2 to 4001)",
+        "C = A - 0.03 V exact; D = B + 0.52837; D-O-ZIS control (n = 3,500) d2_r = -0.0002"
+      ]
+    ],
+    "note": "Workbook file dates in docProps/core.xml are 2023-06-25 (created) and 2023-09-04 (modified); file metadata does not establish authorship or responsibility. The workbook contains 24 sheets and zero Excel formulas; SHA-256 matches byte-for-byte between Springer Nature and PMC OA S3."
+  },
+  "comparisons": [
+    {
+      "id": "xin-esr-raman-controls",
+      "title": "Check 1: Scaled curves versus clean internal controls in Main Figures 2b, 5a, and 5b",
+      "description": "Affine fit residuals, second-difference correlations (d2_r), and shared local extrema across the ESR and in-situ Raman worksheets.",
+      "columns": [
+        "Panel and trace pair",
+        "Exact affine relation",
+        "Max |residual| / d2_r",
+        "Shared direction flips"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2b: D-O-ZIS -> D-ZIS (n = 850)",
+            "C = 0.678904*B + 4.04e-8",
+            "8.08e-6 / 0.999999",
+            "299 / 299 (100%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2b: D-O-ZIS -> ZIS (n = 850)",
+            "D = 0.009592*B + 0.022170",
+            "5.06e-6 / 0.997258",
+            "270 / 270 non-quantized"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5a: J -> L (n = 1,336)",
+            "L = 0.941945*J",
+            "9.44e-6 / 1.000000",
+            "310 / 310 (100%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5a: L -> N (n = 1,336)",
+            "N = (50/49)*L (1.020408*L)",
+            "9.85e-6 / 1.000000",
+            "310 / 310 (100%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5a Controls: B, D, F, H vs J",
+            "No linear scaling",
+            "d2_r: -0.1457 to +0.0680",
+            "21 to 69 / 310"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5b: B -> D (1300-2500, n = 677)",
+            "D = 0.592000*B - 19.200",
+            "7.45e-6 / 1.000000",
+            "85 / 85 (100%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5b: B -> F (1300-2500, n = 677)",
+            "F = 0.434731*B - 15.186",
+            "6.62e-6 / 1.000000",
+            "85 / 85 (100%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5b Controls: H, J, L, N vs B",
+            "No linear scaling",
+            "d2_r: -0.0721 to +0.0976",
+            "4 to 14 / 85"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "xin-xps-cv-controls",
+      "title": "Check 2: Exact shifts in Main Figure 3e XPS and Main Figure 4b CV beside clean controls",
+      "description": "Comparison of shifted pairs against companion curves recorded on the exact same Source Data sheets.",
+      "columns": [
+        "Panel and trace pair",
+        "Horizontal shift",
+        "Vertical relation",
+        "Second-diff r (max |res|)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3e: D-O-ZIS Before vs After (n = 131)",
+            "-0.05000 eV exact (131/131)",
+            "AR = 1.048320*AH",
+            "1.000000 (5.03e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3e Control: ZIS Before vs After (n = 132)",
+            "Distinct spectra",
+            "Ratio varies 0.47 to 1.07",
+            "-0.3379"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 3e Control: D-ZIS Before vs After (n = 100)",
+            "Distinct spectra",
+            "Ratio varies across peaks",
+            "-0.5547"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4b: ZIS vs D-ZIS CV (n = 4,000)",
+            "-0.03000 V exact (4,000/4,000)",
+            "D = B + 0.528370",
+            "1.000000 (9.99e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4b Control: ZIS vs D-O-ZIS (n = 3,500)",
+            "Distinct grid & loop",
+            "Unrelated curve",
+            "-0.0002"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 2b ESR three-curve linear chain (n = 850)",
+      "expression": "D-ZIS (C) = 0.6789036551 * D-O-ZIS (B) + 4.04e-8  (max |res| = 8.08e-6)\nZIS (D)   = 0.0095921760 * D-O-ZIS (B) + 0.0221700614  (847/850 5-dec exact)"
+    },
+    {
+      "name": "Main Fig. 5a HER Raman & Fig. 5b OER Raman exact scaling",
+      "expression": "Fig. 5a (n = 1,336): L = 0.9419454 * J  (310/310 flips)\nFig. 5a (n = 1,336): N = (50/49) * L  (max |res| = 9.85e-6)\nFig. 5b (n = 677):   D = 0.592000 * B - 19.200  (85/85 flips)\nFig. 5b (n = 677):   F = 0.434731 * B - 15.186  (85/85 flips)"
+    },
+    {
+      "name": "Main Fig. 3e XPS (n = 131) & Main Fig. 4b CV (n = 4,000)",
+      "expression": "Fig. 3e: BE_after = BE_before - 0.05 eV  (131/131 exact)\nFig. 3e: I_after  = 1.048320 * I_before  (max |res| = 5.03e-6)\nFig. 4b: Bias_D-ZIS = Bias_ZIS - 0.03 V  (4,000/4,000 exact)\nFig. 4b: logI_D-ZIS = logI_ZIS + 0.52837  (max |res| = 9.99e-6)"
+    }
+  ],
+  "pythonScript": "esr_rows = [\n    (1.59717, 0.00592, 0.00402, 0.02223),\n    (1.59785, 0.01598, 0.01085, 0.02232),\n    (1.59852, 0.02386, 0.01620, 0.02240),\n    (1.94159, -0.18433, -0.12514, 0.02040),\n]\nfor g, b, c, d in esr_rows:\n    ec = abs(c - 0.6789036551 * b)\n    ed = abs(d - (0.0095921760 * b + 0.0221700614))\n    assert ec < 1e-5 and ed < 1e-5\nprint('Fig 2b ESR sample rows verified: C=0.678904*B, D=0.009592*B+0.022170')\nraman_5a = [\n    (1255.37256, 1182.49241, 1206.62491),\n    (1261.68751, 1188.44076, 1212.69465),\n    (1267.49145, 1193.90775, 1218.27321),\n]\nfor j, l, n in raman_5a:\n    assert abs(l - 0.9419454053 * j) < 1e-5\n    assert abs(n - (50.0 / 49.0) * l) < 1e-5\nprint('Fig 5a HER Raman sample rows verified: L=0.941945*J, N=(50/49)*L')\nxps_3e = [\n    (171.08, 6583.524, 171.03, 6901.63988),\n    (170.98, 6750.696, 170.93, 7076.88963),\n    (163.38, 37133.48, 163.33, 38927.76975),\n]\nfor ag, ah, aq, ar in xps_3e:\n    assert abs((aq - ag) + 0.05) < 1e-9\n    assert abs(ar - 1.04832 * ah) < 1e-5\nprint('Fig 3e S 2p XPS sample rows verified: -0.05 eV shift, 1.04832x intensity')\ncv_4b = [\n    (-0.970, 0.73106, -1.000, 1.25943),\n    (-0.969, 0.72895, -0.999, 1.25732),\n    (-0.968, 0.72752, -0.998, 1.25589),\n]\nfor a, b, c, d in cv_4b:\n    assert abs((c - a) + 0.03) < 1e-9\n    assert abs((d - b) - 0.52837) < 1e-5\nprint('Fig 4b CV sample rows verified: -0.03 V bias shift, +0.52837 log I shift')\n",
+  "pythonVerificationStdout": "Fig 2b ESR sample rows verified: C=0.678904*B, D=0.009592*B+0.022170\nFig 5a HER Raman sample rows verified: L=0.941945*J, N=(50/49)*L\nFig 3e S 2p XPS sample rows verified: -0.05 eV shift, 1.04832x intensity\nFig 4b CV sample rows verified: -0.03 V bias shift, +0.52837 log I shift"
+}

@@ -1333,5 +1333,55 @@
     "revision": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
     "title": "A published workplace survey still rolls live Excel dice inside ten rows",
     "lead": "Ten of 243 employee rows in a 2025 Frontiers in Psychology dataset contain 100 live RANDBETWEEN formulas for Ethical Leadership, so pressing F9 flips the headline moderation test above p = 0.05 on half of recalculations."
+  },
+  "BSN-P-08F50136": {
+    "revision": "f741642fc62b955fa99500f1dc336fec855ef4d2d2e20500159d0ff2e2ede0ec",
+    "title": "17 of 20 binary medical AI scores in an Artificial Intelligence Review paper break confusion-matrix math",
+    "lead": "Goceri (2023) tested 11 image augmentation methods on ResNet101 across brain tumor MRI, lung CT, breast mammography, and retinal fundus scans. Checking all 41 rows across Tables 6 through 9 shows 17 of 20 two-class scores cannot come from any binary confusion matrix, while brain MRI rows match three-class eye scan rows to two decimal places."
+  },
+  "BSN-P-A0BB0399": {
+    "revision": "28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4",
+    "title": "Mouse body weights in a Nature Communications colitis study repeat across groups and separate figures",
+    "lead": "Across every multi-day mouse experiment in Jia et al. (2024), the fifth animal tracks the fourth by a fixed percentage step, and entire cohorts reappear shifted by whole numbers under different treatments and genotypes."
+  },
+  "BSN-P-EE0D8517": {
+    "revision": "5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e",
+    "title": "Nine live Excel formulas and six exact main-text midpoints alter a Nature Nanotechnology vesicle dataset",
+    "lead": "The supplementary workbook for Figure S4 retains live =mean +/- SD formulas plotted directly on the bar tops and error caps, while six exact 15-digit midpoints in Main Figure 3 include a cell whose removal flips Figure 3c from p = 0.0419 to 0.1387."
+  },
+  "BSN-P-E2F19C69": {
+    "revision": "1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23",
+    "title": "Two liver-cancer binding assays share 1,614 exact-integer points across four curves",
+    "lead": "In a 2023 JCI Insight study of succinylacetone and angiogenesis in hepatocellular carcinoma, four surface plasmon resonance curves across two different ligands share 1,614 exact-integer points, eight cell growth curves repeat five- and six-decimal tails, CETSA repeats four zero-SEM temperatures, and clinical Figure 8B prints p < 0.05 for exact p = 0.1327."
+  },
+  "BSN-P-2A95CCD6": {
+    "revision": "b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b",
+    "title": "An amaranth antioxidant correlation table breaks Euclidean geometry and flips 31 strong claims",
+    "lead": "Table 6 of Sarker and Oba (2019) prints a 13x13 correlation matrix with minimum eigenvalue -2.9952, while recomputing correlations from the paper's own Tables 4 and 5 flips 31 of 71 strong claims to the opposite sign."
+  },
+  "BSN-P-B91AB466": {
+    "revision": "9b49e9656059b88dde8613a890ec792e88f7454d13672a56c16aac03a0b78949",
+    "title": "Exact linear scaling links curves across four main figures of a ZnIn2S4 water-splitting paper",
+    "lead": "Source Data files for Main Figures 2b, 3e, 4b, 5a, and 5b share exact linear ratios and constant axis offsets across electron spin resonance, XPS, voltammetry, and Raman runs while companion curves in each sheet remain distinct."
+  },
+  "BSN-P-9BD2D1B5": {
+    "revision": "945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e",
+    "title": "198 of 200 mouse spinal-nerve readings in a PLOS Biology pain-rescue plot differ by exact whole numbers",
+    "lead": "In the official Source Data workbook for Yi et al. (2021), two separate four-mouse groups in Main Figure 7B share identical 11-to-14-decimal fractional tails on 198 of 200 timepoints, while a third control group on the same sheet shows zero matches."
+  },
+  "BSN-P-7F10679D": {
+    "revision": "77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140",
+    "title": "Why a sepsis kidney-injury AI model's 91.3% specificity shrinks to a 49.6% coin flip",
+    "lead": "Table 2 of Yue et al. (2022) credits XGBoost with 91.3% specificity on septic ICU patients, yet its own accuracy, F1, and precision fix true specificity at 49.6% and five models break the unconditional ROC area floor."
+  },
+  "BSN-P-4E33DD85": {
+    "revision": "45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0",
+    "title": "1,384 unsorted cells lock row-by-row across six drug columns in a Nature Communications cancer uptake panel",
+    "lead": "In Main Figure 8c of Zhan et al. (2025), six of sixteen inhibitor columns covering separate live-imaged dishes track their paired DMSO or low-dose columns cell by cell, including an exact 0.179028x ratio across all 188 M2 cells."
+  },
+  "BSN-P-0409F3FE": {
+    "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
+    "title": "Why a global ocean antibiotic-resistance map fell below a constant baseline on clean validation",
+    "lead": "In a 2022 Nature Communications study claiming over 75% accuracy predicting marine antibiotic resistance risk, the official GitHub code fits the random forest on all rows before 10-fold scoring, Supplementary Fig. 14 reconstructs all 712 samples instead of 10%, and leak-free cross-validation falls below guessing Rank 1 for every ocean site."
   }
 }

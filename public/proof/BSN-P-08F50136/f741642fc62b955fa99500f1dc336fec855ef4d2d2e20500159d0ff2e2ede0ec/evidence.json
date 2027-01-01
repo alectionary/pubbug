@@ -1,0 +1,580 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T12:50:32.149Z",
+  "findings": [
+    {
+      "location": "Tables 6 and 7, p. 12592 (Equations 1 to 5, p. 12591)",
+      "title": "13 of 20 binary rows place Accuracy strictly below both Sensitivity and Specificity",
+      "printLabel": "Published claim",
+      "published": "Tab 6 #1 Winner: Acc 88.24% (Se 90.48, Sp 97.13); Tab 7 #1: 85.74%",
+      "checkLabel": "Math requires",
+      "required": "Binary Acc must sit in [min(Se, Sp), max(Se, Sp)] (13 of 20 fail)",
+      "delta": "13 of 20 binary rows below min(Se, Sp)",
+      "explanation": "Brain MR classification separates high-grade from low-grade gliomas in Table 6, and Lung CT classification separates nodules from non-nodules in Table 7. Both tasks are explicit two-class problems evaluated with Equations 1 to 5 on page 12591. For any binary confusion matrix at any sample size or class split, Accuracy is a weighted average of Sensitivity and Specificity.\n\nThirteen of the 20 binary rows violate that bound beyond two-decimal rounding: 5 of 10 in Brain MR and 8 of 10 in Lung CT. Both organ winners fail directly. Brain MR's top 10th method prints 88.24% Accuracy below 90.48% Sensitivity and 97.13% Specificity, and Lung CT's top 9th method prints 85.74% below 86.16% and 97.65%.",
+      "steps": [
+        "Take Table 6 (Brain MR), 10th augmentation method: Sensitivity is 90.48% and Specificity is 97.13%, so Accuracy must lie between 90.48% and 97.13% for any class balance.",
+        "The printed Accuracy is 88.24%, sitting 2.24 percentage points below the lower bound even after allowing +/-0.005 rounding on every value.",
+        "Repeat across all 20 binary rows: 5 of 10 Brain MR rows (2nd, 6th, 7th, 9th, 10th) and 8 of 10 Lung CT rows (2nd, 4th, 5th, 6th, 7th, 8th, 9th, 10th) place Accuracy strictly below both Sensitivity and Specificity."
+      ],
+      "takeaway": "No two-class test split of any size or class ratio can produce an overall Accuracy lower than both its Sensitivity and its Specificity."
+    },
+    {
+      "location": "Tables 6 and 7, p. 12592",
+      "title": "Four more binary rows exceed the binary MCC ceiling by 47 to 60 percentage points",
+      "printLabel": "Published claim",
+      "published": "Tab 6 4th MCC 78.81%; Tab 7 3rd MCC 61.74% (all 10/10 Lung CT fail)",
+      "checkLabel": "Math requires",
+      "required": "Fixed (Acc, Se, Sp) caps binary MCC at 19.26% and 11.07%",
+      "delta": "4 more binary rows miss MCC by >46 pp",
+      "explanation": "When a binary row does place Accuracy between Sensitivity and Specificity, those three numbers fix the positive class share through p = (Acc - Spec) / (Sens - Spec). Once that ratio is fixed, the exact Matthews correlation coefficient is determined with zero free parameters.\n\nFour rows across Tables 6 and 7 sit barely above Sensitivity while Specificity sits 8 to 17 points higher, forcing 97.4% to 99.5% of cases into one class. That imbalance caps binary MCC between 11.07% and 29.54%, yet the paper prints 61.74% to 78.81%. Across both binary tables, 17 of 20 rows are impossible by wide margins, and all 20 miss exact binary equations beyond rounding.",
+      "steps": [
+        "Table 6 (Brain MR), 4th method prints Acc 79.52%, Sens 79.34%, and Spec 96.68%, which forces positive prevalence p = 99.0% and caps binary MCC at 19.26% across full +/-0.005 rounding intervals. Printed MCC is 78.81% (+59.55 pp above ceiling).",
+        "Table 6 (Brain MR), 3rd method prints Acc 84.31%, Sens 84.16%, and Spec 92.24%, capping binary MCC at 28.10% against printed 76.43% (+48.33 pp).",
+        "Table 7 (Lung CT), 1st and 3rd methods cap binary MCC at 29.54% and 11.07% against printed 76.52% (+46.98 pp) and 61.74% (+50.67 pp), leaving 10 of 10 Lung CT rows impossible."
+      ],
+      "takeaway": "Even if the stated equal-class balance is dropped entirely, no binary confusion matrix exists for any of the 10 Lung CT rows or 7 of the 10 Brain MR rows."
+    },
+    {
+      "location": "Tables 6, 7, 8, and 9, pp. 12592 to 12593",
+      "title": "Brain MR rows match 3-class Eye Fundus rows identically or with an exact +3.00 shift",
+      "printLabel": "Published claim",
+      "published": "Brain MR 3rd = Eye 3rd (5/5 exact); Brain #1 vs Eye #1: +3.00 Spec",
+      "checkLabel": "Math requires",
+      "required": "Distinct 2-class BRaTS MRI and 3-class Messidor eye datasets",
+      "delta": "5/5 exact match & +3.00 cross-organ shifts",
+      "explanation": "Brain MR uses 2-class glioma FLAIR scans from BRaTS, while Eye Fundus uses 3-class diabetic macular edema scans from Messidor. Yet Table 6 (3rd method, Rotation) and Table 9 (3rd method, Rotation) print the exact same five two-decimal metrics: 84.31%, 84.16%, 92.24%, 84.19%, and 76.43%.\n\nTwo more Brain MR and Eye Fundus pairs match across three or four columns with an exact +3.00 shift in Specificity. Brain MR 4th method (Gaussian noise) shares four metrics with Eye Fundus 1st method (Shearing) plus 96.68% versus 93.68%. Brain MR's 10th-method winner shares 88.24% Accuracy, 88.52% F1, and 82.79% MCC with Eye Fundus's 11th-method winner plus 97.13% versus 94.13%.",
+      "steps": [
+        "Compare Table 6 (Brain MR, 3rd method) and Table 9 (Eye Fundus, 3rd method): all five metrics match to two decimals (84.31, 84.16, 92.24, 84.19, 76.43). Note 92.24% matches the 3-class balanced formula (100 + 84.31) / 2 = 92.16%.",
+        "Compare Table 6 (Brain MR, 4th method) and Table 9 (Eye Fundus, 1st method): Accuracy (79.52), Sensitivity (79.34), F1 (78.65), and MCC (78.81) match, while Specificity is 96.68 vs 93.68 (+3.00).",
+        "Compare the Brain MR #1 winner (Table 6, 10th) and Eye Fundus #1 winner (Table 9, 11th): Accuracy (88.24 = 45/51), F1 (88.52), and MCC (82.79) match, while Specificity is 97.13 vs 94.13 (+3.00). Table 7 (8th) and Table 8 (8th) also share Acc 76.19 and F1 78.26 with -1.00 Sens and +3.00 MCC."
+      ],
+      "takeaway": "Matching two-decimal strings and exact 3.00-point Specificity offsets link the 2-class Brain MR table directly to the 3-class Eye Fundus table, including both headline winners."
+    },
+    {
+      "location": "Tables 8 and 9, pp. 12592 to 12593 (Section 3.3, p. 12590)",
+      "title": "Clean Eye Fundus rows obey the 3-class Specificity identity while outliers drop 21 points",
+      "printLabel": "Published claim",
+      "published": "Eye 2nd Sp 66.67%; Mammography 8th Sp 66.67%, #1 Winner 10th 97.21%",
+      "checkLabel": "Math requires",
+      "required": "Balanced 3-class Spec = (100 + Acc)/2: 86.91%, 88.10%, and 91.67%",
+      "delta": "9/11 Eye rows clean; outliers miss by -21 to +5.5 pp",
+      "explanation": "Section 3.3 states that equal numbers of images were taken for every class to ensure unbiased results. For any balanced 3-class confusion matrix, macro-average, weighted-average, and micro-average one-vs-rest Specificity all equal the exact identity Spec = (100 + Acc) / 2.\n\nNine of 11 rows in Table 9 (Eye Fundus methods 3 through 11) follow this line within 0.01 to 0.20 points. That clean internal control shows how the 3-class evaluation script behaves. In contrast, Eye Fundus 2nd method drops 20.23 points to 66.67%, Mammography 8th method drops 21.42 points to 66.67%, and Mammography's winning 10th method jumps 5.54 points above 91.67% to 97.21%.",
+      "steps": [
+        "Verify the clean internal control in Table 9 (Eye Fundus): for methods 3 through 11, printed Specificity matches (100 + Acc) / 2 within 0.01 to 0.20 pp (for example, 11th method: (100 + 88.24) / 2 = 94.12% vs printed 94.13%).",
+        "Check the negative outliers: Table 9 2nd method prints Acc 73.81% and Spec 66.67% (-20.23 pp below 86.91%), and Table 8 8th method prints Acc 76.19% and Spec 66.67% (-21.42 pp below 88.10%).",
+        "Check the positive outliers: Table 8 1st method (+5.24 pp), Table 8 10th method winner (+5.54 pp: 97.21% vs 91.67%), and Table 9 1st method (+3.92 pp: 93.68% vs 89.76%) exceed the balanced 3-class identity."
+      ],
+      "takeaway": "Because nine Eye Fundus rows match (100 + Acc) / 2 to within 0.20 points, the sharp -21 to +5.5 point departures in Tables 8 and 9 cannot be explained by a different 3-class Specificity formula."
+    },
+    {
+      "location": "Discussion p. 12598, Conclusion p. 12599, and Table 7 p. 12592",
+      "title": "Discussion and Conclusion contradict Table 7 on the worst Lung CT augmentation",
+      "printLabel": "Published claim",
+      "published": "Prose: shearing alone (1st method) is the least efficient for Lung CT",
+      "checkLabel": "Table 7 prints",
+      "required": "1st method is 4th highest (80.48% Acc); 2nd method is lowest (60.95%)",
+      "delta": "19.53 pp prose-vs-table reversal",
+      "explanation": "Both the Discussion on page 12598 and the Conclusion on page 12599 state that augmentation only by shearing is the least efficient approach for Lung CT nodule classification in Table 7. Table 5 on page 12591 defines shearing alone as the 1st augmentation method.\n\nIn Table 7 itself, the 1st augmentation method prints 80.48% Accuracy, 78.72% F1-score, and 76.52% MCC, placing it fourth highest out of ten methods. Translation alone (2nd augmentation method) is the lowest row on every metric at 60.95% Accuracy, 60.28% F1-score, and 51.97% MCC, nearly 20 points lower.",
+      "steps": [
+        "Read Table 5 (p. 12591): 1st augmentation method = Shearing; 2nd augmentation method = Translation.",
+        "Read Discussion (p. 12598) and Conclusion (p. 12599): both state 'augmentation only by shearing is the least efficient approach' for Lung CT (Table 7).",
+        "Check Table 7 (p. 12592): 1st method prints 80.48% Accuracy (4th of 10), while 2nd method prints 60.95% Accuracy (10th of 10), a 19.53 percentage-point discrepancy."
+      ],
+      "takeaway": "Even on its own printed numbers, the paper's prose summary misidentifies the worst-performing Lung CT augmentation method by nearly 20 accuracy points."
+    }
+  ],
+  "context": {
+    "about": "Hospitals often have too few labeled brain, lung, breast, and eye scans to train deep learning classifiers, so researchers rotate, shift, or add noise to images before training. Goceri (2023) benchmarked 11 augmentation pipelines on ResNet101 across four clinical datasets in Artificial Intelligence Review, an article cited 687 times in OpenAlex.",
+    "whatWeChecked": "We checked all 41 benchmark rows across Tables 6, 7, 8, and 9 in the archived Springer Nature PDF (PMC10027281.1.pdf, pp. 12591 to 12593), PMC XML (PMC10027281.1.xml), and live Springer HTML tables against the binary Equations (1) to (5) on p. 12591 and the balanced 3-class macro-specificity identity.",
+    "whatStillStands": "The literature survey summaries in Tables 1 to 4 are unaffected by these experimental tables. Inside Table 9 (Eye Fundus), 9 of 11 rows (methods 3 through 11) match the balanced 3-class identity Spec = (100 + Acc) / 2 within 0.01 to 0.20 percentage points, and 5 of 10 rows in Table 8 match within 0.08 to 0.36 points. Publishing the raw confusion matrices and test splits for all 41 runs would determine which augmentation pipeline actually led each organ."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/goceri-2023-medical-image-augmentation-metrics/",
+  "verdict": "17 of 20 binary medical AI rows fail math; brain and eye rows match",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Evgin Goceri",
+    "shortCitation": "Goceri (2023)",
+    "title": "Medical image data augmentation: techniques, comparisons and interpretations",
+    "journal": "Artificial Intelligence Review",
+    "year": 2023,
+    "volume": "56",
+    "pages": "12561-12605",
+    "publishedDate": "2023-03-20",
+    "doi": "10.1007/s10462-023-10453-z",
+    "pmid": "37362888",
+    "pmcid": "PMC10027281",
+    "citations": 687,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Department of Biomedical Engineering, Engineering Faculty, Akdeniz University, Antalya, Turkey",
+    "sampleDesign": "ImageNet-pretrained ResNet101 classifier evaluated across 41 augmentation runs on four public medical imaging benchmarks: BRaTS Brain MR (2-class HGG vs LGG, Table 6), LUNA16/LIDC-IDRI Lung CT (2-class nodule vs non-nodule, Table 7), INbreast Mammography (3-class, Table 8), and Messidor Eye Fundus (3-class, Table 9)",
+    "software": "ResNet101 transfer learning with Adam optimizer, cross-entropy loss, and binary confusion-matrix evaluation equations (Equations 1 to 5, p. 12591)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10027281&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "16a397efdc3c5e65b30f0efb2c3d447c2ce59bee168c0e5b35d80b96279843b3",
+    "sourceXmlBytes": 241552
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T12:50:32.149Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 475,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 687,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4327909703"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 687 citations with is_retracted false, Crossref listed 475 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.1007/s10462-023-10453-z. This check covers the archived Springer Nature Open Access PDF, PMC XML, and live Springer HTML tables. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Artificial Intelligence Review)",
+      "https://doi.org/10.1007/s10462-023-10453-z"
+    ],
+    [
+      "PubMed Central (PMC10027281)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10027281/"
+    ],
+    [
+      "PMC Open Access PDF (PMC10027281.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10027281.1/PMC10027281.1.pdf"
+    ],
+    [
+      "Springer Nature Table 6 (Brain MR)",
+      "https://link.springer.com/article/10.1007/s10462-023-10453-z/tables/6"
+    ],
+    [
+      "Springer Nature Table 9 (Eye Fundus)",
+      "https://link.springer.com/article/10.1007/s10462-023-10453-z/tables/9"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC10027281.1.pdf": "ff1bb21cd1ec26fafbc0ea4f821b9f59c9a6201311cabc29df472c86ba6db7be",
+    "PMC10027281.1.xml": "e13ba2f1b7cc9f1741d20a1549b5a22e106ac6c7a35113907b393edbc74a06a8",
+    "comparison.jpg": "d5046727c4ebf269e5a21a3859f82b20cb70f3a4182f9d7b19832dd1383aad67",
+    "comparison.mp4": "f66e1b482de3036984e6764e3141052b7b5c12c69407570a2a6ed897b5c0f373",
+    "reproduce.py": "18c72f818a5aefb42c17b258e8c140a27e96984dce863d6e066c35667d98f745"
+  },
+  "tldr": {
+    "summary": "Goceri (2023) compares 11 medical image augmentation methods across brain, lung, breast, and eye scans. In the two binary benchmarks (Tables 6 and 7), 13 of 20 rows print Accuracy below both Sensitivity and Specificity, 4 more break binary MCC by over 46 points, and Brain MR rows match 3-class Eye Fundus rows.",
+    "metrics": [
+      {
+        "value": "13 / 20",
+        "label": "Binary rows put Accuracy below Sensitivity and Specificity"
+      },
+      {
+        "value": "17 / 20",
+        "label": "Binary rows break confusion matrix bounds"
+      },
+      {
+        "value": "5 / 5",
+        "label": "Metrics identical between Brain MR and Eye Fundus"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected verbatim rows from Tables 6, 7, 8, and 9 (Goceri, 2023)",
+    "note": "Reproduced verbatim from Artificial Intelligence Review (2023) 56:12561-12605 (PMC10027281.1.pdf, pp. 12592 to 12593) and verified verbatim against PMC XML and live Springer HTML tables. Two clean Eye Fundus 3-class control rows are included.",
+    "columns": [
+      "Table & Organ",
+      "Augmentation Method",
+      "Accuracy (%)",
+      "Sensitivity (%)",
+      "Specificity (%)",
+      "F1-score (%)",
+      "MCC (%)"
+    ],
+    "rows": [
+      [
+        "Tab 6: Brain MR (2-class)",
+        "3rd (Rotation)",
+        "84.31",
+        "84.16",
+        "92.24",
+        "84.19",
+        "76.43"
+      ],
+      [
+        "Tab 9: Eye Fundus (3-class)",
+        "3rd (Rotation) [Control]",
+        "84.31",
+        "84.16",
+        "92.24",
+        "84.19",
+        "76.43"
+      ],
+      [
+        "Tab 6: Brain MR (2-class)",
+        "4th (Gaussian noise)",
+        "79.52",
+        "79.34",
+        "96.68",
+        "78.65",
+        "78.81"
+      ],
+      [
+        "Tab 9: Eye Fundus (3-class)",
+        "1st (Shearing)",
+        "79.52",
+        "79.34",
+        "93.68",
+        "78.65",
+        "78.81"
+      ],
+      [
+        "Tab 6: Brain MR (2-class)",
+        "10th (Trans+Shear+Rot) [#1]",
+        "88.24",
+        "90.48",
+        "97.13",
+        "88.52",
+        "82.79"
+      ],
+      [
+        "Tab 9: Eye Fundus (3-class)",
+        "11th (Color+Sharp+Con) [#1]",
+        "88.24",
+        "89.18",
+        "94.13",
+        "88.52",
+        "82.79"
+      ],
+      [
+        "Tab 6: Brain MR (2-class)",
+        "6th (S&P + Shearing)",
+        "62.38",
+        "65.16",
+        "70.06",
+        "62.51",
+        "56.08"
+      ],
+      [
+        "Tab 7: Lung CT (2-class)",
+        "6th (S&P + Shearing)",
+        "62.38",
+        "65.16",
+        "93.76",
+        "65.52",
+        "57.08"
+      ],
+      [
+        "Tab 7: Lung CT (2-class)",
+        "8th (Rot + Trans)",
+        "76.19",
+        "85.71",
+        "77.48",
+        "78.26",
+        "53.36"
+      ],
+      [
+        "Tab 8: Mammography (3-class)",
+        "8th (Rot + Trans)",
+        "76.19",
+        "84.71",
+        "66.67",
+        "78.26",
+        "56.36"
+      ],
+      [
+        "Tab 7: Lung CT (2-class)",
+        "9th (Trans + Shear) [#1]",
+        "85.74",
+        "86.16",
+        "97.65",
+        "84.35",
+        "82.81"
+      ],
+      [
+        "Tab 9: Eye Fundus (3-class)",
+        "8th (Rot+Trans) [Control]",
+        "82.35",
+        "82.67",
+        "91.19",
+        "82.56",
+        "73.68"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "binary-tables-check",
+      "title": "Check 1: Binary classification bounds across Tables 6 (Brain MR) and 7 (Lung CT)",
+      "description": "In any 2-class confusion matrix, Accuracy must sit inside [min(Sens, Spec), max(Sens, Spec)], and (Acc, Sens, Spec) fixes binary MCC. Thirteen rows fall below both Sens and Spec; four more exceed binary MCC by over 46 points.",
+      "columns": [
+        "Table & Method",
+        "Printed Acc",
+        "Allowed [min, max]",
+        "Printed MCC vs Binary Max",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Tab 6 Brain MR: 2nd",
+            "80.38",
+            "[80.57, 93.19]",
+            "70.67 (no 2x2 exists)",
+            "Acc -0.19 pp below min"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR: 3rd",
+            "84.31",
+            "[84.16, 92.24]",
+            "76.43 vs <= 28.10",
+            "MCC +48.33 pp impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR: 4th",
+            "79.52",
+            "[79.34, 96.68]",
+            "78.81 vs <= 19.26",
+            "MCC +59.55 pp impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR: 6th",
+            "62.38",
+            "[65.16, 70.06]",
+            "56.08 (no 2x2 exists)",
+            "Acc -2.78 pp below min"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR: 10th [#1]",
+            "88.24",
+            "[90.48, 97.13]",
+            "82.79 (no 2x2 exists)",
+            "Acc -2.24 pp below min"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 7 Lung CT: 1st",
+            "80.48",
+            "[80.07, 95.81]",
+            "76.52 vs <= 29.54",
+            "MCC +46.98 pp impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 7 Lung CT: 3rd",
+            "74.51",
+            "[74.44, 87.30]",
+            "61.74 vs <= 11.07",
+            "MCC +50.67 pp impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 7 Lung CT: 6th",
+            "62.38",
+            "[65.16, 93.76]",
+            "57.08 (no 2x2 exists)",
+            "Acc -2.78 pp below min"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 7 Lung CT: 9th [#1]",
+            "85.74",
+            "[86.16, 97.65]",
+            "82.81 (no 2x2 exists)",
+            "Acc -0.42 pp below min"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR: 5th (near-balanced)",
+            "78.57",
+            "[71.43, 85.71]",
+            "58.74 vs 57.74",
+            "F1 exact (80.00); MCC +1.00 pp"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "cross-organ-matches",
+      "title": "Check 2: Exact cross-organ matches and integer shifts across four imaging datasets",
+      "description": "Rows across distinct medical organs (BRaTS Brain MR, LUNA16 Lung CT, INbreast Mammography, Messidor Eye Fundus) share identical two-decimal values and exact +3.00 or +1.00 shifts.",
+      "columns": [
+        "Row Pair (Organ & Table)",
+        "Shared Exact Values",
+        "Shifted Column(s)",
+        "Exact Difference"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Tab 6 Brain MR 3rd vs Tab 9 Eye 3rd",
+            "All 5 (84.31, 84.16, 92.24, 84.19, 76.43)",
+            "None",
+            "5 of 5 identical (0.00)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR 4th vs Tab 9 Eye 1st",
+            "Acc 79.52, Se 79.34, F1 78.65, MCC 78.81",
+            "Specificity (96.68 vs 93.68)",
+            "Exact +3.00 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR 10th [#1] vs Tab 9 Eye 11th [#1]",
+            "Acc 88.24, F1 88.52, MCC 82.79",
+            "Specificity (97.13 vs 94.13); Se +1.30",
+            "Exact +3.00 pp on Spec"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 6 Brain MR 6th vs Tab 7 Lung CT 6th",
+            "Acc 62.38, Se 65.16",
+            "MCC (57.08 vs 56.08); F1 +3.01",
+            "Exact +1.00 pp on MCC"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 7 Lung CT 8th vs Tab 8 Mammography 8th",
+            "Acc 76.19, F1 78.26",
+            "Se (84.71 vs 85.71); MCC (56.36 vs 53.36)",
+            "Exact -1.00 Se, +3.00 MCC"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "three-class-control",
+      "title": "Check 3: Balanced 3-class Specificity identity Spec = (100 + Acc) / 2 in Tables 8 and 9",
+      "description": "Nine of 11 Eye Fundus rows (3rd through 11th) match (100 + Acc) / 2 within 0.20 pp as a clean internal control, contrasting with sharp outliers in Tables 8 and 9.",
+      "columns": [
+        "Table & Method",
+        "Printed Acc",
+        "Required (100+Acc)/2",
+        "Printed Spec",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Tab 9 Eye Fundus: 6th [Control]",
+            "78.43",
+            "89.22",
+            "89.24",
+            "+0.02 pp (clean)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Tab 9 Eye Fundus: 11th [#1 Control]",
+            "88.24",
+            "94.12",
+            "94.13",
+            "+0.01 pp (clean)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Tab 9 Eye Fundus: 1st",
+            "79.52",
+            "89.76",
+            "93.68",
+            "+3.92 pp above identity"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 9 Eye Fundus: 2nd",
+            "73.81",
+            "86.91",
+            "66.67",
+            "-20.23 pp below identity"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 8 Mammography: 1st",
+            "81.70",
+            "90.85",
+            "96.09",
+            "+5.24 pp above identity"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 8 Mammography: 8th",
+            "76.19",
+            "88.10",
+            "66.67",
+            "-21.42 pp below identity"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tab 8 Mammography: 10th [#1]",
+            "83.34",
+            "91.67",
+            "97.21",
+            "+5.54 pp above identity"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Unconditional binary Accuracy bracket",
+      "expression": "Acc = p * Sens + (1 - p) * Spec\nmin(Sens, Spec) <= Acc <= max(Sens, Spec) for all p in (0, 1)"
+    },
+    {
+      "name": "Exact binary MCC fixed by (Acc, Sens, Spec)",
+      "expression": "p = (Acc - Spec) / (Sens - Spec)\nTP = p*Sens, FN = p*(1-Sens), TN = (1-p)*Spec, FP = (1-p)*(1-Spec)\nMCC = (TP*TN - FP*FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN))"
+    },
+    {
+      "name": "Balanced 3-class one-vs-rest Specificity identity",
+      "expression": "For K = 3 equal classes (m per class, N = 3m):\nsum_c FP_c = 3m * (1 - Acc)\nSpec_macro = (1/3) * sum_c (1 - FP_c / (2m)) = (1 + Acc) / 2"
+    },
+    {
+      "name": "Cross-organ exact matches and +3.00 shifts",
+      "expression": "Brain MR 3rd - Eye Fundus 3rd = (0.00, 0.00, 0.00, 0.00, 0.00)\nBrain MR 4th - Eye Fundus 1st = (0.00, 0.00, +3.00, 0.00, 0.00)\nBrain MR 10th - Eye Fundus 11th = (0.00, +1.30, +3.00, 0.00, 0.00)"
+    }
+  ],
+  "pythonScript": "import math\nt6 = [\n    ('1st', 83.33, 89.18, 76.19, 84.44, 67.36),\n    ('2nd', 80.38, 80.57, 93.19, 80.44, 70.67),\n    ('3rd', 84.31, 84.16, 92.24, 84.19, 76.43),\n    ('4th', 79.52, 79.34, 96.68, 78.65, 78.81),\n    ('5th', 78.57, 85.71, 71.43, 80.00, 58.74),\n    ('6th', 62.38, 65.16, 70.06, 62.51, 56.08),\n    ('7th', 85.24, 86.10, 96.64, 84.35, 81.41),\n    ('8th', 85.69, 80.95, 90.78, 85.00, 71.46),\n    ('9th', 83.81, 84.82, 94.38, 83.06, 80.22),\n    ('10th', 88.24, 90.48, 97.13, 88.52, 82.79),\n]\nt7 = [\n    ('1st', 80.48, 80.07, 95.81, 78.72, 76.52),\n    ('2nd', 60.95, 63.13, 73.57, 60.28, 51.97),\n    ('3rd', 74.51, 74.44, 87.30, 74.52, 61.74),\n    ('4th', 84.12, 85.10, 96.11, 83.15, 81.62),\n    ('5th', 72.55, 74.21, 86.29, 72.86, 59.61),\n    ('6th', 62.38, 65.16, 93.76, 65.52, 57.08),\n    ('7th', 75.00, 83.38, 76.67, 76.92, 54.71),\n    ('8th', 76.19, 85.71, 77.48, 78.26, 53.36),\n    ('9th', 85.74, 86.16, 97.65, 84.35, 82.81),\n    ('10th', 83.82, 84.83, 96.29, 82.24, 81.24),\n]\nt8 = [\n    ('1st', 81.70, 82.72, 96.09, 81.08, 75.93),\n    ('2nd', 70.00, 73.30, 84.92, 70.33, 55.88),\n    ('3rd', 73.33, 74.72, 86.75, 73.50, 60.68),\n    ('4th', 76.58, 76.84, 88.40, 76.62, 65.10),\n    ('5th', 80.00, 84.19, 91.27, 79.74, 72.86),\n    ('6th', 66.67, 71.48, 83.70, 65.93, 53.41),\n    ('7th', 78.57, 78.45, 91.52, 77.72, 74.73),\n    ('8th', 76.19, 84.71, 66.67, 78.26, 56.36),\n    ('9th', 76.67, 77.50, 88.60, 76.53, 65.49),\n    ('10th', 83.34, 85.29, 97.21, 83.60, 78.95),\n]\nt9 = [\n    ('1st', 79.52, 79.34, 93.68, 78.65, 78.81),\n    ('2nd', 73.81, 76.15, 66.67, 75.56, 48.11),\n    ('3rd', 84.31, 84.16, 92.24, 84.19, 76.43),\n    ('4th', 86.24, 86.81, 93.32, 86.22, 79.73),\n    ('5th', 82.17, 82.43, 91.14, 82.34, 73.46),\n    ('6th', 78.43, 78.59, 89.24, 78.32, 67.58),\n    ('7th', 80.39, 80.81, 90.21, 80.47, 70.79),\n    ('8th', 82.35, 82.67, 91.19, 82.56, 73.68),\n    ('9th', 78.43, 80.16, 89.31, 78.45, 68.01),\n    ('10th', 82.35, 82.59, 91.25, 82.32, 73.67),\n    ('11th', 88.24, 89.18, 94.13, 88.52, 82.79),\n]\neps = 0.005\nout_n, mcc_n = 0, 0\nfor lbl, rows in [('Tab6', t6), ('Tab7', t7)]:\n    for name, acc, se, sp, f1, mcc in rows:\n        if acc + eps < min(se, sp) - eps or acc - eps > max(se, sp) + eps:\n            out_n += 1\n            print(f'{lbl} {name}: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc={acc:.2f} vs [{min(se,sp):.2f},{max(se,sp):.2f}]')\n        else:\n            max_m, min_g = -100.0, 999.0\n            for da in (-eps, 0, eps):\n                for ds in (-eps, 0, eps):\n                    for dt in (-eps, 0, eps):\n                        a, s, t = (acc+da)/100, (se+ds)/100, (sp+dt)/100\n                        if abs(s-t) < 1e-9: continue\n                        p = (a-t)/(s-t)\n                        if not (0 < p < 1): continue\n                        tp, fn, tn, fp = p*s, p*(1-s), (1-p)*t, (1-p)*(1-t)\n                        mv = (tp*tn-fp*fn)/math.sqrt((tp+fp)*(tp+fn)*(tn+fp)*(tn+fn))*100\n                        max_m = max(max_m, mv)\n                        min_g = min(min_g, abs(mcc-mv))\n            if min_g > 10.0: mcc_n += 1\n            print(f'{lbl} {name}: inside bracket | binary MCC max={max_m:.2f}% vs pub={mcc:.2f}% (gap={min_g:.2f} pp)')\nprint(f'Binary failures: {out_n}/20 outside bracket, {mcc_n}/20 MCC collapse >46 pp -> {out_n+mcc_n}/20 impossible')\nprint('Tab6 3rd == Tab9 3rd:', t6[2][1:] == t9[2][1:])\nprint('Tab6 4th - Tab9 1st:', tuple(round(a-b, 2) for a, b in zip(t6[3][1:], t9[0][1:])))\nprint('Tab6 10th - Tab9 11th:', tuple(round(a-b, 2) for a, b in zip(t6[9][1:], t9[10][1:])))\nfor lbl, rows in [('Tab8', t8), ('Tab9', t9)]:\n    clean = sum(1 for r in rows if abs(r[3] - (100+r[1])/2) <= 0.50)\n    print(f'{lbl} within 0.50 pp of (100+Acc)/2: {clean}/{len(rows)}')\nprint('Tab7 lowest row:', min(t7, key=lambda r: r[1])[0], 'vs 1st shearing Acc:', t7[0][1])",
+  "pythonVerificationStdout": "Tab6 1st: inside bracket | binary MCC max=66.33% vs pub=67.36% (gap=1.03 pp)\nTab6 2nd: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=80.38 vs [80.57,93.19]\nTab6 3rd: inside bracket | binary MCC max=28.10% vs pub=76.43% (gap=48.33 pp)\nTab6 4th: inside bracket | binary MCC max=19.26% vs pub=78.81% (gap=59.55 pp)\nTab6 5th: inside bracket | binary MCC max=57.74% vs pub=58.74% (gap=1.00 pp)\nTab6 6th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=62.38 vs [65.16,70.06]\nTab6 7th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=85.24 vs [86.10,96.64]\nTab6 8th: inside bracket | binary MCC max=71.89% vs pub=71.46% (gap=0.41 pp)\nTab6 9th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=83.81 vs [84.82,94.38]\nTab6 10th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=88.24 vs [90.48,97.13]\nTab7 1st: inside bracket | binary MCC max=29.54% vs pub=76.52% (gap=46.98 pp)\nTab7 2nd: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=60.95 vs [63.13,73.57]\nTab7 3rd: inside bracket | binary MCC max=11.07% vs pub=61.74% (gap=50.67 pp)\nTab7 4th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=84.12 vs [85.10,96.11]\nTab7 5th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=72.55 vs [74.21,86.29]\nTab7 6th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=62.38 vs [65.16,93.76]\nTab7 7th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=75.00 vs [76.67,83.38]\nTab7 8th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=76.19 vs [77.48,85.71]\nTab7 9th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=85.74 vs [86.16,97.65]\nTab7 10th: OUTSIDE [min(Se,Sp),max(Se,Sp)] Acc=83.82 vs [84.83,96.29]\nBinary failures: 13/20 outside bracket, 4/20 MCC collapse >46 pp -> 17/20 impossible\nTab6 3rd == Tab9 3rd: True\nTab6 4th - Tab9 1st: (0.0, 0.0, 3.0, 0.0, 0.0)\nTab6 10th - Tab9 11th: (0.0, 1.3, 3.0, 0.0, 0.0)\nTab8 within 0.50 pp of (100+Acc)/2: 5/10\nTab9 within 0.50 pp of (100+Acc)/2: 9/11\nTab7 lowest row: 2nd vs 1st shearing Acc: 80.48"
+}
