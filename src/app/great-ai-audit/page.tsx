@@ -51,19 +51,19 @@ function outcomeToneClass(kind: RecheckDossier["outcomeKind"]): string {
 const readingRules = [
   {
     heading: "A listing is a lead",
-    body: "Every entry links to a published external report. A flag notes a pattern worth checking, not proof of error or misconduct.",
+    body: "Every entry links to a published external report. A flag marks a pattern to check against the source file, never proof of error or misconduct.",
   },
   {
     heading: "Random draws have legitimate uses",
-    body: "Simulations, synthetic benchmarks, plotting noise, and anonymization can all produce seeded random sequences or repeated rows. The source file alone cannot show how numbers entered an analysis.",
+    body: "Simulations, synthetic benchmarks, plotting noise, and anonymization can all produce seeded sequences or repeated rows. The source file alone cannot show how numbers entered an analysis.",
   },
   {
     heading: "What a PubBug recheck adds",
-    body: "Each PubBug recheck replays one specific calculation against the primary workbook or article XML, runs a shifted or alternative control, and names the exact record that could settle what remains open.",
+    body: "Each recheck replays one calculation against the primary workbook or article XML and runs a shifted control. It also names the exact record that could settle open questions.",
   },
   {
     heading: "Corrections live at the journal",
-    body: "Check the journal version of record for errata, expressions of concern, or retractions. Authors and readers can post primary files, calculations, or responses directly on any paper record.",
+    body: "Check the journal version of record for errata, expressions of concern, or retractions. Authors and readers can post primary files, calculations, or replies on any paper record.",
   },
 ];
 
@@ -192,15 +192,15 @@ export default function GreatAiAudit() {
           <div className={styles.heroIntro}>
             <h1 className={styles.heroTitle}>{title}</h1>
             <p className={styles.heroLead}>
-              In December 2026, independent groups used AI tools and statistical
-              screens to flag {format(summary.totalPapers)} published papers
-              across {summary.totalSources} projects. PubBug links those reports
-              by paper identifier and rechecks original spreadsheets, tables,
-              and formulas.
+              In December 2026, {summary.totalSources} independent projects used
+              AI tools and statistical screens to flag{" "}
+              {format(summary.totalPapers)} published papers. PubBug links those
+              reports by DOI and rechecks the original spreadsheets, tables, and
+              formulas.
             </p>
             <p className={styles.heroScope}>
-              A listing is a lead, not a verdict. Only linked PubBug rechecks
-              are verified against source files.
+              Every listing is a lead to check against the source file. Only
+              linked PubBug rechecks are verified against original data.
             </p>
           </div>
 

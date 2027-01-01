@@ -410,23 +410,23 @@ export function PaperDirectory({
       <section className={styles.finder}>
         {!following && !searching && (
           <p className={styles.eyebrow}>
-            Open paper verification
-            {proofCounts && (
+            {proofCounts ? (
               <>
-                {" · "}
-                {proofCounts.cases.toLocaleString("en-US")} replayable proofs
+                {proofCounts.cases.toLocaleString("en-US")} published cases
                 {" · "}
                 {proofCounts.auditedPapers.toLocaleString("en-US")} AI-audited papers
                 {scanStats && scanStats.totalPapers > 0
-                  ? ` · ${scanStats.totalPapers.toLocaleString("en-US")} clean scans`
+                  ? ` · ${scanStats.totalPapers.toLocaleString("en-US")} passed scans`
                   : ""}
               </>
+            ) : (
+              "Open paper verification"
             )}
           </p>
         )}
         {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : searching ? <h1>Find a paper</h1> : <h1>Verify any paper’s math, published or in draft</h1>}
         {following && !browse && <p>New findings and corrections for your topics in this browser.</p>}
-        {!following && !browse && <p>Look up a DOI, author, or title across replayable proofs, {proofCounts ? `${proofCounts.auditSources} external AI audits` : "external AI audits"}, and passed scans. Or check your own manuscript privately on this device.</p>}
+        {!following && !browse && <p>Look up a DOI, author, or title to inspect checked calculations, {proofCounts ? `${proofCounts.auditSources} external AI audits` : "external AI audits"}, and published corrections.</p>}
         <form role="search" onPointerEnter={() => { void ensureRows(); void ensureFindings(); }} onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}

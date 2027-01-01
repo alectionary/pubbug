@@ -16,7 +16,7 @@ export const metadata = buildMetadata({
   title: "PubBug · Open paper verification ledger & local checker",
   absoluteTitle: true,
   description:
-    "Verify published math across 17,546 audited papers, replayable proofs, and clean scans, or check your own draft privately in this browser.",
+    "Verify published math across 17,546 audited papers, published cases, and passed scans, or check your own draft privately in this browser.",
   path: "/",
 });
 

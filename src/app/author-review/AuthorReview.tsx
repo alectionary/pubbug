@@ -1485,8 +1485,8 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                   <div>
                     <h1>Check your manuscript</h1>
                     <p>
-                      Drop a Word file or PDF to see which numbers agree,
-                      inspect discrepancies, and compare your next draft.
+                      Check percentages, p-values, and table totals before you
+                      submit. Files stay on this device.
                     </p>
                     <div className={s.actions}>
                       <button onClick={() => quickPicker.current?.click()}>
@@ -1508,11 +1508,11 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                       </button>
                     </div>
                     <small>
-                      Stays on this device · no account needed · Word (.docx), PDF, LaTeX, Quarto, or text up to 30 MB.
+                      No account needed · Word (.docx), PDF, LaTeX, Quarto, or text up to 30 MB.
                     </small>
                     <div className={s.actions}>
                       <button className={s.textButton} onClick={() => void quickCheck("example")}>Try a sample manuscript</button>
-                      <button className={s.textButton} onClick={() => picker.current?.click()}>Add files for advanced review</button>
+                      <button className={s.textButton} onClick={() => picker.current?.click()}>Compare multiple drafts</button>
                       <button
                         type="button"
                         className={s.textButton}
@@ -1537,11 +1537,11 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                     <span className={s.samplePaper}>
                       <span>Abstract · Fictional study</span>
                       <span>
-                        Tutoring <mark>increased the proportion of pupils</mark>{" "}
-                        reaching the reading target by 14 percentage points.
+                        Tutoring <mark>increased the proportion of pupils</mark>
+                        {" "}reaching the reading target by 14 percentage points.
                       </span>
                       <span className={s.annotation}>
-                        <b>Who took the final test?</b>All 20 missing scores
+                        <b>Who took the final test?</b> All 20 missing scores
                         came from the tutoring group.
                       </span>
                     </span>

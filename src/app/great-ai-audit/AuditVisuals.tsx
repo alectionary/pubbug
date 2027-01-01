@@ -379,7 +379,7 @@ export function VisualProofPanel({
           </span>
         </div>
 
-        <div className={styles.dumbbellList}>
+        <ul className={styles.dumbbellList}>
           {sortedCorrelations.map((row) => {
             const pRep = corrToPct(row.reported);
             const pWork = corrToPct(row.workbook);
@@ -388,8 +388,8 @@ export function VisualProofPanel({
             const isSelected = activeRow?.id === row.id;
 
             return (
+              <li key={row.id}>
               <button
-                key={row.id}
                 type="button"
                 className={styles.dumbbellRow}
                 data-selected={isSelected ? "true" : undefined}
@@ -424,9 +424,10 @@ export function VisualProofPanel({
                   {formatDelta(row.gap)}
                 </span>
               </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
         <div className={styles.proofFooter}>
           <p className={styles.proofCaption}>
@@ -525,7 +526,7 @@ export function VisualProofPanel({
                   <span className={styles.seedDoi}>{item.doi}</span>
                 </div>
 
-                <h4 className={styles.seedTitle}>{item.label}</h4>
+                <h3 className={styles.seedTitle}>{item.label}</h3>
 
                 <div className={styles.seedScoreboard}>
                   <div className={styles.seedScoreCol} data-kind="match">
@@ -709,7 +710,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
     { id: "all", label: "All", count: counts.all },
     { id: "rng", label: "Generator reproduced", count: counts.rng },
     { id: "mismatch", label: "Table or math gap", count: counts.mismatch },
-    { id: "nuanced", label: "Nuanced check", count: counts.nuanced },
+    { id: "nuanced", label: "Mixed result", count: counts.nuanced },
   ];
 
   const displayedWhenCollapsed =
@@ -832,9 +833,9 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
                   {publication && (
                     <div className={styles.ledgerJournal}>{publication}</div>
                   )}
-                  <h4 className={styles.ledgerTitle}>
+                  <h3 className={styles.ledgerTitle}>
                     <a href={item.recheckUrl}>{item.title}</a>
-                  </h4>
+                  </h3>
 
                   <div className={styles.compareBox}>
                     <div className={styles.compareCol}>
@@ -1265,9 +1266,9 @@ export function AuditLandscape({
         </p>
 
         <p className={styles.landscapeNote}>
-          Recent open-access papers carry machine-readable XML and Excel
-          supplements that automated scans parse directly, so counts by year
-          reflect scan coverage rather than error rates over time.
+          Recent open-access papers include XML and Excel supplements that
+          automated scans parse directly. Yearly totals reflect scan coverage
+          instead of error rates over time.
         </p>
       </div>
 
@@ -1300,9 +1301,9 @@ export function AuditLandscape({
         </div>
 
         <div className={styles.pairSection}>
-          <h4 className={styles.subHeading}>
+          <h3 className={styles.subHeading}>
             Top overlapping source combinations
-          </h4>
+          </h3>
           {pairwiseOverlaps && pairwiseOverlaps.length > 0 ? (
             <ul className={styles.pairList}>
               {pairwiseOverlaps.map((item) => (
@@ -1347,9 +1348,9 @@ export function AuditLandscape({
 
         {sourceComplementarity && sourceComplementarity.length > 0 && (
           <div className={styles.complementaritySection}>
-            <h4 className={styles.subHeading}>
+            <h3 className={styles.subHeading}>
               Source uniqueness &amp; complementarity
-            </h4>
+            </h3>
             <p className={styles.compNote}>
               Each automated scanner surfaces papers other scanners miss. Use{" "}
               <code>excludeSource</code> in the API to hide papers your own
@@ -1399,9 +1400,9 @@ export function AuditLandscape({
         )}
 
         <div className={styles.consensusSection}>
-          <h4 className={styles.subHeading}>
+          <h3 className={styles.subHeading}>
             Papers flagged by all four major automated audits
-          </h4>
+          </h3>
           <ul className={styles.consensusList}>
             {overlaps.fourSourcePapers.map((paper) => {
               const citation = [

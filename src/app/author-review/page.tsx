@@ -7,7 +7,7 @@ import {
 } from "@/lib/seo";
 
 const reviewDescription =
-  "Check a private draft, test your conclusions against the evidence and track changes across revisions.";
+  "Check percentages, p-values, and table totals in a private draft before submission. Files stay on this device.";
 
 export const metadata = buildMetadata({
   title: "Review your manuscript before submission",

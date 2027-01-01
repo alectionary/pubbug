@@ -61,7 +61,7 @@ const OUTCOME_LABELS: Record<RecheckOutcomeKind, string> = {
   rng: "Generator reproduced",
   mismatch: "Table or math gap",
   both: "Generator + table gap",
-  nuanced: "Nuanced check",
+  nuanced: "Mixed result",
 };
 
 const TOPIC_BLURBS: Record<string, string> = {
@@ -117,7 +117,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Seed 834 (40 draws)",
     calculatedValue: "80 / 80 match",
     summary:
-      "Twenty normal draws from NumPy seed 834 scale to columns G, H, and I in identical rank order, and the next 20 reproduce column B to eight decimal places. Rotating by one row leaves 0 matches.",
+      "Twenty normal draws from NumPy seed 834 scale to columns G, H, and I in identical rank order. The next 20 reproduce column B to eight decimal places. Rotating by one row leaves 0 matches.",
     openQuestion:
       "Which testing-machine force records map to the Figure 6 spreadsheet rows?",
     scriptUrl: "/recheck-reports.py",
@@ -164,7 +164,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Raw workbook matches",
     calculatedValue: "0 / 15 match",
     summary:
-      "All 110 BMI values match NumPy seed 42, and none of the 15 Figure 1 correlations match the raw workbook (ASES vs DASH is −0.31 in the file vs −0.78 printed). Table 2 weighted means and Table 4 power (83.3% vs 92%) also diverge.",
+      "All 110 BMI values match NumPy seed 42. None of the 15 Figure 1 correlations match the raw workbook (ASES vs DASH is −0.31 in the file vs −0.78 printed). Table 2 weighted means and Table 4 power (83.3% vs 92%) also diverge.",
     openQuestion:
       "Which analysis file, group totals, and power settings produced Figure 1 and Tables 1–4?",
     scriptUrl: "/recheck-shoulder.py",
@@ -178,7 +178,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Exact 3-decimal match",
     calculatedValue: "1 / 96 match",
     summary:
-      "Across 96 comparable protein-clinical correlations, Table 2 and Table S3 agree on sign but only one pair (CCL15 vs CRP) agrees to three decimals (SPP1 vs LDL is 0.499 vs 0.764). None cross the 0.3 selection cutoff.",
+      "Across 96 comparable protein-clinical correlations, Table 2 and Table S3 agree on sign, yet only one pair (CCL15 vs CRP) agrees to three decimals. SPP1 vs LDL shifts from 0.499 to 0.764, and none cross the 0.3 cutoff.",
     openQuestion:
       "Did Table 2 and Table S3 use different participant subsets, transformations, or analysis versions?",
     scriptUrl: "/recheck-eight.py",
@@ -192,7 +192,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Max for [18, 24]",
     calculatedValue: "≤ 1.61",
     summary:
-      "For 30 participants bounded within BMI 18–24 with a mean of 23.6 (down to 23.55 before rounding), the sample standard deviation cannot exceed 1.607 under any distribution, well below the printed 2.8.",
+      "Thirty participants bounded within BMI 18–24 with a mean of 23.6 (down to 23.55 before rounding) cannot have a sample SD above 1.607. Table 1 prints 2.8.",
     openQuestion:
       "Do the eligibility range and Table 1 summary describe measurements from different occasions?",
     scriptUrl: "/recheck-eight.py",
@@ -205,7 +205,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "Table 3 genotype sum",
     calculatedValue: "176 / 250",
     summary:
-      "Summing rs7975232 genotypes in Table 3 (57 + 25 + 84 + 10) gives 176 A-allele carriers and 74 non-carriers, whereas Table 4 splits the same 250 people into 167 and 83. Printed allele percentages also differ from the genotype counts.",
+      "Table 3 rs7975232 genotypes (57 + 25 + 84 + 10) give 176 A-allele carriers and 74 non-carriers. Table 4 splits the same 250 people into 167 and 83, and printed allele percentages also diverge.",
     openQuestion:
       "Which genotype grouping underlies the statistical comparisons in Table 4?",
     scriptUrl: "/recheck-eight.py",
@@ -218,7 +218,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "From printed means/SD",
     calculatedValue: "1.60 (1.58–1.63)",
     summary:
-      "Group means of 73.4% (SD 8.9) and 85.7% (SD 6.2) with 45 participants per arm yield a pooled SD of 7.67 and |d| = 1.60 (1.58–1.63 allowing rounding), compared with 0.86 printed in Table 7. The planned 40 per arm gives about 60% power at d = 0.5.",
+      "Means of 73.4% (SD 8.9) and 85.7% (SD 6.2) with 45 per arm give a pooled SD of 7.67 and |d| = 1.60 (1.58–1.63 allowing rounding). Table 7 prints 0.86, and 40 per arm gives about 60% power at d = 0.5.",
     openQuestion:
       "What raw task scores and denominator produced the reported Cohen's d of 0.86?",
     scriptUrl: "/recheck-eight.py",
@@ -231,7 +231,7 @@ const CORE_RECHECK_META: Record<string, RecheckMeta> = {
     calculatedLabel: "50/50 weighted average",
     calculatedValue: "7.5 years",
     summary:
-      "Section 2.1 labels an equal-volume blend of 5-year and 10-year liquor as 10 years old by weighted average, though the weighted average is 7.5 years (and the 5-year recipe averages 3.7 years). Concavity of Equation 2 prevents equivalent age from exceeding the weighted mean.",
+      "Section 2.1 calls an equal-volume blend of 5-year and 10-year liquor 10 years old by weighted average. The weighted average is 7.5 years (and the 5-year recipe averages 3.7 years). Equation 2 concavity caps equivalent age at the weighted mean.",
     openQuestion:
       "Were the age labels target categories, and what blending records and rate entered Equation 2?",
     scriptUrl: "/recheck-eight.py",

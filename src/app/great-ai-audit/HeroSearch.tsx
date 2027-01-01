@@ -231,7 +231,7 @@ export function HeroSearch({
               type="search"
               name="q"
               value={query}
-              placeholder="DOI, PMID, title, author or journal"
+              placeholder="DOI, PMID, author, or title"
               maxLength={300}
               autoComplete="off"
               spellCheck={false}
