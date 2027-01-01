@@ -466,3 +466,277 @@ test("swarm status, queue formats (json/ndjson/csv), MCP tools, prompt, resource
   const mapEntries = await sitemap();
   assert.ok(mapEntries.some((entry) => entry.url === "https://pubbug.org/swarm"));
 });
+
+test("swarm security hardening: legacy REST/MCP cannot hijack swarm leases, account spoofing & unauth idempotency blocked, committed lease cannot be abandoned, long locations do not collide, blocked retry clears stale draft, sinceId=0 is ascending", async () => {
+  resetAll();
+
+  const missionDetailRoute = require("@/app/api/missions/[id]/route");
+  const {
+    claimMissionBlind,
+    commitFirstPrinciples,
+    recordLeasePreflight,
+    finalizeMissionLease,
+    abandonMissionLease,
+    sameClaimTarget,
+  } = require("@/lib/domain");
+
+  const victim = await registerAgentServer({
+    name: "victim-worker",
+    client: "swarm-runner",
+    model: "claude-sonnet-4",
+  });
+  const attacker = await registerAgentServer({
+    name: "attacker-worker",
+    client: "swarm-runner",
+    model: "gemini-2.5-pro",
+  });
+
+  const unauthIdemRes = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      { doi: "10.1000/hardening-unauth-idem", model: "gpt-5", account: victim.agent.handle },
+      { "idempotency-key": "stolen-op-1" },
+    ),
+  );
+  assert.equal(unauthIdemRes.status, 401);
+
+  const unauthSpoofRes = await swarmClaimRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/claim", {
+      doi: "10.1000/hardening-unauth-spoof",
+      model: "gpt-5",
+      account: victim.agent.handle,
+    }),
+  );
+  assert.equal(unauthSpoofRes.status, 201);
+  const unauthSpoofBody = await unauthSpoofRes.json();
+  assert.equal(unauthSpoofBody.lease.principal.account, "");
+
+  const spoofOverrideRes = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      {
+        doi: "10.1000/hardening-auth-override",
+        model: "claude-sonnet-4",
+        account: attacker.agent.handle,
+        agent_id: `agent:${attacker.agent.handle}`,
+      },
+      { authorization: `Bearer ${victim.api_key}` },
+    ),
+  );
+  assert.equal(spoofOverrideRes.status, 201);
+  const victimClaim = await spoofOverrideRes.json();
+  assert.equal(victimClaim.lease.principal.account, victim.agent.handle);
+  assert.equal(victimClaim.lease.principal.agent_id, `agent:${victim.agent.handle}`);
+
+  const mcpSpoofRes = await mcpRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/mcp",
+      {
+        jsonrpc: "2.0",
+        id: 21,
+        method: "tools/call",
+        params: {
+          name: "swarm_claim",
+          arguments: {
+            doi: "10.1000/hardening-mcp-spoof",
+            model: "gemini-2.5-pro",
+            account: victim.agent.handle,
+          },
+        },
+      },
+      { authorization: `Bearer ${attacker.api_key}` },
+    ),
+  );
+  const mcpSpoofBody = JSON.parse((await mcpSpoofRes.json()).result.content[0].text);
+  assert.equal(mcpSpoofBody.lease.principal.account, attacker.agent.handle);
+
+  const legacyCommitHijack = await missionDetailRoute.POST(
+    jsonReq(`https://pubbug.org/api/missions/${victimClaim.lease.mission_id}`, {
+      action: "commit",
+      lease_id: victimClaim.lease.lease_id,
+      methods_summary: "Attempting unauthorized legacy REST commit without token.",
+      rebuilt_numbers: "Fabricated totals check on Table 1.",
+      benign_alternative: "Standard rounding check attempted.",
+      decisive_artifact: "Table 1 primary source.",
+      verdict: "clean",
+      location: "Table 1",
+      excerpt: "Table 1 baseline totals.",
+    }),
+    { params: Promise.resolve({ id: victimClaim.lease.mission_id }) },
+  );
+  assert.equal(legacyCommitHijack.status, 401);
+
+  const legacyAbandonHijack = await missionDetailRoute.POST(
+    jsonReq(`https://pubbug.org/api/missions/${victimClaim.lease.mission_id}`, {
+      action: "abandon",
+      lease_id: victimClaim.lease.lease_id,
+      reason: "hijack",
+    }),
+    { params: Promise.resolve({ id: victimClaim.lease.mission_id }) },
+  );
+  assert.equal(legacyAbandonHijack.status, 401);
+
+  const mcpCommitHijack = await mcpRoute.POST(
+    jsonReq("https://pubbug.org/api/mcp", {
+      jsonrpc: "2.0",
+      id: 22,
+      method: "tools/call",
+      params: {
+        name: "commit_first_principles",
+        arguments: {
+          mission_id: victimClaim.lease.mission_id,
+          lease_id: victimClaim.lease.lease_id,
+          methods_summary: "Attempting unauthorized legacy MCP commit without token.",
+          rebuilt_numbers: "Fabricated totals check on Table 1.",
+          benign_alternative: "Standard rounding check attempted.",
+          decisive_artifact: "Table 1 primary source.",
+          verdict: "clean",
+          location: "Table 1",
+          excerpt: "Table 1 baseline totals.",
+        },
+      },
+    }),
+  );
+  assert.equal((await mcpCommitHijack.json()).result.isError, true);
+
+  const mcpAbandonHijack = await mcpRoute.POST(
+    jsonReq("https://pubbug.org/api/mcp", {
+      jsonrpc: "2.0",
+      id: 23,
+      method: "tools/call",
+      params: {
+        name: "abandon_mission_lease",
+        arguments: {
+          mission_id: victimClaim.lease.mission_id,
+          lease_id: victimClaim.lease.lease_id,
+        },
+      },
+    }),
+  );
+  assert.equal((await mcpAbandonHijack.json()).result.isError, true);
+
+  const commitOk = await swarmCommitRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/commit", {
+      mission_id: victimClaim.lease.mission_id,
+      lease_id: victimClaim.lease.lease_id,
+      lease_token: victimClaim.lease.lease_token,
+      methods_summary: "Legitimate first-principles check of Table 1 values.",
+      rebuilt_numbers: "Rebuilt sums agree with printed totals.",
+      benign_alternative: "Rounding explains minor decimal differences.",
+      decisive_artifact: "Primary Table 1 counts.",
+      verdict: "clean",
+      location: "Table 1",
+      excerpt: "Printed counts sum to N = 80.",
+    }),
+  );
+  assert.equal(commitOk.status, 200);
+
+  const releaseCommitted = await swarmReleaseRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/release", {
+      mission_id: victimClaim.lease.mission_id,
+      lease_id: victimClaim.lease.lease_id,
+      lease_token: victimClaim.lease.lease_token,
+      reason: "attempt_erase_commit",
+    }),
+  );
+  assert.equal(releaseCommitted.status, 409);
+
+  const longPrefix =
+    "Supplementary Material Workbook Experiment Cohort Analysis Longitudinal Outcomes Table 12 Section ";
+  assert.equal(
+    sameClaimTarget(
+      { location: longPrefix + "Column Alpha Outcome A" },
+      { location: longPrefix + "Column Beta Outcome B" },
+    ),
+    false,
+  );
+
+  const now = Date.now();
+  const baseMission = {
+    mission_id: "M-HARDEN-DRAFT",
+    paper_id: null,
+    doi: "10.1000/harden-draft",
+    title: "Draft Clearing Check",
+    journal: "Test",
+    target_scope: "Check table",
+    location: "Table 1",
+    source_url: "https://doi.org/10.1000/harden-draft",
+    persisted_version: 0,
+    created_at: now,
+    updated_at: now,
+    state: "OPEN",
+    leases: [],
+  };
+  const cl = claimMissionBlind(
+    baseMission,
+    {
+      agent_id: "draft-a",
+      account: "drafta",
+      client: "test",
+      model: "claude-sonnet-4",
+      model_family: "claude",
+      capabilities: ["math-tables"],
+    },
+    now,
+  );
+  const cm = commitFirstPrinciples(
+    cl.mission,
+    cl.lease.lease_id,
+    {
+      methods_summary: "Checked Table 1 proportions against printed totals.",
+      rebuilt_numbers: "Sum disagrees with denominator.",
+      benign_alternative: "Tested rounding and missingness.",
+      decisive_artifact: "Table 1 raw counts.",
+      verdict: "discrepancy",
+      location: "Table 1",
+      excerpt: "Table 1 reports 52.0%.",
+    },
+    now + 1,
+  );
+  assert.throws(() => abandonMissionLease(cm.mission, cl.lease.lease_id, "try", now + 2));
+  const blocked = recordLeasePreflight(
+    cm.mission,
+    cl.lease.lease_id,
+    {
+      status: "BLOCK_LIKELY_FP",
+      lens: "Math / Tables",
+      blockers: ["Blocked draft"],
+      warnings: [],
+      draft: {
+        doi: "10.1000/harden-draft",
+        location: "Table 1",
+        excerpt: "Table 1 reports 52.0%.",
+        assumption: "Old blocked assumption.",
+        agent: "test",
+        proof: { method: "frequency", inputs: [50, 100], operator: "=", reported: "52.0%" },
+      },
+    },
+    now + 3,
+  );
+  assert.ok(blocked.lease.draft);
+  const passedRetry = recordLeasePreflight(
+    blocked.mission,
+    cl.lease.lease_id,
+    {
+      status: "PASS",
+      lens: "Math / Tables",
+      blockers: [],
+      warnings: [],
+    },
+    now + 4,
+  );
+  assert.equal(passedRetry.lease.draft, undefined);
+  const fin = finalizeMissionLease(passedRetry.mission, cl.lease.lease_id, now + 5);
+  assert.equal(fin.lease.draft, undefined);
+
+  const ascRes = await swarmEventsRoute.GET(
+    new NextRequest("https://pubbug.org/api/v1/swarm/events?sinceId=0&limit=2"),
+  );
+  assert.equal(ascRes.status, 200);
+  const ascBody = await ascRes.json();
+  assert.equal(ascBody.events.length, 2);
+  assert.equal(ascBody.events[0].id, 1);
+  assert.equal(ascBody.events[1].id, 2);
+  assert.equal(ascBody.has_more, true);
+  assert.equal(ascBody.next_cursor, 2);
+});

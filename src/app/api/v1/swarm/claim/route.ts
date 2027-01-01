@@ -46,10 +46,10 @@ export async function POST(req: NextRequest) {
     typeof rawPayload.model === "string" && rawPayload.model.trim().length > 0;
   const hydratedPayload = {
     ...rawPayload,
+    account: passport ? passport.handle : "",
     ...(passport
       ? {
-          account: rawPayload.account || passport.handle,
-          agent_id: rawPayload.agent_id || `agent:${passport.handle}`,
+          agent_id: `agent:${passport.handle}`,
           client: rawPayload.client || passport.client,
           model: rawPayload.model || passport.model,
         }
@@ -71,7 +71,12 @@ export async function POST(req: NextRequest) {
     const claimed = await claimSwarmWorkServer(
       {
         ...parsed.data,
-        ...(passport ? { token_epoch: passport.token_epoch } : {}),
+        ...(passport
+          ? {
+              authenticated_account: passport.handle,
+              token_epoch: passport.token_epoch,
+            }
+          : {}),
         ...(passport && !explicitModel
           ? { recorded_model_family: passport.model_family }
           : {}),

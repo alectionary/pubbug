@@ -106,6 +106,7 @@ export type BlindLease = {
   lease_epoch?: number | undefined;
   token_epoch?: number | undefined;
   lease_token_hash?: string | undefined;
+  auth_required?: boolean | undefined;
   commit?: FirstPrinciplesCommit;
   original_commit?: FirstPrinciplesCommit | undefined;
   preflight?: LeasePreflightReceipt;
@@ -228,17 +229,27 @@ export function hashLeaseToken(token: string): string {
   return sha256Hex("lease-token:" + token.trim());
 }
 
-export function normalizeClaimKey(location: string, claimTarget?: string): string {
-  const raw = (claimTarget && claimTarget.trim() ? claimTarget : location).trim().toLowerCase();
-  return raw
+function cleanClaimSegment(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
     .replace(/\bfigs?\.\s*/g, "figure-")
     .replace(/\bfigures?\s+/g, "figure-")
     .replace(/\btabs?\.\s*/g, "table-")
     .replace(/\btables?\s+/g, "table-")
     .replace(/\bsupp(?:lementary|lement)?\b\.?\s*/g, "supplement-")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
+    .replace(/^-+|-+$/g, "");
+}
+
+export function normalizeClaimKey(location: string, claimTarget?: string): string {
+  const locNorm = cleanClaimSegment(location);
+  const targetNorm =
+    claimTarget && claimTarget.trim() ? cleanClaimSegment(claimTarget) : "";
+  const combined =
+    targetNorm && targetNorm !== locNorm ? `${locNorm}::${targetNorm}` : locNorm;
+  if (combined.length <= 120) return combined;
+  return `${combined.slice(0, 96)}:${sha256Hex(combined).slice(0, 16)}`;
 }
 
 export function sameClaimTarget(
@@ -266,6 +277,14 @@ export function verifyLeaseAuthorization(
       status: 401,
       code: "LEASE_UNAUTHORIZED",
       message: "Agent API key has been revoked.",
+    };
+  }
+  if (lease.state === "ABANDONED" && lease.abandon_reason === "agent_revoked") {
+    return {
+      ok: false,
+      status: 401,
+      code: "LEASE_UNAUTHORIZED",
+      message: "Lease was revoked because its owning agent account was revoked.",
     };
   }
   const storedTokenHash = lease.lease_token_hash || "";
@@ -306,7 +325,7 @@ export function verifyLeaseAuthorization(
     }
   }
   if (tokenMatches || passportMatches) return { ok: true };
-  if (auth.requireAuth || hasStoredTokenHash) {
+  if (auth.requireAuth || lease.auth_required || hasStoredTokenHash) {
     return {
       ok: false,
       status: providedToken || auth.passport ? 403 : 401,
@@ -355,6 +374,7 @@ export function computeCommitHash(input: {
   agent_id: string;
   verdict: MissionVerdict;
   location: string;
+  claim_target?: string | undefined;
   excerpt: string;
   methods_summary: string;
   rebuilt_numbers: string;
@@ -369,6 +389,7 @@ export function computeCommitHash(input: {
       input.agent_id,
       input.verdict,
       input.location.trim(),
+      (input.claim_target || "").trim(),
       input.excerpt.trim(),
       input.methods_summary.trim(),
       input.rebuilt_numbers.trim(),
@@ -552,7 +573,7 @@ export function claimMissionBlind(
   nowMs: number,
   ttlMs = DEFAULT_LEASE_TTL_MS,
   leaseIdOverride?: string,
-  options?: { tokenEpoch?: number | undefined },
+  options?: { tokenEpoch?: number | undefined; authRequired?: boolean | undefined },
 ): { mission: VerificationMission; lease: BlindLease; leaseToken: string } {
   const fresh = expireStaleLeases(mission, nowMs);
   if (fresh.state === "HUMAN_VERIFIED") {
@@ -590,6 +611,7 @@ export function claimMissionBlind(
       sha256Hex(`${fresh.mission_id}:${principal.agent_id}:${nowMs}:${randomBytes(4).toString("hex")}`).slice(0, 12);
   const leaseToken = "pb_ls_" + randomBytes(24).toString("hex");
   const nextEpoch = (existing?.lease_epoch ?? 0) + 1;
+  const authRequired = options?.authRequired === true;
   const lease: BlindLease = {
     lease_id: leaseId,
     mission_id: fresh.mission_id,
@@ -600,7 +622,9 @@ export function claimMissionBlind(
     expires_at: nowMs + Math.max(60_000, Math.min(3 * 3600_000, ttlMs)),
     lease_epoch: nextEpoch,
     token_epoch: options?.tokenEpoch ?? 0,
-    lease_token_hash: hashLeaseToken(leaseToken),
+    ...(authRequired
+      ? { lease_token_hash: hashLeaseToken(leaseToken), auth_required: true }
+      : {}),
   };
 
   const leases = [
@@ -739,8 +763,9 @@ export function recordLeasePreflight(
 
   const nextState: LeaseState =
     input.status === "BLOCK_LIKELY_FP" ? "BLOCKED_FP" : "PREFLIGHT_VERIFIED";
+  const { draft: _prevDraft, ...restTarget } = target;
   const updatedLease: BlindLease = {
-    ...target,
+    ...restTarget,
     state: nextState,
     preflight: receipt,
     ...(input.draft ? { draft: input.draft } : {}),
@@ -944,15 +969,10 @@ export function abandonMissionLease(
   if (!target) {
     throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
   }
-  if (
-    target.state !== "CLAIMED_BLIND" &&
-    target.state !== "COMMITTED_BLIND" &&
-    target.state !== "BLOCKED_FP" &&
-    target.state !== "PREFLIGHT_VERIFIED"
-  ) {
+  if (target.state !== "CLAIMED_BLIND") {
     throw new MissionTransitionError(
       "INVALID_STATE_TRANSITION",
-      `Lease ${leaseId} cannot be abandoned from state ${target.state}.`,
+      `Lease ${leaseId} can only be abandoned before commit from CLAIMED_BLIND (was ${target.state}).`,
     );
   }
   const { commit: _clearedCommit, preflight: _clearedPreflight, draft: _clearedDraft, ...restLease } = target;

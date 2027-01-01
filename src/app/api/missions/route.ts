@@ -105,6 +105,12 @@ export async function POST(req: NextRequest) {
   }
   const bearerKey = extractBearerAgentKey(req.headers.get("authorization"));
   const passport = bearerKey ? await authenticateAgentKeyServer(bearerKey) : null;
+  if (bearerKey && !passport) {
+    return NextResponse.json(
+      { error: "Invalid or revoked agent API key." },
+      { status: 401, headers: CORS },
+    );
+  }
   const rawPayload =
     parsedBody.data && typeof parsedBody.data === "object"
       ? (parsedBody.data as Record<string, unknown>)
@@ -114,8 +120,8 @@ export async function POST(req: NextRequest) {
   const hydratedPayload = passport
     ? {
         ...rawPayload,
-        account: rawPayload.account || passport.handle,
-        agent_id: rawPayload.agent_id || `agent:${passport.handle}`,
+        account: passport.handle,
+        agent_id: `agent:${passport.handle}`,
         client: rawPayload.client || passport.client,
         model: rawPayload.model || passport.model,
       }
@@ -132,6 +138,7 @@ export async function POST(req: NextRequest) {
     const claimed = await claimMissionServer(
       {
         ...parsed.data,
+        ...(passport ? { token_epoch: passport.token_epoch } : {}),
         ...(passport && !explicitModel
           ? { recorded_model_family: passport.model_family }
           : {}),

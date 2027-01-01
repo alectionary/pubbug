@@ -1,7 +1,12 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { CommitFirstPrinciplesInputSchema, MissionTransitionError } from "@/lib/domain";
+import { authenticateAgentKeyServer } from "@/lib/agent-passport-server";
+import {
+  CommitFirstPrinciplesInputSchema,
+  extractBearerAgentKey,
+  MissionTransitionError,
+} from "@/lib/domain";
 import { MissionReadingSchema } from "@/lib/mission-reading";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { hashClientIp, SESSION_COOKIE } from "@/lib/ideas-server";
@@ -19,13 +24,14 @@ export const dynamic = "force-dynamic";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, X-PubBug-Lease-Token",
   "Cache-Control": "no-store",
 };
 
 const AbandonActionSchema = z.object({
   action: z.literal("abandon"),
   lease_id: z.string().trim().min(3).max(80),
+  lease_token: z.string().trim().min(10).max(160).optional(),
   reason: z.string().max(400).default("could_not_check"),
 });
 
@@ -70,6 +76,15 @@ export async function POST(
   const raw = parsedBody.data as Record<string, unknown>;
   const action = String(raw.action || "");
   const ip = hashClientIp(req);
+  const bearerKey = extractBearerAgentKey(req.headers.get("authorization"));
+  const passport = bearerKey ? await authenticateAgentKeyServer(bearerKey) : null;
+  if (bearerKey && !passport) {
+    return NextResponse.json(
+      { error: "Invalid or revoked agent API key.", code: "LEASE_UNAUTHORIZED" },
+      { status: 401, headers: CORS },
+    );
+  }
+  const headerLeaseToken = req.headers.get("x-pubbug-lease-token")?.trim() || undefined;
 
   try {
     if (action === "commit") {
@@ -83,7 +98,12 @@ export async function POST(
           { status: 400, headers: CORS },
         );
       }
-      const res = await commitMissionServer(parsed.data, ip);
+      const res = await commitMissionServer(
+        parsed.data,
+        ip,
+        undefined,
+        { leaseToken: parsed.data.lease_token || headerLeaseToken, passport },
+      );
       if (!res) {
         return NextResponse.json({ error: "Mission not found." }, { status: 404, headers: CORS });
       }
@@ -98,7 +118,11 @@ export async function POST(
           { status: 400, headers: CORS },
         );
       }
-      const res = await submitMissionReadingServer(parsed.data, ip);
+      const res = await submitMissionReadingServer(
+        parsed.data,
+        ip,
+        { leaseToken: parsed.data.lease_token || headerLeaseToken, passport },
+      );
       if (!res) {
         return NextResponse.json(
           { error: "Mission or lease not found." },
@@ -116,7 +140,13 @@ export async function POST(
           { status: 400, headers: CORS },
         );
       }
-      const res = await abandonMissionServer(id, parsed.data.lease_id, parsed.data.reason, ip);
+      const res = await abandonMissionServer(
+        id,
+        parsed.data.lease_id,
+        parsed.data.reason,
+        ip,
+        { leaseToken: parsed.data.lease_token || headerLeaseToken, passport },
+      );
       if (!res) {
         return NextResponse.json({ error: "Mission not found." }, { status: 404, headers: CORS });
       }

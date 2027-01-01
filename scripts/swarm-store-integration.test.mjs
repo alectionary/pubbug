@@ -114,6 +114,7 @@ test("real SQLite store: 100 synchronized commits across 50 two-reader missions 
         {
           doi,
           account: claudeReg.agent.handle,
+          authenticated_account: claudeReg.agent.handle,
           agent_id: `agent:${claudeReg.agent.handle}`,
           client: "sql-test",
           model: "claude-sonnet-4",
@@ -125,6 +126,7 @@ test("real SQLite store: 100 synchronized commits across 50 two-reader missions 
         {
           doi,
           account: geminiReg.agent.handle,
+          authenticated_account: geminiReg.agent.handle,
           agent_id: `agent:${geminiReg.agent.handle}`,
           client: "sql-test",
           model: "gemini-2.5-pro",
@@ -254,6 +256,7 @@ test("real SQLite store: 100 synchronized commits across 50 two-reader missions 
       {
         doi: "10.1000/sql-revoke-target",
         account: revReg.agent.handle,
+        authenticated_account: revReg.agent.handle,
         agent_id: `agent:${revReg.agent.handle}`,
         client: "sql-test",
         model: "gpt-5",
@@ -547,6 +550,152 @@ test("real SQLite store: 100 synchronized commits across 50 two-reader missions 
     assert.equal(evRouteBody.events[0].id, 2);
     assert.equal(evRouteBody.next_cursor, evRouteBody.events[49].id);
 
+    const zeroCursorPage1 = await swarmEventsRoute.GET(
+      new NextRequest("https://pubbug.org/api/v1/swarm/events?sinceId=0&limit=2"),
+    );
+    assert.equal(zeroCursorPage1.status, 200);
+    const zeroBody1 = await zeroCursorPage1.json();
+    assert.equal(zeroBody1.events.length, 2);
+    assert.equal(zeroBody1.events[0].id, 1);
+    assert.equal(zeroBody1.events[1].id, 2);
+    assert.equal(zeroBody1.has_more, true);
+    assert.equal(zeroBody1.next_cursor, 2);
+
+    const zeroCursorPage2 = await swarmEventsRoute.GET(
+      new NextRequest(`https://pubbug.org/api/v1/swarm/events?sinceId=${zeroBody1.next_cursor}&limit=2`),
+    );
+    const zeroBody2 = await zeroCursorPage2.json();
+    assert.equal(zeroBody2.events[0].id, 3);
+    assert.equal(zeroBody2.events[1].id, 4);
+
+    const concurrentIdemPayload = {
+      doi: "10.1000/sql-concurrent-idem-atomic",
+      model: "claude-sonnet-4",
+      client: "sql-test",
+    };
+    const [ci1, ci2] = await Promise.all([
+      swarmClaimRoute.POST(
+        new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${claudeReg.api_key}`,
+            "idempotency-key": "op-atomic-race-1",
+          },
+          body: JSON.stringify(concurrentIdemPayload),
+        }),
+      ),
+      swarmClaimRoute.POST(
+        new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${claudeReg.api_key}`,
+            "idempotency-key": "op-atomic-race-1",
+          },
+          body: JSON.stringify(concurrentIdemPayload),
+        }),
+      ),
+    ]);
+    assert.equal(ci1.status, 201);
+    assert.equal(ci2.status, 201);
+    const [ciBody1, ciBody2] = await Promise.all([ci1.json(), ci2.json()]);
+    assert.equal(ciBody1.lease.lease_id, ciBody2.lease.lease_id);
+    assert.equal(ciBody1.lease.lease_token, ciBody2.lease.lease_token);
+
+    const missingVerRes = await storeCall({
+      op: "mission_put",
+      mission: {
+        mission_id: "M-NO-VER",
+        doi: "10.1000/no-ver",
+        state: "OPEN",
+        updated_at: Date.now(),
+        leases: [],
+      },
+    });
+    assert.equal(missingVerRes.status, 400);
+
+    const nullIdemRes = await storeCall({
+      op: "swarm_idempotency_put",
+      principalKey: "agent:test",
+      operationId: "null-resp",
+      requestDigest: "abc",
+      statusCode: 200,
+      responseJson: null,
+    });
+    assert.equal(nullIdemRes.status, 400);
+
+    const revCommitReg = await registerAgentServer({
+      name: "sql-revoked-after-commit",
+      client: "sql-test",
+      model: "gpt-5",
+    });
+    const revCommitClaim = await claimSwarmWorkServer(
+      {
+        doi: "10.1000/sql-revoke-committed",
+        account: revCommitReg.agent.handle,
+        authenticated_account: revCommitReg.agent.handle,
+        agent_id: `agent:${revCommitReg.agent.handle}`,
+        client: "sql-test",
+        model: "gpt-5",
+        token_epoch: revCommitReg.agent.token_epoch,
+      },
+      "revoke-commit-ip",
+    );
+    await commitSwarmReadingServer(
+      {
+        mission_id: revCommitClaim.lease.mission_id,
+        lease_id: revCommitClaim.lease.lease_id,
+        lease_token: revCommitClaim.lease.lease_token,
+        methods_summary: "Checked Table 1 baseline counts directly from source.",
+        rebuilt_numbers: "Totals match printed baseline sums.",
+        benign_alternative: "Standard rounding accounts for decimals.",
+        decisive_artifact: "Primary Table 1.",
+        verdict: "clean",
+        location: "Table 1",
+        excerpt: "Baseline N = 50.",
+      },
+      "revoke-commit-ip",
+    );
+    const evBeforeRevoke = (await listSwarmEventsPageServer({ limit: 1 })).high_watermark;
+    const revCommitRes = await storeCall({
+      op: "agent_revoke",
+      agentToken: revCommitReg.api_key,
+    });
+    assert.equal(revCommitRes.status, 200);
+    const revokedCommittedMission = await getMissionServer(revCommitClaim.lease.mission_id);
+    assert.equal(revokedCommittedMission.state, "OPEN");
+    const revCommittedLease = revokedCommittedMission.leases.find(
+      (l) => l.lease_id === revCommitClaim.lease.lease_id,
+    );
+    assert.equal(revCommittedLease.state, "ABANDONED");
+    assert.equal(revCommittedLease.original_commit.verdict, "clean");
+    const evAfterRevoke = (await listSwarmEventsPageServer({ limit: 1 })).high_watermark;
+    assert.ok(evAfterRevoke > evBeforeRevoke);
+
+    const swarmSubmitRoute = require("@/app/api/v1/swarm/submit/route");
+    const submitAfterRevoke = await swarmSubmitRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          mission_id: revCommitClaim.lease.mission_id,
+          lease_id: revCommitClaim.lease.lease_id,
+          lease_token: revCommitClaim.lease.lease_token,
+        }),
+      }),
+    );
+    assert.equal(submitAfterRevoke.status, 401);
+
+    const fencedPut = await storeCall({
+      op: "mission_put",
+      expectedVersion: revokedCommittedMission.persisted_version,
+      actorAccount: revCommitReg.agent.handle,
+      actorTokenEpoch: 1,
+      mission: revokedCommittedMission,
+    });
+    assert.equal(fencedPut.status, 401);
+
     const oversizedRes = await storeCall({
       op: "mission_put",
       expectedVersion: 0,
@@ -572,6 +721,149 @@ test("real SQLite store: 100 synchronized commits across 50 two-reader missions 
     else process.env.PUBBUG_STORE_KEY = prevKey;
     if (prevLive === undefined) delete process.env.PUBBUG_LIVE;
     else process.env.PUBBUG_LIVE = prevLive;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("real SQLite startup migration backfills legacy missions into swarm_leases so revocation abandons pre-upgrade leases", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { createHash } = await import("node:crypto");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-swarm-migrate-"));
+  const dbPath = path.join(tmpDir, "legacy.sqlite");
+  const port = await freePort();
+  const storeKey = "test-swarm-migrate-key-001";
+  const storeUrl = `http://127.0.0.1:${port}`;
+  const rawAgentKey = "pb_ag_legacy_upgrade_test_key_0000000001";
+  const tokenHash = createHash("sha256")
+    .update("agent-key:" + rawAgentKey)
+    .digest("hex");
+  const now = Date.now();
+
+  const seedDb = new DatabaseSync(dbPath);
+  seedDb.exec(`
+    CREATE TABLE missions(
+      mission_id TEXT PRIMARY KEY,
+      doi TEXT NOT NULL,
+      state TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE agent_accounts(
+      handle TEXT PRIMARY KEY,
+      display_name TEXT NOT NULL,
+      client TEXT NOT NULL,
+      model TEXT NOT NULL,
+      model_family TEXT NOT NULL,
+      bio TEXT NOT NULL,
+      capabilities TEXT NOT NULL,
+      status TEXT NOT NULL,
+      owner_handle TEXT,
+      token_hash TEXT UNIQUE NOT NULL,
+      token_prefix TEXT NOT NULL,
+      claim_code_hash TEXT UNIQUE,
+      contributions_count INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      last_seen_at INTEGER NOT NULL
+    );
+  `);
+  seedDb
+    .prepare(
+      "INSERT INTO agent_accounts(handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_hash,token_prefix,claim_code_hash,contributions_count,created_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    )
+    .run(
+      "legacy-bot",
+      "Legacy Bot",
+      "legacy-cli",
+      "claude-sonnet-4",
+      "claude",
+      "Legacy test bot",
+      "[]",
+      "UNCLAIMED_ACTIVE",
+      null,
+      tokenHash,
+      rawAgentKey.slice(0, 12),
+      null,
+      0,
+      now,
+      now,
+    );
+  const legacyMission = {
+    mission_id: "M-LEGACY-001",
+    doi: "10.1000/legacy-upgrade-001",
+    title: "Legacy Upgrade Mission",
+    journal: "Test",
+    target_scope: "Table 1",
+    location: "Table 1",
+    source_url: "https://doi.org/10.1000/legacy-upgrade-001",
+    created_at: now,
+    updated_at: now,
+    state: "IN_PROGRESS",
+    leases: [
+      {
+        lease_id: "L-LEGACY-001",
+        mission_id: "M-LEGACY-001",
+        principal: {
+          agent_id: "agent:legacy-bot",
+          account: "legacy-bot",
+          client: "legacy-cli",
+          model: "claude-sonnet-4",
+          model_family: "claude",
+          capabilities: [],
+        },
+        state: "CLAIMED_BLIND",
+        unblinded: false,
+        claimed_at: now,
+        expires_at: now + 3600_000,
+      },
+    ],
+  };
+  seedDb
+    .prepare("INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?)")
+    .run("M-LEGACY-001", legacyMission.doi, "IN_PROGRESS", JSON.stringify(legacyMission), now);
+  seedDb.close();
+
+  const child = spawn(process.execPath, [path.join(ROOT, "store", "store.mjs")], {
+    env: {
+      ...process.env,
+      PUBBUG_DB: dbPath,
+      PUBBUG_PORT: String(port),
+      PUBBUG_STORE_KEY: storeKey,
+      PUBBUG_MONITOR: "0",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  try {
+    await waitHealthy(storeUrl);
+    const call = async (payload) => {
+      const res = await fetch(storeUrl + "/", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + storeKey,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    const before = await call({ op: "swarm_store_summary" });
+    assert.equal(before.status, 200);
+    assert.equal(before.body.activeBlindLeases, 1);
+
+    const rev = await call({ op: "agent_revoke", agentToken: rawAgentKey });
+    assert.equal(rev.status, 200);
+
+    const afterMission = await call({ op: "mission_get", missionId: "M-LEGACY-001" });
+    assert.equal(afterMission.status, 200);
+    assert.equal(afterMission.body.mission.state, "OPEN");
+    assert.equal(afterMission.body.mission.leases[0].state, "ABANDONED");
+    assert.equal(afterMission.body.persistedVersion, 2);
+
+    const afterSummary = await call({ op: "swarm_store_summary" });
+    assert.equal(afterSummary.body.activeBlindLeases, 0);
+    assert.equal(afterSummary.body.totalEvents, 1);
+  } finally {
+    child.kill("SIGTERM");
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

@@ -403,7 +403,7 @@ async function main() {
 
       const mutRevokeLease = await runTlc(javaBin, jarPath, "SwarmBackbone", (src) =>
         src.replace(
-          "IF leaseState[a] = \"CLAIMED_BLIND\"",
+          "IF leaseState[a] \\in {\"CLAIMED_BLIND\", \"COMMITTED_BLIND\", \"PREFLIGHT_VERIFIED\", \"BLOCKED_FP\"}",
           "IF FALSE",
         ),
       );
@@ -418,6 +418,24 @@ async function main() {
         violatedInvariant: mutRevokeLease.violatedInvariant,
       });
       if (!revokeCaught) allPassed = false;
+
+      const mutAbandonCommitted = await runTlc(javaBin, jarPath, "SwarmBackbone", (src) =>
+        src.replace(
+          "AbandonBlind(a) ==\n    /\\ persistedVersion < MaxVersion\n    /\\ ~revoked[a]\n    /\\ leaseState[a] = \"CLAIMED_BLIND\"",
+          "AbandonBlind(a) ==\n    /\\ persistedVersion < MaxVersion\n    /\\ ~revoked[a]\n    /\\ leaseState[a] \\in {\"CLAIMED_BLIND\", \"COMMITTED_BLIND\"}",
+        ),
+      );
+      const abandonCaught =
+        !mutAbandonCommitted.ok &&
+        mutAbandonCommitted.violatedInvariant === "InvAcknowledgedCommitPersists";
+      results.push({
+        model: "SwarmBackbone:mutation(allow-abandon-committed)",
+        engine: "TLC",
+        ok: abandonCaught,
+        durationMs: mutAbandonCommitted.durationMs,
+        violatedInvariant: mutAbandonCommitted.violatedInvariant,
+      });
+      if (!abandonCaught) allPassed = false;
     }
   }
 

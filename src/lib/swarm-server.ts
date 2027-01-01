@@ -155,6 +155,7 @@ type SwarmMemoryState = {
   leadKeys: Set<string>;
   events: SwarmEventRecord[];
   idempotency: Map<string, IdempotencyMemoryRecord>;
+  idempotencyInFlight: Map<string, string>;
   nextLeadId: number;
   nextEventId: number;
   feedsCache: { items: SwarmFeedRecord[]; checkedAt: number } | undefined;
@@ -168,6 +169,7 @@ const swarmState = getProcessSingleton<SwarmMemoryState>("swarm-server:state", (
   leadKeys: new Set<string>(),
   events: [],
   idempotency: new Map<string, IdempotencyMemoryRecord>(),
+  idempotencyInFlight: new Map<string, string>(),
   nextLeadId: 1,
   nextEventId: 1,
   feedsCache: undefined,
@@ -191,6 +193,7 @@ export function resetSwarmMemoryForTest(): void {
   swarmState.leadKeys.clear();
   swarmState.events = [];
   swarmState.idempotency.clear();
+  swarmState.idempotencyInFlight.clear();
   swarmState.nextLeadId = 1;
   swarmState.nextEventId = 1;
   invalidateFeedCaches();
@@ -246,49 +249,141 @@ export async function runWithIdempotency<T>(
   const pKey = options.principalKey.trim().slice(0, 120) || "anon";
 
   if (hasStoreConfig()) {
-    const lookupRes = await store({
-      op: "swarm_idempotency_get",
-      principalKey: pKey,
-      operationId: opId,
-    }).catch(() => null);
-    if (lookupRes?.ok) {
-      const existing = (await lookupRes.json()) as {
-        found?: boolean;
-        requestDigest?: string;
+    let acquired = false;
+    for (let waitAttempt = 0; waitAttempt < 6; waitAttempt += 1) {
+      let beginRes: Response;
+      try {
+        beginRes = await store({
+          op: "swarm_idempotency_begin",
+          principalKey: pKey,
+          operationId: opId,
+          requestDigest: options.requestDigest,
+        });
+      } catch {
+        throw new MissionTransitionError(
+          "STORE_UNAVAILABLE",
+          "Durable idempotency store unavailable; mutation rejected.",
+          503,
+        );
+      }
+      if (beginRes.status === 409) {
+        throw new MissionTransitionError(
+          "IDEMPOTENCY_CONFLICT",
+          "Idempotency key was already used with a different request payload.",
+          409,
+        );
+      }
+      if (!beginRes.ok) {
+        throw new MissionTransitionError(
+          "STORE_UNAVAILABLE",
+          `Durable idempotency reservation failed with HTTP ${beginRes.status}.`,
+          beginRes.status >= 500 ? 503 : beginRes.status,
+        );
+      }
+      const beginBody = (await beginRes.json()) as {
+        status?: "acquired" | "replayed" | "in_flight";
         statusCode?: number;
         response?: T;
       };
-      if (existing.found) {
-        if (existing.requestDigest !== options.requestDigest) {
-          throw new MissionTransitionError(
-            "IDEMPOTENCY_CONFLICT",
-            "Idempotency key was already used with a different request payload.",
-            409,
-          );
-        }
+      if (beginBody.status === "replayed") {
         return {
-          result: existing.response as T,
-          statusCode: existing.statusCode ?? 200,
+          result: beginBody.response as T,
+          statusCode: beginBody.statusCode ?? 200,
           replayed: true,
         };
       }
+      if (beginBody.status === "acquired") {
+        acquired = true;
+        break;
+      }
+      if (beginBody.status === "in_flight") {
+        await new Promise((r) => setTimeout(r, 25 * (waitAttempt + 1)));
+        continue;
+      }
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        "Durable idempotency store returned an unexpected status.",
+        503,
+      );
     }
-    const result = await fn();
+
+    if (!acquired) {
+      throw new MissionTransitionError(
+        "IDEMPOTENCY_CONFLICT",
+        "Idempotent operation is currently in progress; retry shortly.",
+        409,
+      );
+    }
+
+    const abortReservation = async () => {
+      try {
+        await store({
+          op: "swarm_idempotency_abort",
+          principalKey: pKey,
+          operationId: opId,
+          requestDigest: options.requestDigest,
+        });
+      } catch {}
+    };
+
+    let result: T;
+    try {
+      result = await fn();
+    } catch (err) {
+      await abortReservation();
+      throw err;
+    }
+
+    if (result === null || result === undefined) {
+      await abortReservation();
+      return { result, statusCode: 404, replayed: false };
+    }
+
     const code = options.statusCode ?? 200;
-    const putRes = await store({
-      op: "swarm_idempotency_put",
-      principalKey: pKey,
-      operationId: opId,
-      requestDigest: options.requestDigest,
-      statusCode: code,
-      responseJson: result,
-    }).catch(() => null);
-    if (putRes?.status === 409) {
+    let putRes: Response;
+    try {
+      putRes = await store({
+        op: "swarm_idempotency_put",
+        principalKey: pKey,
+        operationId: opId,
+        requestDigest: options.requestDigest,
+        statusCode: code,
+        responseJson: result,
+      });
+    } catch {
+      await abortReservation();
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        "Durable idempotency receipt store unavailable.",
+        503,
+      );
+    }
+    if (putRes.status === 409) {
       throw new MissionTransitionError(
         "IDEMPOTENCY_CONFLICT",
         "Idempotency key was already used with a different request payload.",
         409,
       );
+    }
+    if (!putRes.ok) {
+      await abortReservation();
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        `Unable to store idempotency receipt (HTTP ${putRes.status}).`,
+        putRes.status >= 500 ? 503 : putRes.status,
+      );
+    }
+    const putBody = (await putRes.json().catch(() => ({}))) as {
+      replayed?: boolean;
+      statusCode?: number;
+      response?: T;
+    };
+    if (putBody.replayed && putBody.response !== undefined) {
+      return {
+        result: putBody.response,
+        statusCode: putBody.statusCode ?? code,
+        replayed: true,
+      };
     }
     return { result, statusCode: code, replayed: false };
   }
@@ -309,20 +404,38 @@ export async function runWithIdempotency<T>(
       replayed: true,
     };
   }
-  const result = await fn();
-  const code = options.statusCode ?? 200;
-  setBoundedLru(
-    swarmState.idempotency,
-    memKey,
-    {
-      requestDigest: options.requestDigest,
-      statusCode: code,
-      response: result,
-      createdAt: Date.now(),
-    },
-    MAX_MEMORY_IDEMPOTENCY,
-  );
-  return { result, statusCode: code, replayed: false };
+  const inFlightDigest = swarmState.idempotencyInFlight.get(memKey);
+  if (inFlightDigest) {
+    throw new MissionTransitionError(
+      "IDEMPOTENCY_CONFLICT",
+      inFlightDigest !== options.requestDigest
+        ? "Idempotency key was already used with a different request payload."
+        : "Idempotent operation is currently in progress; retry shortly.",
+      409,
+    );
+  }
+  swarmState.idempotencyInFlight.set(memKey, options.requestDigest);
+  try {
+    const result = await fn();
+    if (result === null || result === undefined) {
+      return { result, statusCode: 404, replayed: false };
+    }
+    const code = options.statusCode ?? 200;
+    setBoundedLru(
+      swarmState.idempotency,
+      memKey,
+      {
+        requestDigest: options.requestDigest,
+        statusCode: code,
+        response: result,
+        createdAt: Date.now(),
+      },
+      MAX_MEMORY_IDEMPOTENCY,
+    );
+    return { result, statusCode: code, replayed: false };
+  } finally {
+    swarmState.idempotencyInFlight.delete(memKey);
+  }
 }
 
 export async function listSwarmFeedsServer(): Promise<SwarmFeedRecord[]> {
@@ -502,12 +615,16 @@ export async function listSwarmEventsPageServer(options?: {
   limit?: number | undefined;
 }): Promise<SwarmEventsPage> {
   const limit = Math.max(1, Math.min(200, options?.limit ?? 50));
-  const sinceId = options?.sinceId && options.sinceId > 0 ? options.sinceId : 0;
+  const hasSince =
+    options?.sinceId !== undefined &&
+    Number.isFinite(options.sinceId) &&
+    options.sinceId >= 0;
+  const sinceId = hasSince ? Math.floor(options.sinceId ?? 0) : 0;
 
   if (hasStoreConfig()) {
     const res = await store({
       op: "swarm_events_list",
-      ...(sinceId > 0 ? { sinceId } : {}),
+      ...(hasSince ? { sinceId } : {}),
       ...(options?.kind ? { eventKind: options.kind } : {}),
       ...(options?.doi ? { id: options.doi } : {}),
       limit,
@@ -541,7 +658,7 @@ export async function listSwarmEventsPageServer(options?: {
   const allEvents = swarmState.events;
   const oldestAvailableId = allEvents[allEvents.length - 1]?.id ?? 0;
   const highWatermark = allEvents[0]?.id ?? 0;
-  if (sinceId > 0 && oldestAvailableId > 1 && sinceId < oldestAvailableId - 1) {
+  if (hasSince && sinceId > 0 && oldestAvailableId > 1 && sinceId < oldestAvailableId - 1) {
     throw new SwarmCursorExpiredError(
       `Event cursor ${sinceId} predates retained history (oldest available: ${oldestAvailableId}).`,
       oldestAvailableId,
@@ -549,7 +666,7 @@ export async function listSwarmEventsPageServer(options?: {
   }
 
   let filtered = [...allEvents];
-  if (sinceId > 0) {
+  if (hasSince) {
     filtered = filtered.filter((e) => e.id > sinceId).toSorted((a, b) => a.id - b.id);
   }
   if (options?.kind) {
@@ -565,10 +682,10 @@ export async function listSwarmEventsPageServer(options?: {
   const firstPageEvent = page[0];
   const nextCursor =
     page.length > 0
-      ? sinceId > 0
+      ? hasSince
         ? (lastPageEvent?.id ?? sinceId)
         : (firstPageEvent?.id ?? highWatermark)
-      : sinceId > 0
+      : hasSince
         ? sinceId
         : highWatermark;
 
@@ -1287,13 +1404,22 @@ export async function claimSwarmWorkServer(
     capabilities?: AgentCapability[] | undefined;
     ttl_minutes?: number | undefined;
     token_epoch?: number | undefined;
+    authenticated_account?: string | undefined;
     idempotency_key?: string | undefined;
   },
   ip = "local",
 ) {
+  const verifiedAccount = input.authenticated_account?.trim().toLowerCase() || "";
+  if (input.idempotency_key && !verifiedAccount) {
+    throw new MissionTransitionError(
+      "LEASE_UNAUTHORIZED",
+      "Authenticated Authorization: Bearer pb_ag_... agent key is required to use idempotency_key on swarm claim.",
+      401,
+    );
+  }
   const principal = normalizeAgentPrincipal({
-    agent_id: input.agent_id,
-    account: input.account,
+    agent_id: verifiedAccount ? `agent:${verifiedAccount}` : input.agent_id,
+    account: verifiedAccount,
     client: input.client || "swarm-agent",
     model: input.model,
     recorded_model_family: input.recorded_model_family,
@@ -1336,23 +1462,29 @@ export async function claimSwarmWorkServer(
         };
       } else if (input.doi) {
         const normDoi = normalizeLookupInput(input.doi);
-        const existingList = await listMissionsServer({ doi: normDoi, limit: 5 });
-        const match = existingList.find(
-          (x) => x.quorum.mission_state !== "HUMAN_VERIFIED",
-        );
+        const location = "Primary Results, Methods & Source Data";
+        const directId = missionIdForPaper(normDoi, location);
+        const directHit = await getMissionServer(directId);
         const snapPaper = snapIdx.byKey.get(normDoi.toLowerCase());
-        if (match) {
-          targetMission = await getMissionServer(match.mission.mission_id);
+        if (directHit && directHit.state !== "HUMAN_VERIFIED") {
+          targetMission = directHit;
+        } else {
+          const existingList = await listMissionsServer({ doi: normDoi, limit: 5 });
+          const match = existingList.find(
+            (x) => x.quorum.mission_state !== "HUMAN_VERIFIED",
+          );
+          if (match) {
+            targetMission = await getMissionServer(match.mission.mission_id);
+          }
         }
         if (!targetMission) {
-          const location = "Primary Results, Methods & Source Data";
           const paperIds = paperIdsForWork({
             doi: normDoi,
             pmid: snapPaper?.pmid,
             pmcid: snapPaper?.pmcid,
           });
           targetMission = {
-            mission_id: missionIdForPaper(normDoi, location),
+            mission_id: directId,
             paper_id: paperIds[0] || null,
             doi: normDoi,
             title: snapPaper?.title || normDoi,
@@ -1399,28 +1531,34 @@ export async function claimSwarmWorkServer(
         }
         if (!targetMission) {
           const location = "Primary Results, Methods & Source Data";
-          const paperIds = paperIdsForWork({
-            doi: chosen.doi,
-            pmid: chosen.pmid || undefined,
-            pmcid: chosen.pmcid || undefined,
-          });
-          targetMission = {
-            mission_id: missionIdForPaper(chosen.doi, location),
-            paper_id: paperIds[0] || null,
-            doi: chosen.doi,
-            title: chosen.title || chosen.doi,
-            journal: chosen.journal || "",
-            target_scope: `Independent first-principles audit of ${chosen.doi} (primary paper, tables, and source data).`,
-            location,
-            source_url: chosen.doi.startsWith("10.")
-              ? `https://doi.org/${encodeURIComponent(chosen.doi)}`
-              : chosen.paper_url,
-            persisted_version: 0,
-            created_at: now,
-            updated_at: now,
-            state: "OPEN",
-            leases: [],
-          };
+          const directId = missionIdForPaper(chosen.doi, location);
+          const directHit = await getMissionServer(directId);
+          if (directHit && directHit.state !== "HUMAN_VERIFIED") {
+            targetMission = directHit;
+          } else {
+            const paperIds = paperIdsForWork({
+              doi: chosen.doi,
+              pmid: chosen.pmid || undefined,
+              pmcid: chosen.pmcid || undefined,
+            });
+            targetMission = {
+              mission_id: directId,
+              paper_id: paperIds[0] || null,
+              doi: chosen.doi,
+              title: chosen.title || chosen.doi,
+              journal: chosen.journal || "",
+              target_scope: `Independent first-principles audit of ${chosen.doi} (primary paper, tables, and source data).`,
+              location,
+              source_url: chosen.doi.startsWith("10.")
+                ? `https://doi.org/${encodeURIComponent(chosen.doi)}`
+                : chosen.paper_url,
+              persisted_version: 0,
+              created_at: now,
+              updated_at: now,
+              state: "OPEN",
+              leases: [],
+            };
+          }
         }
         assignmentMeta = {
           priority_tier: chosen.priority_tier,
@@ -1437,7 +1575,7 @@ export async function claimSwarmWorkServer(
         now,
         ttlMs,
         undefined,
-        { tokenEpoch: input.token_epoch },
+        { tokenEpoch: input.token_epoch, authRequired: true },
       );
 
       const txEvent: TransactionalMissionEvent = {
@@ -1457,6 +1595,7 @@ export async function claimSwarmWorkServer(
           expectedVersion,
           ip,
           txEvent,
+          { account: verifiedAccount || undefined, tokenEpoch: input.token_epoch },
         );
         if (!hasStoreConfig()) {
           recordMemoryEvent({
@@ -1537,14 +1676,18 @@ export async function claimSwarmWorkServer(
   if (input.idempotency_key) {
     const wrapped = await runWithIdempotency(
       {
-        principalKey: principal.account || principal.agent_id,
+        principalKey: "agent:" + verifiedAccount,
         operationId: input.idempotency_key,
         requestDigest: computeOperationDigest("swarm_claim", {
           mission_id: input.mission_id ?? null,
           doi: input.doi ?? null,
           tier: input.tier ?? null,
           topic: input.topic ?? null,
+          source: input.source ?? null,
+          exclude_source: input.exclude_source ?? null,
+          min_sources: input.min_sources ?? null,
           model: input.model,
+          ttl_minutes: input.ttl_minutes ?? null,
         }),
         statusCode: 201,
       },
@@ -1553,6 +1696,25 @@ export async function claimSwarmWorkServer(
     return wrapped.result;
   }
   return runClaim();
+}
+
+async function preAuthorizeSwarmLease(
+  missionId: string,
+  leaseId: string,
+  auth: LeaseAuthContext,
+) {
+  const mission = await getMissionServer(missionId);
+  if (!mission) return null;
+  const target = mission.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  const { verifyLeaseAuthorization } = await import("./domain");
+  const check = verifyLeaseAuthorization(target, auth);
+  if (!check.ok) {
+    throw new MissionTransitionError(check.code, check.message, check.status);
+  }
+  return { mission, target };
 }
 
 export async function heartbeatSwarmLeaseServer(
@@ -1571,6 +1733,8 @@ export async function heartbeatSwarmLeaseServer(
     passport: auth?.passport,
     requireAuth: true,
   };
+  const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
+  if (!pre) return null;
   const runHeartbeat = async () => {
     const result = await renewMissionLeaseServer(
       input.mission_id,
@@ -1659,6 +1823,8 @@ export async function commitSwarmReadingServer(
     passport: auth?.passport,
     requireAuth: true,
   };
+  const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
+  if (!pre) return null;
   const runCommit = async () => {
     const existing = await getMissionServer(input.mission_id);
     if (!existing) return null;
@@ -1717,15 +1883,19 @@ export async function commitSwarmReadingServer(
   if (input.idempotency_key) {
     const wrapped = await runWithIdempotency(
       {
-        principalKey: auth?.passport?.handle || input.lease_id,
+        principalKey: auth?.passport?.handle ? "agent:" + auth.passport.handle : "lease:" + input.lease_id,
         operationId: input.idempotency_key,
         requestDigest: computeOperationDigest("swarm_commit", {
           mission_id: input.mission_id,
           lease_id: input.lease_id,
           verdict: input.verdict,
           location: input.location,
+          claim_target: input.claim_target ?? null,
           excerpt: input.excerpt,
+          methods_summary: input.methods_summary,
           rebuilt_numbers: input.rebuilt_numbers,
+          benign_alternative: input.benign_alternative,
+          decisive_artifact: input.decisive_artifact,
         }),
       },
       runCommit,
@@ -1745,6 +1915,8 @@ export async function submitSwarmReadingServer(
     passport: auth?.passport,
     requireAuth: true,
   };
+  const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
+  if (!pre) return null;
   const runSubmit = async () => {
     const result = await submitMissionReadingServer(
       input,
@@ -1836,17 +2008,12 @@ export async function submitSwarmReadingServer(
   };
 
   if (input.idempotency_key) {
+    const { lease_token: _lt, idempotency_key: _ik, ...digestableSubmit } = input;
     const wrapped = await runWithIdempotency(
       {
-        principalKey: auth?.passport?.handle || input.lease_id,
+        principalKey: auth?.passport?.handle ? "agent:" + auth.passport.handle : "lease:" + input.lease_id,
         operationId: input.idempotency_key,
-        requestDigest: computeOperationDigest("swarm_submit", {
-          mission_id: input.mission_id,
-          lease_id: input.lease_id,
-          revise_to_clean: Boolean(input.revise_to_clean),
-          lens: input.lens ?? null,
-          summary: input.summary ?? null,
-        }),
+        requestDigest: computeOperationDigest("swarm_submit", digestableSubmit),
       },
       runSubmit,
     );
@@ -1871,6 +2038,8 @@ export async function releaseSwarmLeaseServer(
     passport: auth?.passport,
     requireAuth: true,
   };
+  const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
+  if (!pre) return null;
   const runRelease = async () => {
     const existing = await getMissionServer(input.mission_id);
     if (!existing) return null;

@@ -839,6 +839,9 @@ export const MCP_TOOLS = [
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string" },
+        api_key: { type: "string" },
+        claim_target: { type: "string" },
         methods_summary: { type: "string", description: "Plain summary of what was done to whom and what was counted (20-2000 chars)." },
         rebuilt_numbers: { type: "string", description: "Your independent recomputation or primary-data observation (8-2000 chars)." },
         benign_alternative: { type: "string", description: "Strongest benign explanation you tested (12-1500 chars)." },
@@ -997,6 +1000,8 @@ export const MCP_TOOLS = [
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string" },
+        api_key: { type: "string" },
         reason: { type: "string" },
       },
       required: ["mission_id", "lease_id"],

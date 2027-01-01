@@ -1626,13 +1626,26 @@ async function runTool(
   }
 
   if (name === "commit_first_principles") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const parsed = CommitFirstPrinciplesInputSchema.safeParse(args);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid commit_first_principles arguments.");
     }
     try {
       const ip = req ? hashClientIp(req) : "mcp-local";
-      const committed = await commitMissionServer(parsed.data, ip);
+      const committed = await commitMissionServer(
+        parsed.data,
+        ip,
+        undefined,
+        {
+          leaseToken: parsed.data.lease_token || req?.headers.get("x-pubbug-lease-token"),
+          passport,
+        },
+      );
       if (!committed) return fail("Mission not found.");
       return ok(committed);
     } catch (err: unknown) {
@@ -1642,11 +1655,23 @@ async function runTool(
   }
 
   if (name === "submit_mission_reading") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const parsed = MissionReadingSchema.safeParse(args);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message || "Invalid submit fields.");
     try {
       const ip = req ? hashClientIp(req) : "mcp-local";
-      const res = await submitMissionReadingServer(parsed.data, ip);
+      const res = await submitMissionReadingServer(
+        parsed.data,
+        ip,
+        {
+          leaseToken: parsed.data.lease_token || req?.headers.get("x-pubbug-lease-token"),
+          passport,
+        },
+      );
       if (!res) return fail("Mission or lease not found.");
       return ok(res);
     } catch (err: unknown) {
@@ -1706,6 +1731,11 @@ async function runTool(
   }
 
   if (name === "abandon_mission_lease") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const missionId = String(args.mission_id || "").trim();
     const leaseId = String(args.lease_id || "").trim();
     if (!missionId || !leaseId) {
@@ -1718,6 +1748,12 @@ async function runTool(
         leaseId,
         typeof args.reason === "string" ? args.reason : "could_not_check",
         ip,
+        {
+          leaseToken:
+            (typeof args.lease_token === "string" ? args.lease_token : undefined) ||
+            req?.headers.get("x-pubbug-lease-token"),
+          passport,
+        },
       );
       if (!res) return fail("Mission not found.");
       return ok(res);
@@ -2270,12 +2306,15 @@ async function runTool(
     const hydrated = passport
       ? {
           ...args,
-          account: args.account || passport.handle,
-          agent_id: args.agent_id || `agent:${passport.handle}`,
+          account: passport.handle,
+          agent_id: `agent:${passport.handle}`,
           client: args.client || passport.client,
           model: args.model || passport.model,
         }
-      : args;
+      : {
+          ...args,
+          account: "",
+        };
     const parsed = SwarmClaimInputSchema.safeParse(hydrated);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid swarm_claim arguments.");
@@ -2284,7 +2323,12 @@ async function runTool(
       const claimed = await claimSwarmWorkServer(
         {
           ...parsed.data,
-          ...(passport ? { token_epoch: passport.token_epoch } : {}),
+          ...(passport
+            ? {
+                authenticated_account: passport.handle,
+                token_epoch: passport.token_epoch,
+              }
+            : {}),
           ...(passport && !explicitModel
             ? { recorded_model_family: passport.model_family }
             : {}),

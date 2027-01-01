@@ -199,6 +199,7 @@ export async function persistMissionVersioned(
   expectedVersion: number,
   ip = "local",
   txEvent?: TransactionalMissionEvent,
+  actorFence?: { account?: string | undefined; tokenEpoch?: number | undefined },
 ): Promise<{ mission: VerificationMission; persistedVersion: number; eventId: number | null }> {
   if (hasStoreConfig()) {
     const payload: Record<string, unknown> = {
@@ -208,6 +209,10 @@ export async function persistMissionVersioned(
       ip,
     };
     if (txEvent) payload.event = txEvent;
+    if (actorFence?.account) payload.actorAccount = actorFence.account;
+    if (actorFence?.tokenEpoch && actorFence.tokenEpoch > 0) {
+      payload.actorTokenEpoch = actorFence.tokenEpoch;
+    }
 
     let res: Response;
     try {
@@ -226,6 +231,13 @@ export async function persistMissionVersioned(
       error?: string;
     };
     if (!res.ok) {
+      if (res.status === 401) {
+        throw new MissionTransitionError(
+          "LEASE_UNAUTHORIZED",
+          body.error || "Agent account is revoked or credential epoch is stale.",
+          401,
+        );
+      }
       if (res.status === 409) {
         throw new MissionTransitionError(
           "MISSION_CONFLICT",
@@ -253,12 +265,22 @@ export async function persistMissionVersioned(
         res.status >= 500 ? 503 : res.status,
       );
     }
-    const savedVersion =
-      typeof body.persistedVersion === "number"
-        ? body.persistedVersion
-        : expectedVersion + 1;
+    if (
+      typeof body.persistedVersion !== "number" ||
+      !Number.isInteger(body.persistedVersion) ||
+      body.persistedVersion !== expectedVersion + 1 ||
+      !body.mission ||
+      typeof body.mission !== "object"
+    ) {
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        "Durable store returned an unversioned or malformed persistence acknowledgement.",
+        503,
+      );
+    }
+    const savedVersion = body.persistedVersion;
     const savedMission: VerificationMission = {
-      ...(body.mission ?? mission),
+      ...body.mission,
       persisted_version: savedVersion,
     };
     invalidateStoredMissionsCache();
@@ -429,8 +451,17 @@ function assertLeaseAuth(
   if (!target) {
     throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
   }
-  if (!auth) return target;
-  const verdict = verifyLeaseAuthorization(target, auth);
+  const effectiveAuth: LeaseAuthContext = auth ?? {};
+  if (
+    !effectiveAuth.requireAuth &&
+    !target.auth_required &&
+    !target.lease_token_hash &&
+    !effectiveAuth.passport &&
+    !effectiveAuth.leaseToken
+  ) {
+    return target;
+  }
+  const verdict = verifyLeaseAuthorization(target, effectiveAuth);
   if (!verdict.ok) {
     throw new MissionTransitionError(verdict.code, verdict.message, verdict.status);
   }
@@ -478,30 +509,36 @@ export async function claimMissionServer(
       if (c) target = await getMissionServer(missionIdForCase(c));
     } else if (input.doi) {
       const normDoi = normalizeIdentifier(input.doi);
-      const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
-      const match = existing.find((x) => x.quorum.mission_state !== "HUMAN_VERIFIED");
-      if (match) {
-        target = await getMissionServer(match.mission.mission_id);
+      const location = input.location?.trim() || "Primary Results & Methods";
+      const directId = missionIdForPaper(normDoi, location);
+      const directMission = await getMissionServer(directId);
+      if (directMission && directMission.state !== "HUMAN_VERIFIED") {
+        target = directMission;
       } else {
-        const location = input.location?.trim() || "Primary Results & Methods";
-        const paperIds = paperIdsForWork({ doi: normDoi });
-        target = {
-          mission_id: missionIdForPaper(normDoi, location),
-          paper_id: paperIds[0] || null,
-          doi: normDoi,
-          title: input.title?.trim() || normDoi,
-          journal: "",
-          target_scope:
-            input.target_scope?.trim() ||
-            `Independent first-principles audit of ${normDoi} (${location})`,
-          location,
-          source_url: `https://doi.org/${encodeURIComponent(normDoi)}`,
-          persisted_version: 0,
-          created_at: now,
-          updated_at: now,
-          state: "OPEN",
-          leases: [],
-        };
+        const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
+        const match = existing.find((x) => x.quorum.mission_state !== "HUMAN_VERIFIED");
+        if (match) {
+          target = await getMissionServer(match.mission.mission_id);
+        } else {
+          const paperIds = paperIdsForWork({ doi: normDoi });
+          target = {
+            mission_id: directId,
+            paper_id: paperIds[0] || null,
+            doi: normDoi,
+            title: input.title?.trim() || normDoi,
+            journal: "",
+            target_scope:
+              input.target_scope?.trim() ||
+              `Independent first-principles audit of ${normDoi} (${location})`,
+            location,
+            source_url: `https://doi.org/${encodeURIComponent(normDoi)}`,
+            persisted_version: 0,
+            created_at: now,
+            updated_at: now,
+            state: "OPEN",
+            leases: [],
+          };
+        }
       }
     } else {
       const candidates = await listMissionsServer({
@@ -558,10 +595,18 @@ export async function claimMissionServer(
       now,
       ttlMs,
       undefined,
-      { tokenEpoch: input.token_epoch },
+      { tokenEpoch: input.token_epoch, authRequired: Boolean(input.token_epoch) },
     );
     try {
-      const saved = await persistMissionVersioned(mission, expectedVersion, ip);
+      const saved = await persistMissionVersioned(
+        mission,
+        expectedVersion,
+        ip,
+        undefined,
+        input.token_epoch
+          ? { account: lease.principal.account, tokenEpoch: input.token_epoch }
+          : undefined,
+      );
       const view = buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id });
       return { mission: view, lease, lease_token: leaseToken };
     } catch (err) {
@@ -607,7 +652,15 @@ export async function renewMissionLeaseServer(
         )
       : undefined;
     try {
-      const saved = await persistMissionVersioned(mission, expectedVersion, ip, txEvent);
+      const saved = await persistMissionVersioned(
+        mission,
+        expectedVersion,
+        ip,
+        txEvent,
+        lease.principal.account
+          ? { account: lease.principal.account, tokenEpoch: lease.token_epoch }
+          : undefined,
+      );
       return {
         mission: buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id }),
         lease,
@@ -669,7 +722,15 @@ export async function commitMissionServer(
         )
       : undefined;
     try {
-      const saved = await persistMissionVersioned(mission, expectedVersion, ip, txEvent);
+      const saved = await persistMissionVersioned(
+        mission,
+        expectedVersion,
+        ip,
+        txEvent,
+        lease.principal.account
+          ? { account: lease.principal.account, tokenEpoch: lease.token_epoch }
+          : undefined,
+      );
       const comm = await community().catch(() => null);
       const record = buildPaperRecord({
         queryId: saved.mission.doi,
@@ -850,7 +911,18 @@ export async function submitMissionReadingServer(
             })
           : undefined;
         try {
-          const saved = await persistMissionVersioned(working, expectedVersion, ip, txEvent);
+          const saved = await persistMissionVersioned(
+            working,
+            expectedVersion,
+            ip,
+            txEvent,
+            leaseAfterRevise.principal.account
+              ? {
+                  account: leaseAfterRevise.principal.account,
+                  tokenEpoch: leaseAfterRevise.token_epoch,
+                }
+              : undefined,
+          );
           return {
             finalized: false,
             blocked: true,
@@ -892,7 +964,18 @@ export async function submitMissionReadingServer(
 
     let saved: { mission: VerificationMission; persistedVersion: number; eventId: number | null };
     try {
-      saved = await persistMissionVersioned(finalized.mission, expectedVersion, ip, txEvent);
+      saved = await persistMissionVersioned(
+        finalized.mission,
+        expectedVersion,
+        ip,
+        txEvent,
+        finalized.lease.principal.account
+          ? {
+              account: finalized.lease.principal.account,
+              tokenEpoch: finalized.lease.token_epoch,
+            }
+          : undefined,
+      );
     } catch (err) {
       if (
         err instanceof MissionTransitionError &&
@@ -976,7 +1059,18 @@ export async function abandonMissionServer(
         )
       : undefined;
     try {
-      const saved = await persistMissionVersioned(result.mission, expectedVersion, ip, txEvent);
+      const saved = await persistMissionVersioned(
+        result.mission,
+        expectedVersion,
+        ip,
+        txEvent,
+        targetLease.principal.account
+          ? {
+              account: targetLease.principal.account,
+              tokenEpoch: targetLease.token_epoch,
+            }
+          : undefined,
+      );
       return {
         abandoned: true,
         lease_id: leaseId,

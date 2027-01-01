@@ -231,10 +231,27 @@ FinalizeClean(a) ==
         /\ staleVersionRead' = [staleVersionRead EXCEPT ![a] = persistedVersion + 1]
         /\ UNCHANGED <<leaseEpoch, heldEpoch, revoked, unblinded, verdict, claimTarget, originalVerdict, hasDraft, ackedCommits, publicLedgerPublished>>
 
+AbandonBlind(a) ==
+    /\ persistedVersion < MaxVersion
+    /\ ~revoked[a]
+    /\ leaseState[a] = "CLAIMED_BLIND"
+    /\ heldEpoch[a] = leaseEpoch[a]
+    /\ staleVersionRead[a] = persistedVersion
+    /\ LET nextLs == [leaseState EXCEPT ![a] = "ABANDONED"]
+       IN
+        /\ persistedVersion' = persistedVersion + 1
+        /\ leaseState' = nextLs
+        /\ leaseEpoch' = [leaseEpoch EXCEPT ![a] = leaseEpoch[a] + 1]
+        /\ unblinded' = [unblinded EXCEPT ![a] = FALSE]
+        /\ missionState' = ComputeState(nextLs, verdict, claimTarget)
+        /\ durableEvents' = durableEvents + 1
+        /\ staleVersionRead' = [staleVersionRead EXCEPT ![a] = persistedVersion + 1]
+        /\ UNCHANGED <<heldEpoch, revoked, verdict, claimTarget, originalVerdict, hasDraft, ackedCommits, publicLedgerPublished>>
+
 RevokeAgent(a) ==
     /\ ~revoked[a]
     /\ revoked' = [revoked EXCEPT ![a] = TRUE]
-    /\ IF leaseState[a] = "CLAIMED_BLIND"
+    /\ IF leaseState[a] \in {"CLAIMED_BLIND", "COMMITTED_BLIND", "PREFLIGHT_VERIFIED", "BLOCKED_FP"}
        THEN
         /\ persistedVersion < MaxVersion
         /\ LET nextLs == [leaseState EXCEPT ![a] = "ABANDONED"]
@@ -243,15 +260,17 @@ RevokeAgent(a) ==
             /\ leaseState' = nextLs
             /\ leaseEpoch' = [leaseEpoch EXCEPT ![a] = leaseEpoch[a] + 1]
             /\ unblinded' = [unblinded EXCEPT ![a] = FALSE]
+            /\ hasDraft' = [hasDraft EXCEPT ![a] = FALSE]
             /\ missionState' = ComputeState(nextLs, verdict, claimTarget)
             /\ durableEvents' = durableEvents + 1
-            /\ UNCHANGED <<heldEpoch, verdict, claimTarget, originalVerdict, hasDraft, ackedCommits, staleVersionRead, publicLedgerPublished>>
+            /\ UNCHANGED <<heldEpoch, verdict, claimTarget, originalVerdict, ackedCommits, staleVersionRead, publicLedgerPublished>>
        ELSE
         /\ UNCHANGED <<persistedVersion, missionState, leaseState, leaseEpoch, heldEpoch, unblinded, verdict, claimTarget, originalVerdict, hasDraft, ackedCommits, durableEvents, staleVersionRead, publicLedgerPublished>>
 
 Next ==
     \/ \E a \in Agents : ReadSnapshot(a)
     \/ \E a \in Agents : ClaimBlind(a)
+    \/ \E a \in Agents : AbandonBlind(a)
     \/ \E a \in Agents, v \in {"CLEAN", "DISCREPANCY"}, t \in Targets : CommitBlind(a, v, t)
     \/ \E a \in Agents : PreflightPass(a)
     \/ \E a \in Agents : PreflightBlock(a)
@@ -266,7 +285,7 @@ InvBlindBeforeCommit ==
 
 InvAcknowledgedCommitPersists ==
     \A a \in ackedCommits :
-        /\ leaseState[a] \in {"COMMITTED_BLIND", "PREFLIGHT_VERIFIED", "BLOCKED_FP", "FINALIZED"}
+        /\ (leaseState[a] \in {"COMMITTED_BLIND", "PREFLIGHT_VERIFIED", "BLOCKED_FP", "FINALIZED"} \/ revoked[a])
         /\ originalVerdict[a] # "NONE"
 
 InvMatchingIndependentQuorum ==
@@ -281,7 +300,7 @@ InvCleanRevisionClearsDraft ==
         (leaseState[a] = "FINALIZED" /\ verdict[a] = "CLEAN") => ~hasDraft[a]
 
 InvRevokedHoldsNoBlindLease ==
-    \A a \in Agents : revoked[a] => leaseState[a] # "CLAIMED_BLIND"
+    \A a \in Agents : revoked[a] => leaseState[a] \notin {"CLAIMED_BLIND", "COMMITTED_BLIND", "PREFLIGHT_VERIFIED", "BLOCKED_FP"}
 
 InvEventConsistency ==
     durableEvents = persistedVersion
