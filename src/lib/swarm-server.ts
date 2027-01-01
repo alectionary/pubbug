@@ -45,11 +45,13 @@ import {
   commitMissionServer,
   fetchAllStoredMissionsServer,
   getMissionServer,
+  IdempotencyReplaySignal,
   listMissionsServer,
   persistMissionVersioned,
   renewMissionLeaseServer,
   submitMissionReadingServer,
   type LeaseAuthContext,
+  type TransactionalIdempotency,
   type TransactionalMissionEvent,
 } from "./missions-server";
 import { getProcessSingleton, setBoundedLru } from "./process-cache";
@@ -239,11 +241,11 @@ export async function runWithIdempotency<T>(
     requestDigest: string;
     statusCode?: number | undefined;
   },
-  fn: () => Promise<T>,
+  fn: (txIdempotency?: TransactionalIdempotency) => Promise<T>,
 ): Promise<{ result: T; statusCode: number; replayed: boolean }> {
   const opId = (options.operationId || "").trim().slice(0, 120);
   if (!opId) {
-    const result = await fn();
+    const result = await fn(undefined);
     return { result, statusCode: options.statusCode ?? 200, replayed: false };
   }
   const pKey = options.principalKey.trim().slice(0, 120) || "anon";
@@ -326,10 +328,24 @@ export async function runWithIdempotency<T>(
       } catch {}
     };
 
+    const txIdem: TransactionalIdempotency = {
+      principalKey: pKey,
+      operationId: opId,
+      requestDigest: options.requestDigest,
+      statusCode: options.statusCode ?? 200,
+    };
+
     let result: T;
     try {
-      result = await fn();
+      result = await fn(txIdem);
     } catch (err) {
+      if (err instanceof IdempotencyReplaySignal) {
+        return {
+          result: err.response as T,
+          statusCode: err.statusCode,
+          replayed: true,
+        };
+      }
       await abortReservation();
       throw err;
     }
@@ -351,7 +367,6 @@ export async function runWithIdempotency<T>(
         responseJson: result,
       });
     } catch {
-      await abortReservation();
       throw new MissionTransitionError(
         "STORE_UNAVAILABLE",
         "Durable idempotency receipt store unavailable.",
@@ -366,7 +381,6 @@ export async function runWithIdempotency<T>(
       );
     }
     if (!putRes.ok) {
-      await abortReservation();
       throw new MissionTransitionError(
         "STORE_UNAVAILABLE",
         `Unable to store idempotency receipt (HTTP ${putRes.status}).`,
@@ -416,7 +430,7 @@ export async function runWithIdempotency<T>(
   }
   swarmState.idempotencyInFlight.set(memKey, options.requestDigest);
   try {
-    const result = await fn();
+    const result = await fn(undefined);
     if (result === null || result === undefined) {
       return { result, statusCode: 404, replayed: false };
     }
@@ -1426,10 +1440,47 @@ export async function claimSwarmWorkServer(
     capabilities: input.capabilities,
   });
 
-  const runClaim = async () => {
+  const runClaim = async (txIdem?: TransactionalIdempotency) => {
     const ttlMs = input.ttl_minutes ? input.ttl_minutes * 60_000 : undefined;
     const maxAttempts = 6;
     const snapIdx = getSnapshotIndex();
+    const avoidSameFamily = input.avoid_same_family !== false;
+    const maxConcurrent = Math.max(
+      1,
+      Math.min(10, input.max_concurrent_leases ?? SWARM_DEFAULT_MAX_CONCURRENT_LEASES),
+    );
+
+    const isFreshMissionEligibleForQueue = (m: VerificationMission): boolean => {
+      if (m.state === "HUMAN_VERIFIED") return false;
+      const activeStates = new Set([
+        "CLAIMED_BLIND",
+        "COMMITTED_BLIND",
+        "PREFLIGHT_VERIFIED",
+        "BLOCKED_FP",
+        "FINALIZED",
+      ]);
+      if (
+        m.leases.some(
+          (l) => l.principal.agent_id === principal.agent_id && activeStates.has(l.state),
+        )
+      ) {
+        return false;
+      }
+      const activeBlindCount = m.leases.filter((l) => l.state === "CLAIMED_BLIND").length;
+      if (activeBlindCount >= maxConcurrent) return false;
+      if (
+        avoidSameFamily &&
+        principal.model_family !== "unknown" &&
+        m.leases.some(
+          (l) =>
+            l.principal.model_family === principal.model_family &&
+            activeStates.has(l.state),
+        )
+      ) {
+        return false;
+      }
+      return true;
+    };
 
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       const now = Date.now();
@@ -1466,8 +1517,18 @@ export async function claimSwarmWorkServer(
         const directId = missionIdForPaper(normDoi, location);
         const directHit = await getMissionServer(directId);
         const snapPaper = snapIdx.byKey.get(normDoi.toLowerCase());
-        if (directHit && directHit.state !== "HUMAN_VERIFIED") {
-          targetMission = directHit;
+        if (directHit) {
+          if (directHit.state !== "HUMAN_VERIFIED") {
+            targetMission = directHit;
+          } else {
+            const existingList = await listMissionsServer({ doi: normDoi, limit: 5 });
+            const match = existingList.find(
+              (x) => x.quorum.mission_state !== "HUMAN_VERIFIED",
+            );
+            if (!match) return null;
+            targetMission = await getMissionServer(match.mission.mission_id);
+            if (!targetMission || targetMission.state === "HUMAN_VERIFIED") return null;
+          }
         } else {
           const existingList = await listMissionsServer({ doi: normDoi, limit: 5 });
           const match = existingList.find(
@@ -1521,37 +1582,40 @@ export async function claimSwarmWorkServer(
           modelFamily: principal.model_family,
           avoidSameFamily: input.avoid_same_family,
           maxConcurrentLeases: input.max_concurrent_leases,
-          limit: 15,
+          limit: 25,
         });
-        const chosen = queue.items[0];
-        if (!chosen) return null;
-
-        if (chosen.mission_id) {
-          targetMission = await getMissionServer(chosen.mission_id);
-        }
-        if (!targetMission) {
+        for (const candidate of queue.items) {
+          let freshMission: VerificationMission | null = null;
+          if (candidate.mission_id) {
+            freshMission = await getMissionServer(candidate.mission_id);
+          }
           const location = "Primary Results, Methods & Source Data";
-          const directId = missionIdForPaper(chosen.doi, location);
-          const directHit = await getMissionServer(directId);
-          if (directHit && directHit.state !== "HUMAN_VERIFIED") {
-            targetMission = directHit;
+          const directId = missionIdForPaper(candidate.doi, location);
+          if (!freshMission) {
+            freshMission = await getMissionServer(directId);
+          }
+          if (freshMission) {
+            if (!isFreshMissionEligibleForQueue(freshMission)) {
+              continue;
+            }
+            targetMission = freshMission;
           } else {
             const paperIds = paperIdsForWork({
-              doi: chosen.doi,
-              pmid: chosen.pmid || undefined,
-              pmcid: chosen.pmcid || undefined,
+              doi: candidate.doi,
+              pmid: candidate.pmid || undefined,
+              pmcid: candidate.pmcid || undefined,
             });
             targetMission = {
               mission_id: directId,
               paper_id: paperIds[0] || null,
-              doi: chosen.doi,
-              title: chosen.title || chosen.doi,
-              journal: chosen.journal || "",
-              target_scope: `Independent first-principles audit of ${chosen.doi} (primary paper, tables, and source data).`,
+              doi: candidate.doi,
+              title: candidate.title || candidate.doi,
+              journal: candidate.journal || "",
+              target_scope: `Independent first-principles audit of ${candidate.doi} (primary paper, tables, and source data).`,
               location,
-              source_url: chosen.doi.startsWith("10.")
-                ? `https://doi.org/${encodeURIComponent(chosen.doi)}`
-                : chosen.paper_url,
+              source_url: candidate.doi.startsWith("10.")
+                ? `https://doi.org/${encodeURIComponent(candidate.doi)}`
+                : candidate.paper_url,
               persisted_version: 0,
               created_at: now,
               updated_at: now,
@@ -1559,13 +1623,15 @@ export async function claimSwarmWorkServer(
               leases: [],
             };
           }
+          assignmentMeta = {
+            priority_tier: candidate.priority_tier,
+            pmid: candidate.pmid,
+            pmcid: candidate.pmcid,
+            year: candidate.year,
+          };
+          break;
         }
-        assignmentMeta = {
-          priority_tier: chosen.priority_tier,
-          pmid: chosen.pmid,
-          pmcid: chosen.pmcid,
-          year: chosen.year,
-        };
+        if (!targetMission) return null;
       }
 
       const expectedVersion = targetMission.persisted_version ?? 0;
@@ -1596,6 +1662,7 @@ export async function claimSwarmWorkServer(
           ip,
           txEvent,
           { account: verifiedAccount || undefined, tokenEpoch: input.token_epoch },
+          txIdem,
         );
         if (!hasStoreConfig()) {
           recordMemoryEvent({
@@ -1686,7 +1753,12 @@ export async function claimSwarmWorkServer(
           source: input.source ?? null,
           exclude_source: input.exclude_source ?? null,
           min_sources: input.min_sources ?? null,
+          avoid_same_family: input.avoid_same_family ?? true,
+          max_concurrent_leases: input.max_concurrent_leases ?? SWARM_DEFAULT_MAX_CONCURRENT_LEASES,
+          client: input.client ?? "swarm-agent",
           model: input.model,
+          recorded_model_family: input.recorded_model_family ?? null,
+          capabilities: input.capabilities ?? [],
           ttl_minutes: input.ttl_minutes ?? null,
         }),
         statusCode: 201,
@@ -1735,7 +1807,7 @@ export async function heartbeatSwarmLeaseServer(
   };
   const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
   if (!pre) return null;
-  const runHeartbeat = async () => {
+  const runHeartbeat = async (txIdem?: TransactionalIdempotency) => {
     const result = await renewMissionLeaseServer(
       input.mission_id,
       input.lease_id,
@@ -1752,6 +1824,7 @@ export async function heartbeatSwarmLeaseServer(
           model_family: family,
         },
       }),
+      txIdem,
     );
     if (!result) return null;
     if (!hasStoreConfig()) {
@@ -1785,7 +1858,7 @@ export async function heartbeatSwarmLeaseServer(
   if (input.idempotency_key) {
     const wrapped = await runWithIdempotency(
       {
-        principalKey: auth?.passport?.handle || input.lease_id,
+        principalKey: auth?.passport?.handle ? "agent:" + auth.passport.handle : "lease:" + input.lease_id,
         operationId: input.idempotency_key,
         requestDigest: computeOperationDigest("swarm_heartbeat", {
           mission_id: input.mission_id,
@@ -1797,7 +1870,7 @@ export async function heartbeatSwarmLeaseServer(
     );
     return wrapped.result;
   }
-  return runHeartbeat();
+  return runHeartbeat(undefined);
 }
 
 export async function commitSwarmReadingServer(
@@ -1825,7 +1898,7 @@ export async function commitSwarmReadingServer(
   };
   const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
   if (!pre) return null;
-  const runCommit = async () => {
+  const runCommit = async (txIdem?: TransactionalIdempotency) => {
     const existing = await getMissionServer(input.mission_id);
     if (!existing) return null;
     const externalLinks = await getExternalAuditLinksForPaper(existing.doi);
@@ -1847,6 +1920,7 @@ export async function commitSwarmReadingServer(
           ...(hasOtherBlindLeases ? { verdict_withheld: true } : { verdict: input.verdict }),
         },
       }),
+      txIdem,
     );
     if (!committed) return null;
     if (!hasStoreConfig()) {
@@ -1917,7 +1991,7 @@ export async function submitSwarmReadingServer(
   };
   const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
   if (!pre) return null;
-  const runSubmit = async () => {
+  const runSubmit = async (txIdem?: TransactionalIdempotency) => {
     const result = await submitMissionReadingServer(
       input,
       ip,
@@ -1952,6 +2026,7 @@ export async function submitSwarmReadingServer(
           },
         };
       },
+      txIdem,
     );
     if (!result) return null;
     if (!hasStoreConfig()) {
@@ -2040,7 +2115,7 @@ export async function releaseSwarmLeaseServer(
   };
   const pre = await preAuthorizeSwarmLease(input.mission_id, input.lease_id, effectiveAuth);
   if (!pre) return null;
-  const runRelease = async () => {
+  const runRelease = async (txIdem?: TransactionalIdempotency) => {
     const existing = await getMissionServer(input.mission_id);
     if (!existing) return null;
     const released = await abandonMissionServer(
@@ -2056,6 +2131,7 @@ export async function releaseSwarmLeaseServer(
         summary: `Released blind lease on ${mission.doi} back to swarm queue (${input.reason || "released_by_worker"}).`,
         payload: { reason: input.reason || "released_by_worker" },
       }),
+      txIdem,
     );
     if (!released) return null;
     if (!hasStoreConfig()) {
@@ -2081,7 +2157,7 @@ export async function releaseSwarmLeaseServer(
   if (input.idempotency_key) {
     const wrapped = await runWithIdempotency(
       {
-        principalKey: auth?.passport?.handle || input.lease_id,
+        principalKey: auth?.passport?.handle ? "agent:" + auth.passport.handle : "lease:" + input.lease_id,
         operationId: input.idempotency_key,
         requestDigest: computeOperationDigest("swarm_release", {
           mission_id: input.mission_id,
@@ -2093,7 +2169,7 @@ export async function releaseSwarmLeaseServer(
     );
     return wrapped.result;
   }
-  return runRelease();
+  return runRelease(undefined);
 }
 
 async function fetchStoreSummary(): Promise<StoreSummaryResponse | null> {

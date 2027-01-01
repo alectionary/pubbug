@@ -57,6 +57,25 @@ export type TransactionalMissionEvent = {
   payload?: Record<string, unknown> | undefined;
 };
 
+export type TransactionalIdempotency = {
+  principalKey: string;
+  operationId: string;
+  requestDigest: string;
+  statusCode?: number | undefined;
+};
+
+export class IdempotencyReplaySignal extends Error {
+  readonly statusCode: number;
+  readonly response: unknown;
+
+  constructor(statusCode: number, response: unknown) {
+    super("Idempotent operation already committed.");
+    this.name = "IdempotencyReplaySignal";
+    this.statusCode = statusCode;
+    this.response = response;
+  }
+}
+
 type MissionsRuntimeState = {
   memoryMissions: Map<string, VerificationMission>;
   missionsEpoch: number;
@@ -200,6 +219,7 @@ export async function persistMissionVersioned(
   ip = "local",
   txEvent?: TransactionalMissionEvent,
   actorFence?: { account?: string | undefined; tokenEpoch?: number | undefined },
+  txIdempotency?: TransactionalIdempotency,
 ): Promise<{ mission: VerificationMission; persistedVersion: number; eventId: number | null }> {
   if (hasStoreConfig()) {
     const payload: Record<string, unknown> = {
@@ -212,6 +232,14 @@ export async function persistMissionVersioned(
     if (actorFence?.account) payload.actorAccount = actorFence.account;
     if (actorFence?.tokenEpoch && actorFence.tokenEpoch > 0) {
       payload.actorTokenEpoch = actorFence.tokenEpoch;
+    }
+    if (txIdempotency) {
+      payload.idempotency = {
+        principalKey: txIdempotency.principalKey,
+        operationId: txIdempotency.operationId,
+        requestDigest: txIdempotency.requestDigest,
+        statusCode: txIdempotency.statusCode ?? 200,
+      };
     }
 
     let res: Response;
@@ -228,6 +256,9 @@ export async function persistMissionVersioned(
       mission?: VerificationMission;
       persistedVersion?: number;
       eventId?: number | null;
+      replayed?: boolean;
+      statusCode?: number;
+      response?: unknown;
       error?: string;
     };
     if (!res.ok) {
@@ -263,6 +294,12 @@ export async function persistMissionVersioned(
         "STORE_UNAVAILABLE",
         body.error || `Durable store rejected write with HTTP ${res.status}.`,
         res.status >= 500 ? 503 : res.status,
+      );
+    }
+    if (body.replayed) {
+      throw new IdempotencyReplaySignal(
+        typeof body.statusCode === "number" ? body.statusCode : 200,
+        body.response,
       );
     }
     if (
@@ -512,8 +549,18 @@ export async function claimMissionServer(
       const location = input.location?.trim() || "Primary Results & Methods";
       const directId = missionIdForPaper(normDoi, location);
       const directMission = await getMissionServer(directId);
-      if (directMission && directMission.state !== "HUMAN_VERIFIED") {
-        target = directMission;
+      if (directMission) {
+        if (directMission.state !== "HUMAN_VERIFIED") {
+          target = directMission;
+        } else {
+          const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
+          const match = existing.find((x) => x.quorum.mission_state !== "HUMAN_VERIFIED");
+          if (match) {
+            target = await getMissionServer(match.mission.mission_id);
+          } else {
+            return null;
+          }
+        }
       } else {
         const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
         const match = existing.find((x) => x.quorum.mission_state !== "HUMAN_VERIFIED");
@@ -602,7 +649,13 @@ export async function claimMissionServer(
         mission,
         expectedVersion,
         ip,
-        undefined,
+        {
+          kind: "mission_claimed",
+          actor: lease.principal.account || lease.principal.agent_id,
+          modelFamily: lease.principal.model_family,
+          summary: `${lease.principal.account || lease.principal.agent_id} (${lease.principal.model_family}) claimed a blind audit lease on ${mission.doi}.`,
+          payload: { model_family: lease.principal.model_family },
+        },
         input.token_epoch
           ? { account: lease.principal.account, tokenEpoch: input.token_epoch }
           : undefined,
@@ -634,6 +687,7 @@ export async function renewMissionLeaseServer(
   ip = "local",
   auth?: LeaseAuthContext,
   buildEvent?: (mission: VerificationMission, leaseExpiresAt: number, actor: string, family: string) => TransactionalMissionEvent,
+  txIdempotency?: TransactionalIdempotency,
 ) {
   for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
     const existing = await getMissionServer(missionId);
@@ -660,6 +714,7 @@ export async function renewMissionLeaseServer(
         lease.principal.account
           ? { account: lease.principal.account, tokenEpoch: lease.token_epoch }
           : undefined,
+        txIdempotency,
       );
       return {
         mission: buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id }),
@@ -701,6 +756,7 @@ export async function commitMissionServer(
   externalAuditLinks?: Array<{ source: string; detail: string; topic: string; url: string; live?: boolean }>,
   auth?: LeaseAuthContext,
   buildEvent?: (mission: VerificationMission, commitHash: string, actor: string, family: string, hasOtherBlindLeases: boolean) => TransactionalMissionEvent,
+  txIdempotency?: TransactionalIdempotency,
 ) {
   for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
     const existing = await getMissionServer(input.mission_id);
@@ -730,6 +786,7 @@ export async function commitMissionServer(
         lease.principal.account
           ? { account: lease.principal.account, tokenEpoch: lease.token_epoch }
           : undefined,
+        txIdempotency,
       );
       const comm = await community().catch(() => null);
       const record = buildPaperRecord({
@@ -785,6 +842,7 @@ export async function submitMissionReadingServer(
     actor: string;
     family: string;
   }) => TransactionalMissionEvent,
+  txIdempotency?: TransactionalIdempotency,
 ) {
   let cachedPreflight: Awaited<ReturnType<typeof runAntiFalsePositivePreflight>> | null = null;
   let preflightComputedForCommitHash = "";
@@ -922,6 +980,7 @@ export async function submitMissionReadingServer(
                   tokenEpoch: leaseAfterRevise.token_epoch,
                 }
               : undefined,
+            txIdempotency,
           );
           return {
             finalized: false,
@@ -975,6 +1034,7 @@ export async function submitMissionReadingServer(
               tokenEpoch: finalized.lease.token_epoch,
             }
           : undefined,
+        txIdempotency,
       );
     } catch (err) {
       if (
@@ -1044,6 +1104,7 @@ export async function abandonMissionServer(
   ip = "local",
   auth?: LeaseAuthContext,
   buildEvent?: (mission: VerificationMission, actor: string, family: string) => TransactionalMissionEvent,
+  txIdempotency?: TransactionalIdempotency,
 ) {
   for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
     const existing = await getMissionServer(missionId);
@@ -1070,6 +1131,7 @@ export async function abandonMissionServer(
               tokenEpoch: targetLease.token_epoch,
             }
           : undefined,
+        txIdempotency,
       );
       return {
         abandoned: true,
@@ -1107,7 +1169,13 @@ export async function humanVerifyMissionServer(
     const expectedVersion = existing.persisted_version ?? 0;
     const updated = humanVerifyMission(existing, reviewerHandle, note, Date.now());
     try {
-      const saved = await persistMissionVersioned(updated, expectedVersion, ip);
+      const saved = await persistMissionVersioned(updated, expectedVersion, ip, {
+        kind: "mission_human_verified",
+        actor: reviewerHandle,
+        modelFamily: "human",
+        summary: `Human reviewer @${reviewerHandle} verified mission on ${updated.doi}.`,
+        payload: { reviewer: reviewerHandle },
+      });
       return buildBlindedMissionView(saved.mission, { publicReveal: true });
     } catch (err) {
       if (

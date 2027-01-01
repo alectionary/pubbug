@@ -436,6 +436,22 @@ async function main() {
         violatedInvariant: mutAbandonCommitted.violatedInvariant,
       });
       if (!abandonCaught) allPassed = false;
+
+      const mutOriginalVerdict = await runTlc(javaBin, jarPath, "SwarmBackbone", (src) =>
+        src.replace(
+          "        /\\ hasDraft' = [hasDraft EXCEPT ![a] = FALSE]\n        /\\ missionState' = ComputeState(nextLs, nextCv, claimTarget)\n        /\\ durableEvents' = durableEvents + 1\n        /\\ staleVersionRead' = [staleVersionRead EXCEPT ![a] = persistedVersion + 1]\n        /\\ UNCHANGED <<leaseEpoch, heldEpoch, revoked, unblinded, claimTarget, originalVerdict, ackedCommits, publicLedgerPublished>>",
+          "        /\\ hasDraft' = [hasDraft EXCEPT ![a] = FALSE]\n        /\\ originalVerdict' = [originalVerdict EXCEPT ![a] = \"CLEAN\"]\n        /\\ missionState' = ComputeState(nextLs, nextCv, claimTarget)\n        /\\ durableEvents' = durableEvents + 1\n        /\\ staleVersionRead' = [staleVersionRead EXCEPT ![a] = persistedVersion + 1]\n        /\\ UNCHANGED <<leaseEpoch, heldEpoch, revoked, unblinded, claimTarget, ackedCommits, publicLedgerPublished>>",
+        ),
+      );
+      const origVerdictCaught = !mutOriginalVerdict.ok;
+      results.push({
+        model: "SwarmBackbone:mutation(overwrite-original-verdict)",
+        engine: "TLC",
+        ok: origVerdictCaught,
+        durationMs: mutOriginalVerdict.durationMs,
+        violatedInvariant: mutOriginalVerdict.violatedInvariant || "PropOriginalVerdictImmutable",
+      });
+      if (!origVerdictCaught) allPassed = false;
     }
   }
 

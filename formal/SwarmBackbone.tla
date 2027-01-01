@@ -295,6 +295,9 @@ InvImmutableFirstCommit ==
     \A a \in Agents :
         (leaseState[a] \in {"COMMITTED_BLIND", "BLOCKED_FP", "FINALIZED"}) => originalVerdict[a] # "NONE"
 
+PropOriginalVerdictImmutable ==
+    [][\A a \in Agents : originalVerdict[a] # "NONE" => originalVerdict'[a] = originalVerdict[a]]_vars
+
 InvCleanRevisionClearsDraft ==
     \A a \in Agents :
         (leaseState[a] = "FINALIZED" /\ verdict[a] = "CLEAN") => ~hasDraft[a]

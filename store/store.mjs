@@ -92,21 +92,83 @@ const agentAccountCols = db.prepare("PRAGMA table_info(agent_accounts)").all();
 if (!agentAccountCols.some((c) => c.name === "token_epoch")) {
   db.exec("ALTER TABLE agent_accounts ADD COLUMN token_epoch INTEGER NOT NULL DEFAULT 1");
 }
-const existingMissionsForBackfill = db.prepare("SELECT mission_id,doi,payload,updated_at FROM missions").all();
+function cleanClaimSegSql(val) {
+  return String(val || "")
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase()
+    .replace(/\bfigs?\.\s*/g, "figure-")
+    .replace(/\bfigures?\s+/g, "figure-")
+    .replace(/\btabs?\.\s*/g, "table-")
+    .replace(/\btables?\s+/g, "table-")
+    .replace(/\bsupp(?:lementary|lement)?\b\.?\s*/g, "supplement-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+}
+function normClaimKeySql(loc, target) {
+  const locN = cleanClaimSegSql(loc);
+  const tgtN = target && String(target).trim() ? cleanClaimSegSql(target) : "";
+  const combined = tgtN && tgtN !== locN ? `${locN}::${tgtN}` : locN;
+  if (combined.length <= 120) return combined;
+  return `${combined.slice(0, 96)}:${createHash("sha256").update(combined).digest("hex").slice(0, 16)}`;
+}
+function recomputeMissionStateSql(parsedM) {
+  if (parsedM?.human_verified_by && parsedM?.human_verified_at) return "HUMAN_VERIFIED";
+  const leases = Array.isArray(parsedM?.leases) ? parsedM.leases : [];
+  const finalized = leases.filter((l) => l && l.state === "FINALIZED" && l.commit);
+  const disc = finalized.filter((l) => l.commit.verdict === "discrepancy");
+  const clean = finalized.filter((l) => l.commit.verdict === "clean");
+  if (disc.length > 0 && clean.length > 0) return "DISPUTED";
+  const familiesByKey = new Map();
+  let corroborated = false;
+  for (const l of disc) {
+    const fam = String(l.principal?.model_family || "unknown");
+    if (fam === "unknown") continue;
+    const key = l.commit.claim_key || normClaimKeySql(l.commit.location, l.commit.claim_target);
+    if (!key) continue;
+    const set = familiesByKey.get(key) || new Set();
+    set.add(fam);
+    familiesByKey.set(key, set);
+    if (set.size >= 2) {
+      corroborated = true;
+      break;
+    }
+  }
+  if (corroborated) return "CORROBORATED";
+  const cleanFams = new Set(
+    clean.map((l) => String(l.principal?.model_family || "unknown")).filter((f) => f !== "unknown"),
+  );
+  if (cleanFams.size >= 2) return "CLOSED_CLEAN";
+  const active = leases.some(
+    (l) =>
+      l &&
+      (l.state === "CLAIMED_BLIND" ||
+        l.state === "COMMITTED_BLIND" ||
+        l.state === "PREFLIGHT_VERIFIED" ||
+        l.state === "BLOCKED_FP" ||
+        l.state === "FINALIZED"),
+  );
+  return active ? "IN_PROGRESS" : "OPEN";
+}
+const existingMissionsForBackfill = db.prepare("SELECT mission_id,doi,state,payload,updated_at FROM missions").all();
 if (existingMissionsForBackfill.length > 0) {
   const backfillLease = db.prepare(
     "INSERT OR IGNORE INTO swarm_leases(lease_id,mission_id,paper_key,agent_id,account,model_family,lease_token_hash,lease_epoch,token_epoch,state,expires_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
   );
+  const updateMissionState = db.prepare(
+    "UPDATE missions SET state=?, payload=? WHERE mission_id=?",
+  );
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const row of existingMissionsForBackfill) {
-      let parsedM;
-      try {
-        parsedM = JSON.parse(row.payload);
-      } catch {
-        continue;
+      const parsedM = JSON.parse(row.payload);
+      if (!parsedM || typeof parsedM !== "object") continue;
+      const reconciledState = recomputeMissionStateSql(parsedM);
+      if (reconciledState !== parsedM.state || reconciledState !== row.state) {
+        parsedM.state = reconciledState;
+        updateMissionState.run(reconciledState, JSON.stringify(parsedM), String(row.mission_id));
       }
-      if (!Array.isArray(parsedM?.leases)) continue;
+      if (!Array.isArray(parsedM.leases)) continue;
       const pKey = String(row.doi || parsedM.doi || "").trim().toLowerCase();
       const rowUpdated = Number(row.updated_at) || Date.now();
       for (const lease of parsedM.leases) {
@@ -129,10 +191,11 @@ if (existingMissionsForBackfill.length > 0) {
       }
     }
     db.exec("COMMIT");
-  } catch {
+  } catch (err) {
     try {
       db.exec("ROLLBACK");
     } catch {}
+    throw err;
   }
 }
 const monitor = monitoring(db);
@@ -1343,6 +1406,25 @@ async function run({
           sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
         }
       }
+      if (idempotency && typeof idempotency === "object" && idempotency.principalKey && idempotency.operationId) {
+        const idemPKey = String(idempotency.principalKey).trim().slice(0, 120);
+        const idemOpId = String(idempotency.operationId).trim().slice(0, 120);
+        const idemDigest = String(idempotency.requestDigest || "").trim().slice(0, 128);
+        const idemCode = Math.max(100, Math.min(599, Number(idempotency.statusCode) || 200));
+        if (idemPKey && idemOpId && idemDigest) {
+          const fallbackReceipt = JSON.stringify({
+            __committed_fallback: true,
+            schema: "pubbug.swarm.v1",
+            mission_id: cleanId,
+            mission_state: cleanState,
+            persisted_version: savedVersion,
+            event_id: savedEventId,
+          });
+          sql(
+            "INSERT INTO swarm_idempotency(principal_key,operation_id,request_digest,status_code,response_json,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(principal_key,operation_id) DO UPDATE SET status_code=excluded.status_code, response_json=excluded.response_json, created_at=excluded.created_at WHERE swarm_idempotency.response_json='__IN_FLIGHT__'",
+          ).run(idemPKey, idemOpId, idemDigest, idemCode, fallbackReceipt, now);
+        }
+      }
       db.exec("COMMIT");
       return { mission: toStore, persistedVersion: savedVersion, eventId: savedEventId };
     } catch (err) {
@@ -1404,6 +1486,13 @@ async function run({
           db.exec("COMMIT");
           return { status: "acquired" };
         }
+        if (
+          existing.response_json.includes('"__committed_fallback":true') &&
+          now - (Number(existing.created_at) || 0) < 150
+        ) {
+          db.exec("ROLLBACK");
+          return { status: "in_flight" };
+        }
         db.exec("ROLLBACK");
         return {
           status: "replayed",
@@ -1455,7 +1544,10 @@ async function run({
           db.exec("ROLLBACK");
           fail("Idempotency key reused with a different request payload.", 409);
         }
-        if (existing.response_json === "__IN_FLIGHT__") {
+        if (
+          existing.response_json === "__IN_FLIGHT__" ||
+          existing.response_json.includes('"__committed_fallback":true')
+        ) {
           sql(
             "UPDATE swarm_idempotency SET status_code=?, response_json=?, created_at=? WHERE principal_key=? AND operation_id=?",
           ).run(code, serialized, now, pKey, opId);

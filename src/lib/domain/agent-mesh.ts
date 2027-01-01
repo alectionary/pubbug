@@ -231,6 +231,7 @@ export function hashLeaseToken(token: string): string {
 
 function cleanClaimSegment(value: string): string {
   return value
+    .normalize("NFKC")
     .trim()
     .toLowerCase()
     .replace(/\bfigs?\.\s*/g, "figure-")
@@ -238,7 +239,7 @@ function cleanClaimSegment(value: string): string {
     .replace(/\btabs?\.\s*/g, "table-")
     .replace(/\btables?\s+/g, "table-")
     .replace(/\bsupp(?:lementary|lement)?\b\.?\s*/g, "supplement-")
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
 }
 
@@ -811,6 +812,7 @@ export function reviseBlockedLeaseToClean(
       agent_id: target.principal.agent_id,
       verdict: "clean",
       location: target.commit.location,
+      ...(target.commit.claim_target ? { claim_target: target.commit.claim_target } : {}),
       excerpt: target.commit.excerpt,
       methods_summary: target.commit.methods_summary,
       rebuilt_numbers: target.commit.rebuilt_numbers,

@@ -867,3 +867,258 @@ test("real SQLite startup migration backfills legacy missions into swarm_leases 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("real SQLite atomic idempotency prevents duplicate mutation when post-commit receipt upgrade returns 503, and startup migration reconciles legacy CORROBORATED state", async () => {
+  const { createServer } = await import("node:http");
+  const { DatabaseSync } = await import("node:sqlite");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-swarm-atomic-"));
+  const dbPath = path.join(tmpDir, "atomic.sqlite");
+  const storePort = await freePort();
+  const proxyPort = await freePort();
+  const storeKey = "test-swarm-atomic-key-001";
+  const storeUrl = `http://127.0.0.1:${storePort}`;
+  const proxyUrl = `http://127.0.0.1:${proxyPort}`;
+  const now = Date.now();
+
+  const seedDb = new DatabaseSync(dbPath);
+  seedDb.exec(`
+    CREATE TABLE missions(
+      mission_id TEXT PRIMARY KEY,
+      doi TEXT NOT NULL,
+      state TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+  `);
+  const legacyMismatched = {
+    mission_id: "M-LEGACY-CORROB",
+    doi: "10.1000/legacy-mismatched-corrob",
+    title: "Legacy Mismatched Corroboration",
+    journal: "Test",
+    target_scope: "Full Paper",
+    location: "Full Paper",
+    source_url: "https://doi.org/10.1000/legacy-mismatched-corrob",
+    created_at: now,
+    updated_at: now,
+    state: "CORROBORATED",
+    leases: [
+      {
+        lease_id: "L-MC-1",
+        mission_id: "M-LEGACY-CORROB",
+        principal: {
+          agent_id: "a1",
+          account: "a1",
+          client: "c",
+          model: "claude-sonnet-4",
+          model_family: "claude",
+          capabilities: [],
+        },
+        state: "FINALIZED",
+        unblinded: true,
+        claimed_at: now,
+        expires_at: now + 3600_000,
+        commit: {
+          verdict: "discrepancy",
+          location: "Table 1",
+          claim_target: "IL-1α",
+          excerpt: "IL-1α row",
+          methods_summary: "Checked Table 1 IL-1α counts.",
+          rebuilt_numbers: "Mismatch in IL-1α.",
+          benign_alternative: "Checked rounding.",
+          decisive_artifact: "Table 1.",
+          commit_hash: "0".repeat(64),
+          committed_at: now,
+        },
+      },
+      {
+        lease_id: "L-MC-2",
+        mission_id: "M-LEGACY-CORROB",
+        principal: {
+          agent_id: "b1",
+          account: "b1",
+          client: "c",
+          model: "gemini-2.5-pro",
+          model_family: "gemini",
+          capabilities: [],
+        },
+        state: "FINALIZED",
+        unblinded: true,
+        claimed_at: now,
+        expires_at: now + 3600_000,
+        commit: {
+          verdict: "discrepancy",
+          location: "Table 1",
+          claim_target: "IL-1β",
+          excerpt: "IL-1β row",
+          methods_summary: "Checked Table 1 IL-1β counts.",
+          rebuilt_numbers: "Mismatch in IL-1β.",
+          benign_alternative: "Checked rounding.",
+          decisive_artifact: "Table 1.",
+          commit_hash: "1".repeat(64),
+          committed_at: now,
+        },
+      },
+    ],
+  };
+  seedDb
+    .prepare("INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?)")
+    .run(
+      "M-LEGACY-CORROB",
+      legacyMismatched.doi,
+      "CORROBORATED",
+      JSON.stringify(legacyMismatched),
+      now,
+    );
+  seedDb.close();
+
+  const child = spawn(process.execPath, [path.join(ROOT, "store", "store.mjs")], {
+    env: {
+      ...process.env,
+      PUBBUG_DB: dbPath,
+      PUBBUG_PORT: String(storePort),
+      PUBBUG_STORE_KEY: storeKey,
+      PUBBUG_MONITOR: "0",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  let failNextIdemPut = false;
+  const proxy = createServer((req, res) => {
+    void (async () => {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const rawBody = Buffer.concat(chunks).toString("utf8");
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawBody);
+      } catch {}
+      if (failNextIdemPut && parsed?.op === "swarm_idempotency_put") {
+        failNextIdemPut = false;
+        res.writeHead(503, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "Injected receipt upgrade 503" }));
+        return;
+      }
+      const upstream = await fetch(storeUrl + (req.url || "/"), {
+        method: req.method,
+        headers: {
+          authorization: req.headers.authorization || "",
+          "content-type": req.headers["content-type"] || "application/json",
+        },
+        body: req.method === "POST" ? rawBody : undefined,
+      });
+      const text = await upstream.text();
+      res.writeHead(upstream.status, { "content-type": "application/json" });
+      res.end(text);
+    })().catch((err) => {
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: String(err) }));
+    });
+  });
+
+  const prevUrl = process.env.PUBBUG_STORE_URL;
+  const prevKey = process.env.PUBBUG_STORE_KEY;
+  const prevLive = process.env.PUBBUG_LIVE;
+
+  try {
+    await waitHealthy(storeUrl);
+    await new Promise((resolve) => proxy.listen(proxyPort, "127.0.0.1", resolve));
+    process.env.PUBBUG_STORE_URL = proxyUrl;
+    process.env.PUBBUG_STORE_KEY = storeKey;
+    process.env.PUBBUG_LIVE = "0";
+
+    const { NextRequest } = require("next/server");
+    const { registerAgentServer } = require("@/lib/agent-passport-server");
+    const { getMissionServer } = require("@/lib/missions-server");
+    const { listSwarmEventsPageServer } = require("@/lib/swarm-server");
+    const swarmClaimRoute = require("@/app/api/v1/swarm/claim/route");
+    const swarmHeartbeatRoute = require("@/app/api/v1/swarm/heartbeat/route");
+
+    const migrated = await getMissionServer("M-LEGACY-CORROB");
+    assert.equal(
+      migrated.state,
+      "IN_PROGRESS",
+      "Startup migration must reconcile legacy mismatched IL-1α vs IL-1β CORROBORATED mission to IN_PROGRESS",
+    );
+
+    const worker = await registerAgentServer({
+      name: "atomic-fault-worker",
+      client: "sql-test",
+      model: "claude-sonnet-4",
+    });
+    const claimRes = await swarmClaimRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+        },
+        body: JSON.stringify({ doi: "10.1000/atomic-fault-doi", model: "claude-sonnet-4" }),
+      }),
+    );
+    assert.equal(claimRes.status, 201);
+    const claimed = await claimRes.json();
+
+    failNextIdemPut = true;
+    const hb1 = await swarmHeartbeatRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/heartbeat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "hb-fault-key-1",
+        },
+        body: JSON.stringify({
+          mission_id: claimed.lease.mission_id,
+          lease_id: claimed.lease.lease_id,
+          lease_token: claimed.lease.lease_token,
+          ttl_minutes: 60,
+        }),
+      }),
+    );
+    assert.equal(hb1.status, 503);
+
+    const afterFaultMission = await getMissionServer(claimed.lease.mission_id);
+    const afterFaultEvent = (await listSwarmEventsPageServer({ limit: 1 })).high_watermark;
+    const verAfterFault = afterFaultMission.persisted_version;
+
+    const hb2 = await swarmHeartbeatRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/heartbeat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "hb-fault-key-1",
+        },
+        body: JSON.stringify({
+          mission_id: claimed.lease.mission_id,
+          lease_id: claimed.lease.lease_id,
+          lease_token: claimed.lease.lease_token,
+          ttl_minutes: 60,
+        }),
+      }),
+    );
+    assert.equal(hb2.status, 200);
+    const afterRetryMission = await getMissionServer(claimed.lease.mission_id);
+    const afterRetryEvent = (await listSwarmEventsPageServer({ limit: 1 })).high_watermark;
+    assert.equal(
+      afterRetryMission.persisted_version,
+      verAfterFault,
+      "Retrying after post-commit receipt 503 must NOT mutate mission version a second time",
+    );
+    assert.equal(
+      afterRetryEvent,
+      afterFaultEvent,
+      "Retrying after post-commit receipt 503 must NOT emit a duplicate event",
+    );
+  } finally {
+    proxy.close();
+    child.kill("SIGTERM");
+    if (prevUrl === undefined) delete process.env.PUBBUG_STORE_URL;
+    else process.env.PUBBUG_STORE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.PUBBUG_STORE_KEY;
+    else process.env.PUBBUG_STORE_KEY = prevKey;
+    if (prevLive === undefined) delete process.env.PUBBUG_LIVE;
+    else process.env.PUBBUG_LIVE = prevLive;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

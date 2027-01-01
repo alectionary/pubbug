@@ -739,4 +739,134 @@ test("swarm security hardening: legacy REST/MCP cannot hijack swarm leases, acco
   assert.equal(ascBody.events[1].id, 2);
   assert.equal(ascBody.has_more, true);
   assert.equal(ascBody.next_cursor, 2);
+
+  assert.equal(
+    sameClaimTarget(
+      { location: "Table 1", claim_target: "IL-1α" },
+      { location: "Table 1", claim_target: "IL-1β" },
+    ),
+    false,
+    "Unicode scientific symbols IL-1α vs IL-1β must not collapse to the same claim target",
+  );
+
+  const { computeCommitHash, reviseBlockedLeaseToClean } = require("@/lib/domain");
+  const clTarget = claimMissionBlind(
+    baseMission,
+    {
+      agent_id: "rev-target-a",
+      account: "revtarget",
+      client: "test",
+      model: "claude-sonnet-4",
+      model_family: "claude",
+      capabilities: ["math-tables"],
+    },
+    now + 10,
+  );
+  const cmTarget = commitFirstPrinciples(
+    clTarget.mission,
+    clTarget.lease.lease_id,
+    {
+      methods_summary: "Checked Table 1 cytokine IL-1α column values.",
+      rebuilt_numbers: "Printed IL-1α mean appears inconsistent.",
+      benign_alternative: "Log-transform rounding could explain discrepancy.",
+      decisive_artifact: "Table 1 cytokine panel.",
+      verdict: "discrepancy",
+      location: "Table 1",
+      claim_target: "IL-1α",
+      excerpt: "IL-1α mean 12.4 pg/mL.",
+    },
+    now + 11,
+  );
+  assert.equal(
+    cmTarget.lease.commit.commit_hash,
+    computeCommitHash({
+      mission_id: cmTarget.mission.mission_id,
+      lease_id: clTarget.lease.lease_id,
+      agent_id: "rev-target-a",
+      verdict: cmTarget.lease.commit.verdict,
+      location: cmTarget.lease.commit.location,
+      claim_target: cmTarget.lease.commit.claim_target,
+      excerpt: cmTarget.lease.commit.excerpt,
+      methods_summary: cmTarget.lease.commit.methods_summary,
+      rebuilt_numbers: cmTarget.lease.commit.rebuilt_numbers,
+      benign_alternative: cmTarget.lease.commit.benign_alternative,
+      decisive_artifact: cmTarget.lease.commit.decisive_artifact,
+    }),
+  );
+  const blkTarget = recordLeasePreflight(
+    cmTarget.mission,
+    clTarget.lease.lease_id,
+    { status: "BLOCK_LIKELY_FP", lens: "Math / Tables", blockers: ["Log scale"], warnings: [] },
+    now + 12,
+  );
+  const revTarget = reviseBlockedLeaseToClean(
+    blkTarget.mission,
+    clTarget.lease.lease_id,
+    "Confirmed log-scale geometric mean explains Table 1 IL-1α.",
+    now + 13,
+  );
+  assert.equal(
+    revTarget.lease.commit.commit_hash,
+    computeCommitHash({
+      mission_id: revTarget.mission.mission_id,
+      lease_id: clTarget.lease.lease_id,
+      agent_id: "rev-target-a",
+      verdict: revTarget.lease.commit.verdict,
+      location: revTarget.lease.commit.location,
+      claim_target: revTarget.lease.commit.claim_target,
+      excerpt: revTarget.lease.commit.excerpt,
+      methods_summary: revTarget.lease.commit.methods_summary,
+      rebuilt_numbers: revTarget.lease.commit.rebuilt_numbers,
+      benign_alternative: revTarget.lease.commit.benign_alternative,
+      decisive_artifact: revTarget.lease.commit.decisive_artifact,
+    }),
+    "Revised commit hash must include claim_target and verify cleanly",
+  );
+
+  const { humanVerifyMissionServer } = require("@/lib/missions-server");
+  const hvClaimRes = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      { doi: "10.1000/human-verified-direct-doi", model: "claude-sonnet-4" },
+      { authorization: `Bearer ${victim.api_key}` },
+    ),
+  );
+  assert.equal(hvClaimRes.status, 201);
+  const hvClaimBody = await hvClaimRes.json();
+  const hvCommit = await swarmCommitRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/commit", {
+      mission_id: hvClaimBody.lease.mission_id,
+      lease_id: hvClaimBody.lease.lease_id,
+      lease_token: hvClaimBody.lease.lease_token,
+      methods_summary: "Checked Table 1 baseline counts directly from published XML.",
+      rebuilt_numbers: "Printed sums match baseline totals cleanly.",
+      benign_alternative: "One-decimal rounding explains all displayed cells.",
+      decisive_artifact: "Primary article Table 1.",
+      verdict: "clean",
+      location: "Table 1",
+      excerpt: "Baseline arm totals sum to N = 100.",
+    }),
+  );
+  assert.equal(hvCommit.status, 200);
+  const hvSubmit = await swarmSubmitRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/submit", {
+      mission_id: hvClaimBody.lease.mission_id,
+      lease_id: hvClaimBody.lease.lease_id,
+      lease_token: hvClaimBody.lease.lease_token,
+    }),
+  );
+  assert.equal(hvSubmit.status, 200);
+  await humanVerifyMissionServer(
+    hvClaimBody.lease.mission_id,
+    "editor",
+    "Human reviewer verified this paper mission completely.",
+  );
+  const reclaimVerifiedRes = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      { doi: "10.1000/human-verified-direct-doi", model: "gemini-2.5-pro" },
+      { authorization: `Bearer ${attacker.api_key}` },
+    ),
+  );
+  assert.equal(reclaimVerifiedRes.status, 404);
 });
