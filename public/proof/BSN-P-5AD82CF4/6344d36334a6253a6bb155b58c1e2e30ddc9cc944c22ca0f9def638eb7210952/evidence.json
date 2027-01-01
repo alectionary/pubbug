@@ -1,0 +1,355 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:55:17.870Z",
+  "findings": [
+    {
+      "title": "Main Figure 5c composite photocurrent equals 6.875 times pristine ZIS minus 0.853 across all 3,001 points",
+      "location": "Main Figure 5c (41467_2021_24511_MOESM3_ESM.xlsx, sheet 'Figure 5c', cols I and K, rows 7 to 3007)",
+      "published": "Independent transient photocurrent curves for ZIS and Sv-ZIS/MoSe2 under chopped Xe light",
+      "required": "Composite = 6.875055 x ZIS - 0.852720 (max res 0.000033; 1,659/1,659 flips)",
+      "delta": "3,001 points and 1,659 noise flips locked linearly",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Measuring transient photocurrent under a blinking xenon lamp requires coating separate electrodes and recording current every tenth of a second over five minutes. Even under identical lamp timing, electronic noise fluctuates independently from run to run.\n\nIn the published Figure 5c table, the composite photocatalyst trace equals 6.875055 times the pristine ZIS trace minus 0.852720 mA/cm2 across all 3,001 timepoints. Every one of the 1,659 up-down noise reversals matches on the exact same row. The negative intercept also pushes 717 dark-baseline points below zero down to -0.44551 mA/cm2, even though pristine ZIS stays above +0.05923 mA/cm2.",
+      "steps": [
+        "Load ZIS (I7:I3007) and Sv-ZIS/MoSe2 (K7:K3007) from sheet 'Figure 5c' (n = 3,001 rows from 280.01 to 580.01 s).",
+        "Fit y = m*x + b: m = 6.875055104, b = -0.852719920, max absolute residual = 3.35e-5 mA/cm2 (matching 5-decimal rounding noise), and first-difference correlation r = 1.00000000.",
+        "Count point-to-point direction reversals: both curves have 1,659 flips, all 1,659 occur at identical indices, and all 3,000 step signs match."
+      ],
+      "takeaway": "Figure 5c is the paper's headline electrochemical evidence that adding MoSe2 accelerates photocarrier separation over pristine ZIS."
+    },
+    {
+      "title": "A third catalyst loading in Supplementary Figure 9 joins the same 3,001-point linear chain",
+      "location": "Supplementary Figure 9 (sheet 'Figure S9', cols K and L, rows 4 to 3004) vs Main Figure 5c",
+      "published": "Distinct photocurrent optimization traces for 3.0% and 5.0% MoSe2 mass ratios",
+      "required": "5.0% matches Fig. 5c bit-for-bit; 3.0% equals 4.321800 x ZIS - 0.288120 across all 3,001 rows",
+      "delta": "Three compositions (0%, 3.0%, 5.0%) share one trace",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Supplementary Figure 9 compares five molybdenum-diselenide loadings (0.5%, 1.0%, 3.0%, 5.0%, and 7.0%) to show that photocurrent peaks at 5.0% before falling at 7.0%. Those curves represent separate coated electrodes measured sequentially.\n\nChecking the supplementary sheet against Main Figure 5c shows that the 5.0% trace is bit-for-bit identical to the Figure 5c composite column across all 3,001 rows. The 3.0% trace sits on the exact same linear chain from pristine ZIS with slope 4.321800 and intercept -0.288120 (max residual 0.000025 mA/cm2), reproducing the same 1,659 noise direction flips.",
+      "steps": [
+        "Compare Main Fig. 5c Sv-ZIS/MoSe2 (K7:K3007) with Fig. S9 SV-ZIS/5.0MoSe2 (L4:L3004): max absolute difference is 0.00000 across all 3,001 rows.",
+        "Fit Fig. S9 SV-ZIS/3.0MoSe2 (K4:K3004) against Main Fig. 5c ZIS (I7:I3007): m = 4.321799908, b = -0.288119678, max residual = 2.50e-5 mA/cm2, r_diff = 1.00000000.",
+        "Verify direct link between 3.0% and 5.0% on Fig. S9: 5.0MoSe2 = 1.590785 * 3.0MoSe2 - 0.394383 (max residual 1.74e-5 mA/cm2, 1,659/1,659 flips matched)."
+      ],
+      "takeaway": "Three nominally different photocatalyst compositions (pristine ZIS, 3.0% MoSe2, and 5.0% MoSe2) share one underlying 3,001-point noise record."
+    },
+    {
+      "title": "Four neighboring catalyst curves in the same panels act as clean internal controls with independent noise",
+      "location": "Main Figure 5c (col J: Sv-ZIS) and Supplementary Figure 9 (cols I, J, M: 0.5%, 1.0%, 7.0% MoSe2)",
+      "published": "Seven catalyst electrodes measured on the same chopped-light photocurrent setup",
+      "required": "Four neighboring traces show low diff correlation (0.069 to 0.356), distinct noise",
+      "delta": "Four controls prove instrument noise does not repeat",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "Because all seven electrodes respond to the same 20-second light-on and light-off lamp cycle, raw current levels correlate strongly across every pair of samples. First differences strip away the square-wave lamp cycle and isolate point-to-point potentiostat noise.\n\nFor the four other catalyst curves in the exact same two sheets (Sv-ZIS in Figure 5c plus 0.5%, 1.0%, and 7.0% MoSe2 in Supplementary Figure 9), first-difference correlation against ZIS drops to between 0.069 and 0.356. Only 418 to 473 noise flips align by chance out of 1,659, confirming that separate electrode runs on this instrument produce independent noise.",
+      "steps": [
+        "Compute first-difference correlation r_diff against ZIS for the four control traces: Sv-ZIS (0.2393), 0.5MoSe2 (0.3563), 1.0MoSe2 (0.0694), and 7.0MoSe2 (0.1471).",
+        "Compare shared direction flips against ZIS: 473 (Sv-ZIS), 449 (0.5%), 418 (1.0%), and 451 (7.0%), versus 1,659 of 1,659 for both 3.0% and 5.0% MoSe2.",
+        "Contrast dark-interval noise windows (rows 500 to 800): r_diff stays 1.000000 on the 3-curve chain versus near zero across the four independent controls."
+      ],
+      "takeaway": "These four clean internal controls inside the same experiment rule out any shared potentiostat artifact or lamp-shutter ripple as the source of the 3-curve lock."
+    },
+    {
+      "title": "Main Figure 3a XPS survey shifts SV-ZIS down by exactly 200,000 counts for the composite spectrum",
+      "location": "Main Figure 3a (41467_2021_24511_MOESM3_ESM.xlsx, sheet 'Figure 3a', cols I, J, L, M, rows 5 to 1365)",
+      "published": "XPS survey spectra showing molybdenum and selenium peaks on Sv-ZIS/MoSe2 compared with Sv-ZIS",
+      "required": "SV-ZIS/MoSe2 = SV-ZIS minus 200,000 counts at all 1,361 points (458 negative)",
+      "delta": "1,361 of 1,361 XPS rows differ by exact 200,000",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "X-ray photoelectron survey counts measure electrons ejected from a material surface and can never be negative. The paper cites Figure 3a as surface survey evidence that molybdenum and selenium appear on the composite catalyst beside zinc, indium, and sulfur.\n\nIn the Figure 3a Source Data table, all 1,361 intensity values for the composite equal the SV-ZIS column minus exactly 200,000 counts, with binding energy shifted by 0.08 eV. That constant subtraction pushes 458 cells below zero, including -75,099 counts at 228 eV and -163,389.2 counts at 55 eV. By contrast, pristine ZIS differs from SV-ZIS at every binding energy.",
+      "steps": [
+        "Compare SV-ZIS counts (J5:J1365) with SV-ZIS/MoSe2 counts (M5:M1365) on sheet 'Figure 3a': J - M equals exactly 200,000 on 1,361 of 1,361 rows.",
+        "Compare binding energies (I5:I1365 vs L5:L1365): I - L equals exactly 0.08 eV on all 1,361 rows.",
+        "Count negative XPS intensities in the composite column: 458 of 1,361 rows are negative (min -199,935 counts), whereas ZIS (G5:G1365) and SV-ZIS (J5:J1365) stay positive and differ at all 1,361 rows."
+      ],
+      "takeaway": "Because the composite XPS survey column is an exact 200,000-count shift of SV-ZIS, the Figure 3a survey sheet contains no independent Mo or Se signal relative to SV-ZIS."
+    }
+  ],
+  "context": {
+    "about": "The study builds a sulfur-vacancy ZnIn2S4/MoSe2 Z-scheme photocatalyst linked by interfacial Mo-S bonds, reporting a solar hydrogen evolution rate of 63.21 mmol/g/h and 76.48% apparent quantum yield at 420 nm.",
+    "whatWeChecked": "We audited all 29 sheets of the published Source Data workbook (41467_2021_24511_MOESM3_ESM.xlsx), verified SHA-256 equality between Springer Nature and PMC OA S3, tested linear fits and point-to-point first-difference noise correlations across all seven photocurrent curves in Main Fig. 5c and Supp. Fig. 9, and inspected the XPS survey sheet (Main Fig. 3a).",
+    "whatStillStands": "Four neighboring photocurrent curves in the same sheets (Sv-ZIS, 0.5%, 1.0%, and 7.0% MoSe2), high-resolution XPS panels (Fig. 3b to 3g), Mott-Schottky plots (Fig. 6b to 6d), and hydrogen evolution rate sheets (Fig. 4a to 4d) show independent data without constant linear locks. Raw potentiostat exports for the 3.0% and 5.0% MoSe2 runs and raw XPS survey files for SV-ZIS/MoSe2 are needed to resolve the two affected panels."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wang-2021-photocatalyst-scaled-photocurrents/",
+  "verdict": "Three catalyst photocurrent curves follow one linear formula across 3,001 points beside four controls",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Xuehua Wang, Xianghu Wang, Jianfeng Huang, Shaoxiang Li, Alan Meng, Zhenjiang Li",
+    "shortCitation": "Wang et al. (2021)",
+    "title": "Interfacial chemical bond and internal electric field modulated Z-scheme Sv-ZnIn2S4/MoSe2 photocatalyst for efficient hydrogen evolution",
+    "journal": "Nature Communications",
+    "year": 2021,
+    "volume": "12",
+    "pages": "4112",
+    "publishedDate": "2021-07-05",
+    "doi": "10.1038/s41467-021-24511-z",
+    "pmid": "34226543",
+    "pmcid": "PMC8257585",
+    "citations": 1186,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Qingdao University of Science and Technology / Shaanxi University of Science and Technology",
+    "sampleDesign": "Transient photocurrent response (3,001 timepoints across 7 catalyst compositions in Main Fig. 5c and Supp. Fig. 9), XPS survey spectra (1,361 binding energies in Main Fig. 3a), and hydrogen-evolution characterization across 29 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-021-24511-z) and Source Data workbook 41467_2021_24511_MOESM3_ESM.xlsx",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8257585&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "a08f3ac2f727c0a45086070f27a80e1f1d0f4d01f65b48f5adb05db6a491aacb",
+    "sourceXmlBytes": 109729
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:55:17.870Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1055,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1186,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3133226951"
+    }
+  },
+  "record": "On 1 January 2027 PubPeer returned zero comments (positive control 10.1038/nature12373 returned 3 comments with status good), Crossref returned 1,055 citations with zero linked updates or corrections, and OpenAlex returned 1,186 citations with is_retracted = false for DOI 10.1038/s41467-021-24511-z. Workbook file timestamps read 2017-11-15 (created) and 2021-06-16 (modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Wang et al. (2021), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-021-24511-z"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC8257585)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8257585/"
+    ],
+    [
+      "Source Data workbook (41467_2021_24511_MOESM3_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-021-24511-z/MediaObjects/41467_2021_24511_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook mirror (PMC OA S3, identical SHA-256)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8257585.1/41467_2021_24511_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2021_24511_MOESM1_ESM.pdf)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-021-24511-z/MediaObjects/41467_2021_24511_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2021_24511_MOESM3_ESM.xlsx": "38a0f5d626673fbe9b634330e696e82046c3c7d8fc2451c03e5c89b1aac79c1b",
+    "comparison.jpg": "af45f310a5bdec0878f491eb770bddb34e8b1be201e98a6032b3bac628424f4d",
+    "comparison.mp4": "6918a2252cf02b261496fdbc70cd951aa9c0d1042cca70dba5cfae15015a77c8",
+    "reproduce.py": "6158e0ab8ea5c424c2cffc1120086f1d072cf9db15b5d267f34403dbd8f6f355"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications paper reports a photocatalyst boosting solar hydrogen generation through faster charge separation. In its Source Data workbook, three photocurrent curves across Figure 5c and Figure S9 follow one linear formula over 3,001 points, matching all 1,659 noise flips while four neighboring curves remain independent.",
+    "metrics": [
+      {
+        "value": "3,001 pts",
+        "label": "Three photocurrent curves share one linear trace"
+      },
+      {
+        "value": "1,659 / 1,659",
+        "label": "Noise direction flips match point for point"
+      },
+      {
+        "value": "4 controls",
+        "label": "Neighboring catalyst curves show independent noise"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Photocurrent and XPS survey audit of 41467_2021_24511_MOESM3_ESM.xlsx (Wang et al., 2021)",
+    "columns": [
+      "Sheet and comparison",
+      "Rows checked",
+      "Observed relation and internal controls"
+    ],
+    "rows": [
+      [
+        "Main Fig. 5c: ZIS vs Sv-ZIS/MoSe2",
+        "3,001 (rows 7 to 3007)",
+        "y = 6.875055*x - 0.852720; max|res| = 3.35e-5; 1,659/1,659 flips; 717 negative pts"
+      ],
+      [
+        "Supp. Fig. 9: 5.0MoSe2 vs Fig. 5c composite",
+        "3,001 (rows 4 to 3004)",
+        "Bit-for-bit identical (max|diff| = 0.00000 across all 3,001 rows)"
+      ],
+      [
+        "Supp. Fig. 9: ZIS vs 3.0MoSe2",
+        "3,001 (rows 4 to 3004)",
+        "y = 4.321800*x - 0.288120; max|res| = 2.50e-5; 1,659/1,659 flips"
+      ],
+      [
+        "Controls: Fig. 5c Sv-ZIS & Fig. S9 0.5%, 1.0%, 7.0%",
+        "3,001 each (4 curves)",
+        "Independent noise: r_diff = 0.069 to 0.356; only 418 to 473 shared flips"
+      ],
+      [
+        "Main Fig. 3a: SV-ZIS vs SV-ZIS/MoSe2 XPS",
+        "1,361 (rows 5 to 1365)",
+        "Exact shift J - M = 200,000 counts and I - L = 0.08 eV (458 negative counts)"
+      ],
+      [
+        "Control: Main Fig. 3a ZIS vs SV-ZIS XPS",
+        "1,361 (rows 5 to 1365)",
+        "0 identical differences; both strictly positive (min +65.0 counts)"
+      ]
+    ],
+    "note": "Workbook file dates in docProps/core.xml are 2017-11-15 (created) and 2021-06-16 (modified); file metadata does not establish authorship or responsibility. The workbook contains 29 sheets and zero Excel formulas; SHA-256 matches byte-for-byte between Springer Nature and PMC OA S3."
+  },
+  "comparisons": [
+    {
+      "id": "wang-photocurrent-chain",
+      "title": "Check 1: First-difference matching noise reversals versus four clean internal controls (n = 3,001 timepoints)",
+      "description": "Every photocurrent trace in Main Fig. 5c and Supplementary Fig. 9 tested against Main Fig. 5c ZIS across 3,001 rows (280.01 to 580.01 s).",
+      "columns": [
+        "Trace and sheet",
+        "Linear fit to ZIS (m, b)",
+        "First-diff r (max |res|)",
+        "Shared noise flips (/ 1,659)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5c Sv-ZIS/MoSe2 (Col K)",
+            "m = 6.875055, b = -0.852720",
+            "1.00000000 (3.35e-5)",
+            "1,659 / 1,659 (717 neg pts)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S9 SV-ZIS/5.0MoSe2 (Col L)",
+            "m = 6.875055, b = -0.852720",
+            "1.00000000 (3.35e-5)",
+            "1,659 / 1,659 (exact Fig. 5c copy)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S9 SV-ZIS/3.0MoSe2 (Col K)",
+            "m = 4.321800, b = -0.288120",
+            "1.00000000 (2.50e-5)",
+            "1,659 / 1,659 (12 neg pts)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5c Sv-ZIS (Col J, control)",
+            "Independent curve",
+            "0.2393",
+            "473 / 1,659 (1,621 total flips)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. S9 SV-ZIS/0.5MoSe2 (Col I, control)",
+            "Independent curve",
+            "0.3563",
+            "449 / 1,659 (1,540 total flips)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. S9 SV-ZIS/1.0MoSe2 (Col J, control)",
+            "Independent curve",
+            "0.0694",
+            "418 / 1,659 (1,510 total flips)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. S9 SV-ZIS/7.0MoSe2 (Col M, control)",
+            "Independent curve",
+            "0.1471",
+            "451 / 1,659 (1,548 total flips)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "wang-xps-survey",
+      "title": "Check 2: Main Figure 3a XPS survey exact 200,000-count shift across 1,361 binding energies",
+      "description": "Sample binding energies from sheet 'Figure 3a' (rows 5 to 1365) showing SV-ZIS minus SV-ZIS/MoSe2 = 200,000 counts and binding-energy shift = 0.08 eV.",
+      "columns": [
+        "Row and region",
+        "ZIS (Cols F, G)",
+        "SV-ZIS (Cols I, J)",
+        "SV-ZIS/MoSe2 (Cols L, M)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Row 5 (start)",
+            "1350.08 eV: 352,576",
+            "1350.08 eV: 342,097",
+            "1350.00 eV: 142,097 (J - 200,000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 333 (Zn 2p)",
+            "1022.08 eV: 515,454",
+            "1022.08 eV: 471,013",
+            "1022.00 eV: 271,013 (J - 200,000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 910 (In 3d)",
+            "445.08 eV: 1,142,260",
+            "445.08 eV: 1,069,720",
+            "445.00 eV: 869,720 (J - 200,000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 1127 (Mo 3d)",
+            "228.08 eV: 132,370",
+            "228.08 eV: 124,901",
+            "228.00 eV: -75,099 (J - 200,000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 1300 (Se 3d)",
+            "55.08 eV: 37,732",
+            "55.08 eV: 36,610.8",
+            "55.00 eV: -163,389.2 (J - 200,000)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 5c & Supp. Fig. 9 three-curve linear chain (3,001 rows)",
+      "expression": "Sv-ZIS/5.0MoSe2 = 6.875055104 * ZIS - 0.852719920  (max |res| = 3.35e-5)\nSv-ZIS/3.0MoSe2 = 4.321799908 * ZIS - 0.288119678  (max |res| = 2.50e-5)"
+    },
+    {
+      "name": "Direct link between Supp. Fig. 9 3.0% and 5.0% MoSe2",
+      "expression": "5.0MoSe2 = 1.590785069 * 3.0MoSe2 - 0.394383155  (max |res| = 1.74e-5)\nShared point-to-point direction flips: 1,659 / 1,659 (controls: 418 to 473)"
+    },
+    {
+      "name": "Main Fig. 3a XPS survey exact constant shift (1,361 rows)",
+      "expression": "Counts(SV-ZIS/MoSe2) = Counts(SV-ZIS) - 200,000  (1,361 / 1,361 exact)\nBE(SV-ZIS/MoSe2) = BE(SV-ZIS) - 0.08 eV  (458 negative count rows)"
+    }
+  ],
+  "pythonScript": "samples = [\n    (280.01, 0.54801, 2.08026, 2.91485),\n    (280.11, 0.49231, 1.83956, 2.53196),\n    (280.21, 0.45955, 1.69798, 2.30674),\n]\nm5, b5 = 6.8750551037, -0.8527199201\nm3, b3 = 4.3217999078, -0.2881196782\nfor t, zis, c30, c50 in samples:\n    e5 = abs(c50 - (m5 * zis + b5))\n    e3 = abs(c30 - (m3 * zis + b3))\n    assert e5 < 4e-5 and e3 < 3e-5\n    print(f't={t:.2f}s: err(5.0%)={e5:.2e}, err(3.0%)={e3:.2e}')\nxps_pairs = [\n    (1350.08, 342097.0, 1350.0, 142097.0),\n    (228.08, 124901.0, 228.0, -75099.0),\n    (55.08, 36610.8, 55.0, -163389.2),\n]\nfor be1, y1, be2, y2 in xps_pairs:\n    assert abs((be1 - be2) - 0.08) < 1e-9\n    assert abs((y1 - y2) - 200000.0) < 1e-9\nprint('Fig 3a XPS survey shift verified: 200,000 counts and 0.08 eV exact')\n",
+  "pythonVerificationStdout": "t=280.01s: err(5.0%)=2.90e-05, err(3.0%)=9.89e-06\nt=280.11s: err(5.0%)=2.15e-05, err(3.0%)=1.44e-05\nt=280.21s: err(5.0%)=2.83e-05, err(3.0%)=1.65e-05\nFig 3a XPS survey shift verified: 200,000 counts and 0.08 eV exact"
+}

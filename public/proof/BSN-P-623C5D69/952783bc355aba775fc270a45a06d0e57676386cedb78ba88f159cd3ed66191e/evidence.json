@@ -1,0 +1,504 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:52:44.951Z",
+  "findings": [
+    {
+      "location": "Table 5, p. 115 (captioned N = 3613)",
+      "title": "Table 5 silently dropped 3,440 of 3,613 students before fitting anxiety predictors",
+      "printLabel": "Published claim",
+      "published": "N = 3,613; R2 = 0.383, Adj R2 = 0.310, F = 5.300 (7 predictors)",
+      "checkLabel": "Math requires",
+      "required": "n = 173, k = 18, df2 = 154 (N = 3,613 gives Adj R2 = 0.382, F = 319.7)",
+      "delta": "95.2% of sample omitted (n = 173)",
+      "explanation": "Table 5 is titled as a full-cohort regression of 3,613 students and drives the paper's conclusions about anxiety during lockdown. Yet with 3,613 students and R2 = 0.383, Adjusted R2 could only drop to 0.310 if the model contained roughly 378 predictors. With the 7 printed predictors, Adjusted R2 would be 0.382 and F would be 319.7 rather than 5.300.\n\nThe exact numbers lock onto n = 173 students with 18 candidate predictors and 154 residual degrees of freedom. Table 2 confirms that exactly 173 students (49 medical and 124 non-medical) answered the mother's anti-epidemic occupation question kept in Table 5, so listwise deletion excluded the remaining 3,440 students without disclosure. All six finite t-test p-values match df = 154 exactly, while Constant and Sex fail at df = 3,605.",
+      "steps": [
+        "At N = 3,613 and k = 7 (R2 = 0.383): Adj R2 = 1 - (1 - 0.383)*(3612/3605) = 0.3818 and F = 319.68 (vs printed 0.310 and 5.300).",
+        "At n = 173 and k = 18 (df2 = 154, R2 = 0.3825): Adj R2 = 0.3103 (rounds to 0.310) and F = 5.2996 (rounds to 5.300).",
+        "Check all 6 finite (t, p) pairs: df = 154 matches 6/6 to three decimals (Constant t = 2.010 gives 0.0462; Sex t = 2.693 gives 0.0079), while df = 3,605 misses Constant (0.0445) and Sex (0.0071)."
+      ],
+      "takeaway": "Every anxiety regression claim in the Abstract and Table 5 rests on 4.8% of the surveyed students, limited to the 173 families engaged in anti-epidemic work."
+    },
+    {
+      "location": "Table 4, p. 115",
+      "title": "All 10 two-group anxiety rows print SPSS variance tests instead of t-tests",
+      "printLabel": "Published claim",
+      "published": "Sex: t/F = 3.882, P = 0.048; Depression: t/F = 211.383",
+      "checkLabel": "Math requires",
+      "required": "Two-sample |t| = 11.228 (Sex) and 34.446 (Depression); 4 multi-group ANOVAs pass",
+      "delta": "10 of 10 two-group rows print Levene's F",
+      "explanation": "Table 4 compares mean anxiety scores across 18 student traits using one-way ANOVA for multi-group factors and two-sample t-tests for two-group factors. Four multi-group rows serve as clean internal controls. Family status prints 4.433 against an exact 4.424, and pre-epidemic Internet hours print 32.790 against 32.730. Owning electronics and medicine willingness also match exact ANOVA.\n\nEvery single two-group row breaks that agreement. For Sex, males average 25.18 and females 32.34 across 3,613 students, giving an exact |t| of 11.228 (squared = 126.07). Instead, Table 4 prints 3.882 with P = 0.048, matching the F(1, 3611) distribution of SPSS Levene's equality-of-variances test placed immediately to the left of the t-test column.",
+      "steps": [
+        "Verify clean controls: Family status (4 groups) gives F = 4.424 (printed 4.433, p = 0.004); Internet before (4 groups) gives F = 32.730 (printed 32.790).",
+        "Compute two-sample t for Sex (n = 1,812 vs 1,801; 25.18 +/- 18.97 vs 32.34 +/- 19.36): |t| = 11.228, t^2 = 126.07. Printed 3.882 has F(1, 3611) p = 0.0489 (printed 0.048).",
+        "Repeat across all 10 two-group rows (Only child 4.535 p = 0.033 vs |t| = 5.400; Mother occupation 6.213 p = 0.014 vs |t| = 3.181; Clinical depression 211.383 vs |t| = 34.446): all 10 match Levene's F(1, N-2)."
+      ],
+      "takeaway": "SPSS prints Levene's variance check beside the t-test in every two-group output table; Table 4 prints that variance-equality column rather than mean anxiety differences across all ten binary variables."
+    },
+    {
+      "location": "Abstract, Results (p. 115), and Table 6 (p. 116)",
+      "title": "Headline smartphone addiction odds ratio sits strictly outside its own 95% interval",
+      "printLabel": "Published claim",
+      "published": "Smartphone addiction: OR = 1.411 (95% CI 1.099 to 1.180); 807 depressed",
+      "checkLabel": "Math requires",
+      "required": "Point estimate must sit inside CI (symmetric upper bound ~1.812); 805 depressed",
+      "delta": "OR 1.411 strictly outside [1.099, 1.180]",
+      "explanation": "A logistic regression odds ratio is the geometric midpoint of its 95% confidence interval, so the point estimate can never sit above its own upper bound. Yet the Abstract, the Results text, and Table 6 all report smartphone addiction at OR = 1.411 with a 95% confidence interval of 1.099 to 1.180.\n\nWith a lower bound of 1.099 and an odds ratio of 1.411, log-symmetry places the upper limit near 1.812. That gap points to a digit swap between 1.810 and 1.180. The same Table 6 block also sums to 807 depressed students, while Table 2 and every other Table 6 predictor sum to 805.",
+      "steps": [
+        "Check containment on Smartphone addiction: 1.411 > 1.180, strictly above the upper 95% limit printed verbatim in Abstract, Results, and Table 6.",
+        "Compute the symmetric log-scale upper limit from OR = 1.411 and lower = 1.099: 1.411^2 / 1.099 = 1.812.",
+        "Sum the Table 6 Smartphone addiction depressed counts: 458 + 349 = 807, two more than the 805 depressed students in Table 2 and every other variable in Table 6."
+      ],
+      "takeaway": "A headline finding cited over a thousand times prints a mathematically impossible confidence interval across three separate sections of the paper."
+    },
+    {
+      "location": "Abstract, Results, Discussion, and Table 6 (p. 116)",
+      "title": "Pre-epidemic Internet odds ratios invert raw depression rates and break Fisher SE bounds",
+      "printLabel": "Published claim",
+      "published": "Internet before epidemic: OR 0.414 [0.389-0.441] to 0.652 [0.609-0.697]",
+      "checkLabel": "Math requires",
+      "required": "Raw depression climbs 16.0% to 38.5%; log-OR SE >= 0.101 to 0.132 (3.1x to 3.9x wider)",
+      "delta": "SEs 3.1x to 3.9x below Fisher-info floor",
+      "explanation": "In Table 6, raw clinical depression rises steeply with pre-epidemic Internet use: 16.00% at one hour or less, 21.19% at one to three hours, 28.62% at three to five hours, and 38.52% at five hours or more. Those counts give crude odds ratios of 1.412, 2.105, and 3.290. Yet Table 6 sets one hour or less as the reference group and prints protective odds ratios of 0.414, 0.477, and 0.652, while the Abstract and Discussion argue that heavier prior Internet use reduced depression.\n\nEven if SPSS had silently used five hours or more as the reference category, every printed confidence interval is still mathematically impossible. In any maximum-likelihood logistic regression, the Schur-complement and Jensen inequality force every category's adjusted log-OR standard error to stay at or above the unadjusted cell floor. Five other binary rows in Table 6 obey this floor cleanly, while all three Internet-hour rows fall 3.1 to 3.9 times below it.",
+      "steps": [
+        "Verify 5 clean binary controls in Table 6: printed SE >= unadjusted minimum SE on Internet addiction (0.215 vs 0.145), Hubei (0.464 vs 0.394), Urban (0.130 vs 0.082), Family infected (0.668 vs 0.458), and Graduation (0.128 vs 0.081).",
+        "Compute printed log-OR SE for Internet >=5 h from [0.609, 0.697]: (ln 0.697 - ln 0.609) / (2 * 1.96) = 0.0344.",
+        "Compute universal Fisher-information lower bound from counts (141/225 vs 204/1071): sqrt(1/141 + 1/225 + 1/204 + 1/1071) = 0.1318, which is 3.83x larger than 0.0344 (1-3 h is 3.14x below 0.1005; 3-5 h is 3.95x below 0.1203)."
+      ],
+      "takeaway": "No covariate adjustment or reference-group swap can compress a logistic standard error more than threefold below the single-category information floor, leaving the headline protective Internet claim unsupported by the counts."
+    }
+  ],
+  "context": {
+    "about": "School closures during the 2020 COVID-19 lockdowns left over 220 million Chinese students studying at home. Duan et al. (2020) surveyed 3,613 children and teenagers in the Journal of Affective Disorders to identify drivers of pandemic anxiety and clinical depression, earning 1,186 OpenAlex citations and guiding youth mental-health reviews.",
+    "whatWeChecked": "We checked all seven published tables and the full Results and Abstract text in the publisher-deposited Europe PMC JATS XML (PMC7329661.xml). We tested Table 5 regression degrees of freedom, recomputed all 18 rows of Table 4 against ANOVA and two-sample t-tests, and tested all 9 categorical rows of Table 6 against interval containment and Fisher-information standard-error bounds.",
+    "whatStillStands": "Raw descriptive counts in Tables 1 to 3 (3,613 students, 22.28% clinical depression, 6.03% Internet addiction), Pearson correlations in Table 7, four multi-group ANOVAs in Table 4, and five binary predictors in Table 6 pass internal checks. Table 3 reports distinct male, female, and overall anxiety scores. Releasing SPSS outputs for Tables 4 to 6 would clarify how each model was specified."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/duan-2020-covid-adolescent-depression-regression/",
+  "verdict": "Table 5 drops 95.2% of students silently while Table 6 prints impossible odds ratios",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Li Duan, Xiaojun Shao, Yuan Wang, Yinglin Huang, Junxiao Miao, Xueping Yang, Gang Zhu",
+    "shortCitation": "Duan et al. (2020)",
+    "title": "An investigation of mental health status of children and adolescents in china during the outbreak of COVID-19",
+    "journal": "Journal of Affective Disorders",
+    "year": 2020,
+    "volume": "275",
+    "pages": "112-118",
+    "publishedDate": "2020-07-02",
+    "doi": "10.1016/j.jad.2020.06.029",
+    "pmid": "32658812",
+    "pmcid": "PMC7329661",
+    "citations": 1186,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "The First Affiliated Hospital of China Medical University; Chengde Medical University; Shengjing Hospital of China Medical University",
+    "sampleDesign": "Cross-sectional online survey of 3,613 Chinese students aged 7 to 18 (359 children, 3,254 adolescents) measuring SCAS anxiety, CDI depression, smartphone/Internet addiction, and coping styles",
+    "software": "SPSS Version 18.0 (t-test, one-way ANOVA, multiple linear regression, and forward stepwise logistic regression)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7329661/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "490980c05d919bea46688d25566e78171ceed258883f3782057ca7bb16809dac",
+    "sourceXmlBytes": 125992
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:52:44.951Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 806,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1186,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3039247277"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 806 citations and 0 linked corrections or retractions, OpenAlex listed 1,186 citations with is_retracted false, and PubPeer returned 0 posts for DOI 10.1016/j.jad.2020.06.029 (positive control 10.1038/nature12373 returned 3 comments). This check covers the official publisher-deposited Europe PMC JATS XML (PMC7329661). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Journal of Affective Disorders)",
+      "https://doi.org/10.1016/j.jad.2020.06.029"
+    ],
+    [
+      "PubMed Central (PMC7329661)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7329661/"
+    ],
+    [
+      "PubMed record (PMID 32658812)",
+      "https://pubmed.ncbi.nlm.nih.gov/32658812/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7329661.xml": "490980c05d919bea46688d25566e78171ceed258883f3782057ca7bb16809dac",
+    "comparison.jpg": "a43bc5c2fc6fa37ca84b29751b1bf8cae0c71ab94fd55592e2aa3167c6e47131",
+    "comparison.mp4": "d25d64fd71c05281c7d2dce149e3250727227a35848ee1568560f9b46a86c036",
+    "reproduce.py": "2fc60a66fccacbb5285881f13867cb7549cc0bb1edc38120458bc97be4af57e0"
+  },
+  "tldr": {
+    "summary": "Duan et al. (2020) surveyed 3,613 Chinese students during COVID-19 lockdowns and reported risk factors for youth anxiety and depression. Checking the printed statistics shows Table 5 omitted 3,440 students, Table 4 printed variance tests as t-tests on ten rows, and Table 6 broke logistic confidence bounds. Raw survey counts still stand.",
+    "metrics": [
+      {
+        "value": "3,440 / 3,613",
+        "label": "Students omitted from the Table 5 anxiety model"
+      },
+      {
+        "value": "10 / 10 rows",
+        "label": "Two-group anxiety tests print variance checks instead"
+      },
+      {
+        "value": "3.1x to 3.9x",
+        "label": "Internet-use intervals narrower than math allows"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected verbatim statistics from Tables 4, 5, and 6 (Duan et al., 2020)",
+    "note": "Reproduced verbatim from Journal of Affective Disorders (2020) 275:112-118 (PMC7329661.xml). Two clean internal controls (Table 4 Family status and Table 6 Internet addiction) are included for contrast.",
+    "columns": [
+      "Table & Variable",
+      "Printed Summary / Counts",
+      "Printed Statistic",
+      "Printed Interval / P-Value"
+    ],
+    "rows": [
+      [
+        "Table 4: Family status [Control]",
+        "4 groups (N = 3,613)",
+        "F = 4.433",
+        "P = 0.004"
+      ],
+      [
+        "Table 4: Sex",
+        "M 25.18 +/- 18.97 (1812); F 32.34 +/- 19.36 (1801)",
+        "t/F = 3.882",
+        "P = 0.048"
+      ],
+      [
+        "Table 4: Only child status",
+        "Yes 26.99 +/- 18.82 (1813); No 30.48 +/- 20.01 (1800)",
+        "t/F = 4.535",
+        "P = 0.033"
+      ],
+      [
+        "Table 4: Clinical depression",
+        "Yes 46.84 +/- 22.71 (805); No 23.54 +/- 14.85 (2808)",
+        "t/F = 211.383",
+        "P < 0.001"
+      ],
+      [
+        "Table 5: Anxiety regression",
+        "Captioned N = 3,613; 7 predictors retained",
+        "R2 = 0.383; F = 5.300",
+        "Adj R2 = 0.310; p < 0.01"
+      ],
+      [
+        "Table 6: Internet addiction [Control]",
+        "Yes 133/85 (61.01%); No 672/2723 (19.79%)",
+        "OR = 1.844",
+        "95% CI 1.209 to 2.811"
+      ],
+      [
+        "Table 6: Smartphone addiction",
+        "Yes 349/493 (41.45%); No 458/2313 (16.53%)",
+        "OR = 1.411",
+        "95% CI 1.099 to 1.180"
+      ],
+      [
+        "Table 6: Internet 1-3 h vs <=1 h",
+        "298/1108 (21.19%) vs 204/1071 (16.00%)",
+        "OR = 0.414",
+        "95% CI 0.389 to 0.441"
+      ],
+      [
+        "Table 6: Internet 3-5 h vs <=1 h",
+        "162/404 (28.62%) vs 204/1071 (16.00%)",
+        "OR = 0.477",
+        "95% CI 0.449 to 0.506"
+      ],
+      [
+        "Table 6: Internet >=5 h vs <=1 h",
+        "141/225 (38.52%) vs 204/1071 (16.00%)",
+        "OR = 0.652",
+        "95% CI 0.609 to 0.697"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table5-df-collapse",
+      "title": "Check 1: Table 5 exact fit at n = 173 vs captioned N = 3,613",
+      "description": "Table 5's model summary (R2 = 0.383, Adj R2 = 0.310, F = 5.300) and all six finite t-test p-values match n = 173, k = 18, df2 = 154, matching the 173 respondents in Table 2 with anti-epidemic family occupations.",
+      "columns": [
+        "Quantity",
+        "Printed in Table 5",
+        "Required at N = 3,613 (k = 7)",
+        "Exact Fit at n = 173 (k = 18, df2 = 154)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Adjusted R2",
+            "0.310",
+            "0.382 (needs k ~ 378)",
+            "0.310 (0.3103 at R2 = 0.3825)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Overall F statistic",
+            "5.300",
+            "319.68 (123.94 at k = 18)",
+            "5.300 (5.2996 at R2 = 0.3825)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Constant (t = 2.010)",
+            "P = 0.046",
+            "0.0445 (rounds to 0.045)",
+            "0.0462 (rounds to 0.046)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Sex (t = 2.693)",
+            "P = 0.008",
+            "0.0071 (rounds to 0.007)",
+            "0.0079 (rounds to 0.008)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 6 finite (t, p) pairs",
+            "6 printed p-values",
+            "4/6 match (misses Constant, Sex)",
+            "6/6 exact 3-decimal match"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table4-levene-vs-controls",
+      "title": "Check 2: Table 4 clean multi-group ANOVAs vs 10 two-group Levene swaps",
+      "description": "Four multi-group ANOVAs match exact calculations within 0.01 to 0.06, while all 10 two-group rows fail mean-difference t-tests and follow F(1, N-2) variance-test p-values.",
+      "columns": [
+        "Table 4 Variable",
+        "Printed Stat (P)",
+        "True Stat (Mean Diff)",
+        "Verification"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Family status (4 groups)",
+            "4.433 (0.004)",
+            "F = 4.424 (p = 0.0041)",
+            "Clean ANOVA control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Owning electronics (3 groups)",
+            "7.710 (<0.001)",
+            "F = 7.774 (p = 0.0004)",
+            "Clean ANOVA control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Internet before (4 groups)",
+            "32.790 (<0.001)",
+            "F = 32.730 (p < 0.0001)",
+            "Clean ANOVA control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Medicine willingness (4 groups)",
+            "3.043 (0.028)",
+            "F = 3.052 (p = 0.0274)",
+            "Clean ANOVA control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Sex (2 groups, N = 3,613)",
+            "3.882 (0.048)",
+            "|t| = 11.228 (t^2 = 126.07)",
+            "Matches Levene F(1, 3611) p = 0.0489"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Only child (2 groups, N = 3,613)",
+            "4.535 (0.033)",
+            "|t| = 5.400 (t^2 = 29.17)",
+            "Matches Levene F(1, 3611) p = 0.0333"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mother occupation (n = 49 vs 124)",
+            "6.213 (0.014)",
+            "|t| = 3.181 (t^2 = 10.12)",
+            "Matches Levene F(1, 171) p = 0.0136"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clinical depression (2 groups)",
+            "211.383 (<0.001)",
+            "|t| = 34.446 (t^2 = 1186.55)",
+            "Levene variance F (SD ratio 1.53)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Internet during (4 groups)",
+            "32.790 (<0.001)",
+            "F = 38.976 (p < 0.0001)",
+            "Repeats Internet before F = 32.790"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table6-fisher-bounds",
+      "title": "Check 3: Table 6 odds ratios and Fisher-information SE bounds",
+      "description": "Five binary predictors obey the universal adjusted logistic SE floor cleanly. Smartphone addiction prints OR outside its 95% CI, and all three Internet-use intervals fall 3.1x to 3.9x below the Fisher-information floor.",
+      "columns": [
+        "Table 6 Predictor",
+        "Crude OR vs Printed OR [95% CI]",
+        "Printed log-OR SE",
+        "Min Fisher SE",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Internet addiction",
+            "6.340 vs 1.844 [1.209, 2.811]",
+            "0.2152",
+            ">= 0.1454",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Hubei Province",
+            "5.156 vs 3.107 [1.252, 7.708]",
+            "0.4637",
+            ">= 0.3937",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Urban residence",
+            "1.793 vs 1.324 [1.025, 1.709]",
+            "0.1304",
+            ">= 0.0816",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Family infected",
+            "5.296 vs 3.736 [1.009, 13.833]",
+            "0.6679",
+            ">= 0.4582",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Graduation affected",
+            "1.986 vs 1.310 [1.019, 1.685]",
+            "0.1283",
+            ">= 0.0813",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Smartphone addiction",
+            "3.575 vs 1.411 [1.099, 1.180]",
+            "0.0181",
+            ">= 0.0867",
+            "OR outside CI (4.8x below floor)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Internet 1-3 h vs <=1 h",
+            "1.412 vs 0.414 [0.389, 0.441]",
+            "0.0320",
+            ">= 0.1005",
+            "3.14x below Fisher floor"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Internet 3-5 h vs <=1 h",
+            "2.105 vs 0.477 [0.449, 0.506]",
+            "0.0305",
+            ">= 0.1203",
+            "3.95x below Fisher floor"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Internet >=5 h vs <=1 h",
+            "3.290 vs 0.652 [0.609, 0.697]",
+            "0.0344",
+            ">= 0.1318",
+            "3.83x below Fisher floor"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "OLS Adjusted R2 and overall F identity (Table 5)",
+      "expression": "Adj_R2 = 1 - (1 - R2) * (n - 1) / (n - k - 1)\nF = (R2 / k) / ((1 - R2) / (n - k - 1))\nAt n = 173, k = 18, R2 = 0.3825: Adj_R2 = 0.3103, F = 5.300"
+    },
+    {
+      "name": "Two-sample t vs Levene's F(1, N-2) (Table 4)",
+      "expression": "t = |m1 - m2| / (s_p * sqrt(1/n1 + 1/n2))\nSex: |t| = 11.228 (t^2 = 126.07); printed 3.882 gives F(1,3611) p = 0.0489"
+    },
+    {
+      "name": "Odds ratio log-CI symmetry (Table 6 Smartphone)",
+      "expression": "OR = sqrt(CI_low * CI_high)\nOR = 1.411, CI_low = 1.099 => CI_high = 1.411^2 / 1.099 = 1.812 (vs 1.180)"
+    },
+    {
+      "name": "Schur-complement + Jensen Fisher-information SE lower bound (Table 6)",
+      "expression": "SE_printed = (ln(CI_high) - ln(CI_low)) / (2 * 1.96)\nSE_adj >= sqrt(1/y_g + 1/(n_g - y_g) + 1/y_ref + 1/(n_ref - y_ref))\nInternet >=5 h: SE_printed = 0.0344 vs SE_min = 0.1318 (3.83x deficit)"
+    }
+  ],
+  "pythonScript": "import math\nZ = 1.959963984540054\ndef betacf(a, b, x):\n    qab, qap, qam = a + b, a + 1.0, a - 1.0\n    c, d = 1.0, 1.0 - qab*x/qap\n    d = 1.0 / (d if abs(d) > 1e-30 else 1e-30)\n    h = d\n    for m in range(1, 300):\n        m2 = 2*m\n        for aa in (m*(b - m)*x/((qam + m2)*(a + m2)), -(a + m)*(qab + m)*x/((a + m2)*(qap + m2))):\n            d = 1.0 + aa*d\n            d = 1.0 / (d if abs(d) > 1e-30 else 1e-30)\n            c = 1.0 + aa/c\n            c = c if abs(c) > 1e-30 else 1e-30\n            delta = d*c\n            h *= delta\n        if abs(delta - 1.0) < 1e-13: break\n    return h\ndef ibeta(a, b, x):\n    bt = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a*math.log(x) + b*math.log(1.0 - x))\n    return bt*betacf(a, b, x)/a if x < (a + 1.0)/(a + b + 2.0) else 1.0 - bt*betacf(b, a, 1.0 - x)/b\ndef tp(t, df): return ibeta(df/2.0, 0.5, df/(df + t*t))\ndef fp(f, d1, d2): return ibeta(d2/2.0, d1/2.0, d2/(d2 + d1*f))\nfor lbl, r2, n, k in [('Claimed N=3613 k=7', 0.383, 3613, 7), ('Actual n=173 k=18', 0.3825, 173, 18)]:\n    adj = 1.0 - (1.0 - r2)*(n - 1)/(n - k - 1)\n    fv = (r2/k)/((1.0 - r2)/(n - k - 1))\n    print(f'Table 5 {lbl:18s}: AdjR2={adj:.4f} F={fv:.4f}')\nt5 = [('Const',2.010,0.046),('Depr',3.103,0.002),('Sex',2.693,0.008),('Mother',2.714,0.007),('Region',-3.085,0.002),('Coping',3.157,0.002)]\nprint('Table 5 (t,p) exact 3-dec matches:', sum(round(tp(t,154),3)==p for _,t,p in t5), '/6 at df=154 vs', sum(round(tp(t,3605),3)==p for _,t,p in t5), '/6 at df=3605')\ndef anova(g):\n    nt = sum(x[0] for x in g); gm = sum(x[0]*x[1] for x in g)/nt\n    return (sum(x[0]*(x[1]-gm)**2 for x in g)/(len(g)-1))/(sum((x[0]-1)*x[2]**2 for x in g)/(nt-len(g)))\nprint('Table 4 control Family status F:', round(anova([(2477,28.03,19.15),(870,29.76,20.23),(197,32.37,20.17),(69,30.75,18.72)]),3), 'vs printed 4.433')\nsp = math.sqrt((1811*18.97**2 + 1800*19.36**2)/3611)\nprint('Table 4 Sex true |t|:', round(abs(32.34-25.18)/(sp*math.sqrt(1/1812+1/1801)),3), '| printed 3.882 F(1,3611) p:', round(fp(3.882,1,3611),4))\nt6 = [('Smartphone',349,493,458,2313,1.411,1.099,1.180),('InternetAdd[ctrl]',133,85,672,2723,1.844,1.209,2.811),('Net 1-3h',298,1108,204,1071,0.414,0.389,0.441),('Net 3-5h',162,404,204,1071,0.477,0.449,0.506),('Net >=5h',141,225,204,1071,0.652,0.609,0.697)]\nfor nm, y1, n10, y0, n00, orv, lo, hi in t6:\n    se_p = (math.log(hi) - math.log(lo))/(2*Z)\n    se_m = math.sqrt(1/y1 + 1/n10 + 1/y0 + 1/n00)\n    print(f'Table 6 {nm:17s}: OR={orv:.3f} [{lo:.3f},{hi:.3f}] SE={se_p:.4f} vs min={se_m:.4f} ratio={se_m/se_p:.2f}x')",
+  "pythonVerificationStdout": "Table 5 Claimed N=3613 k=7: AdjR2=0.3818 F=319.6840\nTable 5 Actual n=173 k=18 : AdjR2=0.3103 F=5.2996\nTable 5 (t,p) exact 3-dec matches: 6 /6 at df=154 vs 4 /6 at df=3605\nTable 4 control Family status F: 4.424 vs printed 4.433\nTable 4 Sex true |t|: 11.228 | printed 3.882 F(1,3611) p: 0.0489\nTable 6 Smartphone       : OR=1.411 [1.099,1.180] SE=0.0181 vs min=0.0867 ratio=4.78x\nTable 6 InternetAdd[ctrl]: OR=1.844 [1.209,2.811] SE=0.2152 vs min=0.1454 ratio=0.68x\nTable 6 Net 1-3h         : OR=0.414 [0.389,0.441] SE=0.0320 vs min=0.1005 ratio=3.14x\nTable 6 Net 3-5h         : OR=0.477 [0.449,0.506] SE=0.0305 vs min=0.1203 ratio=3.95x\nTable 6 Net >=5h         : OR=0.652 [0.609,0.697] SE=0.0344 vs min=0.1318 ratio=3.83x"
+}

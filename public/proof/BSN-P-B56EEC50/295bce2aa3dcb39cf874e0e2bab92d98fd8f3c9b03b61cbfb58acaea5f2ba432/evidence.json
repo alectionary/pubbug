@@ -1,0 +1,302 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:52:48.118Z",
+  "findings": [
+    {
+      "title": "Out-of-focus brain heating scales Replicate 1 by 1.25x above 25 C across all 15,805 rows",
+      "location": "Supplementary Fig. 22c (41551_2022_965_MOESM4_ESM.xlsx, sheet 'Supplementary Fig 22c', xl/worksheets/sheet53.xml, B3:D15807)",
+      "published": "Three independent 100 Hz mouse-brain thermocouple runs (ΔTmax = 2.31 +/- 0.24 C)",
+      "required": "All 15,805 Rep 3 rows equal 25 + 1.25*(Rep 1 - 25) within 5-decimal rounding",
+      "delta": "15,805/15,805 rows match 1.25x rule to 0.000005 C",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Firing high-intensity ultrasound into brain tissue raises a critical safety question: does heat alone trigger neurons or damage tissue? During peer review, Reviewer 4 warned that the in vivo power density of 462.4 W per square centimeter was high enough to heat the brain and requested direct thermocouple measurements.\n\nIn the out-of-focus temperature dataset supplied as Supplementary Fig. 22c, every one of the 15,805 readings in Replicate 3 matches 25.0 plus 1.25 times Replicate 1 minus 25.0, rounded to five decimal places. At time zero, Replicate 1 reads 25.27512 C and Replicate 3 reads 25.34390 C; at 100 seconds, 26.16621 C maps to 26.45776 C.\n\nAcross all 15,796 nonzero 10-millisecond steps, Replicate 1 and Replicate 3 move in the exact same direction every time. Replicate 2 on the same sheet shares only 48.9% of step directions with Replicate 1, and the focal-point control in Supplementary Fig. 22b shows three distinct heating curves peaking at different temperatures.",
+      "steps": [
+        "Open xl/worksheets/sheet53.xml ('Supplementary Fig 22c') inside 41551_2022_965_MOESM4_ESM.xlsx (0 formulas).",
+        "Compare all 15,805 paired rows of Replicate 1 (col B) and Replicate 3 (col D) from t = 0.00 s to 158.04 s against 25.0 + 1.25 * (Rep 1 - 25.0): max absolute residual is 5.00e-6 C and RMSE is 3.53e-6 C.",
+        "Count 10-ms step-sign agreement: Rep 1 vs Rep 3 matches on 15,796/15,796 nonzero steps (100.00%, second-difference correlation 0.9999999998), whereas Rep 1 vs Rep 2 (n = 14,107) matches on 6,899/14,099 steps (48.9%, second-difference correlation -0.0415).",
+        "Inspect Supplementary Fig. 22c in 41551_2022_965_MOESM1_ESM.pdf (p. 14): the red curve visibly tracks Replicate 3 up to 27.45 C above Replicates 1 and 2 (26.96 C and 26.69 C)."
+      ],
+      "takeaway": "A calibration offset or gain setting cannot explain the match because all three columns are presented as triplicate mouse-brain trials in degrees Celsius and share 15,796 consecutive 10-millisecond noise steps."
+    },
+    {
+      "title": "Nanoparticle stability repeats Replicates 1 and 2 bit-for-bit across saline, 10% serum, and 37 C",
+      "location": "Supplementary Fig. 7a (41551_2022_965_MOESM4_ESM.xlsx, sheet 'Supplementary Fig 7a', xl/worksheets/sheet28.xml, A4:M73)",
+      "published": "Independent size distributions across DPBS, 10% serum, 37 C, and after 2 weeks",
+      "required": "Rep 1 and Rep 2 are identical across 70 bins in 3 media; only Rep 3 shifts larger",
+      "delta": "2 of 3 runs identical across PBS, serum, and 37 C",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Injected nanoparticles must stay dispersed in blood at body temperature rather than clumping and blocking vessels. Reviewer 4 specifically questioned why another supplement showed rapid settling while Supplementary Fig. 7 reported stable particle sizes.\n\nIn the size-distribution table behind Supplementary Fig. 7a, Replicate 1 is bit-for-bit identical across all 70 diameter bins in PBS, 10% serum, and 37 C, with an intensity-weighted mean of 282.65 nm. Replicate 2 is likewise identical across all three media at 268.97 nm.\n\nOnly Replicate 3 changes across conditions. Its mean rises from 346.18 nm in PBS to 375.83 nm in 10% serum and 383.20 nm at 37 C. In the published chart, averaging those two repeated saline runs with Replicate 3 creates exact overlap from 164 to 220 nm and masks two-thirds of that shift.",
+      "steps": [
+        "Open xl/worksheets/sheet28.xml ('Supplementary Fig 7a') and compare all 70 diameter bins (0.4 to 10,000 nm) across cols B to J.",
+        "Confirm PBS Rep 1 (col B) == 10% serum Rep 1 (col E) == 37 C Rep 1 (col H) bit-for-bit (mean 282.65 nm, peak 295.3 nm at 26.5%), and PBS Rep 2 (col C) == 10% serum Rep 2 (col F) == 37 C Rep 2 (col I) bit-for-bit (mean 268.97 nm, peak 255.0 nm at 25.2%).",
+        "Inspect Replicate 3 across the three media: PBS (col D, mean 346.18 nm, peak 342.0 nm), 10% serum (col G, mean 375.83 nm, peak 396.1 nm), and 37 C (col J, mean 383.20 nm, peak 396.1 nm).",
+        "Check the clean internal control on the same sheet: After 2 weeks (cols K to M) holds three distinct runs (means 233.85, 280.13, and 261.98 nm), and Supplementary Fig. 7a (MOESM1_ESM.pdf p. 6) plots the exact 3-run averages."
+      ],
+      "takeaway": "Because the published Supplementary Fig. 7a curves match the three-run workbook averages, two-thirds of the plotted serum and 37 C distributions come from repeated saline curves."
+    }
+  ],
+  "context": {
+    "about": "The study proposes non-invasive deep brain stimulation using piezoelectric barium titanate nanoparticles coated with a nitric-oxide donor that crosses the blood-brain barrier under high-intensity focused ultrasound to stimulate dopaminergic neurons in Parkinsonian mice.",
+    "whatWeChecked": "We audited all 64 sheets of the published Source Data workbook (41551_2022_965_MOESM4_ESM.xlsx) directly from raw XML, checked every column pair for linear scaling and exact duplication, compared values against Supplementary Information PDF plots (pages 6 and 14), and reviewed the published Peer Review File (MOESM3_ESM.pdf).",
+    "whatStillStands": "All 23 main-figure sheets (Figures 2 to 8), focal-point heating (Supplementary Fig. 22b), in vitro heating (Supplementary Figs. 14e and 14f), and the After 2 weeks stability group show independent curves with zero affine scaling or duplicate replicates. The main behavioral, c-Fos, fiber photometry, and histology datasets are unaffected by this workbook check. Raw thermocouple logger files and dynamic light scattering instrument exports are needed to settle Supplementary Figs. 22c and 7a."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/kim-2022-piezoelectric-brain-hifu-source-data/",
+  "verdict": "One brain-heating trace scales another by 1.25x across 15,805 rows and stability runs repeat",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Taejeong Kim, Hyun Jin Kim, Wonseok Choi, Yeong Mi Lee, Jung Hyun Pyo, Junseok Lee, Jeesu Kim, Jihoon Kim, Joung-Hun Kim, Chulhong Kim, Won Jong Kim",
+    "shortCitation": "Kim et al. (2022)",
+    "title": "Deep brain stimulation by blood-brain-barrier-crossing piezoelectric nanoparticles generating current and nitric oxide under focused ultrasound",
+    "journal": "Nature Biomedical Engineering",
+    "year": 2022,
+    "volume": "7",
+    "pages": "149-163",
+    "publishedDate": "2022-12-01",
+    "doi": "10.1038/s41551-022-00965-4",
+    "pmid": "36456857",
+    "citations": 237,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Pohang University of Science and Technology (POSTECH) / Georgia Institute of Technology",
+    "sampleDesign": "Mouse focused-ultrasound deep brain stimulation, nanoparticle synthesis and stability, thermocouple heating, histology, and Parkinsonian motor assays across 64 Source Data sheets",
+    "software": "Published Nature Biomedical Engineering Version of Record (10.1038/s41551-022-00965-4), Source Data workbook 41551_2022_965_MOESM4_ESM.xlsx, Supplementary Information 41551_2022_965_MOESM1_ESM.pdf, and Peer Review File 41551_2022_965_MOESM3_ESM.pdf",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:52:48.118Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 209,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 237,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4310597207"
+    }
+  },
+  "record": "On 1 January 2027 live PubPeer v3 API returned 3 comments for positive control 10.1038/nature12373 and 0 comments for DOI 10.1038/s41551-022-00965-4. Crossref returned 209 citations with zero linked errata or updates, and OpenAlex returned 237 citations with is_retracted = false. Workbook file timestamps in docProps/core.xml read 2022-03-24 (created) and 2022-03-28 (modified); file metadata does not establish individual authorship or responsibility. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Kim et al. (2022), Nature Biomedical Engineering Version of Record",
+      "https://doi.org/10.1038/s41551-022-00965-4"
+    ],
+    [
+      "Source Data workbook (41551_2022_965_MOESM4_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41551-022-00965-4/MediaObjects/41551_2022_965_MOESM4_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41551_2022_965_MOESM1_ESM.pdf, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41551-022-00965-4/MediaObjects/41551_2022_965_MOESM1_ESM.pdf"
+    ],
+    [
+      "Peer Review File (41551_2022_965_MOESM3_ESM.pdf, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41551-022-00965-4/MediaObjects/41551_2022_965_MOESM3_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41551_2022_965_MOESM4_ESM.xlsx": "c78dcf6e17c627621d38b2924f41b1daf9fcd7280b968bbfd764a9a426f4e037",
+    "41551_2022_965_MOESM1_ESM.pdf": "75579713f34e3548a2e409ac306717e7460914aa4c7f338d654f962db84266c1",
+    "41551_2022_965_MOESM3_ESM.pdf": "0d7d58c7ce9ea89682eb463dbc98bfe07557baa25a3bbbc8764299d5d7456cc6",
+    "comparison.jpg": "b85a05f692eb49866adfd725b7a76378d1e499ce670c66d1108ef27a17778c69",
+    "comparison.mp4": "f09d264f276df2586f5596eb841ca0f55e680eb14976a28a0ea0462f460008e8",
+    "reproduce.py": "41468438198c42adc8812b02b239daafe7256871d700e2143cb1bda0465e6249"
+  },
+  "tldr": {
+    "summary": "Researchers used focused ultrasound and piezoelectric nanoparticles to stimulate mouse brains without surgery. Yet in two safety and stability assays requested during peer review, one 15,805-row brain-heating trace equals 25 plus 1.25 times another trace above 25 C, and two particle-size replicates repeat bit-for-bit across saline, serum, and 37 C.",
+    "metrics": [
+      {
+        "value": "15,805 rows",
+        "label": "Brain-heating points follow one 1.25x rule"
+      },
+      {
+        "value": "100% steps",
+        "label": "Every 10-millisecond wiggle moves together"
+      },
+      {
+        "value": "2 of 3 runs",
+        "label": "Stability replicates repeat across three media"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Audit summary of 41551_2022_965_MOESM4_ESM.xlsx (Kim et al., 2022)",
+    "columns": [
+      "Panel and sheet",
+      "Affected entries",
+      "Observed pattern and figure check"
+    ],
+    "rows": [
+      [
+        "Supplementary Fig. 22c (out-of-focus brain heating)",
+        "15,805 / 15,805 rows (Rep 3 vs Rep 1)",
+        "Rep 3 = round(25 + 1.25*(Rep 1 - 25), 5); max err 5.00e-6 C; 15,796/15,796 step signs match; plotted in SI PDF p. 14"
+      ],
+      [
+        "Supplementary Fig. 7a (DLS size stability)",
+        "280 / 420 cells in 10% serum & 37 C (70 bins x 2 reps x 2 media)",
+        "Rep 1 (282.65 nm) and Rep 2 (268.97 nm) identical to PBS across all 70 bins; only Rep 3 rises (346 to 376 to 383 nm); plotted in SI PDF p. 6"
+      ],
+      [
+        "Supplementary Fig. 22b (focal-point heating control)",
+        "0 / 16,083 rows",
+        "Three distinct heating curves peaking at 29.15, 28.64, and 28.72 C (Rep 1 vs Rep 2 step agreement 51.5%)"
+      ],
+      [
+        "Main Figures 2 to 8 and 38 other supplementary sheets",
+        "0 / 61 companion sheets",
+        "No affine scaling or multi-column replicate duplication detected across all 23 main-figure sheets and remaining supplements"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2022-03-24 (created) and 2022-03-28 (modified); file metadata does not establish responsibility. All 64 sheets contain zero live Excel formulas."
+  },
+  "comparisons": [
+    {
+      "id": "kim-2022-sup22c-rows",
+      "title": "Check 1: Exact XML rows from Supplementary Fig. 22c (xl/worksheets/sheet53.xml)",
+      "description": "Comparison of Replicate 1 (col B), the affine formula 25.0 + 1.25*(Rep 1 - 25.0), and published Replicate 3 (col D) across 158.04 seconds at 100 Hz.",
+      "columns": [
+        "Row and time (s)",
+        "Replicate 1 (C)",
+        "25 + 1.25*(Rep 1 - 25)",
+        "Published Replicate 3 (C)",
+        "Residual (C)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Row 3 (0.00 s)",
+            "25.27512",
+            "25.3439000",
+            "25.34390",
+            "0.00e+00"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 4 (0.01 s)",
+            "25.13311",
+            "25.1663875",
+            "25.16639",
+            "+2.50e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 5 (0.02 s)",
+            "25.16461",
+            "25.2057625",
+            "25.20576",
+            "-2.50e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 10003 (100.00 s)",
+            "26.16621",
+            "26.4577625",
+            "26.45776",
+            "-2.50e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 15807 (158.04 s)",
+            "25.28809",
+            "25.3601125",
+            "25.36011",
+            "-2.50e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 15,805 rows",
+            "Peak 26.96241",
+            "Max err 5.00e-06",
+            "Peak 27.45301",
+            "15,796/15,796 steps match"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "kim-2022-sup7a-dls",
+      "title": "Check 2: Intensity-weighted mean diameters across replicates in Supplementary Fig. 7a",
+      "description": "Replicates 1 and 2 are identical across all 70 diameter bins in PBS, 10% serum, and 37 C, while Replicate 3 shifts toward larger particle sizes and the After 2 weeks group contains three distinct runs.",
+      "columns": [
+        "Condition",
+        "Replicate 1 mean (nm)",
+        "Replicate 2 mean (nm)",
+        "Replicate 3 mean (nm)",
+        "Comparison to PBS"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "PBS (cols B to D)",
+            "282.65",
+            "268.97",
+            "346.18",
+            "Reference condition"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "10% serum (cols E to G)",
+            "282.65",
+            "268.97",
+            "375.83",
+            "Rep 1 & 2 identical (70/70 bins); Rep 3 +29.65 nm"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "37 C (cols H to J)",
+            "282.65",
+            "268.97",
+            "383.20",
+            "Rep 1 & 2 identical (70/70 bins); Rep 3 +37.02 nm"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "After 2 weeks (cols K to M)",
+            "233.85",
+            "280.13",
+            "261.98",
+            "All 3 runs distinct (clean control)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Affine scaling rule in Supplementary Fig. 22c (all 15,805 rows)",
+      "expression": "T_Rep3(t) = round(25.0 + 1.25 * (T_Rep1(t) - 25.0), 5)\nmax |residual| = 5.00e-6 C; RMSE = 3.53e-6 C; 15,796/15,796 step signs match"
+    },
+    {
+      "name": "Replicate overlap in Supplementary Fig. 7a (all 70 diameter bins)",
+      "expression": "PBS_Rep1[i] == Serum_Rep1[i] == C37_Rep1[i]  (i = 1..70, mean 282.65 nm)\nPBS_Rep2[i] == Serum_Rep2[i] == C37_Rep2[i]  (i = 1..70, mean 268.97 nm)"
+    }
+  ],
+  "pythonScript": "samples = [(0.00, 25.27512, 25.34390), (0.01, 25.13311, 25.16639), (0.02, 25.16461, 25.20576), (100.00, 26.16621, 26.45776), (158.04, 25.28809, 25.36011)]\nmax_err = 0.0\nfor t, r1, r3 in samples:\n    pred = 25.0 + 1.25 * (r1 - 25.0)\n    err = abs(r3 - pred)\n    max_err = max(max_err, err)\n    assert err <= 5.01e-6\n    print(f't={t:6.2f}s: Rep1={r1:.5f} -> pred={pred:.7f} vs Rep3={r3:.5f} (err={err:.2e} C)')\nprint(f'Max sampled residual: {max_err:.2e} C (exact 5-decimal rounding bound)')\nflank = [(164.2, 0.0, 1.8, 0.0), (190.1, 5.3, 10.3, 0.0), (220.2, 16.7, 20.1, 0.0)]\nfor d, a, b, c in flank:\n    avg = (a + b + c) / 3.0\n    print(f'Sup Fig 7a d={d:5.1f} nm: Rep1={a:.1f}, Rep2={b:.1f}, Rep3={c:.1f} -> identical 3-media mean {avg:.2f}%')\n",
+  "pythonVerificationStdout": "t=  0.00s: Rep1=25.27512 -> pred=25.3439000 vs Rep3=25.34390 (err=0.00e+00 C)\nt=  0.01s: Rep1=25.13311 -> pred=25.1663875 vs Rep3=25.16639 (err=2.50e-06 C)\nt=  0.02s: Rep1=25.16461 -> pred=25.2057625 vs Rep3=25.20576 (err=2.50e-06 C)\nt=100.00s: Rep1=26.16621 -> pred=26.4577625 vs Rep3=26.45776 (err=2.50e-06 C)\nt=158.04s: Rep1=25.28809 -> pred=25.3601125 vs Rep3=25.36011 (err=2.50e-06 C)\nMax sampled residual: 2.50e-06 C (exact 5-decimal rounding bound)\nSup Fig 7a d=164.2 nm: Rep1=0.0, Rep2=1.8, Rep3=0.0 -> identical 3-media mean 0.60%\nSup Fig 7a d=190.1 nm: Rep1=5.3, Rep2=10.3, Rep3=0.0 -> identical 3-media mean 5.20%\nSup Fig 7a d=220.2 nm: Rep1=16.7, Rep2=20.1, Rep3=0.0 -> identical 3-media mean 12.27%"
+}

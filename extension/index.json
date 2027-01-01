@@ -3102,6 +3102,133 @@
     "kind": "check"
   },
   {
+    "id": "CHK-arravalli-2025-breast-cancer-f1-confusion-matrix",
+    "doi": "10.1038/s41598-025-12644-w",
+    "paperTitle": "Detection of breast cancer using machine learning and explainable artificial intelligence",
+    "keys": [
+      "10.1038/s41598-025-12644-w",
+      "pmid:40707590",
+      "pmc12290098"
+    ],
+    "title": "8 of 9 breast cancer AI scores in a Scientific Reports paper break the F1 formula",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-baker-2023-chicken-amr-ml-leakage",
+    "doi": "10.1038/s43016-023-00814-w",
+    "paperTitle": "Machine learning and metagenomics reveal shared antimicrobial resistance profiles across multiple chicken farms and abattoirs in China",
+    "keys": [
+      "10.1038/s43016-023-00814-w",
+      "pmid:37563495",
+      "pmc10444626"
+    ],
+    "title": "Why 0.99 poultry antibiotic resistance models fell below coin flip when checked properly",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-chai-2023-sulfide-co2-photocatalysis-source-data",
+    "doi": "10.1038/s41467-023-41943-x",
+    "paperTitle": "Metal to non-metal sites of metallic sulfides switching products from CO to CH4 for photocatalytic CO2 reduction",
+    "keys": [
+      "10.1038/s41467-023-41943-x",
+      "pmid:37794001",
+      "pmc10550947"
+    ],
+    "title": "A catalyst water-adsorption scan multiplies the dry CO2 scan by 1.21 across 2,075 points",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-duan-2020-covid-adolescent-depression-regression",
+    "doi": "10.1016/j.jad.2020.06.029",
+    "paperTitle": "An investigation of mental health status of children and adolescents in china during the outbreak of COVID-19",
+    "keys": [
+      "10.1016/j.jad.2020.06.029",
+      "pmid:32658812",
+      "pmc7329661"
+    ],
+    "title": "How 3,440 students vanished from a 1,186-citation COVID-19 youth anxiety model",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-kim-2022-piezoelectric-brain-hifu-source-data",
+    "doi": "10.1038/s41551-022-00965-4",
+    "paperTitle": "Deep brain stimulation by blood-brain-barrier-crossing piezoelectric nanoparticles generating current and nitric oxide under focused ultrasound",
+    "keys": [
+      "10.1038/s41551-022-00965-4",
+      "pmid:36456857"
+    ],
+    "title": "A mouse brain-heating trace follows 1.25x another trace across 15,805 rows",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis",
+    "doi": "10.1016/j.advnut.2023.05.011",
+    "paperTitle": "Whey Protein Supplementation with or without Vitamin D on Sarcopenia-Related Measures: A Systematic Review and Meta-Analysis",
+    "keys": [
+      "10.1016/j.advnut.2023.05.011",
+      "pmid:37196876",
+      "pmc10334153"
+    ],
+    "title": "How an 8x standard-error mixup flipped three whey and vitamin D muscle pools",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-pereira-2020-mucosal-sugar-racs-sorting",
+    "doi": "10.1038/s41467-020-18928-1",
+    "paperTitle": "Rational design of a microbial consortium of mucosal sugar utilizers reduces Clostridiodes difficile colonization",
+    "keys": [
+      "10.1038/s41467-020-18928-1",
+      "pmid:33037214",
+      "pmc7547056"
+    ],
+    "title": "Six glucose control cells below 6.19 cross 6.19 in a gut-sugar sorting sheet",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2021-photocatalyst-scaled-photocurrents",
+    "doi": "10.1038/s41467-021-24511-z",
+    "paperTitle": "Interfacial chemical bond and internal electric field modulated Z-scheme Sv-ZnIn2S4/MoSe2 photocatalyst for efficient hydrogen evolution",
+    "keys": [
+      "10.1038/s41467-021-24511-z",
+      "pmid:34226543",
+      "pmc8257585"
+    ],
+    "title": "Three photocatalyst photocurrent curves follow one linear formula across 3,001 timepoints",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2023-photocatalyst-symmetric-triplets",
+    "doi": "10.1038/s41560-023-01218-7",
+    "paperTitle": "H2O2 generation from O2 and H2O on a near-infrared absorbing porphyrin supramolecular photocatalyst",
+    "keys": [
+      "10.1038/s41560-023-01218-7"
+    ],
+    "title": "All 36 main-figure triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2025-guanxi-hrm-randbetween-formulas",
+    "doi": "10.3389/fpsyg.2025.1620530",
+    "paperTitle": "Achieving sustainable development in China: a moderated mediation model of guanxi HRM practices",
+    "keys": [
+      "10.3389/fpsyg.2025.1620530",
+      "pmid:40606904",
+      "pmc12213701"
+    ],
+    "title": "A published workplace survey still rolls live Excel dice inside ten rows",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

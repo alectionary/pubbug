@@ -1,0 +1,298 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:52:32.918Z",
+  "findings": [
+    {
+      "title": "Three binary sulfide impedance curves in Figure 4d scale by exact 1.20x and 25/19x factors",
+      "location": "Figure 4d (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 4d', xl/worksheets/sheet14.xml, A2:H39)",
+      "published": "Four independent Nyquist impedance spectra (Cu2S, In2S3, SnS2, CuInSnS4)",
+      "required": "In2S3 = 1.20x Cu2S; SnS2 = (25/19)x In2S3 anchored at 75.4567 ohm",
+      "delta": "3/4 EIS curves scale by 1.20x and 25/19x to 1.14e-13 ohm",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Electrochemical impedance spectroscopy measures how easily electrical charges cross the surface of a catalyst. Each semiconductor material produces its own semicircle arc and tail across 38 alternating-current frequencies.\n\nIn Figure 4d, however, all 38 real and imaginary coordinates of indium sulfide equal 1.200000 times copper sulfide within eight millionths of an ohm. Tin sulfide then expands indium sulfide by exact 25/19 around the starting value of 75.4567 ohm, matching to 1.14e-13 ohm.\n\nThe scaling carries over even a negative high-frequency inductive artifact at Point 1, turning minus 2.25146 ohm into minus 2.70175 ohm and minus 3.55493 ohm. On the exact same sheet, the target catalyst CuInSnS4 forms a distinct curve with independent spacing.",
+      "steps": [
+        "Open xl/worksheets/sheet14.xml ('Figure 4d') inside 41467_2023_41943_MOESM3_ESM.xlsx (0 formulas, 38 points in rows 2 to 39).",
+        "Check In2S3 (cols C, D) against 1.20 * Cu2S (cols A, B): max |C - 1.2*A| = 4.00e-6 ohm and max |D - 1.2*B| = 8.00e-6 ohm across all 38 points, including Point 1 (-2.25146 to -2.70175 ohm).",
+        "Check SnS2 (cols E, F) against In2S3 (cols C, D): max |E - (75.4567 + (25/19)*(C - 75.4567))| = 1.14e-13 ohm (floating-point precision) and max |F - (25/19)*D| = 7.90e-6 ohm (-2.70175 to -3.55493 ohm).",
+        "Compare the clean internal control CuInSnS4-180 (cols G, H): independent semicircle and tail (second-difference correlation 0.322 on Z' and 0.125 on -Z''), visually matching published Figure 4d."
+      ],
+      "takeaway": "Scaling both resistance axes by 1.20 and 25/19, including a negative inductive point, leaves the three binary sulfide benchmarks in Figure 4d non-independent."
+    },
+    {
+      "title": "Water-dosed FTIR spectrum on In2S3 equals 1.21x the dry CO2 scan across 2,075 wavenumbers",
+      "location": "Figure 5a (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 5a', xl/worksheets/sheet15.xml, A3:H2077)",
+      "published": "In2S3 shows no 1627 cm^-1 water peak after adding 50 uL H2O",
+      "required": "+50 uL H2O spectrum = 1.210001x dry +100 mL CO2 scan across 2,075 points",
+      "delta": "1.210001x scaling with 192/197 matching noise flips",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "To explain why CuInSnS4 makes methane while binary In2S3 stops at carbon monoxide, the paper points to Figure 5a. The text states that In2S3 shows no water peak at 1627 inverse centimeters after adding 50 microliters of water because In2S3 binds water poorly.\n\nIn the published Source Data for Figure 5a, the entire water-dosed trace multiplies the dry carbon dioxide trace by 1.210001 across all 2,075 wavenumbers from 1000.392 to 2000.303 inverse centimeters. Right at 1627.144 inverse centimeters, the dry reading of 1.97470 becomes 2.38939, a ratio of 1.210002.\n\nAcross the full spectrum, 192 of 197 local detector noise reversals match between the dry and water-dosed curves. By contrast, the 20-minute illuminated curve on the same sheet shares only 7 of 197 flips, and companion Figure 5b for CuInSnS4 shows distinct spectra with a strong water peak.",
+      "steps": [
+        "Open xl/worksheets/sheet15.xml ('Figure 5a') inside 41467_2023_41943_MOESM3_ESM.xlsx (2,075 wavenumbers in rows 3 to 2077).",
+        "Regress '+50 uL H2O' (col F) on '+100 mL CO2' (col D): slope = 1.2100013, intercept = -2.81e-6, max residual = 1.13e-5, pointwise ratio F/D in [1.209994, 1.210006], second-difference correlation = 0.999846.",
+        "Count shared local extrema: 192/197 between '+100 mL CO2' and '+50 uL H2O', versus 7/197 against the '20 min' illuminated curve (col H, second-difference correlation 0.153) on the same sheet.",
+        "Inspect companion Figure 5b (sheet16.xml, CuInSnS4, 2,075 points): '+100 mL CO2' vs '+50 uL H2O' has second-difference correlation 0.090 and 5/110 shared flips, and published Figure 5a visually displays the identical noise ripples."
+      ],
+      "takeaway": "Because the water-dosed In2S3 spectrum is a 1.21x multiple of the dry CO2 spectrum, Figure 5a cannot verify the paper's central claim that In2S3 fails to adsorb water at 1627 cm^-1."
+    }
+  ],
+  "context": {
+    "about": "The study reports that combining copper, indium, and tin in a single sulfide catalyst (CuInSnS4) switches photocatalytic carbon dioxide reduction from carbon monoxide to methane by strengthening water adsorption and lowering interfacial charge-transfer resistance.",
+    "whatWeChecked": "We audited all 50 sheets of the published Source Data workbook (41467_2023_41943_MOESM3_ESM.xlsx) directly from raw XML, tested every curve pair for linear scaling and shared noise reversals, checked companion controls on Figures 4d, 5a, and 5b, and visually verified published Figures 4 and 5.",
+    "whatStillStands": "The target catalyst CuInSnS4 in Figure 4d, the 20-minute illuminated trace in Figure 5a, and all four CuInSnS4 infrared spectra in Figure 5b are independent controls. X-ray diffraction (Figure 1a), X-ray photoelectron spectroscopy (Figure 2), isotope-labeled methane GC-MS (Figure 3d), and DFT calculations (Figure 6) show no scaling matches. Raw potentiostat impedance exports and FTIR spectrometer files are needed to verify Figures 4d and 5a."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/chai-2023-sulfide-co2-photocatalysis-source-data/",
+  "verdict": "Three impedance curves scale by 1.20x and 25/19x, and water-dosed FTIR equals 1.21x dry CO2",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yao Chai, Yuehua Kong, Min Lin, Wei Lin, Jinni Shen, Jinlin Long, Rusheng Yuan, Wenxin Dai, Xuxu Wang, Zizhong Zhang",
+    "shortCitation": "Chai et al. (2023)",
+    "title": "Metal to non-metal sites of metallic sulfides switching products from CO to CH4 for photocatalytic CO2 reduction",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "volume": "14",
+    "pages": "6168",
+    "publishedDate": "2023-10-04",
+    "doi": "10.1038/s41467-023-41943-x",
+    "pmid": "37794001",
+    "pmcid": "PMC10550947",
+    "citations": 296,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Fuzhou University",
+    "sampleDesign": "Photocatalytic CO2 reduction over CuInSnS4, Cu2S, In2S3, and SnS2 sulfides with EIS Nyquist, in-situ FTIR, XRD, XPS, isotope GC-MS, and DFT across 50 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-023-41943-x), JATS XML (PMC10550947), and Source Data workbook 41467_2023_41943_MOESM3_ESM.xlsx",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10550947/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "22f72e58bf98e4adeec8949ae937d73965cb6d0d5654fe597c782a0d71b24290",
+    "sourceXmlBytes": 116503
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:52:32.918Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 291,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 296,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4387341499"
+    }
+  },
+  "record": "On 1 January 2027 live PubPeer v3 API returned 3 comments for positive control 10.1038/nature12373 and 0 comments for DOI 10.1038/s41467-023-41943-x. Crossref returned 291 citations with zero linked errata or updates, and OpenAlex returned 296 citations with is_retracted = false. Workbook file timestamps in docProps/core.xml read 2022-09-22 (created) and 2023-08-30 (modified); file metadata does not establish individual authorship or responsibility. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Chai et al. (2023), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-023-41943-x"
+    ],
+    [
+      "PubMed Central full text (PMC10550947)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10550947/"
+    ],
+    [
+      "Source Data workbook (41467_2023_41943_MOESM3_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-41943-x/MediaObjects/41467_2023_41943_MOESM3_ESM.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2023_41943_MOESM3_ESM.xlsx": "8b21cf63bf6820e3f5695a4c620a6f151c874c4b47c9f958ef1335287f29c038",
+    "PMC10550947.xml": "22f72e58bf98e4adeec8949ae937d73965cb6d0d5654fe597c782a0d71b24290",
+    "comparison.jpg": "3f506581a6a99ce13ff6557f87b2410ca7adbba34cd8715743fd9a130d43af61",
+    "comparison.mp4": "48bfb024f5934ffb89873a378c00b8cabfd924951d861bfcaeac381eebc3fb0c",
+    "reproduce.py": "4f939db20ebf380b902881444b2f1e0b3303e951d24047be92fdea09b336e8b9"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications study explains how metal-sulfide catalysts turn carbon dioxide into methane instead of carbon monoxide. Yet in Figure 4d, three sulfide impedance curves scale by 1.20x and 25/19x, and in Figure 5a the water-dosed infrared spectrum equals 1.21x the dry CO2 scan across all 2,075 wavenumbers.",
+    "metrics": [
+      {
+        "value": "3 of 4 curves",
+        "label": "Impedance plots scale by 1.20x and 25/19x"
+      },
+      {
+        "value": "1.210001x",
+        "label": "Water scan multiplies dry CO2 scan across 2,075 points"
+      },
+      {
+        "value": "192 of 197",
+        "label": "Infrared noise turns repeat between dry and wet scans"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Audit summary of 41467_2023_41943_MOESM3_ESM.xlsx (Chai et al., 2023)",
+    "columns": [
+      "Panel and sheet",
+      "Affected entries",
+      "Observed pattern and figure check"
+    ],
+    "rows": [
+      [
+        "Figure 4d (EIS Nyquist impedance)",
+        "152 / 304 coordinates (In2S3 and SnS2, 38 points each)",
+        "In2S3 = 1.200000*Cu2S (err <= 8e-6 ohm); SnS2 Z' = 75.4567 + (25/19)*(In2S3 - 75.4567) (err 1.14e-13 ohm); matches published Fig. 4d"
+      ],
+      [
+        "Figure 5a (In2S3 in-situ FTIR)",
+        "2,075 / 2,075 wavenumbers ('+50 uL H2O' vs '+100 mL CO2')",
+        "Slope 1.2100013, max err 1.13e-5, pointwise ratio 1.209994 to 1.210006, 192/197 shared noise flips; matches published Fig. 5a"
+      ],
+      [
+        "Figure 4d CuInSnS4 and Figure 5a 20-min trace",
+        "0 affected points",
+        "Independent controls on the exact same sheets (Fig. 4d d2_corr 0.322/0.125; Fig. 5a 20 min 7/197 flips)"
+      ],
+      [
+        "Figure 5b (CuInSnS4 FTIR) and 47 other sheets",
+        "0 affected main-text spectra",
+        "Figure 5b '+100 mL CO2' vs '+50 uL H2O' independent (d2_corr 0.090, 5/110 flips); XRD, XPS, GC-MS, and DFT sheets clean"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2022-09-22 (created) and 2023-08-30 (modified); file metadata does not establish responsibility. All 50 sheets contain zero live Excel formulas. Sheet Figure 5a col B ('In2S3') vs col D shows negative second-difference correlation consistent with background subtraction and is excluded from anomaly counts."
+  },
+  "comparisons": [
+    {
+      "id": "chai-2023-fig4d-eis",
+      "title": "Check 1: Raw XML impedance coordinates in Figure 4d (xl/worksheets/sheet14.xml)",
+      "description": "Sampled Nyquist points showing exact 1.20x scaling from Cu2S to In2S3 and exact 25/19x scaling from In2S3 to SnS2 (anchored at 75.4567 ohm on Z'), including the negative inductive outlier at Point 1.",
+      "columns": [
+        "Point (row)",
+        "Cu2S (Z', -Z'')",
+        "In2S3 (1.20x Cu2S)",
+        "SnS2 (25/19x In2S3)",
+        "CuInSnS4 control"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Pt 1 (row 2)",
+            "(62.88058, -2.25146)",
+            "(75.45670, -2.70175)",
+            "(75.45670, -3.55493)",
+            "(65.0290, -0.02670)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pt 2 (row 3)",
+            "(61.07875, -0.01780)",
+            "(73.29450, -0.02136)",
+            "(72.61170, -0.02811)",
+            "(64.7546, 1.49142)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pt 11 (row 12)",
+            "(72.25107, 29.55888)",
+            "(86.70128, 35.47066)",
+            "(90.25220, 46.67192)",
+            "(72.7133, 14.52255)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pt 21 (row 22)",
+            "(309.94930, 34.52885)",
+            "(371.93916, 41.43462)",
+            "(465.56520, 54.51923)",
+            "(149.8040, 59.10825)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pt 38 (row 39)",
+            "(542.39847, 125.58537)",
+            "(650.87816, 150.70245)",
+            "(832.59020, 198.29269)",
+            "(347.5370, 138.76800)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "chai-2023-fig5a-ftir",
+      "title": "Check 2: Raw XML absorbance readings in Figure 5a (xl/worksheets/sheet15.xml)",
+      "description": "Comparison of dry '+100 mL CO2' (col D), water-dosed '+50 uL H2O' (col F), their pointwise ratio, and the independent '20 min' curve (col H) across the 1000 to 2000 cm^-1 range, including 1627.144 cm^-1.",
+      "columns": [
+        "Wavenumber (cm^-1)",
+        "+100 mL CO2 (col D)",
+        "+50 uL H2O (col F)",
+        "Ratio F / D",
+        "20 min control (col H)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1000.392 (row 3)",
+            "1.75320",
+            "2.12137",
+            "1.209999",
+            "0.21926"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1149.849 (row 313)",
+            "1.89178",
+            "2.28906",
+            "1.210003",
+            "0.47902"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1450.207 (row 936)",
+            "1.98391",
+            "2.40053",
+            "1.209999",
+            "0.74400"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1627.144 (row 1303, H2O band)",
+            "1.97470",
+            "2.38939",
+            "1.210002",
+            "0.70897"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1999.820 (row 2076)",
+            "1.92270",
+            "2.32646",
+            "1.209996",
+            "0.53334"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 4d EIS scaling (all 38 frequency points)",
+      "expression": "In2S3 (Z', -Z'') = 1.200000 * Cu2S (Z', -Z'')   (max err 8.00e-6 ohm)\nSnS2 Z' = 75.4567 + (25/19) * (In2S3 Z' - 75.4567)   (max err 1.14e-13 ohm)\nSnS2 -Z'' = (25/19) * In2S3 -Z''   (max err 7.90e-6 ohm)"
+    },
+    {
+      "name": "Figure 5a In2S3 FTIR scaling (all 2,075 wavenumbers)",
+      "expression": "Abs(+50 uL H2O) = 1.210001 * Abs(+100 mL CO2) - 2.81e-6\nPointwise ratio in [1.209994, 1.210006]; 192/197 shared local extrema"
+    }
+  ],
+  "pythonScript": "eis = [(62.88058, -2.25146, 75.4567, -2.70175, 75.4567, -3.55493), (61.07875, -0.0178, 73.2945, -0.02136, 72.6117, -0.02811), (72.25107, 29.55888, 86.70128, 35.47066, 90.2522, 46.67192), (309.9493, 34.52885, 371.93916, 41.43462, 465.5652, 54.51923), (542.39847, 125.58537, 650.87816, 150.70245, 832.5902, 198.29269)]\nc0 = 75.4567\nfor a, b, c, d, e, f in eis:\n    assert abs(c - 1.2 * a) < 5e-6 and abs(d - 1.2 * b) < 1e-5\n    assert abs(e - (c0 + (25.0 / 19.0) * (c - c0))) < 1e-4\n    assert abs(f - (25.0 / 19.0) * d) < 1e-5\nprint('Fig 4d EIS verified: In2S3 = 1.20*Cu2S, SnS2 = (25/19)*In2S3 anchored at 75.4567 ohm')\nftir = [(1000.392, 1.75320, 2.12137), (1149.849, 1.89178, 2.28906), (1450.207, 1.98391, 2.40053), (1627.144, 1.97470, 2.38939), (1999.820, 1.92270, 2.32646)]\nfor wn, co2, h2o in ftir:\n    r = h2o / co2\n    assert abs(r - 1.21) < 1e-5\n    print(f'Fig 5a {wn:8.3f} cm^-1: CO2={co2:.5f}, H2O={h2o:.5f}, ratio={r:.6f}')\n",
+  "pythonVerificationStdout": "Fig 4d EIS verified: In2S3 = 1.20*Cu2S, SnS2 = (25/19)*In2S3 anchored at 75.4567 ohm\nFig 5a 1000.392 cm^-1: CO2=1.75320, H2O=2.12137, ratio=1.209999\nFig 5a 1149.849 cm^-1: CO2=1.89178, H2O=2.28906, ratio=1.210003\nFig 5a 1450.207 cm^-1: CO2=1.98391, H2O=2.40053, ratio=1.209999\nFig 5a 1627.144 cm^-1: CO2=1.97470, H2O=2.38939, ratio=1.210002\nFig 5a 1999.820 cm^-1: CO2=1.92270, H2O=2.32646, ratio=1.209996"
+}

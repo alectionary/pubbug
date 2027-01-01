@@ -1283,5 +1283,55 @@
     "revision": "62c9d964902dc0691705b886a6d2a1cd65ea4c516bf7e1d52a6650c82175221f",
     "title": "35 of 74 benchmark rows in a Nature Communications protein AI paper break F1 and MCC math",
     "lead": "Shrestha and colleagues reported that their prompt-tuned GPT-2 model, PTMGPT2, outperforms established tools across 19 protein post-translational modification benchmarks. Recalculating Tables 1 and 2 from the published precision and recall columns shows that 35 of 74 numeric rows disagree with the binary F1 formula by more than half a percentage point, 11 place F1 outside both of its own inputs, and seven exceed the unconditional ceiling on Matthews correlation."
+  },
+  "BSN-P-808D80E0": {
+    "revision": "7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8",
+    "title": "8 of 9 breast cancer AI scores in a Scientific Reports paper break the F1 formula",
+    "lead": "Arravalli and colleagues trained nine machine learning models on 213 breast tumor records and reported Random Forest as the top classifier with an 84% F1 score. Checking Table 7 against its own precision, recall, Jaccard, and log loss columns locks every classifier to one exact 64-patient confusion matrix, shows eight of nine F1 scores fail the harmonic-mean formula beyond rounding, and reveals that the sole matching row contradicts Fig. 9 directly beneath it on page 10."
+  },
+  "BSN-P-A31630DB": {
+    "revision": "38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad",
+    "title": "Why 0.99 poultry antibiotic resistance models fell below coin flip when checked properly",
+    "lead": "In a 2023 Nature Food study of chicken farms, oversampling and feature selection ran on 100% of samples before cross-validation; class imbalance tracks reported AUCs at Spearman 0.972 to 0.983, and leak-free checks drop the top drug from 0.993 to 0.325."
+  },
+  "BSN-P-6FEF1E2D": {
+    "revision": "06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f",
+    "title": "A catalyst water-adsorption scan multiplies the dry CO2 scan by 1.21 across 2,075 points",
+    "lead": "In a 2023 Nature Communications paper on turning carbon dioxide into methane, three binary sulfide impedance curves in Figure 4d scale by 1.20 and 25/19, while the water-dosed infrared spectrum for In2S3 in Figure 5a equals 1.210001 times the dry CO2 scan."
+  },
+  "BSN-P-623C5D69": {
+    "revision": "952783bc355aba775fc270a45a06d0e57676386cedb78ba88f159cd3ed66191e",
+    "title": "How 3,440 students vanished from a 1,186-citation COVID-19 youth anxiety model",
+    "lead": "Table 5 of Duan et al. (2020) carries a sample size of 3,613 students, yet its printed R-squared, F-statistic, and six p-values fit only 173 students."
+  },
+  "BSN-P-B56EEC50": {
+    "revision": "295bce2aa3dcb39cf874e0e2bab92d98fd8f3c9b03b61cbfb58acaea5f2ba432",
+    "title": "A mouse brain-heating trace follows 1.25x another trace across 15,805 rows",
+    "lead": "In Supplementary Fig. 22c of a 2022 Nature Biomedical Engineering ultrasound study, Replicate 3 equals 25 plus 1.25 times Replicate 1 minus 25 across every 10-millisecond reading, while Supplementary Fig. 7a repeats two of three particle-size runs across saline, serum, and 37 C."
+  },
+  "BSN-P-0B93D88F": {
+    "revision": "ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd",
+    "title": "How an 8x standard-error mixup flipped three whey and vitamin D muscle pools",
+    "lead": "A 2023 Advances in Nutrition meta-analysis reported large muscle gains from whey protein plus vitamin D, yet entering standard errors as standard deviations on one hospital trial inflated five effects eightfold."
+  },
+  "BSN-P-BDC4A965": {
+    "revision": "73702a5fff5f75c82bec37853e29712600bdade22079cddea80b6f0dbbbc63e5",
+    "title": "Six glucose control cells below 6.19 cross 6.19 in a gut-sugar sorting sheet",
+    "lead": "In a 2020 Nature Communications study that sorted gut bacteria across five mucus sugars, 198 glucose control readings reappear in galactose and GalNAc sorts, while 156 NeuAc readings reappear under GlcNAc."
+  },
+  "BSN-P-5AD82CF4": {
+    "revision": "6344d36334a6253a6bb155b58c1e2e30ddc9cc944c22ca0f9def638eb7210952",
+    "title": "Three photocatalyst photocurrent curves follow one linear formula across 3,001 timepoints",
+    "lead": "In Main Figure 5c and Supplementary Figure 9, the 0%, 3.0%, and 5.0% MoSe2 curves share all 1,659 point-to-point noise reversals, while four neighboring catalyst curves in the same experiment remain independent."
+  },
+  "BSN-P-D5326877": {
+    "revision": "245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097",
+    "title": "All 36 main-figure triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
+    "lead": "Across four published Source Data workbooks, 137 of 153 triplicate rows sit within 15% of exact midpoint symmetry, and every main-figure row places replicate ii highest, i in the middle, and iii lowest."
+  },
+  "BSN-P-3D883943": {
+    "revision": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
+    "title": "A published workplace survey still rolls live Excel dice inside ten rows",
+    "lead": "Ten of 243 employee rows in a 2025 Frontiers in Psychology dataset contain 100 live RANDBETWEEN formulas for Ethical Leadership, so pressing F9 flips the headline moderation test above p = 0.05 on half of recalculations."
   }
 }
