@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+staged_sh=()
+staged_py=()
+staged_js=()
+staged_lint=()
+while IFS= read -r file; do
+  [[ -f "$file" ]] || continue
+  if grep -nE '^(<<<<<<< |=======$|>>>>>>> )' "$file" >/dev/null 2>&1; then
+    echo "pre-commit: unresolved conflict marker in $file" >&2
+    exit 1
+  fi
+  case "$file" in
+    *.sh|.githooks/*) staged_sh+=("$file") ;;
+    *.py) staged_py+=("$file") ;;
+    *.mjs|*.cjs|*.js)
+      staged_js+=("$file")
+      case "$file" in
+        src/*|scripts/*|bin/*|store/*|extension/*|formal/*|postcss.config.mjs) staged_lint+=("$file") ;;
+      esac
+      ;;
+    *.ts|*.tsx)
+      case "$file" in
+        src/*|scripts/*|bin/*|store/*|extension/*|formal/*|next.config.ts) staged_lint+=("$file") ;;
+      esac
+      ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+if (( ${#staged_sh[@]} > 0 )); then
+  for f in "${staged_sh[@]}"; do
+    bash -n "$f"
+  done
+fi
+
+if (( ${#staged_js[@]} > 0 )); then
+  for f in "${staged_js[@]}"; do
+    node --check "$f"
+  done
+fi
+
+if (( ${#staged_py[@]} > 0 )); then
+  python3 -B -m py_compile "${staged_py[@]}"
+  if command -v ruff >/dev/null 2>&1; then
+    ruff check --no-cache --select E9,F -q "${staged_py[@]}"
+  fi
+fi
+
+if (( ${#staged_lint[@]} > 0 )) && [[ -x node_modules/.bin/oxlint ]]; then
+  ./node_modules/.bin/oxlint --deny-warnings "${staged_lint[@]}"
+fi
