@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { QuestionWatch } from "@/components/QuestionWatch";
 import { records } from "@/lib/challenge";
-import { paperLink, type Entry } from "@/lib/community-meta";
+import { commentKinds, paperLink, type Entry } from "@/lib/community-meta";
+import { hasEmbeddedProof } from "@/lib/domain/comment-format";
 import {
   conversationKind, postedAt, readerConversations, readerHeading, type Conversation,
 } from "@/lib/domain/conversations";
@@ -73,11 +74,18 @@ function SourceLink({ url }: { url?: string | undefined }) {
 
 function Thread({ thread }: { thread: Conversation }) {
   const { first, latest, question, replies } = thread;
-  const { doi, body, location, meta, replyTo } = first.comment;
+  const { doi, body, location, meta, replyTo, kind } = first.comment;
   const label = isAuthor(first) ? "Author · self-declared" : question ? "Question" : replyTo ? "Reply" : "Comment";
+  const categoryTag = !isAuthor(first) && kind && kind !== "general" ? commentKinds[kind] : "";
+  const verifiedMath = hasEmbeddedProof(body) || replies.some((r) => hasEmbeddedProof(r.comment.body));
   const record = "/records/" + first.number;
   return <article className={styles.item}>
-    <div className={styles.byline}><strong>{label}</strong><Byline post={first}/></div>
+    <div className={styles.byline}>
+      <strong>{label}</strong>
+      {categoryTag && <span>{categoryTag}</span>}
+      {verifiedMath && <span>Verified math</span>}
+      <Byline post={first}/>
+    </div>
     <h2><a href={record}>{readerHeading(body) || truncateText(body, 165)}</a></h2>
     <p className={styles.paper}>
       {location && location !== "Paper" && <b>{location} · </b>}

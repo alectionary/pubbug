@@ -2,7 +2,23 @@
 import { describe } from "@/lib/positions";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { commentDraftKeys } from "@/lib/domain/comment-drafts";
-import { CornerDownRight, ExternalLink, Search, MessageSquare } from "lucide-react";
+import {
+  AlertTriangle,
+  Calculator,
+  CheckCircle2,
+  CornerDownRight,
+  ExternalLink,
+  HelpCircle,
+  MessageSquare,
+  Search,
+} from "lucide-react";
+import { InlineProofAttacher } from "./InlineProofAttacher";
+import {
+  hasEmbeddedProof,
+  parseCommentBlocks,
+  tokenizeInline,
+  type VerifiedEmbeddedProof,
+} from "@/lib/domain/comment-format";
 import { QuestionShare } from "./QuestionShare";
 import { QuestionWatch } from "./QuestionWatch";
 import { Authorship } from "./Authorship";
@@ -34,6 +50,123 @@ type Thread = {
   initialComments: PublishedComment[];
 };
 
+const QUICK_COMMENT_KINDS: readonly { id: CommentKind; label: string; placeholder: string }[] = [
+  { id: "general", label: "Question", placeholder: "Table, figure or page" },
+  { id: "statistical", label: "Statistical", placeholder: "e.g. Table 2, row 3" },
+  { id: "figure", label: "Figure / image", placeholder: "e.g. Figure 3B, panels 2 and 4" },
+  { id: "methodology", label: "Methodology", placeholder: "e.g. Methods, randomization section" },
+  { id: "data", label: "Data / code", placeholder: "e.g. Source Data Fig 4, column B" },
+  { id: "correction", label: "Correction", placeholder: "e.g. Corrigendum or erratum" },
+];
+
+function InlineTokens({ text }: { text: string }) {
+  const tokens = tokenizeInline(text);
+  return (
+    <>
+      {tokens.map((token) => {
+        if (token.kind === "code") {
+          return <code key={token.id} className="thread-inline-code">{token.value}</code>;
+        }
+        if (token.kind === "link") {
+          return (
+            <a key={token.id} className="thread-inline-link" href={token.href}>
+              {token.label}
+            </a>
+          );
+        }
+        return <span key={token.id}>{token.value}</span>;
+      })}
+    </>
+  );
+}
+
+function EmbeddedProofCard({ check }: { check: VerifiedEmbeddedProof }) {
+  const state = check.result.inconclusive
+    ? "boundary"
+    : check.result.mismatch
+      ? "mismatch"
+      : "match";
+  return (
+    <div className="thread-proof-card" data-state={state}>
+      <div className="thread-proof-head">
+        {state === "boundary" ? (
+          <HelpCircle size={15} aria-hidden="true" />
+        ) : state === "mismatch" ? (
+          <AlertTriangle size={15} aria-hidden="true" />
+        ) : (
+          <CheckCircle2 size={15} aria-hidden="true" />
+        )}
+        <strong>
+          {check.label} ·{" "}
+          {state === "boundary"
+            ? "Boundary / rounding edge"
+            : state === "mismatch"
+              ? "Discrepancy beyond rounding"
+              : "Matches printed value"}
+        </strong>
+      </div>
+      <div className="thread-proof-math">
+        {check.result.formula} → <code>{check.result.result}</code> (reported{" "}
+        <code>
+          {check.proof.operator} {check.proof.reported}
+        </code>
+        )
+      </div>
+      <a className="thread-proof-replay" href={check.workbenchHref}>
+        Open &amp; test in calculator →
+      </a>
+    </div>
+  );
+}
+
+function CommentBody({ text }: { text: string }) {
+  const blocks = parseCommentBlocks(text);
+  if (blocks.length === 1 && blocks[0]?.kind === "paragraph") {
+    return (
+      <p className="thread-text">
+        <InlineTokens text={blocks[0].text} />
+      </p>
+    );
+  }
+  return (
+    <div className="thread-text thread-rich">
+      {blocks.map((block) => {
+        if (block.kind === "proof") {
+          return <EmbeddedProofCard key={block.id} check={block.check} />;
+        }
+        if (block.kind === "quote") {
+          return (
+            <blockquote key={block.id}>
+              {block.lines.map((line, lineIdx) => (
+                <span key={line.id}>
+                  {lineIdx > 0 && <br />}
+                  <InlineTokens text={line.text} />
+                </span>
+              ))}
+            </blockquote>
+          );
+        }
+        if (block.kind === "list") {
+          return (
+            <ul key={block.id} className="thread-list">
+              {block.items.map((item) => (
+                <li key={item.id}>
+                  <InlineTokens text={item.text} />
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={block.id}>
+            <InlineTokens text={block.text} />
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   thread: Thread;
   incoming: IncomingDraft | undefined;
@@ -52,6 +185,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [details, expand] = useState(false);
+  const [mathOpen, setMathOpen] = useState(false);
   const [preview, showPreview] = useState(false);
   const [notice, notify] = useState("");
   const [ready, setReady] = useState(false);
@@ -136,6 +270,15 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     expand(true);
     requestAnimationFrame(() => input.current?.focus());
   });
+  const applyAuditDraft = useEffectEvent(
+    (detail: { body?: string; excerpt?: string; kind?: CommentKind } | null) => {
+      if (!detail?.body) return;
+      if (detail.kind && Object.hasOwn(commentKinds, detail.kind)) {
+        edit({ kind: detail.kind });
+      }
+      importDraft({ body: detail.body, excerpt: detail.excerpt || "" });
+    },
+  );
   useEffect(()=>{
     if(parent) return;
     function select(event:Event) {
@@ -143,8 +286,17 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
       if(!["Explain","Appeal","Author response"].includes(mode)) return;
       choose(mode);
     }
+    function draftFromAudit(event: Event) {
+      applyAuditDraft(
+        (event as CustomEvent<{ body?: string; excerpt?: string; kind?: CommentKind }>).detail,
+      );
+    }
     window.addEventListener("pubbug-review",select);
-    return ()=>window.removeEventListener("pubbug-review",select);
+    window.addEventListener("pubbug-draft-comment", draftFromAudit);
+    return ()=>{
+      window.removeEventListener("pubbug-review",select);
+      window.removeEventListener("pubbug-draft-comment", draftFromAudit);
+    };
   },[parent]);
 
   const comment = {
@@ -201,10 +353,28 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         <small>Preview · {commentKinds[kind]}</small>
         {comment.location !== "Paper" && <div>{comment.location}</div>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
-        <p className="thread-text">{comment.body}</p>
+        <CommentBody text={comment.body} />
         {comment.evidenceUrl && sourceHost(comment.evidenceUrl) && <a target="_blank" rel="noreferrer" href={comment.evidenceUrl}>{sourceHost(comment.evidenceUrl)} ↗</a>}
         {agent && <small>Tool used · {agent}</small>}
       </div> : <>
+      {!parent && (
+        <div className="thread-kind-bar" role="group" aria-label="Comment topic">
+          {QUICK_COMMENT_KINDS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={busy}
+              aria-pressed={kind === item.id}
+              onClick={() => {
+                edit({ kind: item.id });
+                if (item.id !== "general") expand(true);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
       {(scope || (recordNumber && !thread.replyingToPost)) && (!parent || parent.comment.contribution === "explanation") && kind !== "author-response" && (
         <label>Contribution
           <select disabled={busy} aria-label="Contribution" value={contribution} onChange={event => {
@@ -222,10 +392,31 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         aria-label={parent ? "Reply to " + byline(parent.anonymous ? "" : parent.handle) : "Add a comment"}
         placeholder={replying ? "Write a reply…" : "Ask a question or share what you found…"}
         value={body} onChange={event => edit({ body: event.target.value })} />
+      {mathOpen && (
+        <InlineProofAttacher
+          disabled={busy}
+          onClose={() => setMathOpen(false)}
+          onInsert={(snippet) => {
+            const combined = [body.trimEnd(), snippet].filter(Boolean).join("\n\n");
+            if (combined.length > 2000) {
+              notify("Shorten your draft to fit this calculation.");
+              return;
+            }
+            edit({
+              body: combined,
+              kind: kind === "general" ? "statistical" : kind,
+            });
+            requestAnimationFrame(() => input.current?.focus());
+          }}
+        />
+      )}
       </>}
       <div className="thread-options">
         {comment.body && <button type="button" disabled={busy} onClick={()=>showPreview(!preview)}>{preview ? "Edit draft" : "Preview"}</button>}
         {!preview && <>
+        <button type="button" disabled={busy} aria-expanded={mathOpen} onClick={() => setMathOpen(!mathOpen)}>
+          <Calculator size={14} aria-hidden="true" /> {mathOpen ? "Hide math check" : "Verify math"}
+        </button>
         {kind !== "author-response" && <button type="button" disabled={busy} onClick={()=>{edit({kind:"author-response",contribution:""});expand(true);input.current?.focus();}}>Respond as an author</button>}
         <button type="button" disabled={busy} aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
         </>}
@@ -247,7 +438,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         {body.length > 1600 && <small>{2000 - body.length} left</small>}
       </div>
       {details && !preview && <fieldset disabled={busy}>
-        <label>Paper location<input maxLength={120} placeholder="Table, figure or page" value={location} onChange={e => edit({ location: e.target.value })}/></label>
+        <label>Paper location<input maxLength={120} placeholder={QUICK_COMMENT_KINDS.find((k) => k.id === kind)?.placeholder || "Table, figure or page"} value={location} onChange={e => edit({ location: e.target.value })}/></label>
         <label>Source link<input type="url" maxLength={300} placeholder="https://" value={evidenceUrl} onChange={e => edit({ evidenceUrl: e.target.value })}/></label>
         <label>Quote or figure note<textarea rows={2} maxLength={500} value={excerpt} onChange={e => edit({ excerpt: e.target.value })}/></label>
         <label>Comment type<select value={kind} onChange={e => edit({ kind: e.target.value as CommentKind, ...(e.target.value === "author-response" ? {contribution:"" as const} : {}) })}>
@@ -323,6 +514,12 @@ export function PaperThread(thread: Thread) {
   const filtering = filter !== "all" || Boolean(query.trim());
   const authorCount = comments.filter(isAuthor).length;
   const sourceCount = comments.filter(item=>sourceHost(item.comment.evidenceUrl)).length;
+  const mathCount = comments.filter(item => hasEmbeddedProof(item.comment.body)).length;
+  const statCount = comments.filter(item => item.comment.kind === "statistical").length;
+  const figureCount = comments.filter(item => item.comment.kind === "figure").length;
+  const methodCount = comments.filter(item => item.comment.kind === "methodology").length;
+  const dataCount = comments.filter(item => item.comment.kind === "data").length;
+  const correctionCount = comments.filter(item => item.comment.kind === "correction").length;
   const reset = useCallback(() => {
     search("");
     setFilter("all");
@@ -388,6 +585,9 @@ export function PaperThread(thread: Thread) {
         <div className="thread-meta">
           {handle ? <a href={"/people/" + encodeURIComponent(handle)}>@{handle}</a> : <strong>Anonymous</strong>}
           {isAuthor(item) && <b>Author · self-declared</b>}
+          {!isAuthor(item) && comment.kind !== "general" && commentKinds[comment.kind] && (
+            <span className="thread-kind-tag">{commentKinds[comment.kind]}</span>
+          )}
           {origin !== "reader" && <span>{origin === "agent" ? "Agent post" : origin === "assisted" ? "Tool disclosed" : "Assessment"}</span>}
           {filtering && !hits.has(number) && <span>Context</span>}
           <a href={"/records/" + number}>#{number} · <time dateTime={new Date(item.created).toISOString()}>{new Date(item.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</time></a>
@@ -398,7 +598,7 @@ export function PaperThread(thread: Thread) {
         {comment.outcome && <b>{comment.positions ? describe(comment.positions) : comment.outcome}</b>}
         {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
-        <p className="thread-text">{comment.body}</p>
+        <CommentBody text={comment.body} />
         {source && <a className="thread-source-link" href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">{isReplyCheckUrl(comment.evidenceUrl) ? "Open shared check" : source} <ExternalLink size={14}/></a>}
         {isAuthor(item) && handle && <Authorship number={number}/>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
@@ -407,6 +607,7 @@ export function PaperThread(thread: Thread) {
           <ReaderVote number={number} score={item.score}/>
           <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={15}/> Reply</button>
           <Copy label="Copy link" value={"https://pubbug.org/records/"+number}/>
+          <a href={"/records/" + number + "/citation"}>Cite</a>
           <QuestionWatch number={number}/>
           <QuestionShare note={comment} published={number}/>
           {replies.length > 0 && <button type="button" aria-expanded={!hidden} onClick={() => {
@@ -443,12 +644,33 @@ export function PaperThread(thread: Thread) {
       <label><Search size={16}/><input aria-label="Search comments" type="search" placeholder="Search comments, figures or names" value={query} onChange={e=>{
         leaveTarget(); fold([]); search(e.target.value);
       }}/></label>
-      {(["authors", "sources"] as const).map(mode=>{
-        const count = mode === "authors" ? authorCount : sourceCount;
-        return count > 0 && <button key={mode} type="button" aria-pressed={filter === mode} onClick={()=>{
-          leaveTarget(); fold([]); setFilter(filter === mode ? "all" : mode);
-        }}>{mode === "authors" ? "Author replies" : "With sources"} ({count})</button>;
-      })}
+      {(
+        [
+          ["authors", "Author replies", authorCount],
+          ["sources", "With sources", sourceCount],
+          ["math", "Verified math", mathCount],
+          ["statistical", "Statistical", statCount],
+          ["figure", "Figure / image", figureCount],
+          ["methodology", "Methodology", methodCount],
+          ["data", "Data / code", dataCount],
+          ["correction", "Corrections", correctionCount],
+        ] as const
+      ).map(([mode, label, count]) =>
+        count > 0 && (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={filter === mode}
+            onClick={() => {
+              leaveTarget();
+              fold([]);
+              setFilter(filter === mode ? "all" : mode);
+            }}
+          >
+            {label} ({count})
+          </button>
+        ),
+      )}
       {filtering && <div role="status">{hits.size ? hits.size + (hits.size === 1 ? " match" : " matches") : "No matching comments"} · <button type="button" onClick={reset}>Clear filters</button></div>}
     </div>}
     {added.length > 0 && (

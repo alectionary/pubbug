@@ -188,6 +188,8 @@ export const calculators: readonly CalculatorTool[] = [
   },
 ];
 export const testDefaults: Partial<Record<ProofMethod, Proof>> = {
+  frequency: { method: "frequency", inputs: [52], operator: "=", reported: "99.7" },
+  percent: { method: "percent", inputs: [3, 8], operator: "=", reported: "75.0" },
   t: { method: "t", inputs: [1.2, 28], operator: "=", reported: "0.004" },
   F: { method: "F", inputs: [11.36, 1, 58], operator: "<", reported: "0.001" },
   chi2: { method: "chi2", inputs: [3.84, 1], operator: "=", reported: "0.05" },
@@ -225,8 +227,10 @@ export function initialProof(tool: (typeof calculators)[number]): Proof {
 export const allowed = (tool: CalculatorTool): ProofMethod[] =>
   tool.method === "F"
     ? ["t", "F", "chi2", "r", "z"]
-    : tool.method === "fisher2x2"
-      ? ["fisher2x2", "oddsRatio2x2"]
-      : tool.method === "npv"
-        ? ["npv", "ppv"]
-        : [tool.method];
+    : tool.method === "frequency"
+      ? ["frequency", "percent"]
+      : tool.method === "fisher2x2"
+        ? ["fisher2x2", "oddsRatio2x2"]
+        : tool.method === "npv"
+          ? ["npv", "ppv"]
+          : [tool.method];

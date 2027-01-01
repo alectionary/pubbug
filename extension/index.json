@@ -10,7 +10,8 @@
     ],
     "title": "The accuracy figures came from different groups of results",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-al-omari-2025-colon-image-duplication",
@@ -23,7 +24,8 @@
     ],
     "title": "The same glands appear in two groups of mice",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ali-2016-nmnat2-hsp90-tau-source-data",
@@ -34,7 +36,8 @@
     ],
     "title": "Repeated rows and runs of digits appear in ten charts",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-anilkumar-2020-tio2-fe2o3-cv-scaling",
@@ -47,7 +50,8 @@
     ],
     "title": "Four faster voltage scans trace the shape of the slowest scan",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-armstead-2009-hippocampus-image-duplication",
@@ -60,7 +64,8 @@
     ],
     "title": "Two tissue panels share a group of cells",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-atanasov-2021-fuel-cell-hfr-mirror-formula",
@@ -71,7 +76,8 @@
     ],
     "title": "Voltage predicts almost every change in eleven resistance curves",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ayoub-2026-clinical-llm-source-data",
@@ -82,7 +88,8 @@
     ],
     "title": "Three records disagree about the same 50 patients",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-bahn-2023-cdk4-e2f3-muscle-source-data",
@@ -95,7 +102,8 @@
     ],
     "title": "Unusual digit sequences appear in 19 muscle study spreadsheets",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-bai-2021-double-atom-oer-exafs-duplication",
@@ -106,7 +114,8 @@
     ],
     "title": "Two spectra match at every nonzero reading an hour apart",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-020",
@@ -119,7 +128,8 @@
     ],
     "title": "Two rates of 79% and 78% give a balanced accuracy of 78.5%",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "PB-010",
@@ -132,7 +142,8 @@
     ],
     "title": "ProTox reports higher accuracy overall than in either class",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-barba-bon-2022-nature-boron-carrier-pyrene-shift",
@@ -143,7 +154,8 @@
     ],
     "title": "Two control curves stay about 0.0042 apart",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-besarab-1998-dialysis-targets",
@@ -155,7 +167,8 @@
     ],
     "title": "Both dialysis groups had the same physical function score after a year",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-005",
@@ -168,7 +181,8 @@
     ],
     "title": "Two ICU percentages fit a group of 13. The table lists 14.",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-chen-2019-nasicon-air-stable-xrd-clone",
@@ -181,7 +195,8 @@
     ],
     "title": "Fresh and three-month diffraction curves nearly overlap",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-cherif-2020-senolytic-disc-sasp-source-data",
@@ -192,7 +207,8 @@
     ],
     "title": "Two inflammation measurements contain long runs of digits",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-choi-2022-solar-hydrogen-three-figure-scaling",
@@ -203,7 +219,8 @@
     ],
     "title": "Three pairs of optical curves keep their shape at different scales",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-cui-2025-nature-synthesis-chiral-photocatalyst-scaling",
@@ -214,7 +231,8 @@
     ],
     "title": "One column predicts the next in two measurements of a photocatalyst",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-dave-2021-tcmscs-growth-curve-source-data",
@@ -225,7 +243,8 @@
     ],
     "title": "Formulas link two days of parasite growth data to earlier entries",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-dixon-2026-decentralised-hiv-care",
@@ -237,7 +256,8 @@
     ],
     "title": "The two hospitals’ percentages imply at most 127 patients",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-falsey-2021-azd1222-icu",
@@ -249,7 +269,8 @@
     ],
     "title": "One intensive care admission leaves the size of the benefit uncertain",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-fan-2023-co-hsac-rrde-potential-shift",
@@ -262,7 +283,8 @@
     ],
     "title": "Three catalysts share the same 893 pairs of current readings",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-fan-2024-seawater-splitting-raman-duplication",
@@ -273,7 +295,8 @@
     ],
     "title": "Two voltage settings give identical Raman readings",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-feng-2024-lacu-xps-shift",
@@ -286,7 +309,8 @@
     ],
     "title": "Two spectra line up after shifting both axes",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-feng-2025-plos-genetics-asna1-heart-source-data",
@@ -297,7 +321,8 @@
     ],
     "title": "Two protein measurements share a full set of values in Figure 6",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gao-2025-nature-energy-sargent-raman-scaling",
@@ -308,7 +333,8 @@
     ],
     "title": "A simple calculation links two Raman curves",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gao-jia-2020-endometrial-patient-ages",
@@ -324,7 +350,8 @@
     ],
     "title": "The patients’ ages vary more than either hospital reports",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-giamarellos-bourboulis-2020-bcg-interim",
@@ -336,7 +363,8 @@
     ],
     "title": "The BCG trial used a stricter threshold for its early analysis",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gold-2024-smartdelay",
@@ -348,7 +376,8 @@
     ],
     "title": "Did SmartDelay double the chance of a response?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-011",
@@ -361,7 +390,8 @@
     ],
     "title": "Both groups scored 79%. How did overall accuracy reach 82%?",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-han-2023-nise2-sulfur-raman-duplication",
@@ -372,7 +402,8 @@
     ],
     "title": "Figure 2k gives identical readings at two voltages",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-han-2023-nitrate-ammonia-xrd-splice",
@@ -383,7 +414,8 @@
     ],
     "title": "Two diffraction scans agree up to 30 degrees",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-he-2021-pt-surface-strain-cv-scaling",
@@ -395,7 +427,8 @@
     ],
     "title": "The compression and tension curves share a pattern",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-he-2022-nature-materials-cage-xrd-348k-clone",
@@ -406,7 +439,8 @@
     ],
     "title": "Two temperature scans stay 35,000 units apart",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-herrera-perez-2019-medical-reversals",
@@ -418,7 +452,8 @@
     ],
     "title": "A bypass review reverses the five-year event rates",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-hong-2024-aqueous-battery-operando-ftir-scaling",
@@ -429,7 +464,8 @@
     ],
     "title": "One infrared trace predicts another across 6,950 points",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-hu-2024-electrolyzer-hfr-voltage-formula",
@@ -440,7 +476,8 @@
     ],
     "title": "Four numbers account for almost the entire resistance pattern",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-huang-2021-oer-isotope-effect-scaling",
@@ -453,7 +490,8 @@
     ],
     "title": "The heavy water readings follow a scaled water curve",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-imai-2008-lung-image-overlap",
@@ -466,7 +504,8 @@
     ],
     "title": "A patch of lung tissue appears in two mouse experiments",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-jiang-2020-pancreatic-cell-images",
@@ -479,7 +518,8 @@
     ],
     "title": "The same purple cell clusters appear under two treatment labels",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-013",
@@ -492,7 +532,8 @@
     ],
     "title": "The guideline gives a hazard ratio below its confidence interval",
     "corrected": true,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "corrected"
   },
   {
     "id": "CHK-jolley-2014-vaccine-conspiracy-mediation",
@@ -504,7 +545,8 @@
     ],
     "title": "Three of nine proposed links to vaccination intentions held up",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-004",
@@ -517,7 +559,8 @@
     ],
     "title": "A vaccine survey lists 402 answers from 302 part-time workers",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-kim-2024-oect-giwaxs-linear-scaling",
@@ -528,7 +571,8 @@
     ],
     "title": "One scattering curve predicts the other two electron beam doses",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-kim-2025-lis-battery-operando-xrd-scaling",
@@ -541,7 +585,8 @@
     ],
     "title": "Consecutive diffraction scans agree at 245 of 301 positions",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-kim-2025-nature-materials-ecl-neuron-scaling",
@@ -552,7 +597,8 @@
     ],
     "title": "A single scale factor predicts brightness to within one unit",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-014",
@@ -565,7 +611,8 @@
     ],
     "title": "The vaccine survey counts point in the opposite direction",
     "corrected": true,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "corrected"
   },
   {
     "id": "CHK-lee-2024-fuel-cell-joule-inflation",
@@ -576,7 +623,8 @@
     ],
     "title": "Four fuel cell series report about 5% more power than expected",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-li-2022-lipid-histograms",
@@ -589,7 +637,8 @@
     ],
     "title": "Empty particles and particles carrying RNA have the same distribution",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-li-2023-perovskite-hbp-tga-duplication",
@@ -602,7 +651,8 @@
     ],
     "title": "Two material labels share an entire thermal analysis",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-li-2024-upconversion-nanoparticle-scaling",
@@ -613,7 +663,8 @@
     ],
     "title": "Three emission spectra have almost the same shape",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-li-2025-hpda-cross-paper-tensile-clone",
@@ -624,7 +675,8 @@
     ],
     "title": "Two papers share identical load-displacement data under different names",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-li-2025-transgenerational-hormesis-source-data",
@@ -637,7 +689,8 @@
     ],
     "title": "Fixed multipliers link worm measurements across seven figures",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-li-2026-plos-biology-lysosome-source-data",
@@ -648,7 +701,8 @@
     ],
     "title": "A sequence of decimal digits recurs in 58 of 60 control entries",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liu-2022-metal-transfer-raman-cu-pt-clone",
@@ -659,7 +713,8 @@
     ],
     "title": "Copper and platinum have identical Raman data in the workbook",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liu-2024-bivo4-esr-lsv-scaling",
@@ -672,7 +727,8 @@
     ],
     "title": "The five-minute and seven-minute spectra agree point for point",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-long-2023-nanocrystal-uvvis-aliquot-scaling",
@@ -683,7 +739,8 @@
     ],
     "title": "Later spectra follow earlier readings with a change in scale",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-lu-2023-ru-electrolyzer-durability-clone",
@@ -694,7 +751,8 @@
     ],
     "title": "Two 100-hour curves share every rise and dip",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-luo-2025-pil13-rice-drought-source-data",
@@ -707,7 +765,8 @@
     ],
     "title": "Thirty drought readings shift by whole numbers with identical decimals",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-lv-2024-organic-waveguide-pl-affine-shift",
@@ -718,7 +777,8 @@
     ],
     "title": "Two emission curves in Figure S29 nearly overlap",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ma-2023-zeolite-pt-xrd-scalar-shift",
@@ -729,7 +789,8 @@
     ],
     "title": "A shift of 0.01 degrees aligns two diffraction curves",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-mangiarotti-2023-max-planck-vesicle-frap-duplication",
@@ -740,7 +801,8 @@
     ],
     "title": "Two vesicles show nearly the same recovery pattern",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-maschalidi-2022-slc7a11-efferocytosis-duplication",
@@ -752,7 +814,8 @@
     ],
     "title": "Fourteen control columns contain seven different traces",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-maurya-2023-ppef-topoisomerase-source-data",
@@ -765,7 +828,8 @@
     ],
     "title": "An antibiotic study spreadsheet uses 232 multiplier formulas",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-mitchell-2016-bjpsych-phq9-phq2",
@@ -777,7 +841,8 @@
     ],
     "title": "The PHQ-2 screening figures give very different likelihood ratios",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-mo-2025-piezo1-image-duplication",
@@ -790,7 +855,8 @@
     ],
     "title": "Two figures show the same dots for different gene experiments",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-mochizuki-2007-jikei-heart",
@@ -802,7 +868,8 @@
     ],
     "title": "Retracted · RETRACTED: Valsartan in a Japanese population with hypertension and other cardiovascular disease (Jikei Heart Study): a randomised, open-label, blinded endpoint morbidity-mortality study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "retracted"
   },
   {
     "id": "CHK-mukherjee-2024-trf2-il1r1-source-data",
@@ -813,7 +880,8 @@
     ],
     "title": "Five digits dominate eleven spreadsheets in a cancer study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-nam-2019-stoddart-mirkin-mof-xps-xrd-clone",
@@ -826,7 +894,8 @@
     ],
     "title": "Battery curves overlap after a vertical shift",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-nguyen-2021-iapp-amyloid-spectra-source-data",
@@ -839,7 +908,8 @@
     ],
     "title": "Repeated numerical patterns span 36 sheets in a diabetes study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-003",
@@ -852,7 +922,8 @@
     ],
     "title": "Why 99.7% doesn’t fit a group of 52 patients",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ortel-2020-d-dimer-baseline",
@@ -865,7 +936,8 @@
     ],
     "title": "Guideline reports 9 fewer clots per 1,000; trial counts imply 115",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-patel-2011-rocket-af-bleeding",
@@ -877,7 +949,8 @@
     ],
     "title": "A guideline doubles the apparent gap in bleeding rates",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-petris-2020-rgo-afm-topography-duplication",
@@ -889,7 +962,8 @@
     ],
     "title": "Two film images share surface features and raise a question about scale",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-pfeffer-2009-treat-coronary-count",
@@ -901,7 +975,8 @@
     ],
     "title": "The guideline counts 100 more coronary events than the trials account for",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-poise-2008-surgery-beta-blockers",
@@ -913,7 +988,8 @@
     ],
     "title": "Counting deaths and strokes together flips the surgical trial’s verdict",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-qiao-2021-anode-free-battery-gaussian-raman-maps",
@@ -924,7 +1000,8 @@
     ],
     "title": "Two Raman maps have identical values in all 900 squares",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-012",
@@ -937,7 +1014,8 @@
     ],
     "title": "The odds ratio falls outside its reported confidence interval",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-reinhart-rogoff-2010-debt-growth",
@@ -948,7 +1026,8 @@
     ],
     "title": "Restoring five countries turns a small contraction into growth",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-rocchi-2022-mouse-fmri-brain-region-duplication",
@@ -959,7 +1038,8 @@
     ],
     "title": "One brain connection has 208 more measurements than the design allows",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-019",
@@ -972,7 +1052,8 @@
     ],
     "title": "Swallowing test’s negative predictive value hinges on prevalence",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "PB-008",
@@ -985,7 +1066,8 @@
     ],
     "title": "Can precision of 0.41 and recall of 0.87 give an F1 score of 0.65?",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ruddox-2017-atrial-fibrillation",
@@ -998,7 +1080,8 @@
     ],
     "title": "A heart review’s count differs by the size of one control group",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ryu-2023-nature-energy-cathode-li1s-xps-scaling",
@@ -1009,7 +1092,8 @@
     ],
     "title": "An increase of 10% brings two lithium spectra together",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-saeed-2022-ethical-leadership-cohort-ring",
@@ -1022,7 +1106,8 @@
     ],
     "title": "An employee survey and a tourist survey share nine statistics",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-shangguan-2022-gold-co2-drifts-shift",
@@ -1033,7 +1118,8 @@
     ],
     "title": "Two infrared traces stay almost the same distance apart",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-016",
@@ -1045,7 +1131,8 @@
     ],
     "title": "The delirium counts give weaker evidence of a difference than reported",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-shi-2022-znin2s4-raman-shift",
@@ -1058,7 +1145,8 @@
     ],
     "title": "Every Raman reading differs by exactly 6,500 counts",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-shi-2025-nature-pd-xps-ga2o3-niox-clone",
@@ -1069,7 +1157,8 @@
     ],
     "title": "Two palladium spectra share an energy scale and a nearly constant gap",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-shu-2012-insurance-mileage",
@@ -1082,7 +1171,8 @@
     ],
     "title": "Retracted · Signing at the beginning makes ethics salient and decreases dishonest self-reports in comparison to signing at the end",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "retracted"
   },
   {
     "id": "PB-017",
@@ -1094,7 +1184,8 @@
     ],
     "title": "How many positive TyG tests were true positives?",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "PB-015",
@@ -1106,7 +1197,8 @@
     ],
     "title": "The heart-pacing registry counts give a p-value of 0.506",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-smith-2021-galectin9-bcell-source-data",
@@ -1117,7 +1209,8 @@
     ],
     "title": "A formula links readings in a study of mouse immune cells",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-su-2025-taf1-kctd9-image-duplication",
@@ -1130,7 +1223,8 @@
     ],
     "title": "Two labels point to the same tissue features",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-tan-2018-hat1-drought-source-data",
@@ -1141,7 +1235,8 @@
     ],
     "title": "Plant study formulas calculate individual readings from totals",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-tayyebi-2024-perovskite-ammonia-day3-scaling",
@@ -1152,7 +1247,8 @@
     ],
     "title": "Two current density curves match after scaling and rounding",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-van-doremalen-2021-intranasal-chadox1-swab-source-data",
@@ -1163,7 +1259,8 @@
     ],
     "title": "A formula links day 3 to day 1 in a hamster swab spreadsheet",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-van-gelder-2024-apixaban-kidney",
@@ -1175,7 +1272,8 @@
     ],
     "title": "A dosing table omits a kidney function criterion",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "PB-006",
@@ -1188,7 +1286,8 @@
     ],
     "title": "The reported mean square is ten times the calculated value",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-virani-2021-aha-years-of-life-lost",
@@ -1201,7 +1300,8 @@
     ],
     "title": "Two figures for years of life lost differ by about two million",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-vlaar-2008-clot-aspiration",
@@ -1213,7 +1313,8 @@
     ],
     "title": "Larger trials changed the evidence on clot suction after a heart attack",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2019-catalyst-spectra",
@@ -1226,7 +1327,8 @@
     ],
     "title": "Cobalt and nickel catalysts share one complete spectrum",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-018",
@@ -1239,7 +1341,8 @@
     ],
     "title": "The liver fibrosis study reports two rates that are hard to reconcile",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2020-distress-direction",
@@ -1252,7 +1355,8 @@
     ],
     "title": "The abstract reverses the results for stress, anxiety and depression",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2020-mask-coefficients",
@@ -1265,7 +1369,8 @@
     ],
     "title": "Three mask-use coefficients appear to drop a minus sign",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2021-interfacial-water-raman-sculpting",
@@ -1277,7 +1382,8 @@
     ],
     "title": "Two Raman curves move together over part of Figure 2a",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2025-bivo4-xps-depth-scaling",
@@ -1290,7 +1396,8 @@
     ],
     "title": "Five depth profiles share features across 171 positions",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-watson-2021-treg-lactic-acid-seahorse-duplication",
@@ -1303,7 +1410,8 @@
     ],
     "title": "A confirmed spreadsheet copy error: how much could it move the mean?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-002",
@@ -1316,7 +1424,8 @@
     ],
     "title": "The paper says p was below 0.001. Its figures give 0.0013.",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-williams-2019-cephalopod-pigment-ph-duplication",
@@ -1329,7 +1438,8 @@
     ],
     "title": "All 51 absorbance readings match at two different pH levels",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wu-2023-carbon-electrocatalyst-spectra",
@@ -1342,7 +1452,8 @@
     ],
     "title": "Two pairs of spectra match despite different voltage labels",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-007",
@@ -1355,7 +1466,8 @@
     ],
     "title": "A vaccine trial gives two counts for the same placebo groups",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xia-2021-bbibp-schedule-safety",
@@ -1367,7 +1479,8 @@
     ],
     "title": "Injection-site pain ranged from 7% to 30% across four vaccine schedules",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xin-2023-hydrovoltaic-scalar-scaling",
@@ -1380,7 +1493,8 @@
     ],
     "title": "A scale factor of 0.6716 brings the curves in Figure 5b close together",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xiong-2020-risk-factor-review",
@@ -1393,7 +1507,8 @@
     ],
     "title": "Two of five reported risk categories appear across all four outcomes",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xu-2020-colorectal-rescue",
@@ -1406,7 +1521,8 @@
     ],
     "title": "Photos with and without an inhibitor share cell clusters",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xu-2020-ornl-pd-hefo-used-xrd-scaling",
@@ -1417,7 +1533,8 @@
     ],
     "title": "A calculation links diffraction readings before and after catalyst use",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xu-2022-cancer-pdt-abda-scalar-scaling",
@@ -1428,7 +1545,8 @@
     ],
     "title": "Three spectra track a reference curve at different scales",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xu-2022-hip-fracture-delirium-rct",
@@ -1441,7 +1559,8 @@
     ],
     "title": "The hip fracture trial recorded two cases of delirium versus six",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xue-2024-pt-fuel-cell-joule-inflation",
@@ -1454,7 +1573,8 @@
     ],
     "title": "Power density diverges from current times voltage in seven series",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2019-membrane-diffraction",
@@ -1467,7 +1587,8 @@
     ],
     "title": "A membrane’s readings match before and after 15 days in ethanol",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2022-artificial-antioxidase-uvvis-scaling",
@@ -1478,7 +1599,8 @@
     ],
     "title": "The curve after 50 cycles follows 98% of the starting values",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2024-crop-rotation-soil-carbon-source-data",
@@ -1491,7 +1613,8 @@
     ],
     "title": "Soil carbon splits into the same four proportions every year",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2024-mecp2-quiescence-source-data",
@@ -1502,7 +1625,8 @@
     ],
     "title": "One factor closely predicts all 18 values in a second liver experiment",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2024-mir802-adipose-source-data",
@@ -1513,7 +1637,8 @@
     ],
     "title": "A linear relationship links most blot readings in a mouse study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yeh-2022-doppler-image-duplication",
@@ -1526,7 +1651,8 @@
     ],
     "title": "Two groups share features in a scan taken before treatment",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yu-2022-lithium-pouch-cell-replicate-duplication",
@@ -1537,7 +1663,8 @@
     ],
     "title": "One battery series repeats the first 101 readings of another",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zeng-2023-fenc-cross-paper-fuel-cell-duplication",
@@ -1548,7 +1675,8 @@
     ],
     "title": "Two fuel cell papers share 64 pairs of readings",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zeng-2024-mn-nitride-fuel-cell-joule-law",
@@ -1559,7 +1687,8 @@
     ],
     "title": "Changing the current units leaves 17 of 19 power readings unexplained",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zeng-2025-ferroelectric-capacitor-fatigue-source-data",
@@ -1572,7 +1701,8 @@
     ],
     "title": "Four capacitor curves follow earlier runs after scaling",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2019-raman-tags-scaled-replicates",
@@ -1585,7 +1715,8 @@
     ],
     "title": "Raman spectra at different exposure times follow the same shape",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2019-rapamycin-trpml1-source-data",
@@ -1596,7 +1727,8 @@
     ],
     "title": "The same set of multipliers links measurements across six charts",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2021-sgb-sah-brain-injury-rct",
@@ -1607,7 +1739,8 @@
     ],
     "title": "The trial lists 110 patients and the allocation sheet lists 100",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2022-pancreatic-migration",
@@ -1620,7 +1753,8 @@
     ],
     "title": "The same pancreatic cancer cells appear in two migration tests",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2023-catalyst-curves",
@@ -1633,7 +1767,8 @@
     ],
     "title": "A peak in Figure 6b exceeds the range of the source data",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2023-ni-carbon-nitride-raman",
@@ -1646,7 +1781,8 @@
     ],
     "title": "Two Raman traces share small fluctuations on both sides of a peak",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2026-covid-chemokine-plasma-mixing-source-data",
@@ -1657,7 +1793,8 @@
     ],
     "title": "Three profiles closely predict ten others in a blood study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-009",
@@ -1670,7 +1807,8 @@
     ],
     "title": "The F1 score exceeds both precision and recall",
     "corrected": false,
-    "kind": "finding"
+    "kind": "finding",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhou-2023-hydrogel-ftir-paam-vh5-shift",
@@ -1681,7 +1819,8 @@
     ],
     "title": "Two infrared curves stay about 14 units apart",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhou-2025-micelle-sirna-source-data",
@@ -1692,7 +1831,8 @@
     ],
     "title": "Two series of mouse weights stay 1% apart across 85 entries",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhu-2019-copper-auger-cross-paper-duplication",
@@ -1704,7 +1844,8 @@
     ],
     "title": "Two catalyst papers share a 601-point copper scan",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhu-2019-perovskite-stern-volmer-geometric-scaling",
@@ -1717,7 +1858,8 @@
     ],
     "title": "Five emission curves follow a repeated drop in intensity",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhu-2025-oral-cancer-image-duplication",
@@ -1730,7 +1872,8 @@
     ],
     "title": "A figure caption promises a chart but the panel shows tissue photographs",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wei-2022-tpvb-elderly-delirium-rct",
@@ -1741,7 +1884,8 @@
     ],
     "title": "Lung surgery trial counts weaken three reported benefits",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gong-2020-lma-thyroid-sore-throat-rct",
@@ -1752,7 +1896,8 @@
     ],
     "title": "Sore throat counts give different p-values at one and 24 hours",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liang-2015-mof-biomineralization-pxrd-duplication",
@@ -1763,7 +1908,8 @@
     ],
     "title": "Two pairs of diffraction traces share fine detail in Figure 3a",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-shep-2019-curcumin-diclofenac-knee-oa-rct",
@@ -1774,7 +1920,8 @@
     ],
     "title": "The reported white blood cell percentages leave 13% to 15% unaccounted for",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2023-esketamine-cesarean-ppd-rct",
@@ -1785,7 +1932,8 @@
     ],
     "title": "A caesarean trial shares ten baseline averages with an earlier study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-raeissadat-2021-prp-prgf-ha-ozone-knee-oa-rct",
@@ -1796,7 +1944,8 @@
     ],
     "title": "The knee trial’s function scores repeat stiffness values",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-tangjitgamol-2019-actlacc-cervical-cancer-rct",
@@ -1807,7 +1956,8 @@
     ],
     "title": "The cervical cancer trial’s recurrence counts give a p-value of 0.157",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-cao-2020-student-anxiety-precision",
@@ -1820,7 +1970,8 @@
     ],
     "title": "Can 39 students support such a precise anxiety estimate?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "open"
   },
   {
     "id": "CHK-gao-2020-social-media-odds",
@@ -1833,7 +1984,8 @@
     ],
     "title": "The survey counts and the reported 91% increase do not fit together",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "open"
   },
   {
     "id": "CHK-huang-zhao-2020-survey-odds",
@@ -1846,7 +1998,8 @@
     ],
     "title": "Thirteen odds ratios differ from the survey counts",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "open"
   },
   {
     "id": "CHK-heidarzadeh-rad-2020-probiotic-depression-bdnf-rct",
@@ -1857,7 +2010,8 @@
     ],
     "title": "The placebo estimate falls outside its own confidence interval",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-rahimlou-2016-ginger-nafld-rct",
@@ -1868,7 +2022,8 @@
     ],
     "title": "A ginger trial’s ALT result hinges on whether spread is SD or SE",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-seo-2017-ptz-ertapenem-esbl-uti-rct",
@@ -1879,7 +2034,8 @@
     ],
     "title": "Two antibiotic groups share the same sequence of 33 health scores",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-serrat-2020-nat-fm-fibromyalgia-rct",
@@ -1890,7 +2046,8 @@
     ],
     "title": "Fibromyalgia trial’s pain scores conflict with its effect sizes",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2017-anthocyanins-prediabetes-rct",
@@ -1901,7 +2058,8 @@
     ],
     "title": "Sixteen subgroup comparisons fall short of the trial’s reported threshold",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-akrami-2021-colchicine-acs-mace-rct",
@@ -1912,7 +2070,8 @@
     ],
     "title": "Fewer heart events and better survival are different claims",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-doaei-2021-omega3-covid19-icu-rct",
@@ -1923,7 +2082,8 @@
     ],
     "title": "Two ICU trial columns share 22 of 25 lab results",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-majeed-2016-lactospore-ibs-probiotic-rct",
@@ -1934,7 +2094,8 @@
     ],
     "title": "A six-point limit rules out eleven reported symptom summaries",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-sangouni-2022-curcumin-coq10-mets-rct",
@@ -1945,7 +2106,8 @@
     ],
     "title": "Three triglyceride measurements imply a correlation above one",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-rein-2022-personalized-nutrition-t2dm-bmc-medicine",
@@ -1956,7 +2118,8 @@
     ],
     "title": "A diet trial plotted the starting value in place of the change",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-kong-2016-hiit-mvct-body-composition-ancova-rct",
@@ -1967,7 +2130,8 @@
     ],
     "title": "The exercise comparison depended on a starting weight of zero",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-bhatt-2020-prevent-win-vitamin-d-prediabetes-rct",
@@ -1978,7 +2142,8 @@
     ],
     "title": "The vitamin D trial’s blood sugar results look less certain in the tables",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-heinz-2010-quercetin-urti-anova-table-duplication",
@@ -1989,7 +2154,8 @@
     ],
     "title": "How many days did people taking quercetin spend with a cold?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-verbruggen-2012-adalimumab-erosive-hand-oa-ard",
@@ -2000,7 +2166,8 @@
     ],
     "title": "One hand arthritis estimate falls outside its own confidence interval",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gouda-2025-ni-mof-pxrd-dark-control-error-bars",
@@ -2011,7 +2178,8 @@
     ],
     "title": "Before and after the reaction, 7,346 X-ray counts agree",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-guo-2026-h2o2-esr-xrd-spectra-duplication",
@@ -2022,7 +2190,8 @@
     ],
     "title": "Two chamber signals follow the same path after alignment",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-kim-2018-breast-cancer-mobile-game-jmir-rct",
@@ -2033,7 +2202,8 @@
     ],
     "title": "Two parts of a breast cancer trial disagree about nausea",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ma-2025-cu-supraparticles-xrd-duplication",
@@ -2044,7 +2214,8 @@
     ],
     "title": "Two time points share all 3,558 exported diffraction readings",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ruscitti-2019-track-anakinra-ra-t2d-plos-medicine",
@@ -2055,7 +2226,8 @@
     ],
     "title": "Twelve of 29 labelled good responders miss the TRACK trial criteria",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-narin-2021-xray-file-headers",
@@ -2068,7 +2240,8 @@
     ],
     "title": "File headers revealed all 622 test labels in a COVID-19 X-ray study",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "open"
   },
   {
     "id": "CHK-ozturk-2020-covid-xray-dimensions",
@@ -2081,7 +2254,8 @@
     ],
     "title": "Can you find the COVID files with the pictures covered?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-suastika-2023-preterm-births",
@@ -2094,7 +2268,8 @@
     ],
     "title": "How did 75 people become 150 in a pregnancy review?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-guh-2009-blood-clots",
@@ -2107,7 +2282,8 @@
     ],
     "title": "Where did the estimate for men come from?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-absar-2022-heart-predictions",
@@ -2120,7 +2296,8 @@
     ],
     "title": "A heart disease model gave opposite answers for 36 of 54 paired records",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "open"
   },
   {
     "id": "CHK-boughorbel-2017-one-cut",
@@ -2133,7 +2310,8 @@
     ],
     "title": "Why more data can't teach one cutoff to pick the winning tickets",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-qian-2026-microplastic-energy",
@@ -2146,7 +2324,8 @@
     ],
     "title": "Four numbers in a microplastics study don’t add up",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-bcftools-mpileup-info-fs-pmf",
@@ -2157,7 +2336,8 @@
     ],
     "title": "bcftools INFO/FS prints a point probability, not Fisher's p-value",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-bcftools-prob1-indel-prior",
@@ -2168,7 +2348,8 @@
     ],
     "title": "An algebraic slip in bcftools call -c leaves its indel prior unnormalized",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-biopython-pssm-dist-pearson",
@@ -2179,7 +2360,8 @@
     ],
     "title": "Biopython scores unrelated DNA motifs identical if one end matches",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-bwa-mem-pair-zero-std-nan",
@@ -2190,7 +2372,8 @@
     ],
     "title": "Zero insert-size variance turns BWA-MEM paired scoring into 0/0",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-deseq2-genewise-disp-weights-subset",
@@ -2201,7 +2384,8 @@
     ],
     "title": "Reversing two genes in weighted DESeq2 shifts dispersion almost ten-fold",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-deseq2-optim-fallback-lrt-leverage",
@@ -2212,7 +2396,8 @@
     ],
     "title": "DESeq2's optimizer fallback clamps fitted means before LRT scoring",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-fgsea-geseca-bh-before-merge",
@@ -2223,7 +2408,8 @@
     ],
     "title": "fgsea::geseca() adjusts FDR on only a subset of tested pathways",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gseapy-fwer-sign-asymmetry",
@@ -2234,7 +2420,8 @@
     ],
     "title": "Flipping phenotype signs nearly doubles GSEApy's FWER p-value",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gseapy-multilevel-scale-ranks",
@@ -2245,7 +2432,8 @@
     ],
     "title": "An inverted clamp in GSEApy wraps large rank weights modulo 2^32",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-macs3-bh-qvalue-monotonicity",
@@ -2256,7 +2444,8 @@
     ],
     "title": "MACS3 runs Benjamini-Hochberg backwards and drops rank counts in bdgopt",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-macs3-log10-poisson-lower-tail",
@@ -2267,7 +2456,8 @@
     ],
     "title": "MACS3's lower-tail Poisson CDF shrinks toward zero as k grows",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-macs3-pe-control-accounting",
@@ -2278,7 +2468,8 @@
     ],
     "title": "MACS3 paired-end downsampling pads zero-position phantom fragments",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-minimap2-dp-max-mismatch-floor",
@@ -2289,7 +2480,8 @@
     ],
     "title": "A flipped fraction in minimap2 cuts its mismatch penalty 361-fold",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scanpy-combat-eb-convergence",
@@ -2300,7 +2492,8 @@
     ],
     "title": "One unexpressed gene halts Scanpy ComBat after a single iteration",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scanpy-dpt-eigenvalue-cutoff",
@@ -2311,7 +2504,8 @@
     ],
     "title": "A hardcoded 0.9994 cutoff in Scanpy folds smooth diffusion trajectories",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scanpy-hashsolo-negative-noise",
@@ -2322,7 +2516,8 @@
     ],
     "title": "HashSolo tests the top barcode against the wrong hashtag's noise curve",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scanpy-marker-overlap-adj-pval",
@@ -2333,7 +2528,8 @@
     ],
     "title": "Scanpy's marker cutoff drops downregulated genes and grabs noise",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scanpy-scrublet-self-neighbors",
@@ -2344,7 +2540,8 @@
     ],
     "title": "Scanpy's Scrublet counts each simulated doublet as its own neighbor",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-chen-2021-klf10-image-duplication",
@@ -2357,7 +2554,8 @@
     ],
     "title": "Two cancer experiments share one six-lane KLF10 blot",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-shen-2019-lung-cancer-image-duplication",
@@ -2370,7 +2568,8 @@
     ],
     "title": "One four-lane blot strip appears under two protein names",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gan-2018-gastric-cancer-blot-duplication",
@@ -2383,7 +2582,8 @@
     ],
     "title": "One EZH2 blot appears in three figures under two control blots",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-jin-2019-liver-cancer-blot-duplication",
@@ -2396,7 +2596,8 @@
     ],
     "title": "Liver cancer study flips one blot 180 degrees and reuses another",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wu-2020-nattokinase-blot-duplication",
@@ -2409,7 +2610,8 @@
     ],
     "title": "6-hour and 12-hour macrophage experiments share one control blot",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-stine-2016-ovarian-cancer-blot-duplication",
@@ -2422,7 +2624,8 @@
     ],
     "title": "Ovarian cancer paper mirrors one blot and rotates another 180 degrees",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xu-2017-lung-fibrosis-blot-duplication",
@@ -2435,7 +2638,8 @@
     ],
     "title": "Lung fibrosis study reuses a bar chart and controls across cell lines",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-hu-2014-aging-muscle-blot-duplication",
@@ -2448,7 +2652,8 @@
     ],
     "title": "Muscle aging study reuses all six aging blots in a young-mouse test",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-lifelines-cox-before-first-observation",
@@ -2459,7 +2664,8 @@
     ],
     "title": "Waiting zero days changed the predicted median",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scikit-bio-simpson-pair-counts",
@@ -2470,7 +2676,8 @@
     ],
     "title": "The sample with fewer mixed pairs scored higher",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-scikit-posthocs-page-category-order",
@@ -2481,7 +2688,8 @@
     ],
     "title": "A table of rising values became a falling trend",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-scikit-survival-unsigned-auc",
@@ -2492,7 +2700,8 @@
     ],
     "title": "A perfect ranking got a score of zero",
     "corrected": true,
-    "kind": "check"
+    "kind": "check",
+    "status": "corrected"
   },
   {
     "id": "CHK-cai-2026-language-survey-counts",
@@ -2505,7 +2714,8 @@
     ],
     "title": "A language survey reports 432 female respondents. Its file lists 388.",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-islam-2023-grid-scores",
@@ -2518,7 +2728,8 @@
     ],
     "title": "Two random number sequences reproduce all 24 scores in a model check",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liu-2026-protein-error-scores",
@@ -2531,7 +2742,8 @@
     ],
     "title": "A protein prediction study reports a distance error below zero",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-makarenko-2024-imaging-error-series",
@@ -2544,7 +2756,8 @@
     ],
     "title": "A random generator reproduces all 616 values in an imaging chart",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yague-sanz-2023-yeast-chart-points",
@@ -2557,7 +2770,8 @@
     ],
     "title": "Twelve points in a yeast study’s source chart can change on recalculation",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yi-2026-stomach-cancer-gene-counts",
@@ -2570,7 +2784,8 @@
     ],
     "title": "Stomach cancer study reports 99 lower genes; only 83 clear cutoff one",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zang-2026-school-survey-counts",
@@ -2583,7 +2798,8 @@
     ],
     "title": "The school survey lists 218 junior high responses. Its data file has 182.",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-cavusoglu-2017-heart-failure-follow-up",
@@ -2596,7 +2812,8 @@
     ],
     "title": "The same 18 cardiovascular deaths answer two different questions",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-cortez-2017-ecg-angle",
@@ -2609,7 +2826,8 @@
     ],
     "title": "A heart tracing study reports 50.9%. Three other rates imply about 85%",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-dai-2021-surgery-heart-events",
@@ -2622,7 +2840,8 @@
     ],
     "title": "Surgery trial reports 8 vs 15 heart events as p = 0.02",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-dang-2024-heart-attack-patient-counts",
@@ -2635,7 +2854,8 @@
     ],
     "title": "The same 281 patients include 240 men in two columns and 41 in the third",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-federspiel-2025-postmortem-heart-marker",
@@ -2648,7 +2868,8 @@
     ],
     "title": "Postmortem heart test prints 8.5% where the same row implies 80%",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-huang-2021-exercise-heart-tests",
@@ -2661,7 +2882,8 @@
     ],
     "title": "Counting negative heart tracings shifts 46.9% to 86.1% and flips rank",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liu-2023-ticagrelor-heart-events",
@@ -2674,7 +2896,8 @@
     ],
     "title": "Heart attack trial lists 20 vs 10 events, but its p-values diverge",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-massoumi-2019-bypass-delirium",
@@ -2687,7 +2910,8 @@
     ],
     "title": "Four cases of delirium versus nine give p = 0.133 in a bypass trial",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-meersch-2014-kidney-injury",
@@ -2700,7 +2924,8 @@
     ],
     "title": "Post-surgery urine test gives 16 of 18 true negatives, not 99%",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-motevalli-2014-calcium-score",
@@ -2713,7 +2938,8 @@
     ],
     "title": "A calcium score study gives 0.58 for an average of 0.8 and 0.98",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-raj-2021-heart-device-leads",
@@ -2726,7 +2952,8 @@
     ],
     "title": "Four complication counts add to 15. The heart device study reports 23",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-sadiq-2022-heart-attack-blood-test",
@@ -2739,7 +2966,8 @@
     ],
     "title": "A blood test scores 100% in both groups but 78.5% overall",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-saucedo-2014-heart-clot-scans",
@@ -2752,7 +2980,8 @@
     ],
     "title": "All 156 negative heart scans agreed with ultrasound. The table gives 91.8%",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-tohamy-2025-blood-count-risk",
@@ -2765,7 +2994,8 @@
     ],
     "title": "Blood test reports 73.3% mortality above a cutoff; counts imply 13.3%",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2016-stent-scan-accuracy",
@@ -2778,7 +3008,8 @@
     ],
     "title": "Stent scan scores 82.3% and 77.8% in subgroups yet 61.5% overall",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-adhikari-2026-stage-i-survival",
@@ -2791,7 +3022,8 @@
     ],
     "title": "Which patients were in the liver cancer study’s age analysis?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-dehghan-2025-transplant-survival",
@@ -2804,7 +3036,8 @@
     ],
     "title": "A transplant study recorded 17 deaths. How precise could its findings be?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-oncostat-brier-survival-sign",
@@ -2815,7 +3048,8 @@
     ],
     "title": "When predicting zero beats a good survival forecast",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ocean-oxygen-forecast-smoothing",
@@ -2826,7 +3060,8 @@
     ],
     "title": "Which ocean forecast won? Seven plots give a different answer",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-rampengan-2026-heart-failure-blood-pressure",
@@ -2839,7 +3074,8 @@
     ],
     "title": "What do the 83 patients in a heart failure review’s blood pressure graph represent?",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-abdel-rasol-2026-atorvastatin-liver-fields",
@@ -2852,7 +3088,8 @@
     ],
     "title": "Liver images from two treatment groups share fine detail around a vessel",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-akdogan-2026-retina-time-points",
@@ -2865,7 +3102,8 @@
     ],
     "title": "Retinal cells line up in pictures labeled one month and two months",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-cao-2025-socs2-bar-direction",
@@ -2878,7 +3116,8 @@
     ],
     "title": "Two graphs show higher SOCS2 where the text reports a decrease",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-de-aguiar-2026-parotid-dose-labels",
@@ -2891,7 +3130,8 @@
     ],
     "title": "A strip of salivary gland tissue lines up across two dose labels",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-frolli-2024-mri-patient-total",
@@ -2904,7 +3144,8 @@
     ],
     "title": "A lymphoma study lists 156 patients, then counts 191",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liang-2026-tnfaip6-staining",
@@ -2917,7 +3158,8 @@
     ],
     "title": "Two colors of cell staining line up across separate glioma experiments",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liu-2026-cdc42-marker-count",
@@ -2930,7 +3172,8 @@
     ],
     "title": "Figure 9D and E show five dots per bar under a caption giving n = 3 to 4",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-pham-2024-liver-biopsy-magnification",
@@ -2943,7 +3186,8 @@
     ],
     "title": "Liver biopsy pictures labeled 200× and 400× show the same view",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-senyayla-2026-brain-liver-plates",
@@ -2956,7 +3200,8 @@
     ],
     "title": "Eight views of tissue carry both brain and liver labels",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-srisawad-2026-prostate-cell-lines",
@@ -2969,7 +3214,8 @@
     ],
     "title": "Four microscope views overlap across two prostate cancer cell lines",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-tang-2026-ythdf3-supplement",
@@ -2982,7 +3228,8 @@
     ],
     "title": "Two supplementary pictures of heart cells share a strip under different labels",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-tozak-yildiz-2026-eugenol-heart-fields",
@@ -2995,7 +3242,8 @@
     ],
     "title": "A narrow strip of heart tissue appears in two rat groups",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2026-picroside-migration",
@@ -3008,7 +3256,8 @@
     ],
     "title": "One patch of cells appears in two tests at different doses of picroside II",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2026-pou3f4-wound-fields",
@@ -3021,7 +3270,8 @@
     ],
     "title": "Two HS683 images share cell detail at 24 hours",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yang-2026-glioma-migration",
@@ -3034,7 +3284,8 @@
     ],
     "title": "One 48-hour view of a closing gap appears in two glioma experiments",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yu-2026-trim47-tumor-fields",
@@ -3047,7 +3298,8 @@
     ],
     "title": "The same tumor tissue pattern appears in both rows of Figure 3E",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-gao-2022-poly-protac-stitched-mice",
@@ -3060,7 +3312,8 @@
     ],
     "title": "All 20 mice in Figure 6b match two other sheets except nine round-number shifts",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-miyamoto-2019-gut-microbiota-pufa-formulas",
@@ -3073,7 +3326,8 @@
     ],
     "title": "Ten live 0.9x and 1.1x formulas sit inside a mouse obesity workbook's insulin rows",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-ma-2019-col1a1-hcc-shifting-cohort",
@@ -3086,7 +3340,8 @@
     ],
     "title": "Seven liver cancer patients died, yet the survival table requires more than 2,400 deaths",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-shrestha-2024-ptmgpt2-impossible-metrics",
@@ -3099,7 +3354,8 @@
     ],
     "title": "35 of 74 benchmark rows in a Nature Communications protein AI paper break F1 and MCC math",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-arravalli-2025-breast-cancer-f1-confusion-matrix",
@@ -3112,7 +3368,8 @@
     ],
     "title": "8 of 9 breast cancer AI scores in a Scientific Reports paper break the F1 formula",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-baker-2023-chicken-amr-ml-leakage",
@@ -3125,7 +3382,8 @@
     ],
     "title": "Why 0.99 poultry antibiotic resistance models fell below coin flip when checked properly",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-chai-2023-sulfide-co2-photocatalysis-source-data",
@@ -3138,7 +3396,8 @@
     ],
     "title": "A catalyst water-adsorption scan multiplies the dry CO2 scan by 1.21 across 2,075 points",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-duan-2020-covid-adolescent-depression-regression",
@@ -3151,7 +3410,8 @@
     ],
     "title": "How 3,440 students vanished from a 1,186-citation COVID-19 youth anxiety model",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-kim-2022-piezoelectric-brain-hifu-source-data",
@@ -3163,7 +3423,8 @@
     ],
     "title": "A mouse brain-heating trace follows 1.25x another trace across 15,805 rows",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis",
@@ -3176,7 +3437,8 @@
     ],
     "title": "How an 8x standard-error mixup flipped three whey and vitamin D muscle pools",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-pereira-2020-mucosal-sugar-racs-sorting",
@@ -3189,7 +3451,8 @@
     ],
     "title": "Six glucose control cells below 6.19 cross 6.19 in a gut-sugar sorting sheet",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-wang-2021-photocatalyst-scaled-photocurrents",
@@ -3202,7 +3465,8 @@
     ],
     "title": "Three photocatalyst photocurrent curves follow one linear formula across 3,001 timepoints",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2023-photocatalyst-symmetric-triplets",
@@ -3213,7 +3477,8 @@
     ],
     "title": "All 36 main-figure triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2025-guanxi-hrm-randbetween-formulas",
@@ -3226,7 +3491,8 @@
     ],
     "title": "A published workplace survey still rolls live Excel dice inside ten rows",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-goceri-2023-medical-image-augmentation-metrics",
@@ -3239,7 +3505,8 @@
     ],
     "title": "17 of 20 binary medical AI scores in an Artificial Intelligence Review paper break confusion-matrix math",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-jia-2024-colitis-shifted-mouse-weights",
@@ -3252,7 +3519,8 @@
     ],
     "title": "Mouse body weights in a Nature Communications colitis study repeat across groups and separate figures",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-liam-or-2024-ev-protein-corona-formulas",
@@ -3265,7 +3533,8 @@
     ],
     "title": "Nine live Excel formulas and six exact main-text midpoints alter a Nature Nanotechnology vesicle dataset",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-luo-2023-liver-cancer-succinylacetone-source-data",
@@ -3278,7 +3547,8 @@
     ],
     "title": "Two liver-cancer binding assays share 1,614 exact-integer points across four curves",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-sarker-2019-amaranth-impossible-correlation-matrix",
@@ -3291,7 +3561,8 @@
     ],
     "title": "An amaranth antioxidant correlation table breaks Euclidean geometry and flips 31 strong claims",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-xin-2024-znin2s4-water-splitting-spectra",
@@ -3304,7 +3575,8 @@
     ],
     "title": "Exact linear scaling links curves across four main figures of a ZnIn2S4 water-splitting paper",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yi-2021-microglia-pain-integer-shifts",
@@ -3317,7 +3589,8 @@
     ],
     "title": "198 of 200 mouse spinal-nerve readings in a PLOS Biology pain-rescue plot differ by exact whole numbers",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-yue-2022-sepsis-aki-impossible-specificity-roc",
@@ -3330,7 +3603,8 @@
     ],
     "title": "Why a sepsis kidney-injury AI model's 91.3% specificity shrinks to a 49.6% coin flip",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhan-2025-glycolytic-waves-bsa-uptake",
@@ -3343,7 +3617,8 @@
     ],
     "title": "1,384 unsorted cells lock row-by-row across six drug columns in a Nature Communications cancer uptake panel",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "CHK-zhang-2022-global-marine-arg-ml-leakage",
@@ -3356,7 +3631,8 @@
     ],
     "title": "Why a global ocean antibiotic-resistance map fell below a constant baseline on clean validation",
     "corrected": false,
-    "kind": "check"
+    "kind": "check",
+    "status": "reproduced"
   },
   {
     "id": "PB-001",
@@ -3369,5 +3645,929 @@
     "title": "A missing zero in the black plastic reference dose",
     "corrected": true,
     "kind": "finding"
+  },
+  {
+    "id": "CHK-obs-pmc12604898",
+    "doi": "10.1002/ece3.72436",
+    "paperTitle": "Weaning Age in Yunnan Snub-Nosed Monkeys: Effects of Interbirth Interval, Seasonality and Sex-Biased Maternal Investment",
+    "keys": [
+      "10.1002/ece3.72436",
+      "pmid:41229702",
+      "pmc12604898"
+    ],
+    "title": "Two denominator cells retain live RAND() formulas, two rows exceed observation time, and all three sex-bias tests reverse.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13770415",
+    "doi": "10.7717/peerj.21877",
+    "paperTitle": "Learning curve analysis of artificial intelligence-assisted ultrasound for teaching popliteal fossa sciatic nerve block to novice anesthesiologists: a pilot randomized educational study",
+    "keys": [
+      "10.7717/peerj.21877",
+      "pmid:43036679",
+      "pmc13770415"
+    ],
+    "title": "One NumPy uniform sequence around six workbook blocks reproduces all 126 coder timings (63 pairs) and the published ICC.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13592816",
+    "doi": "10.7554/eLife.110703",
+    "paperTitle": "MATR3 is essential for oocyte growth and maturation quality through a dual molecular mechanism",
+    "keys": [
+      "10.7554/elife.110703",
+      "pmid:42765984",
+      "pmc13592816"
+    ],
+    "title": "The seed-42 sequence reported by Audit Science for controls continues through all 50 knockout values (100 of 100).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13816937",
+    "doi": "10.1038/s41467-026-79605-3",
+    "paperTitle": "Buried stochastic interfaces enabling depth-multiplexed optical physical unclonable functions",
+    "keys": [
+      "10.1038/s41467-026-79605-3",
+      "pmid:43108193",
+      "pmc13816937"
+    ],
+    "title": "One truncated-normal sequence from NumPy seed 42 reproduces all 2,016 pairs (4,032 matrix cells) in the 64-device block.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12889030",
+    "doi": "10.1128/spectrum.00747-25",
+    "paperTitle": "Variation in microbiome and metabolites is associated with advantageous effects of cholestyramine on primary biliary cholangitis with pruritus",
+    "keys": [
+      "10.1128/spectrum.00747-25",
+      "pmid:41489381",
+      "pmc12889030"
+    ],
+    "title": "In 52 of 53 patients, baseline minus follow-up autotaxin is an exact integer, beside 108 live RANDBETWEEN(20,50) formulas.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13173533",
+    "doi": "10.1021/acs.est.6c01112",
+    "paperTitle": "Machine Learning-Guided Synthetic Microbial Communities Enable Functional and Sustainable Degradation of Persistent Environmental Pollutants",
+    "keys": [
+      "10.1021/acs.est.6c01112",
+      "pmid:42036878",
+      "pmc13173533"
+    ],
+    "title": "One seeded NumPy normal sequence reproduces all 162 predicted and error values across the 27 rows.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc10023571",
+    "doi": "10.1038/s41594-022-00912-6",
+    "paperTitle": "EGOC inhibits TOROID polymerization by structurally activating TORC1",
+    "keys": [
+      "10.1038/s41594-022-00912-6",
+      "pmid:36702972",
+      "pmc10023571"
+    ],
+    "title": "The three groups mix all nine images. Using Sheet B’s three replicates turns both significant p-values non-significant.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13881601",
+    "doi": "10.3389/fnut.2026.1945382",
+    "paperTitle": "Impact of GNRI-defined nutritional status on postoperative prognosis after hip arthroplasty for femoral neck fracture in older adults",
+    "keys": [
+      "10.3389/fnut.2026.1945382",
+      "pmid:43213836",
+      "pmc13881601"
+    ],
+    "title": "Two runs of the same random number generator reproduce 17,100 values across 900 rows.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13864427",
+    "doi": "10.3389/fonc.2026.1905407",
+    "paperTitle": "Construction of a Cox proportional hazards regression model for prognosis after CIR in patients with intrahepatic cholangiocarcinoma based on composite blood-based inflammatory indices",
+    "keys": [
+      "10.3389/fonc.2026.1905407",
+      "pmid:43189230",
+      "pmc13864427"
+    ],
+    "title": "All 98 times listed for prognosis code 0 match a seeded random sequence after capping and rounding.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13771699",
+    "doi": "10.1016/j.isci.2026.118165",
+    "paperTitle": "When artificial intelligence falls short: Multimodal analysis improves head and neck lymphoma classification",
+    "keys": [
+      "10.1016/j.isci.2026.118165",
+      "pmid:43041844",
+      "pmc13771699"
+    ],
+    "title": "The paper mentions synthetic examples. Four nuclear measurements in 178 rows match random draws and a repeated block.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13770809",
+    "doi": "10.3389/fendo.2026.1997068",
+    "paperTitle": "Resistance training enhances the post-exercise fat oxidation of Tabata-style exercise more than moderate-intensity continuous training in young males with obesity: an acute randomized crossover study",
+    "keys": [
+      "10.3389/fendo.2026.1997068",
+      "pmid:43041220",
+      "pmc13770809"
+    ],
+    "title": "Nine seeded sequences reproduce 387 ratios listed for the 5–30 minute recovery period.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13537561",
+    "doi": "10.1371/journal.pgph.0006354",
+    "paperTitle": "Psychological and emotional benefits of virtual reality-based exercise for postpartum women with lumbopelvic pain: A randomized controlled trial",
+    "keys": [
+      "10.1371/journal.pgph.0006354",
+      "pmid:42685098",
+      "pmc13537561"
+    ],
+    "title": "The random sequence reported by Audit Science also reproduces 52 of 60 simulator sickness scores at week 8.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13712948",
+    "doi": "10.1128/msystems.00956-26",
+    "paperTitle": "Clinical severity score-guided metagenomic analysis identifying gut microbial taxonomic and functional markers for severe hepatitis E progression",
+    "keys": [
+      "10.1128/msystems.00956-26",
+      "pmid:42788735",
+      "pmc13712948"
+    ],
+    "title": "Excel formulas generate random values for two blood tests in 43 of the 44 healthy-control rows.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13828072",
+    "doi": "10.1371/journal.ppat.1014830",
+    "paperTitle": "Viral envelope protein engagement of host integrin signaling for intestinal peritrophic matrix disruption",
+    "keys": [
+      "10.1371/journal.ppat.1014830",
+      "pmid:43084597",
+      "pmc13828072"
+    ],
+    "title": "One random number sequence reproduces all 72 source values after a fitted shift and scale for each group of six, then rounding.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13885058",
+    "doi": "10.1016/j.isci.2026.118461",
+    "paperTitle": "Snow phenology dynamics on the Qinghai-Tibetan plateau reveal dual elevation thresholds and LST control",
+    "keys": [
+      "10.1016/j.isci.2026.118461",
+      "pmid:43214764",
+      "pmc13885058"
+    ],
+    "title": "One random number sequence plus two linear trends reproduces all 20 temperatures and 20 precipitation totals.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13645036",
+    "doi": "10.1371/journal.pone.0357378",
+    "paperTitle": "Integrative methylome and transcriptome analyses identify LHX3 as an epigenetically downregulated marker with tumor suppressive properties in breast cancer",
+    "keys": [
+      "10.1371/journal.pone.0357378",
+      "pmid:42842545",
+      "pmc13645036"
+    ],
+    "title": "Seeded NumPy random draws rescaled to row means and SDs reproduce 14 of 16 eight-sample gene rows (112 of 128 values).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12469112",
+    "doi": "10.1371/journal.pone.0329119",
+    "paperTitle": "Evaluation of urban green space plant landscape quality in Zhengzhou city using the AHP-SBE method",
+    "keys": [
+      "10.1371/journal.pone.0329119",
+      "pmid:41004505",
+      "pmc12469112"
+    ],
+    "title": "Eighteen of 30 reviewer columns contain live =RANDBETWEEN formulas across all 40 plots (720 cells) that feed Mean Zi.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13367666",
+    "doi": "10.1371/journal.pone.0344618",
+    "paperTitle": "Sustainable L2 writing pedagogy in Turkish higher education: Effects of AI-mediated feedback on self-regulated learning and writing performance",
+    "keys": [
+      "10.1371/journal.pone.0344618",
+      "pmid:42447161",
+      "pmc13367666"
+    ],
+    "title": "One uninterrupted NumPy RandomState(42) stream reproduces all 4,032 measurement cells (84 rows × 48 columns) with zero error.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13480654",
+    "doi": "10.1371/journal.pone.0356536",
+    "paperTitle": "Exploring fashion designers’ acceptance of AIGC: A dual-pathway analysis from the stimulus–organism–response perspective",
+    "keys": [
+      "10.1371/journal.pone.0356536",
+      "pmid:42607085",
+      "pmc13480654"
+    ],
+    "title": "Latent factors and item errors from NumPy RandomState(30) correlate at r = 0.917 with PR and FC means across 318 respondents.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13350957",
+    "doi": "10.1038/s41598-026-52254-8",
+    "paperTitle": "Visual recognition algorithm for weakly labeled multi-source data fusion of remote sensing images",
+    "keys": [
+      "10.1038/s41598-026-52254-8",
+      "pmid:42115361",
+      "pmc13350957"
+    ],
+    "title": "All 10,000 accuracy cells on sheet data are live =ROUND(_xlfn.NORM.INV(RAND(), μ, σ), 2) formulas centered on Table 2’s means.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13385652",
+    "doi": "10.1038/s41598-026-56297-9",
+    "paperTitle": "A longitudinal evaluation of a four-level practical engineering education framework based on OBE-CDIO principles",
+    "keys": [
+      "10.1038/s41598-026-56297-9",
+      "pmid:42249026",
+      "pmc13385652"
+    ],
+    "title": "All 1,538 student GPAs across 2020–2023 exactly equal clipped, rounded draws from NumPy RandomState(42) (max error 0.00).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13547348",
+    "doi": "10.1038/s41598-026-58289-1",
+    "paperTitle": "Convolutional neural network and AI technology for colleges and universities students’ achievement performance prediction",
+    "keys": [
+      "10.1038/s41598-026-58289-1",
+      "pmid:42310109",
+      "pmc13547348"
+    ],
+    "title": "All 500 student scores match clipped NumPy RandomState(42) normal draws within 0.01 (495/500 exact, Spearman ρ = 0.9932).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13777105",
+    "doi": "10.1371/journal.pone.0362944",
+    "paperTitle": "Cultural identity and behavioral participation: The role of Hakka landscapes in campus heritage education—A case study of a middle school in changting county",
+    "keys": [
+      "10.1371/journal.pone.0362944",
+      "pmid:43043912",
+      "pmc13777105"
+    ],
+    "title": "All 21 Likert items across 516 students reconstruct from R set.seed(1) rnorm draws (held-out r = 0.885–0.925, mean R² = 0.836).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13577502",
+    "doi": "10.1371/journal.pone.0358118",
+    "paperTitle": "Development and preliminary psychometric evaluation of the hemodialysis patient care dependency scale (HD-CDS)",
+    "keys": [
+      "10.1371/journal.pone.0358118",
+      "pmid:42743332",
+      "pmc13577502"
+    ],
+    "title": "All 395 Barthel scores match HD-CDS total plus NumPy RandomState(42) noise within ±5 (371/395 exact, R² = 0.971).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11581280",
+    "doi": "10.1371/journal.pone.0313843",
+    "paperTitle": "Evaluation of clinical and laboratory findings in MIS-C patients associated with COVID-19: An experience from the Northwest of Iran",
+    "keys": [
+      "10.1371/journal.pone.0313843",
+      "pmid:39570835",
+      "pmc11581280"
+    ],
+    "title": "Albumin values for 191 consecutive MIS-C patients match NumPy RandomState(42) uniform draws (46/46 and 133/145 exact).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11906062",
+    "doi": "10.1371/journal.pone.0316383",
+    "paperTitle": "Aging aggravates cognitive dysfunction in spontaneously hypertensive rats by inducing cerebral microvascular endothelial dysfunction",
+    "keys": [
+      "10.1371/journal.pone.0316383",
+      "pmid:40080509",
+      "pmc11906062"
+    ],
+    "title": "All 24 rats share exact three-decimal tails across escape latency, swimming time and maximum speed (integer shifts).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13796058",
+    "doi": "10.1038/s41563-026-02783-4",
+    "paperTitle": "Proximal redox coupling enables oxidation damping for stable water electrolysis",
+    "keys": [
+      "10.1038/s41563-026-02783-4",
+      "pmid:43020875",
+      "pmc13796058"
+    ],
+    "title": "RuCr potential first differences correlate with NumPy RandomState(0) at r = 0.8919 (t = 118.3), off the 16-bit ADC grid.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13896247",
+    "doi": "10.1038/s41467-026-79259-1",
+    "paperTitle": "Activation of high-lying dormant states by cascaded transition control in core@shell upconversion nanoparticles",
+    "keys": [
+      "10.1038/s41467-026-79259-1",
+      "pmid:43228747",
+      "pmc13896247"
+    ],
+    "title": "Over 400–531 nm, 131/132 rows differ by an integer and 91/91 fractional pairs share exact decimal tails, ending at 532 nm.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13260412",
+    "doi": "10.1038/s41598-026-49249-w",
+    "paperTitle": "Coordinated Temporal Convolutional Network and Transformer for enhanced carbon emission prediction in energy intensive industries",
+    "keys": [
+      "10.1038/s41598-026-49249-w",
+      "pmid:42009755",
+      "pmc13260412"
+    ],
+    "title": "All 15 enterprise columns match NumPy RandomState seeds 2025, 42 and 123 in first differences (carbon r = 0.897–0.940).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11065203",
+    "doi": "10.1371/journal.pone.0302262",
+    "paperTitle": "A calculation method for optical properties of yolk shell based on deep learning",
+    "keys": [
+      "10.1371/journal.pone.0302262",
+      "pmid:38696523",
+      "pmc11065203"
+    ],
+    "title": "18 spectrum columns across 1,260 cells are live constant-multiplier Excel formulas (=B1*0.9, =D1*0.98) of adjacent curves.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc8973714",
+    "doi": "10.1080/21655979.2022.2027060",
+    "paperTitle": "Hsa_circ_0039569 facilitates the progression of endometrial carcinoma by targeting the miR-197/high mobility group protein A1 axis",
+    "keys": [
+      "10.1080/21655979.2022.2027060",
+      "pmid:35130798",
+      "pmc8973714"
+    ],
+    "title": "Four pages later, the same view has a different label",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc8322060",
+    "doi": "10.1038/s41419-021-04038-3",
+    "paperTitle": "EGR2-mediated regulation of m⁶A reader IGF2BP proteins drive RCC tumorigenesis and metastasis via enhancing S1PR3 mRNA stabilization",
+    "keys": [
+      "10.1038/s41419-021-04038-3",
+      "pmid:34326314",
+      "pmc8322060"
+    ],
+    "title": "The same protein bands appear in two different experiments",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc10561575",
+    "doi": "10.1080/15384047.2023.2263921",
+    "paperTitle": "Function of m5C RNA methyltransferase NOP2 in high-grade serous ovarian cancer",
+    "keys": [
+      "10.1080/15384047.2023.2263921",
+      "pmid:37800580",
+      "pmc10561575"
+    ],
+    "title": "A 48-hour invasion test and a 24-hour migration test share a patch of cells",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc9377270",
+    "doi": "10.1080/13880209.2022.2106251",
+    "paperTitle": "Study on the biological mechanism of urolithin a on nasopharyngeal carcinoma in vitro",
+    "keys": [
+      "10.1080/13880209.2022.2106251",
+      "pmid:35952389",
+      "pmc9377270"
+    ],
+    "title": "Three migration photos overlap six invasion photos",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc9444189",
+    "doi": "10.1590/1678-7757-2022-0144",
+    "paperTitle": "Ginsenoside Rd inhibits migration and invasion of tongue cancer cells through H19/miR-675-5p/CDH1 axis",
+    "keys": [
+      "10.1590/1678-7757-2022-0144",
+      "pmid:36074434",
+      "pmc9444189"
+    ],
+    "title": "A cluster of tongue cancer cells appears under two treatment labels",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc10266045",
+    "doi": "10.7150/ijms.82216",
+    "paperTitle": "LncRNA MIR155HG Overexpression Promotes Proliferation, Migration, and Chemoresistance in Gastric Cancer Cells",
+    "keys": [
+      "10.7150/ijms.82216",
+      "pmid:37324190",
+      "pmc10266045"
+    ],
+    "title": "Two corners of the gastric cancer figure fit together",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc10027284",
+    "doi": "10.1007/s00280-023-04521-y",
+    "paperTitle": "Emetine, a small molecule natural product, displays potent anti-gastric cancer activity via regulation of multiple signaling pathways",
+    "keys": [
+      "10.1007/s00280-023-04521-y",
+      "pmid:36941385",
+      "pmc10027284"
+    ],
+    "title": "A strip of cells appears under both Vehicle and 0.01 µM emetine",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11515632",
+    "doi": "10.1186/s12887-024-05138-7",
+    "paperTitle": "Risk factors for refractory respiratory distress syndrome among very-low-birth-weight infants",
+    "keys": [
+      "10.1186/s12887-024-05138-7",
+      "pmid:39448962",
+      "pmc11515632"
+    ],
+    "title": "Which infants does Table 1 describe?",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11929254",
+    "doi": "10.1186/s13098-025-01669-w",
+    "paperTitle": "Association between the Triglyceride-glucose index and fragility fractures among US adults: insights from NHANES",
+    "keys": [
+      "10.1186/s13098-025-01669-w",
+      "pmid:40119399",
+      "pmc11929254"
+    ],
+    "title": "Nine rows disagree on whether the odds rise or fall",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12269524",
+    "doi": "10.12659/msm.948441",
+    "paperTitle": "Development and Validation of a Predictive Nomogram for Early Postoperative Recurrence in Non-Small Cell Lung Cancer",
+    "keys": [
+      "10.12659/msm.948441",
+      "pmid:40652325",
+      "pmc12269524"
+    ],
+    "title": "Four odds ratios exceed the values their coefficients imply",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11366559",
+    "doi": "10.31616/asj.2023.0448",
+    "paperTitle": "Effects of early surgery for cervical fracture dislocation on 30-day mortality using the Japanese Diagnosis Procedure Combination database",
+    "keys": [
+      "10.31616/asj.2023.0448",
+      "pmid:39117357",
+      "pmc11366559"
+    ],
+    "title": "The early surgery estimate sits above its interval",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc11973438",
+    "doi": "10.5144/0256-4947.2025.79",
+    "paperTitle": "Sex-based outcomes of obesity in critically ill patients: a retrospective cohort study",
+    "keys": [
+      "10.5144/0256-4947.2025.79",
+      "pmid:40189857",
+      "pmc11973438"
+    ],
+    "title": "The age estimate changes between the abstract and the table",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12654377",
+    "doi": "10.3390/medicina61112042",
+    "paperTitle": "Integrating Renal and Metabolic Parameters into a Derived Risk Score for Hyperuricemia in Uncontrolled Type 2 Diabetes: A Retrospective Cross-Sectional Study in Northwest Romania",
+    "keys": [
+      "10.3390/medicina61112042",
+      "pmid:41303877",
+      "pmc12654377"
+    ],
+    "title": "A comma changes the test described in the text",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12542100",
+    "doi": "10.1186/s13019-025-03592-7",
+    "paperTitle": "Surgical myectomy might inhibit ascending aortic dilation in obstructive hypertrophic cardiomyopathy: a serial cardiac magnetic resonance study",
+    "keys": [
+      "10.1186/s13019-025-03592-7",
+      "pmid:41126228",
+      "pmc12542100"
+    ],
+    "title": "The age estimate exceeds its upper limit",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12656992",
+    "doi": "10.3390/vaccines13111166",
+    "paperTitle": "Seroprevalence and Vaccination Determinants of Varicella Zoster Virus Among Pediatric and Adolescent Populations in Northern Lebanon",
+    "keys": [
+      "10.3390/vaccines13111166",
+      "pmid:41295539",
+      "pmc12656992"
+    ],
+    "title": "The dose estimate falls outside its interval",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13625626",
+    "doi": "10.3389/fpubh.2026.1958243",
+    "paperTitle": "Handwashing practices and associated factors among public primary schoolchildren in the Benadir Region, Somalia",
+    "keys": [
+      "10.3389/fpubh.2026.1958243",
+      "pmid:42819995",
+      "pmc13625626"
+    ],
+    "title": "The grade 6 row reports a crude odds ratio of 1.25 for proper handwashing. Using grade 5 as marked gives 1.67.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13700156",
+    "doi": "10.1186/s12866-026-05472-z",
+    "paperTitle": "Prevalence of pulmonary tuberculosis and associated factors among suspected tuberculosis patients attending Halaba Kulito General Hospital, Ethiopia: cross-sectional study",
+    "keys": [
+      "10.1186/s12866-026-05472-z",
+      "pmid:42928105",
+      "pmc13700156"
+    ],
+    "title": "The paper reports a crude odds ratio of 0.353 for a positive test. The married and single groups’ counts give 1.765.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12928085",
+    "doi": "10.1002/hsr2.71889",
+    "paperTitle": "The Magnitude and Factors for Early Discontinuation of Intrauterine Contraceptive Device Use Among Clients at Marie Stopes Maternal and Child Health Center, Adama, Ethiopia: A Cross‐Sectional Study",
+    "keys": [
+      "10.1002/hsr2.71889",
+      "pmid:41737433",
+      "pmc12928085"
+    ],
+    "title": "For no formal education versus college or above, the crude odds ratio for discontinuation is printed as 4.3. The counts give 15.5.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13475133",
+    "doi": "10.1136/bmjopen-2025-099482",
+    "paperTitle": "Risk factors for mortality in under-five children with complicated severe acute malnutrition at Woldia Comprehensive Specialized Hospital: an unmatched case–control study",
+    "keys": [
+      "10.1136/bmjopen-2025-099482",
+      "pmid:42580831",
+      "pmc13475133"
+    ],
+    "title": "For incomplete versus full vaccination, the reported crude odds ratio is 1.357. The counts give 2.308.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13645037",
+    "doi": "10.1371/journal.pone.0359196",
+    "paperTitle": "Burden and determinants of hyperglycaemia and dyslipidaemia in Zimbabwean adults living with HIV on dolutegravir-based first-line antiretroviral therapy: A cross-sectional study",
+    "keys": [
+      "10.1371/journal.pone.0359196",
+      "pmid:42842595",
+      "pmc13645037"
+    ],
+    "title": "The self-employed row reports a crude odds ratio of 1.69. Its counts give 2.90 and total 42, while Table 1 lists 64.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13822988",
+    "doi": "10.1371/journal.pone.0363983",
+    "paperTitle": "Incidence and associated factors of postoperative delirium among elderly elective surgical patients in Northwest Ethiopia: A multicenter study",
+    "keys": [
+      "10.1371/journal.pone.0363983",
+      "pmid:43118207",
+      "pmc13822988"
+    ],
+    "title": "For ASA class II or higher versus class I, the crude odds ratio is printed as 1.193. The counts give 0.311 (95% CI 0.207–0.467).",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13009614",
+    "doi": "10.1177/23779608261433768",
+    "paperTitle": "The Magnitude of Burnout Syndrome and Its Associated Factors among Health Extension Workers in South Gondar Zone, Northwest Ethiopia: A Cross-Sectional Study",
+    "keys": [
+      "10.1177/23779608261433768",
+      "pmid:41884806",
+      "pmc13009614"
+    ],
+    "title": "For fair versus poor quality of life, the crude odds ratio for burnout is printed as 2.22. The counts give 0.768.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12516819",
+    "doi": "10.3389/fpsyt.2025.1544252",
+    "paperTitle": "Prevalence and associated factors of mental distress among private college nursing students in Gondar town, Northwest Ethiopia, 2023",
+    "keys": [
+      "10.3389/fpsyt.2025.1544252",
+      "pmid:41089317",
+      "pmc12516819"
+    ],
+    "title": "For poor versus strong social support, the paper reports a crude odds ratio of 1.97. The counts give 2.97 (95% CI 1.85–4.76).",
+    "corrected": true,
+    "kind": "observation",
+    "status": "corrected"
+  },
+  {
+    "id": "CHK-obs-pmc13327240",
+    "doi": "10.1371/journal.pone.0352894",
+    "paperTitle": "Growth monitoring and promotion uptake and its associated factors among mothers/ caregivers of children aged under two years in Wondo District, Ethiopia: Cross-sectional Study",
+    "keys": [
+      "10.1371/journal.pone.0352894",
+      "pmid:42391178",
+      "pmc13327240"
+    ],
+    "title": "For basic literacy versus no formal education, the reported crude odds ratio is 6.196. The counts give 1.287.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13331099",
+    "doi": "10.1136/bmjopen-2026-116681",
+    "paperTitle": "Ophthalmic self-medication among adult ophthalmic patients attending a tertiary eye care centre in Northwest Ethiopia: a mixed-methods study assessing prevalence, associated factors and lived experience",
+    "keys": [
+      "10.1136/bmjopen-2026-116681",
+      "pmid:42379728",
+      "pmc13331099"
+    ],
+    "title": "For those who can only read and write versus those who cannot, the reported crude odds ratio is 0.237. The counts give 1.110.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12372197",
+    "doi": "10.1186/s12887-025-05978-x",
+    "paperTitle": "Feeding practices during childhood illness and associated factors among mothers of children under 24 month olds in southwest Ethiopia: A Facility-based cross-sectional study design",
+    "keys": [
+      "10.1186/s12887-025-05978-x",
+      "pmid:40846954",
+      "pmc12372197"
+    ],
+    "title": "The crude odds ratio of 3.20 exceeds its upper confidence limit of 2.88. The counts give 1.93.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc12045694",
+    "doi": "10.1155/jnme/7001308",
+    "paperTitle": "Magnitude of Diabetes Mellitus and Associated Factors Among HIV-Infected Individuals on Follow-Up Care at Kuyu General Hospital, North Shoa, Oromia, Ethiopia",
+    "keys": [
+      "10.1155/jnme/7001308",
+      "pmid:40313886",
+      "pmc12045694"
+    ],
+    "title": "For no education versus a degree, the crude odds ratio for diabetes is printed as 0.46. The counts give 0.64.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13834452",
+    "doi": "10.1177/27558428261494438",
+    "paperTitle": "Predictors of hypertension among diabetics patients in Hawassa, Sidama, Ethiopia: Unmatched case control study",
+    "keys": [
+      "10.1177/27558428261494438",
+      "pmid:43141010",
+      "pmc13834452"
+    ],
+    "title": "For ages 51–60 versus 40–50, the reported crude odds ratio for hypertension is 3.291. The counts give 0.709.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13713182",
+    "doi": "10.3349/ymj.2026.0399",
+    "paperTitle": "Neurodevelopmental Outcomes of Very Preterm Infants Who Underwent Neonatal Gastrointestinal Surgery: A Single-Center Retrospective Cohort Study",
+    "keys": [
+      "10.3349/ymj.2026.0399",
+      "pmid:42937143",
+      "pmc13713182"
+    ],
+    "title": "The odds ratio of 0.60 per cm falls outside its reported 95% interval of 0.80–0.93.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13460777",
+    "doi": "10.1590/1806-9282.20260558",
+    "paperTitle": "Perception of respectful maternity care and birth satisfaction among postpartum women: a cross-sectional study in a baby-friendly hospital**",
+    "keys": [
+      "10.1590/1806-9282.20260558",
+      "pmid:42585361",
+      "pmc13460777"
+    ],
+    "title": "The reported t value is -2.256. The coefficient divided by its standard error gives -1.911.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13079375",
+    "doi": "10.3389/fspor.2026.1770227",
+    "paperTitle": "Determinants of self-efficacy in wrestling coaches: psychological resilience and proactive personality",
+    "keys": [
+      "10.3389/fspor.2026.1770227",
+      "pmid:41993125",
+      "pmc13079375"
+    ],
+    "title": "The reported mean square is 0.327. Dividing the sum of squares (1.109) by 3 degrees of freedom gives 0.370.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13338709",
+    "doi": "10.1002/fsn3.72084",
+    "paperTitle": "Foam‐Mat Drying of Camel Milk: Evaluation of Physicochemical Quality Attributes and Powder Properties",
+    "keys": [
+      "10.1002/fsn3.72084",
+      "pmid:42415837",
+      "pmc13338709"
+    ],
+    "title": "The reported mean square is 0.047. Dividing the sum of squares (0.19) by 9 degrees of freedom gives 0.02111.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13255382",
+    "doi": "10.1186/s12868-026-01006-5",
+    "paperTitle": "Neural and emotional responses to mood induction and emotional design in multimedia learning",
+    "keys": [
+      "10.1186/s12868-026-01006-5",
+      "pmid:42045817",
+      "pmc13255382"
+    ],
+    "title": "The reported mean square is 6.12. Dividing the sum of squares (19.37) by 3 degrees of freedom gives 6.457.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13742082",
+    "doi": "10.1016/j.bbrep.2026.102848",
+    "paperTitle": "Total polysaccharides from Taxus mairei: Optimization of ultrasound-assisted extraction and analysis of their spatiotemporal accumulation",
+    "keys": [
+      "10.1016/j.bbrep.2026.102848",
+      "pmid:42997485",
+      "pmc13742082"
+    ],
+    "title": "The reported mean square is 9.72. Dividing the sum of squares (687.47) by 9 degrees of freedom gives 76.386.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13841361",
+    "doi": "10.1016/j.ibneur.2026.11.010",
+    "paperTitle": "Hippocampal and cardiac gene expression responses to training and silybum marianum in a rat model of post-traumatic stress disorder–induced",
+    "keys": [
+      "10.1016/j.ibneur.2026.11.010",
+      "pmid:43150953",
+      "pmc13841361"
+    ],
+    "title": "The mean square is printed as 0.051. Dividing 2.550 by 40 gives 0.06375. The printed value matches 50 degrees of freedom.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
+  },
+  {
+    "id": "CHK-obs-pmc13630000",
+    "doi": "10.1136/bmjno-2026-001709",
+    "paperTitle": "Prognostic value of the SPICE score for 1-year functional outcomes in patients with acute stroke requiring mechanical ventilation",
+    "keys": [
+      "10.1136/bmjno-2026-001709",
+      "pmid:42825243",
+      "pmc13630000"
+    ],
+    "title": "The negative likelihood ratio is printed as 0.40. The reported sensitivity (48.4%) and specificity (97%) give 0.53.",
+    "corrected": false,
+    "kind": "observation",
+    "status": "open"
   }
 ]

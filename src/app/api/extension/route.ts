@@ -75,8 +75,9 @@ export async function GET() {
   });
   const bundledRows = bundled.map((r) => {
     const meta = caseMeta.get(r.id);
+    const baseStatus = "status" in r && typeof r.status === "string" ? r.status : undefined;
     return Object.assign({}, r, {
-      status: meta?.status || (r.corrected ? "corrected" : "open"),
+      status: meta?.status || baseStatus || (r.corrected ? "corrected" : "open"),
       revision: meta?.revision || "",
     });
   });

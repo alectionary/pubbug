@@ -85,6 +85,7 @@ import {
 } from "@/lib/seo";
 import { allowed, calculators } from "@/lib/tools";
 import { community } from "@/lib/store";
+import { observationsFor } from "@/lib/paper-observations";
 import { first } from "@/lib/weekly";
 
 export const dynamic = "force-dynamic";
@@ -228,6 +229,10 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { id } = await params;
   const decoded = decodeURIComponent(id);
+  if (/^obs-pmc\d+$/i.test(decoded)) {
+    const obs = observationsFor(decoded.slice(4));
+    if (obs) permanentRedirect(paperLink(obs.doi) + "#observations");
+  }
   const staticCase = findUnifiedCase(decoded, null);
   const preloadedLiteraturePromise =
     staticCase && staticCase.slug === decoded

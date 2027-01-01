@@ -100,9 +100,11 @@ async function show() {
           encodeURIComponent(row.doi) +
           "#comment-" +
           row.id.slice(2)
-        : row.id.startsWith("CHK-")
-          ? "https://pubbug.org/checks/" + encodeURIComponent(row.id.slice(4))
-          : "https://pubbug.org/pcve/" + row.id;
+        : row.kind === "observation" && row.doi
+          ? "https://pubbug.org/paper/" + encodeURIComponent(row.doi) + "#observations"
+          : row.id.startsWith("CHK-")
+            ? "https://pubbug.org/checks/" + encodeURIComponent(row.id.slice(4))
+            : "https://pubbug.org/pcve/" + row.id;
     a.textContent = [row.label, row.title].filter(Boolean).join(" · ");
     a.target = "_blank";
     a.rel = "noreferrer";

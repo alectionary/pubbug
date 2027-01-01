@@ -21,9 +21,10 @@ test("a retired comparison leaves a citable case, never a calculator or live mis
 
 test("the browser extension covers the entire static catalogue once per case", () => {
   const index = require("../extension/index.json");
-  assert.equal(index.length, STATIC_CASES.length);
+  const caseRows = index.filter((row) => row.kind !== "observation");
+  assert.equal(caseRows.length, STATIC_CASES.length);
   for (const item of STATIC_CASES) {
-    const rows = index.filter(row => row.keys.includes(item.doi.toLowerCase()) && row.id.replace(/^CHK-/, "") === item.slug);
+    const rows = caseRows.filter(row => row.keys.includes(item.doi.toLowerCase()) && row.id.replace(/^CHK-/, "") === item.slug);
     assert.equal(rows.length, 1, item.slug);
   }
 });

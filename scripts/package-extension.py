@@ -2,6 +2,7 @@ from pathlib import Path
 import argparse
 import io
 import json
+import re
 import zipfile
 
 parser = argparse.ArgumentParser()
@@ -17,7 +18,7 @@ cases = json.loads((data / "cases.json").read_text())
 items = []
 
 
-def add(identifier, doi, paper, title, works, corrected):
+def add(identifier, doi, paper, title, works, corrected, status=None, kind=None):
     keys = [doi.lower()]
     for work in [*works, ids.get(identifier, {})]:
         if work.get("doi"):
@@ -26,8 +27,18 @@ def add(identifier, doi, paper, title, works, corrected):
             keys.append("pmid:" + str(work["pmid"]))
         if work.get("pmcid"):
             keys.append(work["pmcid"].lower())
-    items.append(dict(id=identifier, doi=doi, paperTitle=paper, keys=list(dict.fromkeys(keys)),
-                      title=title, corrected=corrected, kind="check" if identifier.startswith("CHK-") else "finding"))
+    entry = dict(
+        id=identifier,
+        doi=doi,
+        paperTitle=paper,
+        keys=list(dict.fromkeys(keys)),
+        title=title,
+        corrected=corrected,
+        kind=kind or ("check" if identifier.startswith("CHK-") else "finding"),
+    )
+    if status:
+        entry["status"] = status
+    items.append(entry)
 
 
 for case in ledger:
@@ -41,7 +52,15 @@ for case in ledger:
     title = reading["title"]
     if case["status"] in ("withdrawn", "overturned", "retracted"):
         title = case["status"].capitalize() + " · " + case["works"][0]["title"]
-    add(identifier, case["doi"], case["works"][0]["title"], title, case["works"], case["status"] == "corrected")
+    add(
+        identifier,
+        case["doi"],
+        case["works"][0]["title"],
+        title,
+        case["works"],
+        case["status"] == "corrected",
+        status=case["status"],
+    )
 known = {c["id"] for c in items}
 for case in cases:
     if case["id"] not in known:
@@ -49,6 +68,41 @@ for case in cases:
 for check in json.loads((data / "checks.json").read_text()):
     if "CHK-" + check["slug"] not in known:
         add("CHK-" + check["slug"], check["doi"], check["title"], check["question"], [], False)
+
+seen_obs_ids = set(known)
+for obs_file in ("workbook-observations.json", "checked-observations.json", "paper-observations.json"):
+    obs_rows = json.loads((data / obs_file).read_text())
+    for paper in obs_rows:
+        pmcid = (paper.get("pmcid") or "").strip()
+        doi = (paper.get("doi") or "").strip()
+        if not doi or not pmcid or not re.fullmatch(r"PMC\d+", pmcid, re.I):
+            continue
+        obs_id = "CHK-obs-" + pmcid.lower()
+        if obs_id in seen_obs_ids:
+            continue
+        seen_obs_ids.add(obs_id)
+        notes = paper.get("notes") or []
+        first_note = notes[0] if notes else {}
+        audit = first_note.get("audit") if isinstance(first_note, dict) else None
+        headline = (
+            audit.get("headline")
+            if isinstance(audit, dict) and audit.get("headline")
+            else first_note.get("text")
+            if isinstance(first_note, dict) and first_note.get("text")
+            else paper.get("title") or doi
+        )
+        works = [{"doi": doi, "pmid": paper.get("pmid"), "pmcid": pmcid}]
+        add(
+            obs_id,
+            doi,
+            paper.get("title") or doi,
+            str(headline).strip()[:160],
+            works,
+            bool(paper.get("update")),
+            status="corrected" if paper.get("update") else "open",
+            kind="observation",
+        )
+
 index = (json.dumps(items, ensure_ascii=False, indent=2) + "\n").encode()
 bundle = io.BytesIO()
 with zipfile.ZipFile(bundle, "w") as archive:

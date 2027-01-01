@@ -16,6 +16,10 @@ import { hasAuthorReply } from "@/lib/domain/accountability";
 import { savedChecks, original, type CheckedPaper } from "@/lib/paper-checks";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
 import { PaperScanMatrix } from "@/components/PaperScanMatrix";
+import { PaperStandingCard } from "@/components/PaperStandingCard";
+import { InlinePaperCheck } from "@/components/InlinePaperCheck";
+import { buildPaperStanding } from "@/lib/domain/paper-standing";
+import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import { lookupPaperScans } from "@/lib/scan-index";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
@@ -1241,6 +1245,41 @@ export default async function Page({ params, searchParams }: Props) {
       ),
     ),
   ];
+  const standingSummary = buildPaperStanding({
+    doi: canonicalDoi,
+    title,
+    journal: journal || undefined,
+    year,
+    canonicalUrl,
+    asOfDate: (paperRecord?.as_of || new Date().toISOString()).slice(0, 10),
+    isRetracted: Boolean(
+      meta?.isRetracted ||
+        casesForPaper.some(
+          (c) => c.status === "retracted" || c.sourceStatus === "retracted",
+        ),
+    ),
+    noticesCount: crossrefUpdates.length + (saved?.notice ? 1 : 0) + (observed?.update ? 1 : 0),
+    noticeLabels: [
+      ...crossrefUpdates.map((u) => u.label),
+      ...(saved?.notice ? ["PubMed correction"] : []),
+      ...(observed?.update ? ["Publisher update"] : []),
+    ],
+    casesCount: casesForPaper.length,
+    reproducedCount: casesForPaper.filter((c) => c.status === "reproduced").length,
+    disputedCount: casesForPaper.filter((c) => c.status === "disputed").length,
+    correctedCount: casesForPaper.filter((c) => c.corrected || c.status === "corrected").length,
+    recomputedMismatchesCount:
+      paperRecord?.recomputed.filter((r) => r.result === "does_not_follow").length ?? 0,
+    observationsCount: observed?.notes.length ?? 0,
+    passedScansCount: scanRecord && !meta?.isRetracted ? scanRecord.passedSuitesCount : 0,
+    totalScanSuites: SCAN_SUITE_ORDER.length,
+    commentsCount: paperComments.length,
+    authorResponsesCount: authorResponses,
+    hasExternalReports: Boolean(reports),
+    liveMetaChecked: Boolean(meta),
+    liveCommunityAvailable: Boolean(data),
+    citationNote: paperRecord?.for_citation,
+  });
   return (
     <div className={styles.record}>
       <JsonLd
@@ -1323,21 +1362,11 @@ export default async function Page({ params, searchParams }: Props) {
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             Read original <ExternalLink size={13} aria-hidden="true" />
           </a>
+          <a href="#instant-check">Run instant check</a>
           <a href="#authors">Authors and paper IDs</a>
-          <a
-            href={pubpeerUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={
-              meta?.pubpeer?.checked && (meta.pubpeer.totalComments ?? 0) > 0
-                ? "pill pill-challenge"
-                : "pill"
-            }
-          >
-            {pubpeerLabel}
-          </a>
         </div>
       </div>
+      <PaperStandingCard standing={standingSummary} />
       <nav className={styles.tabs} aria-label="On this paper">
         {reports && <a href="#external-reports">External reports</a>}
         {scanRecord && !meta?.isRetracted && (
@@ -1491,6 +1520,10 @@ export default async function Page({ params, searchParams }: Props) {
               ))}
             </section>
           )}
+          <InlinePaperCheck
+            doi={canonicalDoi}
+            hasFindings={casesForPaper.length > 0 || Boolean(observed)}
+          />
           <section id="updates">
             {observed?.update && (
               <p>
@@ -1731,6 +1764,9 @@ export default async function Page({ params, searchParams }: Props) {
               {agentBriefHref && <a href={agentBriefHref}>Agent brief</a>}
               <a href={rssUrl}>
                 <Rss size={12} aria-hidden="true" /> Paper RSS
+              </a>
+              <a href={pubpeerUrl} target="_blank" rel="noreferrer">
+                {pubpeerLabel}
               </a>
               <Copy label="Copy link" value={canonicalUrl} />
             </div>

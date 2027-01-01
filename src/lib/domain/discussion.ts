@@ -1,7 +1,17 @@
 import type { publicData } from "../community";
+import { hasEmbeddedProof } from "./comment-format";
 
 export type PublishedComment = ReturnType<typeof publicData>["comments"][number];
-export type DiscussionFilter = "all" | "authors" | "sources";
+export type DiscussionFilter =
+  | "all"
+  | "authors"
+  | "sources"
+  | "math"
+  | "statistical"
+  | "figure"
+  | "methodology"
+  | "data"
+  | "correction";
 
 export function isAuthor(item: PublishedComment) {
   return item.comment.kind === "author-response" || Boolean(item.comment.authorDeclared);
@@ -17,6 +27,14 @@ export function sourceHost(value?: string) {
   }
 }
 
+function matchesFilter(item: PublishedComment, filter: DiscussionFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "authors") return isAuthor(item);
+  if (filter === "sources") return Boolean(sourceHost(item.comment.evidenceUrl));
+  if (filter === "math") return hasEmbeddedProof(item.comment.body);
+  return item.comment.kind === filter;
+}
+
 export function discussionTree(comments: PublishedComment[], filter: DiscussionFilter, query: string, order: string) {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const hits = new Set<number>();
@@ -30,10 +48,10 @@ export function discussionTree(comments: PublishedComment[], filter: DiscussionF
   for (const item of sorted) {
     const { comment, number } = item;
     const author = isAuthor(item);
-    const relevant = filter === "all" || (filter === "authors" ? author : sourceHost(comment.evidenceUrl));
+    const relevant = matchesFilter(item, filter);
     const text = words.length ? [
       "#" + number, item.anonymous || !item.handle ? "Anonymous" : "@" + item.handle,
-      author ? "Author response" : "", comment.body, comment.location, comment.excerpt,
+      author ? "Author response" : "", comment.kind, comment.body, comment.location, comment.excerpt,
       comment.evidenceUrl, comment.agent, comment.outcome, item.editorial?.reason
     ].join(" ").toLowerCase() : "";
     if (relevant && words.every(word => text.includes(word))) hits.add(number);

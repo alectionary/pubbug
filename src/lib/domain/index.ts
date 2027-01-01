@@ -3,6 +3,7 @@ export * from "./identifiers";
 export * from "./recompute";
 export * from "./protocol";
 export * from "./paper-record";
+export * from "./paper-standing";
 export * from "./clearinghouse";
 export * from "./preflight-gate";
 export * from "./compute";
