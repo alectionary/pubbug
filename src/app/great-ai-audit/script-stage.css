@@ -1,10 +1,10 @@
 .sc-stage {
-  --sc-well: var(--well, #eef2ed);
+  --sc-well: var(--well, #efede7);
   --sc-surface: var(--surface, #ffffff);
-  --sc-ink: var(--ink, #162322);
-  --sc-dim: var(--dim, #485b58);
-  --sc-green: var(--green, #096c63);
-  --sc-ok: var(--ok, #137333);
+  --sc-ink: var(--ink, #171614);
+  --sc-dim: var(--dim, #54524c);
+  --sc-green: var(--green, #1e4b8f);
+  --sc-ok: var(--ok, #166534);
   --sc-gutter: 20px;
 
   & .ss-stage {
@@ -21,8 +21,8 @@
     top: var(--sc-gutter);
     width: 520px;
     height: 360px;
-    --ss-term-bg: #131c1a;
-    --ss-term-path: #86d5bf;
+    --ss-term-bg: #151513;
+    --ss-term-path: #8ab4f8;
     --ss-term-sigil: #4ade80;
     --ss-term-ok: #4ade80;
     box-shadow: var(--ss-shadow-hero);
@@ -76,11 +76,11 @@
   }
 
   .sc-key {
-    color: #9dada7;
+    color: #9f9c94;
   }
 
   .sc-val {
-    color: #f2f4ef;
+    color: #f2f1ed;
     font-weight: 500;
   }
 
@@ -211,11 +211,11 @@
 
 @media (prefers-color-scheme: dark) {
   .sc-stage {
-    --sc-well: var(--well, #23302d);
-    --sc-surface: #202e2b;
-    --sc-ink: var(--ink, #f2f4ef);
-    --sc-dim: var(--dim, #b4c1bc);
-    --sc-green: var(--green, #86d5bf);
+    --sc-well: var(--well, #2c2b28);
+    --sc-surface: var(--surface, #20201e);
+    --sc-ink: var(--ink, #f2f1ed);
+    --sc-dim: var(--dim, #b8b5ad);
+    --sc-green: var(--green, #8ab4f8);
     --sc-ok: var(--ok, #4ade80);
 
     & .ss-stage {

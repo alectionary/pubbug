@@ -290,7 +290,8 @@
   flex-direction: column;
   align-items: center;
   gap: 22px;
-  background: linear-gradient(140deg, var(--wash), var(--well));
+  background: var(--well);
+  border: 1px solid var(--line);
   border-radius: 22px;
   padding: 36px 9% 20px;
   width: 100%;

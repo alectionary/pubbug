@@ -153,29 +153,29 @@ button.thread-quote {position:fixed; z-index:200; bottom:max(22px,env(safe-area-
   padding: 11px 14px;
   background: var(--well);
   border: 1px solid var(--line);
-  border-left: 3px solid #065f46;
+  border-left: 3px solid var(--ok);
   border-radius: var(--radius-sm);
   display: grid;
   gap: 5px;
 }
 .thread-proof-card[data-state="mismatch"] {
-  border-left-color: #b91c1c;
+  border-left-color: var(--red);
 }
 .thread-proof-card[data-state="boundary"] {
-  border-left-color: #b45309;
+  border-left-color: var(--amber);
 }
 .thread-proof-head {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font: 600 13.5px/1.35 var(--sans);
-  color: #065f46;
+  color: var(--ok);
 }
 .thread-proof-card[data-state="mismatch"] .thread-proof-head {
-  color: #991b1b;
+  color: var(--red);
 }
 .thread-proof-card[data-state="boundary"] .thread-proof-head {
-  color: #92400e;
+  color: var(--amber);
 }
 .thread-proof-math {
   font: 400 13.5px/1.45 var(--sans);

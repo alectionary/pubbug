@@ -150,10 +150,10 @@ nav.follow-navigation > a[href][aria-current]:not(.cta) {
 .directory-links h2 {margin:20px 0 12px; font-size:19px}
 .directory-links a {padding-block:7px; color:var(--dim); text-decoration:none}
 .directory-links a:hover {color:var(--green-dark); text-decoration:underline}
-body > header .brand svg {color:var(--green-dark)}
+body > header .brand svg {color:var(--ink)}
 body > header nav > a.nav-main {font-size:14px}
-body > header nav > a.nav-main[aria-current] {background:var(--wash); color:var(--green-dark)}
-body > header nav > a.nav-main:hover {color:var(--green-dark)}
+body > header nav > a.nav-main[aria-current] {background:var(--well); color:var(--ink); font-weight:600}
+body > header nav > a.nav-main:hover {color:var(--ink)}
 body > header .nav-menu-panel a[href="/directory"] {text-decoration:none}
 body > footer .footer-col a {font-size:14px}
 body > footer .footer-col strong {font:600 15px var(--sans); text-transform:none; letter-spacing:0}

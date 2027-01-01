@@ -74,12 +74,12 @@
   padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 3px solid #065f46;
+  border-left: 3px solid var(--ok);
   border-radius: var(--radius-sm);
 }
 
 .clean svg {
-  color: #065f46;
+  color: var(--ok);
   flex-shrink: 0;
   margin-top: 2px;
 }

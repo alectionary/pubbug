@@ -1,19 +1,19 @@
 .ga-stage {
-  --ga-well: var(--well, #eef2ed);
+  --ga-well: var(--well, #efede7);
   --ga-surface: var(--surface, #ffffff);
-  --ga-canvas: var(--canvas, #faf9f5);
-  --ga-ink: var(--ink, #162322);
-  --ga-dim: var(--dim, #485b58);
-  --ga-line: var(--line, #d6dcd5);
-  --ga-green: var(--green, #096c63);
-  --ga-wash: var(--wash, #e5f3ee);
-  --ga-ok: var(--ok, #137333);
-  --ga-ok-bg: var(--ok-bg, #f0fdf4);
-  --ga-ok-line: var(--ok-line, #bbf7d0);
+  --ga-canvas: var(--canvas, #f8f7f3);
+  --ga-ink: var(--ink, #171614);
+  --ga-dim: var(--dim, #54524c);
+  --ga-line: var(--line, #ddd9cf);
+  --ga-green: var(--green, #1e4b8f);
+  --ga-wash: var(--wash, #eef3fa);
+  --ga-ok: var(--ok, #166534);
+  --ga-ok-bg: var(--ok-bg, #f0f9f2);
+  --ga-ok-line: var(--ok-line, #c6e8cf);
   --ga-warn: var(--amber, #92400e);
   --ga-warn-bg: var(--amber-bg, #fffbeb);
   --ga-warn-line: var(--amber-line, #fde68a);
-  --ga-action: var(--action, #134f48);
+  --ga-action: var(--action, #171614);
   --ga-action-ink: var(--action-ink, #ffffff);
   --ga-gutter: 20px;
 
@@ -427,22 +427,22 @@
 
 @media (prefers-color-scheme: dark) {
   .ga-stage {
-    --ga-well: var(--well, #23302d);
-    --ga-surface: var(--surface, #192321);
-    --ga-canvas: var(--canvas, #121a18);
-    --ga-ink: var(--ink, #f2f4ef);
-    --ga-dim: var(--dim, #b4c1bc);
-    --ga-line: var(--line, #34433e);
-    --ga-green: var(--green, #86d5bf);
-    --ga-wash: var(--wash, #203b34);
+    --ga-well: var(--well, #2c2b28);
+    --ga-surface: var(--surface, #20201e);
+    --ga-canvas: var(--canvas, #10100f);
+    --ga-ink: var(--ink, #f2f1ed);
+    --ga-dim: var(--dim, #b8b5ad);
+    --ga-line: var(--line, #3e3d39);
+    --ga-green: var(--green, #8ab4f8);
+    --ga-wash: var(--wash, #1b263b);
     --ga-ok: var(--ok, #4ade80);
-    --ga-ok-bg: var(--ok-bg, #0f2118);
-    --ga-ok-line: var(--ok-line, #1c422e);
+    --ga-ok-bg: var(--ok-bg, #112219);
+    --ga-ok-line: var(--ok-line, #1f402d);
     --ga-warn: var(--amber, #fbbf24);
     --ga-warn-bg: var(--amber-bg, #1f1910);
     --ga-warn-line: var(--amber-line, #423318);
-    --ga-action: var(--action, #a4e1ce);
-    --ga-action-ink: var(--action-ink, #0d1211);
+    --ga-action: var(--action, #f2f1ed);
+    --ga-action-ink: var(--action-ink, #10100f);
 
     & .ss-stage {
       --ss-ink-1: rgba(255, 255, 255, 0.06);
@@ -459,7 +459,7 @@
     }
 
     .ga-card {
-      background: #202e2b;
+      background: #242321;
     }
   }
 }

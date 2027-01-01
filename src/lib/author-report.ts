@@ -51,7 +51,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 const layout = `
 *{box-sizing:border-box}
-:root{color-scheme:light;--text:#202e2b;--green:#00694e;--muted:#52645e;--line:#d4dfd9;--tint:#edf5ef}
+:root{color-scheme:light;--text:#171614;--green:#1e4b8f;--muted:#54524c;--line:#ddd9cf;--tint:#eef3fa}
 body{margin:0 auto;padding:32px clamp(18px,5vw,72px) 68px;max-width:980px;color:var(--text);background:white;font:16px/1.58 system-ui,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 header,footer,.index a,.meta,nav,.evidence,.links,.links a{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap}
 header,footer{justify-content:space-between;border-top:3px solid var(--text);padding:14px 0}

@@ -20,7 +20,7 @@
 .method {background:var(--well);padding:clamp(18px,4vw,36px);border-inline-start:4px solid var(--green)}
 .method h2 {font-size:30px}
 .split,.labels,.regions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.split,.stack,.regions {background:#162322;align-items:center}
+.split,.stack,.regions {background:#171614;align-items:center}
 .split img,.stack img {display:block;height:auto;width:100%;min-width:0}
 .split picture {display:block;min-width:0}
 .stack {display:grid;justify-items:center}

@@ -27,7 +27,7 @@
   margin: 0 0 10px;
   font: 600 12.5px/1.4 var(--sans);
   letter-spacing: 0.015em;
-  color: var(--green-dark);
+  color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
 .finder form {
@@ -397,7 +397,7 @@
 .introGrid[data-home=true] > div:last-child p svg {
   flex: none;
   margin-top: 3px;
-  color: var(--green);
+  color: var(--dim);
 }
 .introGrid[data-home=true] > div:last-child button {
   transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);

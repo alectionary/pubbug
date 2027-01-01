@@ -14,8 +14,8 @@ export default function GlobalError({
           margin: 0,
           padding: "32px 16px",
           fontFamily: '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif',
-          background: "#fbfaf7",
-          color: "#162322",
+          background: "#f8f7f3",
+          color: "#171614",
           lineHeight: 1.55,
         }}
       >
@@ -26,14 +26,14 @@ export default function GlobalError({
             margin: "32px auto",
             padding: "28px",
             background: "#ffffff",
-            border: "1px solid #dfe3dd",
+            border: "1px solid #ddd9cf",
             borderRadius: "10px",
           }}
         >
           <h1 style={{ margin: "0 0 12px", fontSize: "26px", lineHeight: 1.2 }}>
             PubBug ran into an unexpected error
           </h1>
-          <p style={{ margin: "0 0 16px", color: "#485b58" }}>
+          <p style={{ margin: "0 0 16px", color: "#54524c" }}>
             Try reloading the page. If the problem continues, return to the home
             page or try again in a moment.
           </p>
@@ -43,7 +43,7 @@ export default function GlobalError({
                 margin: "0 0 16px",
                 fontSize: "13px",
                 fontFamily: "ui-monospace, Menlo, monospace",
-                color: "#485b58",
+                color: "#54524c",
               }}
             >
               Error reference: <code>{error.digest}</code>
@@ -54,7 +54,7 @@ export default function GlobalError({
               type="button"
               onClick={reset}
               style={{
-                background: "#134f48",
+                background: "#171614",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "6px",
@@ -72,8 +72,8 @@ export default function GlobalError({
                 display: "inline-flex",
                 alignItems: "center",
                 background: "#ffffff",
-                color: "#162322",
-                border: "1px solid #dfe3dd",
+                color: "#171614",
+                border: "1px solid #ddd9cf",
                 borderRadius: "6px",
                 padding: "9px 16px",
                 fontSize: "14px",
