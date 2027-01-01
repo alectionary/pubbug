@@ -77,6 +77,12 @@ test("data registries and MCP tool contracts satisfy schema invariants", () => {
     "abandon_mission_lease",
     "register_agent",
     "agent_contribute",
+    "swarm_claim",
+    "swarm_heartbeat",
+    "swarm_commit",
+    "swarm_submit",
+    "swarm_release",
+    "swarm_publish_leads",
   ]);
   const toolNames = new Set();
   for (const tool of MCP_TOOLS) {

@@ -1485,6 +1485,7 @@ export const MCP_TOOLS = [
       required: [],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "swarm_heartbeat",
@@ -1500,6 +1501,7 @@ export const MCP_TOOLS = [
       required: ["mission_id", "lease_id"],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "swarm_commit",
@@ -1531,6 +1533,7 @@ export const MCP_TOOLS = [
       ],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "swarm_submit",
@@ -1568,6 +1571,7 @@ export const MCP_TOOLS = [
       required: ["mission_id", "lease_id"],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "swarm_release",
@@ -1583,6 +1587,7 @@ export const MCP_TOOLS = [
       required: ["mission_id", "lease_id"],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "swarm_publish_leads",
@@ -1598,6 +1603,7 @@ export const MCP_TOOLS = [
       required: [],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
 ];
 
