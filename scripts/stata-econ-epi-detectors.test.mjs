@@ -590,7 +590,109 @@ test("Precision guard: svmat synthetic tables and event-study omitted base perio
   );
 });
 
-test("auditMlCodeFiles dispatches all 11 Stata econ/epi rules end-to-end", () => {
+test("stata_svy_if_instead_of_subpop: catches complex svy: ... if without subpop() and allows subpop()", () => {
+  const script = [
+    "svyset psu [pw=wt], strata(stratum)",
+    "svy: logistic y x if subgrp == 1",
+    "svy, subpop(subgrp): logistic y x",
+    "svy: mean y if !missing(x)",
+    "svyset, clear",
+    "svy: logistic y x if subgrp == 1",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "svy_subpop.do", content: script }).filter(
+    (f) => f.rule === "stata_svy_if_instead_of_subpop",
+  );
+  assert.deepEqual(
+    hits.map((f) => f.line),
+    [2],
+  );
+});
+
+test("stata_manual_interaction_before_margins: catches gen prod = a*b before margins and allows factor ## syntax", () => {
+  const buggy = [
+    "gen inter = gdp * conflict",
+    "mlogit y gdp conflict inter x, cluster(ccode)",
+    "eststo m1",
+    "margins, dydx(*) predict(outcome(1)) post",
+    "estimates restore m1",
+    "margins, dydx(*) predict(outcome(2)) post",
+  ].join("\n");
+  const buggyHits = auditStataCodeFile({ name: "manual_int.do", content: buggy }).filter(
+    (f) => f.rule === "stata_manual_interaction_before_margins",
+  );
+  assert.deepEqual(
+    buggyHits.map((f) => f.line),
+    [4],
+  );
+
+  const clean = [
+    "gen inter = gdp * conflict",
+    "mlogit y c.gdp##c.conflict x, cluster(ccode)",
+    "margins, dydx(*) predict(outcome(1))",
+  ].join("\n");
+  const cleanHits = auditStataCodeFile({ name: "factor_int.do", content: clean }).filter(
+    (f) => f.rule === "stata_manual_interaction_before_margins",
+  );
+  assert.equal(cleanHits.length, 0);
+});
+
+test("stata_mi_disjoint_add and stata_mi_unpooled_est: catches disjoint univariate add() and bare estimation on stacked MI data", () => {
+  const buggy = [
+    "mi set mlong",
+    "mi register imputed x1 x2",
+    "mi impute regress x1 y z, add(15)",
+    "mi impute logit x2 y z, add(15)",
+    "mi estimate: logit y x1 x2 z",
+    "logit y x1 x2 z",
+    "logit y x1 x2 z if _mi_m == 0",
+  ].join("\n");
+  const hits = auditStataCodeFile({ name: "mi_bugs.do", content: buggy });
+  assert.deepEqual(
+    hits.filter((f) => f.rule === "stata_mi_disjoint_add").map((f) => f.line),
+    [4],
+  );
+  assert.deepEqual(
+    hits.filter((f) => f.rule === "stata_mi_unpooled_est").map((f) => f.line),
+    [6],
+  );
+
+  const clean = [
+    "mi set mlong",
+    "mi register imputed x1 x2",
+    "mi impute chained (regress) x1 (logit) x2 = y z, add(20)",
+    "mi estimate: logit y x1 x2 z",
+  ].join("\n");
+  const cleanHits = auditStataCodeFile({ name: "mi_clean.do", content: clean });
+  assert.equal(
+    cleanHits.filter(
+      (f) => f.rule === "stata_mi_disjoint_add" || f.rule === "stata_mi_unpooled_est",
+    ).length,
+    0,
+  );
+});
+
+test("Anti-FP guards & var-to-var >: multi-arg !missing(a,b), next-line missing reset, LaTeX table strings, and gen high = (x > x_median)", () => {
+  const script = [
+    "keep if a > 0 & b > 0 & !missing(a, b)",
+    "replace stunt = 0 if haz >= -2",
+    "replace stunt = . if haz == .",
+    'replace _var4 = "\\\\ \\multicolumn{4}{c}{Panel A}" in 19',
+    "gen high = (water_gap > water_gap_median)",
+    "gen safe_high = (water_gap > water_gap_median)",
+    "replace safe_high = . if missing(water_gap)",
+  ].join("\n");
+
+  const hits = auditStataCodeFile({ name: "pivot1_guards.do", content: script });
+  assert.equal(hits.filter((f) => f.rule === "stata_missing_gt_trap").length, 0);
+  assert.equal(hits.filter((f) => f.rule === "stata_hardcoded_row_replace").length, 0);
+  assert.deepEqual(
+    hits.filter((f) => f.rule === "stata_cond_bool_missing_gt").map((f) => f.line),
+    [5],
+  );
+});
+
+test("auditMlCodeFiles dispatches all 15 Stata econ/epi/svy/MI rules end-to-end", () => {
   const mega = [
     'local treated "1 2"',
     "program define mk",
@@ -613,6 +715,15 @@ test("auditMlCodeFiles dispatches all 11 Stata econ/epi rules end-to-end", () =>
     "}",
     "gen idx = ((a + b/2)) - c",
     "gen eligible = (age > = 18)",
+    "svyset psu [pw=w], strata(st)",
+    "svy: logit y x if sub == 1",
+    "gen inter = gdp * conflict",
+    "mlogit y gdp conflict inter",
+    "margins, dydx(*)",
+    "mi set mlong",
+    "mi impute regress x1 y, add(10)",
+    "mi impute logit x2 y, add(10)",
+    "logit y x1 x2",
   ].join("\n");
 
   const report = auditMlCodeFiles([{ name: "mega.do", content: mega }], "test-mega");
@@ -629,6 +740,10 @@ test("auditMlCodeFiles dispatches all 11 Stata econ/epi rules end-to-end", () =>
     "stata_if_cmd_on_var",
     "stata_misplaced_div_paren",
     "stata_spaced_relational_op",
+    "stata_svy_if_instead_of_subpop",
+    "stata_manual_interaction_before_margins",
+    "stata_mi_disjoint_add",
+    "stata_mi_unpooled_est",
   ]) {
     assert.ok(rules.has(expected), `Missing expected rule ${expected}`);
   }

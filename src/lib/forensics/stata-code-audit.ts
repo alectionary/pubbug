@@ -1047,6 +1047,28 @@ export function auditStataCodeFile(file: {
       const hasAdjacentKeepUpperBound =
         /^keep\s+if\b/i.test(cmd) && hasAdjacentKeepFiniteUpperBound(statements, stmtIdx, varName);
 
+      const assignTargetMatch = cmd.match(
+        /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=/i,
+      );
+      const assignTarget = assignTargetMatch?.[1];
+      let hasNextLineMissingReset = false;
+      if (assignTarget) {
+        const tgtEsc = escapeRegExp(assignTarget);
+        const varEsc = escapeRegExp(varName);
+        const resetRe = new RegExp(
+          `^replace\\s+${tgtEsc}\\s*=\\s*\\.(?:[a-z])?\\s+if\\s+.*(?:\\bmi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${varEsc}\\b[^)]*\\)|\\b${varEsc}\\s*(?:==|>=)\\s*\\.(?![a-zA-Z0-9_]))`,
+          "i",
+        );
+        for (let k = stmtIdx + 1; k <= Math.min(statements.length - 1, stmtIdx + 3); k += 1) {
+          const nxt = stripStataCommandPrefixes(statements[k]?.code ?? "").replace(/;$/, "").trim();
+          if (resetRe.test(nxt)) {
+            hasNextLineMissingReset = true;
+            break;
+          }
+        }
+      }
+
+      const varEsc = escapeRegExp(varName);
       const hasGuard =
         isIdempotentMissingAssign ||
         isSelfPropagatingArithReplace ||
@@ -1054,23 +1076,24 @@ export function auditStataCodeFile(file: {
         isMissingPropagatingEgen ||
         hasConjoinedUpperBound ||
         hasAdjacentKeepUpperBound ||
+        hasNextLineMissingReset ||
         knownNonMissingVars.has(varLower) ||
-        new RegExp(`[!~]\\s*(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)`, "i").test(cmd) ||
+        new RegExp(`[!~]\\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${varEsc}\\b[^)]*\\)`, "i").test(cmd) ||
         new RegExp(
-          `\\b(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)\\s*(?:==\\s*0|(?:!=|~=)\\s*1)\\b`,
+          `\\bmi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${varEsc}\\b[^)]*\\)\\s*(?:==\\s*0|(?:!=|~=)\\s*1)\\b`,
           "i",
         ).test(cmd) ||
-        new RegExp(`\\b0\\s*==\\s*(?:mi|missing)\\s*\\(\\s*${varName}\\s*\\)`, "i").test(
+        new RegExp(`\\b0\\s*==\\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${varEsc}\\b[^)]*\\)`, "i").test(
           cmd,
         ) ||
         new RegExp(
-          `\\binrange\\s*\\(\\s*${varName}\\s*,[^,)]+,\\s*(?!\\.(?:[a-z])?\\s*\\))\\S[^)]*\\)`,
+          `\\binrange\\s*\\(\\s*${varEsc}\\s*,[^,)]+,\\s*(?!\\.(?:[a-z])?\\s*\\))\\S[^)]*\\)`,
           "i",
         ).test(cmd) ||
-        new RegExp(`\\b${varName}\\s*(?:<|!=|~=)\\s*\\.(?:[a-z])?(?!\\d)`, "i").test(
+        new RegExp(`\\b${varEsc}\\s*(?:<|!=|~=)\\s*\\.(?:[a-z])?(?!\\d)`, "i").test(
           cmd,
         ) ||
-        new RegExp(`(?:^|[^\\w.])\\.(?:[a-z])?\\s*(?:>|!=|~=)\\s*${varName}\\b`, "i").test(
+        new RegExp(`(?:^|[^\\w.])\\.(?:[a-z])?\\s*(?:>|!=|~=)\\s*${varEsc}\\b`, "i").test(
           cmd,
         ) ||
         /\b(?:_n|_N|_merge|year|month|day|count|obs|id)\b/i.test(varName);
@@ -1096,14 +1119,20 @@ export function auditStataCodeFile(file: {
       const rowSpec = rowReplace[3];
       const targetLower = targetVar.toLowerCase();
       const isBenignSetup =
-        /^(?:_?id|row|obs|seq|index|n|k|t|year|period|order|sortorder|roworder|row_order|sort_order)$/i.test(
+        /^(?:_?id|row|obs|seq|index|n|k|t|year|period|order|sort|sortorder|roworder|row_order|sort_order|_var\d+)$/i.test(
           targetVar,
+        );
+      const isLatexOrTableMarkup =
+        rowReplace[2].startsWith('"') &&
+        /(?:\\\\|\\multicolumn|\\cline|\\hline|\\toprule|\\midrule|\\bottomrule|\\addlinespace|\\textbf|\\textit|\\emph|&)/i.test(
+          rowReplace[2],
         );
 
       let isSequentialSynthetic = false;
       let isPostSetObsAppend = false;
       const isSyntheticTableOrEventZero =
         inSyntheticTable ||
+        isLatexOrTableMarkup ||
         (rowReplace[2] === "0" && eventStudyCoefVars.has(targetLower));
       if (!rowSpec.includes("/")) {
         const rowNum = Number(rowSpec);
@@ -2589,11 +2618,12 @@ function hasMissingGuardInExpr(expr: string, varName: string): boolean {
   const esc = escapeRegExp(varName);
   return (
     hasFiniteUpperBoundInCondition(expr, varName) ||
-    new RegExp(`[!~]\\s*(?:mi|missing)\\s*\\(\\s*${esc}\\s*\\)`, "i").test(expr) ||
-    new RegExp(`\\b(?:mi|missing)\\s*\\(\\s*${esc}\\s*\\)\\s*(?:==\\s*0|(?:!=|~=)\\s*1)\\b`, "i").test(
-      expr,
-    ) ||
-    new RegExp(`\\b0\\s*==\\s*(?:mi|missing)\\s*\\(\\s*${esc}\\s*\\)`, "i").test(expr) ||
+    new RegExp(`[!~]\\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${esc}\\b[^)]*\\)`, "i").test(expr) ||
+    new RegExp(
+      `\\bmi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${esc}\\b[^)]*\\)\\s*(?:==\\s*0|(?:!=|~=)\\s*1)\\b`,
+      "i",
+    ).test(expr) ||
+    new RegExp(`\\b0\\s*==\\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${esc}\\b[^)]*\\)`, "i").test(expr) ||
     new RegExp(
       `\\binrange\\s*\\(\\s*${esc}\\s*,[^,)]+,\\s*(?!\\.(?:[a-z])?\\s*\\))\\S[^)]*\\)`,
       "i",
@@ -2692,12 +2722,32 @@ function auditStataEconEpiPatterns(
   const definedScalars = new Set<string>();
   let hasUnfilteredMerge = false;
   let mergeLine = -1;
+  let hasComplexSvyset = false;
+  let manualProductVars = new Map<string, [string, string]>();
+  type ManualIntModel = {
+    prod: string;
+    v1: string;
+    v2: string;
+    estLine: number;
+    estCmd: string;
+    reported: boolean;
+  };
+  let lastManualInteractionModel: ManualIntModel | null = null;
+  const storedManualModels = new Map<string, ManualIntModel>();
+  let inMiStackedStyle = false;
+  let hasMiImpute = false;
+  let miSingleAddTargets = new Map<string, number>();
   const epiPreserveStack: Array<{
     knownNonMissing: Set<string>;
     copiedFromEpi: Map<string, string>;
     definedDataVars: Set<string>;
     hasUnfilteredMerge: boolean;
     mergeLine: number;
+    hasComplexSvyset: boolean;
+    manualProductVars: Map<string, [string, string]>;
+    inMiStackedStyle: boolean;
+    hasMiImpute: boolean;
+    miSingleAddTargets: Map<string, number>;
   }> = [];
 
   for (let i = 0; i < statements.length; i += 1) {
@@ -2707,7 +2757,7 @@ function auditStataEconEpiPatterns(
     const lineNum = stmt.line;
     const cmdNoStrings = stripStataStrings(cmd);
 
-    // Track preserve/restore stack and data loads / merge state
+    // Track preserve/restore stack and data loads / merge / svyset / MI state
     if (/^preserve\b/i.test(cmd)) {
       epiPreserveStack.push({
         knownNonMissing: new Set(knownNonMissing),
@@ -2715,6 +2765,11 @@ function auditStataEconEpiPatterns(
         definedDataVars: new Set(definedDataVars),
         hasUnfilteredMerge,
         mergeLine,
+        hasComplexSvyset,
+        manualProductVars: new Map(manualProductVars),
+        inMiStackedStyle,
+        hasMiImpute,
+        miSingleAddTargets: new Map(miSingleAddTargets),
       });
       continue;
     } else if (/^restore\b/i.test(cmd)) {
@@ -2728,17 +2783,34 @@ function auditStataEconEpiPatterns(
         definedDataVars = new Set(snap.definedDataVars);
         hasUnfilteredMerge = snap.hasUnfilteredMerge;
         mergeLine = snap.mergeLine;
+        hasComplexSvyset = snap.hasComplexSvyset;
+        manualProductVars = new Map(snap.manualProductVars);
+        inMiStackedStyle = snap.inMiStackedStyle;
+        hasMiImpute = snap.hasMiImpute;
+        miSingleAddTargets = new Map(snap.miSingleAddTargets);
       } else {
         hasUnfilteredMerge = false;
         mergeLine = -1;
+        hasComplexSvyset = false;
+        manualProductVars.clear();
+        inMiStackedStyle = false;
+        hasMiImpute = false;
+        miSingleAddTargets.clear();
         knownNonMissing.clear();
         copiedFromEpi.clear();
         definedDataVars.clear();
       }
+      lastManualInteractionModel = null;
       continue;
     } else if (STATA_DATA_LOAD_RE.test(cmd)) {
       hasUnfilteredMerge = false;
       mergeLine = -1;
+      hasComplexSvyset = false;
+      manualProductVars.clear();
+      lastManualInteractionModel = null;
+      inMiStackedStyle = false;
+      hasMiImpute = false;
+      miSingleAddTargets.clear();
       knownNonMissing.clear();
       copiedFromEpi.clear();
       definedDataVars.clear();
@@ -3038,25 +3110,56 @@ function auditStataEconEpiPatterns(
 
       if (!emittedCondBoolOnLine && !ifCond) {
         const rhsMatch = cmd.match(
-          /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+(?:(?:byte|int|long|float|double)\s+)?[a-zA-Z_]\w*\s*=\s*(.+)$/i,
+          /^(?:g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?|replace)\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(.+)$/i,
         );
-        if (rhsMatch?.[1] && !hasTopLevelQualifier(rhsMatch[1])) {
-          const rhsStripped = stripOuterParens(rhsMatch[1].trim());
+        if (rhsMatch?.[1] && rhsMatch[2] && !hasTopLevelQualifier(rhsMatch[2])) {
+          const destTarget = rhsMatch[1];
+          const rhsStripped = stripOuterParens(rhsMatch[2].trim());
           const boolGtM = rhsStripped.match(
             /^([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)$/,
           );
-          if (boolGtM?.[1] && boolGtM[2] && boolGtM[3]) {
-            const v = boolGtM[1];
-            if (!knownNonMissing.has(v.toLowerCase()) && !hasMissingGuardInExpr(rhsStripped, v)) {
+          const boolVarGtM = !boolGtM
+            ? rhsStripped.match(
+                /^([a-zA-Z_]\w*)\s*(>=?)\s*([a-zA-Z_]\w*)$/,
+              )
+            : null;
+          const activeV = boolGtM?.[1] ?? boolVarGtM?.[1];
+          const activeOp = boolGtM?.[2] ?? boolVarGtM?.[2];
+          const activeRhs = boolGtM?.[3] ?? boolVarGtM?.[3];
+          const isVarVsVar = boolVarGtM !== null;
+          const varVsVarLikelyThreshold =
+            !isVarVsVar ||
+            /(?:med(?:ian)?|mean|avg|pct|p\d+|quant|thresh|cut|bound|limit|min|max|sd|std|base)/i.test(
+              activeRhs ?? "",
+            );
+          if (activeV && activeOp && activeRhs && varVsVarLikelyThreshold) {
+            const vEsc = escapeRegExp(activeV);
+            const tEsc = escapeRegExp(destTarget);
+            const resetRe = new RegExp(
+              `^replace\\s+${tEsc}\\s*=\\s*\\.(?:[a-z])?\\s+if\\s+.*(?:\\bmi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\\s*\\([^)]*\\b${vEsc}\\b[^)]*\\)|\\b${vEsc}\\s*(?:==|>=)\\s*\\.(?![a-zA-Z0-9_]))`,
+              "i",
+            );
+            let hasSubsequentReset = false;
+            for (let k = i + 1; k <= Math.min(cleanedCmds.length - 1, i + 3); k += 1) {
+              if (resetRe.test(cleanedCmds[k] ?? "")) {
+                hasSubsequentReset = true;
+                break;
+              }
+            }
+            if (
+              !hasSubsequentReset &&
+              !knownNonMissing.has(activeV.toLowerCase()) &&
+              !hasMissingGuardInExpr(rhsStripped, activeV)
+            ) {
               findings.push({
                 id: `stata-cond-bool-gt-${fileName}-${lineNum}`,
                 file: fileName,
                 line: lineNum,
                 rule: "stata_cond_bool_missing_gt",
                 severity: "HIGH",
-                title: `Boolean comparison \`${v} ${boolGtM[2]} ${boolGtM[3]}\` codes missing values (\`.\` = +∞) as 1`,
+                title: `Boolean comparison \`${activeV} ${activeOp} ${activeRhs}\` codes missing values (\`.\` = +∞) as 1`,
                 snippet: cmd.slice(0, 160),
-                explanation: `Assigning \`${rhsMatch[1].trim()}\` without \`& !missing(${v})\`, \`& ${v} < .\`, or an \`if\` guard evaluates to \`1\` whenever \`${v}\` is missing because Stata orders numeric missing values as +∞.`,
+                explanation: `Assigning \`${rhsMatch[2].trim()}\` without \`& !missing(${activeV})\`, \`& ${activeV} < .\`, or an \`if\` guard evaluates to \`1\` whenever \`${activeV}\` is missing because Stata orders numeric missing values as +∞.`,
               });
             }
           }
@@ -3359,6 +3462,213 @@ function auditStataEconEpiPatterns(
         snippet: cmd.slice(0, 160),
         explanation: `In Stata, relational operators \`>=\` and \`<=\` must not contain whitespace. Writing \`${spacedOpM[1]} =\` fails with \`invalid syntax r(198)\` when executed.`,
       });
+    }
+
+    // 12. stata_svy_if_instead_of_subpop: complex `svyset` + `svy: <cmd> ... if <cond>` without `subpop()`
+    if (/^svyset\b/i.test(cmdNoStrings)) {
+      const svyOpts = stataOptionsAfterComma(cmdNoStrings);
+      if (/\bclear\b/i.test(svyOpts)) {
+        hasComplexSvyset = false;
+      } else {
+        const beforeComma = extractTopLevelExprBeforeComma(cmdNoStrings)
+          .replace(/^svyset\s*/i, "")
+          .replace(/\[[^\]]*\]/g, "")
+          .trim();
+        const firstTok = beforeComma.split(/\s+/)[0] ?? "";
+        const hasExplicitPsu = /^[a-zA-Z_]\w*$/.test(firstTok) && firstTok !== "_n";
+        const hasStrata = /\bstr(?:a(?:t(?:a)?)?)?\s*\(/i.test(svyOpts);
+        hasComplexSvyset = hasExplicitPsu || hasStrata;
+      }
+    } else if (hasComplexSvyset && /^svy\b/i.test(cmdNoStrings)) {
+      const svySplit = splitTopLevelColon(cmdNoStrings);
+      if (svySplit) {
+        const prefixHasSubpop = /\bsub(?:p(?:o(?:p)?)?)?\s*\(/i.test(svySplit.prefix);
+        const innerSvyCmd = stripStataCommandPrefixes(svySplit.body).trim();
+        const isSvyEstCmd =
+          /^(?:reg(?:ress)?|logit|logistic|probit|ologit|oprobit|mlogit|poisson|nbreg|glm|stcox|streg|mean|prop(?:ortion)?|ratio|total|ta(?:b(?:ulate)?)?|ivreg(?:ress|2)?|tobit|intreg|heckman|biprobit|clogit|fracreg)\b/i.test(
+            innerSvyCmd,
+          );
+        const innerIf = extractIfConditionFromCmd(innerSvyCmd);
+        const isOnlyMissingFilter =
+          innerIf !== null &&
+          /^(?:e\s*\(\s*sample\s*\)|(?:!|~)\s*mi(?:s(?:s(?:i(?:n(?:g)?)?)?)?)?\s*\([^)]+\)|[a-zA-Z_]\w*\s*(?:<|!=|~=)\s*\.(?:[a-z])?)$/i.test(
+            innerIf.trim(),
+          );
+        if (!prefixHasSubpop && isSvyEstCmd && innerIf && !isOnlyMissingFilter) {
+          findings.push({
+            id: `stata-svy-if-subpop-${fileName}-${lineNum}`,
+            file: fileName,
+            line: lineNum,
+            rule: "stata_svy_if_instead_of_subpop",
+            severity: "HIGH",
+            title: "Complex `svy:` estimation subsets with `if` instead of `subpop()`",
+            snippet: cmd.slice(0, 160),
+            explanation:
+              "Under a complex survey design (`svyset` with PSU/strata), filtering a `svy:` command with an `if` qualifier drops observations outside the subpopulation before variance estimation, distorting PSU/strata counts and Taylor-linearized standard errors. Use `svy, subpop(if ...):` instead.",
+          });
+        }
+      }
+    }
+
+    // 13. stata_manual_interaction_before_margins: `gen prod = v1 * v2` entered into model before `margins, dydx()/at()`
+    const manualProdGen = cmdNoStrings.match(
+      /^g(?:e(?:n(?:e(?:r(?:a(?:t(?:e)?)?)?)?)?)?)?\s+(?:(?:byte|int|long|float|double)\s+)?([a-zA-Z_]\w*)\s*=\s*(.+)$/i,
+    );
+    if (manualProdGen?.[1] && manualProdGen[2] && !hasTopLevelQualifier(manualProdGen[2])) {
+      const destL = manualProdGen[1].toLowerCase();
+      const rhsClean = stripOuterParens(manualProdGen[2].trim());
+      const prodM = rhsClean.match(/^([a-zA-Z_]\w*)\s*\*\s*([a-zA-Z_]\w*)$/);
+      if (prodM?.[1] && prodM[2] && prodM[1].toLowerCase() !== prodM[2].toLowerCase()) {
+        manualProductVars.set(destL, [prodM[1].toLowerCase(), prodM[2].toLowerCase()]);
+      } else {
+        manualProductVars.delete(destL);
+      }
+    } else if (/^drop\s+(?!if\b|in\b)/i.test(cmdNoStrings)) {
+      for (const tok of cmdNoStrings.replace(/^drop\s+/i, "").split(/\s+/)) {
+        manualProductVars.delete(tok.toLowerCase());
+      }
+    }
+
+    const estStoreM = cmdNoStrings.match(/^est(?:imates)?\s+sto(?:re)?\s+([a-zA-Z_]\w*)\b/i) ??
+      cmdNoStrings.match(/^eststo\s+([a-zA-Z_]\w*)\s*$/i);
+    if (estStoreM?.[1] && !/^(?:clear|drop|dir)$/i.test(estStoreM[1])) {
+      if (lastManualInteractionModel) {
+        storedManualModels.set(estStoreM[1].toLowerCase(), lastManualInteractionModel);
+      } else {
+        storedManualModels.delete(estStoreM[1].toLowerCase());
+      }
+    }
+    const estRestoreM = cmdNoStrings.match(/^est(?:imates)?\s+res(?:tore)?\s+([a-zA-Z_]\w*)\b/i);
+    if (estRestoreM?.[1]) {
+      lastManualInteractionModel = storedManualModels.get(estRestoreM[1].toLowerCase()) ?? null;
+    }
+
+    // Strip optional `eststo [name]:` or `svy ...:` prefix when checking estimation commands
+    let estBody = cmdNoStrings;
+    const estPrefixSplit = splitTopLevelColon(cmdNoStrings);
+    if (estPrefixSplit && /^(?:eststo|svy|mi\s+est(?:imate)?|xi)\b/i.test(estPrefixSplit.prefix)) {
+      estBody = stripStataCommandPrefixes(estPrefixSplit.body);
+    }
+    const estCmdM = estBody.match(
+      /^(reg(?:ress)?|logit|logistic|probit|ologit|oprobit|mlogit|xtreg|reghdfe|areg|poisson|ppmlhdfe|nbreg|glm|tobit|biprobit|heckman|clogit|mixed|melogit|stcox)\s+(.+)$/i,
+    );
+    if (estCmdM?.[1] && estCmdM[2]) {
+      const estCmdName = estCmdM[1].toLowerCase();
+      const rhsOnly = extractTopLevelExprBeforeComma(estCmdM[2])
+        .replace(/\s+(?:if|in)\b[\s\S]*$/i, "")
+        .replace(/\[[^\]]*\]/g, "")
+        .trim();
+      const rawToks = rhsOnly.split(/\s+/).filter((t) => t.length > 0);
+      const regToks = estCmdName === "stcox" ? rawToks : rawToks.slice(1);
+      const hasFactorInteraction = regToks.some((t) => t.includes("#"));
+      const bareVars = new Set(
+        regToks
+          .filter((t) => !t.includes("#"))
+          .map((t) => t.replace(/^(?:[ic]|i[b]?\d+|o)\./i, "").toLowerCase())
+          .filter((t) => /^[a-z_]\w*$/.test(t)),
+      );
+      let matchedManual: ManualIntModel | null = null;
+      if (!hasFactorInteraction && manualProductVars.size > 0) {
+        for (const [prod, [v1, v2]] of manualProductVars.entries()) {
+          if (bareVars.has(prod) && (bareVars.has(v1) || bareVars.has(v2))) {
+            matchedManual = { prod, v1, v2, estLine: lineNum, estCmd: estCmdName, reported: false };
+            break;
+          }
+        }
+      }
+      lastManualInteractionModel = matchedManual;
+      const inlineEststo = estPrefixSplit?.prefix.match(/^eststo\s+([a-zA-Z_]\w*)/i);
+      if (inlineEststo?.[1] && matchedManual) {
+        storedManualModels.set(inlineEststo[1].toLowerCase(), matchedManual);
+      }
+    } else if (/^margins\b/i.test(cmdNoStrings) && lastManualInteractionModel && !lastManualInteractionModel.reported) {
+      const mOpts = stataOptionsAfterComma(cmdNoStrings);
+      const { prod, v1, v2, estLine, estCmd } = lastManualInteractionModel;
+      const dydxStar = /\bdydx\s*\(\s*\*\s*\)/i.test(mOpts);
+      const mentionsConstituent = new RegExp(
+        `\\b(?:dydx|eydx|dyex|eyex|at)\\s*\\([^)]*\\b(?:${escapeRegExp(v1)}|${escapeRegExp(v2)}|${escapeRegExp(prod)})\\b`,
+        "i",
+      ).test(mOpts);
+      if (dydxStar || mentionsConstituent) {
+        lastManualInteractionModel.reported = true;
+        findings.push({
+          id: `stata-manual-int-margins-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_manual_interaction_before_margins",
+          severity: "HIGH",
+          title: `Manual product \`${prod} = ${v1}*${v2}\` entered into \`${estCmd}\` before \`margins\``,
+          snippet: cmd.slice(0, 160),
+          explanation: `\`${prod}\` was pre-computed as \`${v1} * ${v2}\` and passed as a separate regressor into \`${estCmd}\` (line ${estLine}) instead of using Stata factor-variable interaction syntax (\`c.${v1}##c.${v2}\` or \`i.${v1}##c.${v2}\`). Consequently, \`margins\` treats \`${prod}\` as an independent covariate and omits the interaction derivative from the marginal effects of \`${v1}\` and \`${v2}\`.`,
+        });
+      }
+    }
+
+    // 14 & 15. MI rules: `stata_mi_disjoint_add` and `stata_mi_unpooled_est`
+    if (/^mi\s+set\s+(?:mlong|flong)\b/i.test(cmdNoStrings)) {
+      inMiStackedStyle = true;
+      hasMiImpute = false;
+      miSingleAddTargets.clear();
+    } else if (/^mi\s+set\s+(?:wide|flongsep)\b/i.test(cmdNoStrings)) {
+      inMiStackedStyle = false;
+      hasMiImpute = false;
+      miSingleAddTargets.clear();
+    } else if (/^mi\s+(?:unset|extract)\b/i.test(cmdNoStrings)) {
+      inMiStackedStyle = false;
+      hasMiImpute = false;
+      miSingleAddTargets.clear();
+    } else if (/^mi\s+imp(?:u(?:t(?:e)?)?)?\s+/i.test(cmdNoStrings)) {
+      hasMiImpute = true;
+      const miOpts = stataOptionsAfterComma(cmdNoStrings);
+      const hasAdd = /\badd\s*\(\s*\d+\s*\)/i.test(miOpts);
+      const hasReplace = /\breplace\b/i.test(miOpts);
+      const miMethodM = cmdNoStrings.match(
+        /^mi\s+imp(?:u(?:t(?:e)?)?)?\s+([a-zA-Z_]\w*)\s+([a-zA-Z_]\w*)\b/i,
+      );
+      if (miMethodM?.[1] && miMethodM[2] && hasAdd && !hasReplace) {
+        const methodL = miMethodM[1].toLowerCase();
+        const targetL = miMethodM[2].toLowerCase();
+        if (methodL !== "chained" && methodL !== "monotone" && methodL !== "mvn") {
+          const priorOther = [...miSingleAddTargets.entries()].find(([v]) => v !== targetL);
+          if (priorOther) {
+            findings.push({
+              id: `stata-mi-disjoint-add-${fileName}-${lineNum}`,
+              file: fileName,
+              line: lineNum,
+              rule: "stata_mi_disjoint_add",
+              severity: "HIGH",
+              title: `Sequential univariate \`mi impute ..., add()\` on \`${targetL}\` after \`${priorOther[0]}\` creates disjoint imputation blocks`,
+              snippet: cmd.slice(0, 160),
+              explanation: `Calling univariate \`mi impute ${methodL} ${targetL} ..., add()\` after an earlier \`mi impute ..., add()\` on \`${priorOther[0]}\` (line ${priorOther[1]}) appends a separate block of imputations in which \`${priorOther[0]}\` remains unimputed (and vice versa). No single imputation ever contains both variables imputed jointly; use \`mi impute chained\` or \`mi impute monotone\` instead.`,
+            });
+          }
+          miSingleAddTargets.set(targetL, lineNum);
+        }
+      }
+    } else if (inMiStackedStyle && hasMiImpute && !inProgram) {
+      const hasMiPrefix = /^mi\s+(?:est(?:imate)?|xeq|passive|predict|test|register|set|impute)\b/i.test(
+        cmdNoStrings,
+      );
+      const isBareEstAfterMi =
+        !hasMiPrefix &&
+        /^(?:reg(?:ress)?|logit|logistic|probit|ologit|oprobit|mlogit|poisson|nbreg|stcox|streg|mixed|xtmixed|melogit|xtreg|reghdfe|areg)\s+/i.test(
+          cmdNoStrings,
+        );
+      const ifMiCond = extractIfConditionFromCmd(cmdNoStrings);
+      const filtersMiM = ifMiCond !== null && /\b_mi_m\b/i.test(ifMiCond);
+      if (isBareEstAfterMi && !filtersMiM) {
+        findings.push({
+          id: `stata-mi-unpooled-est-${fileName}-${lineNum}`,
+          file: fileName,
+          line: lineNum,
+          rule: "stata_mi_unpooled_est",
+          severity: "HIGH",
+          title: "Bare estimation command on stacked `mi` (`mlong`/`flong`) dataset without `mi estimate:`",
+          snippet: cmd.slice(0, 160),
+          explanation:
+            "After `mi set mlong`/`flong` and `mi impute`, all `M + 1` copies of the dataset are stacked in memory. Running an estimation command directly without `mi estimate:` (or `if _mi_m == 0`) pools all original and imputed rows as independent observations, inflating `N` by `(M + 1)` and invalidating standard errors.",
+        });
+      }
     }
   }
 
