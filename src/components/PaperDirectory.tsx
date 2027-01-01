@@ -380,7 +380,7 @@ export function PaperDirectory({
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {id && !isReport && !blind && <div className={styles.tools}>
-          <a className={styles.talk} href={paperLink(id)+"?ask=1#compose-comment"}>Ask about this paper →</a>
+          <a className={styles.talk} href={paperLink(id)+"?ask=1#compose-comment"}>Ask about this paper</a>
         </div>}
         {!searching && !following && <div className={styles.tools}>
           <a href="/great-ai-audit" className={styles.talk}>Great AI Audit findings</a>
@@ -467,8 +467,8 @@ export function PaperDirectory({
         </div>
         {!!corrections?.length && !blind && <p className={styles.correction} role="status">Close matches for <strong>{corrections.join(", ")}</strong></p>}
         {activeScanHits?.failed && <p role="status">Couldn’t load scanned papers. <a href={"/scans?q=" + encodeURIComponent(trimmedQuery)}>Try the scan index</a></p>}
-        {!blind && trimmedQuery && <div className={styles.tools}>
-          <a href={"/discussions/search?q=" + encodeURIComponent(trimmedQuery.slice(0,240))}>Search discussions →</a>
+        {!blind && trimmedQuery && <div className={`${styles.tools} ${styles.resultTools}`}>
+          <a href={"/discussions/search?q=" + encodeURIComponent(trimmedQuery.slice(0,240))}>Search discussions</a>
           {id && !/^PMC/i.test(id) && <button type="button" onClick={()=>{
             try { sessionStorage.setItem("pubbug-scan-once",id); } catch {}
             window.location.assign("/validate?q="+encodeURIComponent(id));
@@ -495,14 +495,14 @@ export function PaperDirectory({
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
-          {!blind && trimmedQuery && row.id.startsWith("10.") && <a className={styles.worksheet} href={"/citations?id="+encodeURIComponent(row.id)}>Citation map →</a>}
-          {!blind && !id && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper →</a>}
+          {!blind && trimmedQuery && row.id.startsWith("10.") && <a className={styles.worksheet} href={"/citations?id="+encodeURIComponent(row.id)}>Citation map</a>}
+          {!blind && !id && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper</a>}
           {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
             {!blind && <a className={styles.resultLink} href={item.path}>
               <span>{item.match ? reviewSummary(item.standing ?? null, true) : item.status}</span>{item.title}
             </a>}
             {row.id.toLowerCase()===item.doi.toLowerCase() && <a className={styles.worksheet} href={"/second-reading/"+encodeURIComponent(item.caseId)}>
-              {row.questions.length>1 ? "Check result "+(index+1)+" privately" : "Check privately"} →
+              {row.questions.length>1 ? "Check result "+(index+1)+" privately" : "Check privately"}
             </a>}
             {blind && row.id.toLowerCase()!==item.doi.toLowerCase() && <span>Related paper · <a href={paperLink(item.doi)}>Open main paper</a></span>}
           </div>)}

@@ -1,16 +1,12 @@
 import {
-  ArrowRight,
   Download,
   FileCheck2,
-  Laptop,
   Lock,
-  Monitor,
   ShieldAlert,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
 import { Copy } from "@/components/CopyButton";
-import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { repo } from "@/lib/proof";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -68,16 +64,13 @@ export default function Page() {
       </nav>
 
       <header className={styles.hero}>
-        <div className="eyebrow-row">
-          <PrivacyBadge boundary="studio-review" />
-        </div>
         <h1 className={styles.title}>PubBug desktop and companion</h1>
         <p className={styles.lead}>
           Pair Studio with your signed-in <strong>Codex</strong>,{" "}
           <strong>Claude Code</strong>, <strong>Gemini CLI</strong>,{" "}
           <strong>Grok Build</strong>, <strong>OpenCode</strong>, or{" "}
-          <strong>Antigravity</strong> account. Runs locally; cloud reviews send
-          paper text and included notes to your chosen AI provider.{" "}
+          <strong>Antigravity</strong> account. Runs locally; optional cloud
+          reviews send paper text and included notes to your chosen AI provider.{" "}
           <a href="#privacy">What gets shared?</a>
         </p>
       </header>
@@ -94,20 +87,15 @@ export default function Page() {
         <div className={styles.dlGrid}>
           <article className={styles.dlCard}>
             <div className={styles.dlCardTop}>
-              <div className={styles.dlIconBox} aria-hidden="true">
-                <Laptop size={17} />
-              </div>
+              <h3 className={styles.dlName}>macOS 14+</h3>
               <span className={styles.badgeSigned}>
                 <ShieldCheck size={12} aria-hidden="true" />
                 Signed &amp; notarized
               </span>
             </div>
-            <div>
-              <h3 className={styles.dlName}>macOS 14+</h3>
-              <p className={styles.dlDetail}>
-                Apple silicon &amp; Intel · Companion v1.1.0 DMG
-              </p>
-            </div>
+            <p className={styles.dlDetail}>
+              Apple silicon &amp; Intel · Companion v1.1.0 DMG
+            </p>
             <a
               className={styles.dlBtnPrimary}
               href={repo + "/releases/download/companion-v1.1.0/PubBug-Companion.dmg"}
@@ -119,20 +107,15 @@ export default function Page() {
 
           <article className={styles.dlCard}>
             <div className={styles.dlCardTop}>
-              <div className={styles.dlIconBox} aria-hidden="true">
-                <Monitor size={17} />
-              </div>
+              <h3 className={styles.dlName}>Windows 10/11 x64</h3>
               <span className={styles.badgeUnsigned}>
                 <ShieldAlert size={12} aria-hidden="true" />
                 Unsigned · SHA-256 verified
               </span>
             </div>
-            <div>
-              <h3 className={styles.dlName}>Windows 10/11 x64</h3>
-              <p className={styles.dlDetail}>
-                May show &ldquo;Unknown publisher&rdquo; · Verify checksum below
-              </p>
-            </div>
+            <p className={styles.dlDetail}>
+              May show &ldquo;Unknown publisher&rdquo; · Verify checksum below
+            </p>
             <a
               className={styles.dlBtnSecondary}
               href={repo + "/releases/download/windows-v1.1.0/PubBug-Setup.exe"}
@@ -144,14 +127,11 @@ export default function Page() {
         </div>
 
         <div className={styles.nextLinks}>
-          <span className={styles.nextLabel}>Next</span>
           <a className={styles.nextLink} href="/studio?mode=presubmit">
             Open Pre-submission Studio
-            <ArrowRight size={13} aria-hidden="true" />
           </a>
           <a className={styles.nextLink} href="/agents">
             Connect via MCP (Claude, Codex, Gemini, Grok Build, Antigravity)
-            <ArrowRight size={13} aria-hidden="true" />
           </a>
         </div>
       </section>

@@ -11,7 +11,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
   const href=(n:number)=>"/preprints?q="+encodeURIComponent(q)+"&page="+n;
   const response=await store({op:"preprint_list",summary:q,offset:(page-1)*20}).catch(()=>null);
   const items:Listing[]|null=response?.ok?await response.json():null;
-  return <article className={s.page}>
+  return <article className={s.page + " preprint-page"}>
     <div className={s.top}><h1>Preprints</h1><a href="/publish" className={s.primary}>Start a preprint</a></div>
     <p>Inspect each version’s calculations, sources, data replay and AI findings. The authors supply the byline. Posting here does not imply peer review.</p>
     <form className={s.actions}><input aria-label="Search preprints" placeholder="Title or author" name="q" defaultValue={q} maxLength={200}/><button>Search</button></form>

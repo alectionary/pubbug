@@ -215,11 +215,11 @@
 
 .checksPage :global(.tracker-row.check-row) {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  column-gap: 14px;
-  row-gap: 10px;
-  padding: 18px 20px;
+  column-gap: 16px;
+  row-gap: 8px;
+  padding: 16px 20px;
   border-top: none;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -236,20 +236,24 @@
   }
 }
 
-.checksPage :global(.tracker-row.check-row .tracker-dot) {
-  margin-top: 8px;
-}
-
 .checksPage :global(.tracker-row.check-row h3) {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   font: 550 16px/1.38 var(--sans);
   letter-spacing: -0.015em;
   color: var(--ink);
 }
 
+.checksPage :global(.tracker-row.check-row h3 a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+}
+
 .checksPage :global(.tracker-row.check-row .case-source-link) {
-  display: inline-block;
-  margin-bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  margin-bottom: 4px;
   font-size: 13.5px;
   color: var(--dim);
   text-decoration: none;
@@ -264,7 +268,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 6px 14px;
   font-size: 12.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -272,7 +276,7 @@
 
 .checksPage :global(.tracker-row.check-row .pill) {
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   font: 550 12px/1.3 var(--sans);
   border: 1px solid var(--line);
   background: var(--well);
@@ -285,7 +289,7 @@
   min-height: 44px;
   justify-content: center;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: 8px;
   font: 550 13px/1.2 var(--sans);
   border: 1px solid var(--line);
   background: var(--surface);
@@ -306,10 +310,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px 14px;
   margin-top: 22px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+
+.checksFooter a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
 }
 
 .checksFooterLabel {
@@ -553,13 +563,13 @@
   }
 
   .checksPage :global(.tracker-row.check-row) {
-    grid-template-columns: 8px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     padding: 15px 14px;
     column-gap: 10px;
   }
 
   .checksPage :global(.tracker-row.check-row .tracker-control) {
-    grid-column: 2;
+    grid-column: 1;
     justify-self: start;
     margin-top: 2px;
   }

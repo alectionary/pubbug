@@ -5,7 +5,6 @@ import { comparison, replay } from "@/lib/dataset";
 import { items } from "@/lib/registry";
 import { calculate, methods, repo, type Proof } from "@/lib/proof";
 import { Copy } from "@/components/CopyButton";
-import { PrivacyBadge } from "./SurfaceChrome";
 import s from "./Workbench.module.css";
 
 function verdict(run: ReturnType<typeof calculate>) {
@@ -101,12 +100,8 @@ function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
         <span aria-hidden="true">/</span>
         <span className={s.breadcrumbId}>Assumption workbench</span>
       </nav>
-      <div className={s.eyebrow}>
-        <PrivacyBadge boundary="local-browser" />
-        <span className={s.metaPill}>{items.length} curated cases</span>
-      </div>
       <h1 className={s.title}>Assumption workbench</h1>
-      <p className={s.lead}>Adjust a denominator, sample size, or test setting to see whether a reported mismatch still holds. Edits stay in this tab.</p>
+      <p className={s.lead}>Adjust a denominator, sample size, or test setting across {items.length} curated cases. Everything stays in this browser tab.</p>
       <div className={s.selectorBar}>
         <label className={s.selectorLabel}>
           Curated finding
@@ -128,8 +123,8 @@ function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
         </article>
         <article className={s.pane}>
           <div className={s.metaRow}>
-            <span className={s.pill}>Reported {proof.operator} {proof.reported}</span>
-            {changed ? <b className={`${s.pill} ${s.pillWarn}`}>Hypothetical inputs</b> : <span className={s.pill}>Registry inputs</span>}
+            <span className={s.reportedMeta}>Reported {proof.operator} {proof.reported}</span>
+            {changed && <b className={s.stateTag}>Hypothetical inputs</b>}
           </div>
           <h2>{name}</h2>
           <div className={s.fields}>
@@ -154,9 +149,9 @@ function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
               <small>Registry · {item.proof.inputs.join(", ")}</small>
               <b>{item.run.result} · {verdict(item.run)}</b>
             </div>
-            <div className={`${s.resultBox} ${s.scenario} scenario`} data-state={verdictState(run)} aria-live="polite">
-              <small>Your calculation</small>
-              {run ? <><b>{run.result} · {verdict(run)}</b><code>{run.formula}</code></> : error}
+            <div className={`${s.resultBox} ${s.scenario} scenario`} data-state={changed ? verdictState(run) : "unchanged"} aria-live="polite">
+              <small>{changed ? "Your calculation" : "Your calculation · matches registry"}</small>
+              {run ? <><b>{run.result} · {verdict(run)}</b>{changed ? <code>{run.formula}</code> : <span className={s.editHint}>Edit an input above to test another assumption.</span>}</> : error}
             </div>
           </div>
           <div className={s.actions}>

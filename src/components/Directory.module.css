@@ -71,6 +71,7 @@
   font-size: 14px;
 }
 .tools, .tools details div {justify-content: center; margin: 6px 0 0}
+.resultTools {justify-content: flex-start; margin: 8px 0 4px}
 .tools > a.passed, .filters .passed {color: color-mix(in srgb, var(--ok) 76%, var(--ink)); font-weight: 600; text-decoration: none}
 .tools > a.passed::before, .filters .passed::before {content: "✓"; margin-right: 5px}
 .tools details {margin: 0}
@@ -368,9 +369,9 @@
 .introGrid[data-home=true] {
   display:grid;
   grid-template-columns:minmax(0,1.85fr) minmax(292px,1fr);
-  gap:clamp(28px,5vw,60px);
+  gap:clamp(24px,4vw,52px);
   align-items:center;
-  padding:clamp(12px,3vw,34px) 0 clamp(28px,4.5vw,54px);
+  padding:clamp(4px,1.2vw,12px) 0 clamp(20px,3.5vw,40px);
 }
 .introGrid[data-home=true] > div:last-child {
   padding: 20px 22px;

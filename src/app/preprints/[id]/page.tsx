@@ -24,7 +24,7 @@ export default async function Page({params,searchParams}:Props) {
   const {id}=await params;
   const p=await readPreprint(id,(await searchParams).v);
   const path="/preprints/"+id;
-  if (p.withdrawn) return <article className={s.page}><h1>Preprint withdrawn</h1><p>The publishing account withdrew all versions on {date(p.withdrawn)}.</p><a href="/preprints">Browse preprints</a></article>;
+  if (p.withdrawn) return <article className={s.page + " preprint-page"}><h1>Preprint withdrawn</h1><p>The publishing account withdrew all versions on {date(p.withdrawn)}.</p><a href="/preprints">Browse preprints</a></article>;
   const m=p.manuscript;
   const file="/api/preprints/download?id="+id+"&v="+p.version;
   const prior=p.version>1?(await readPreprint(id,String(p.version-1))).manuscript:null;
@@ -32,7 +32,7 @@ export default async function Page({params,searchParams}:Props) {
   const now=inspectPreprint(m.abstract,m.text);
   const run=validation(p,now);
   const citation=SITE_URL+path+"?v="+p.version;
-  return <article className={s.page}>
+  return <article className={s.page + " preprint-page"}>
     <a href="/preprints">← Preprints</a>
     <div className={s.kicker}>{p.owner?"Preprint · No peer review recorded":"Worked example · Fictional data"} · {date(p.created)}</div>
     <h1>{m.title}</h1><p>{m.authors}</p>

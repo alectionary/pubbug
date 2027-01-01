@@ -1301,7 +1301,9 @@ export function Explorer({
                         <strong>{c.change}</strong>
                       </a>
                     )}
-                    {c.boundary && c.boundary !== c.lead && (
+                    {c.boundary &&
+                      c.boundary !== c.lead &&
+                      !c.boundary.startsWith("This check alone cannot establish") && (
                       <p className={styles.boundary}>{c.boundary}</p>
                     )}
                     {c.response && (

@@ -333,7 +333,6 @@ export function Board({ rows }: { rows: BoardRow[] }) {
           <div className="tracker-list">
             {visible.map((c) => (
               <article className="tracker-row check-row" key={c.url}>
-                <span className="tracker-dot dot-open" aria-hidden="true" />
                 <div className="tracker-main">
                   <h3>
                     <a href={"/cases/" + c.slug}>{c.question}</a>
@@ -356,22 +355,15 @@ export function Board({ rows }: { rows: BoardRow[] }) {
                         )}
                       </span>
                     )}
-                    <span aria-hidden="true">·</span>
                     <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
-                    <span aria-hidden="true">·</span>
                     <span>{c.journal}</span>
-                    <span aria-hidden="true">·</span>
                     <span>{c.location}</span>
-                    <span aria-hidden="true">·</span>
                     <span className="tracker-id">{c.doi}</span>
                     {c.replies !== null && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {c.replies} {c.unit}
-                          {c.replies === 1 ? "" : "s"}
-                        </span>
-                      </>
+                      <span>
+                        {c.replies} {c.unit}
+                        {c.replies === 1 ? "" : "s"}
+                      </span>
                     )}
                   </div>
                 </div>

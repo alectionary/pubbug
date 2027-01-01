@@ -5,9 +5,9 @@ import s from "./Preprint.module.css";
 export function PreprintChecks({abstract,text,summary=false}:{abstract:string;text:string;summary?:boolean}) {
   const {rows,passed,flags,skipped,status}=inspectPreprint(abstract,text);
   return <section id="checks" className={s.sheet} aria-label="Calculation evidence">
-    {summary?<h2>Calculation details</h2>:<><span className={s.kicker}>Calculation checks</span>
-    <h2 className={flags?s.warn:skipped||!passed?undefined:s.ok}>{status}</h2></>}
+    {summary?<h2>Calculation details</h2>:<h2 className={flags?s.warn:skipped||!passed?undefined:s.ok}>{status}</h2>}
     <p>{passed} passed · {flags} flagged · {skipped} unresolved</p>
+    {!summary && rows.length===0 && <p className={s.small}>Example formats checked: <code>3 of 8 (75%)</code>, <code>12/20 = 60%</code>, <code>t(28) = 2.45, p = 0.02</code>, or <code>OR 1.8 (95% CI 1.1–2.9)</code>.</p>}
     {!summary && rows.length>5 && <p><a href="#edit-draft">Jump to editing and publication</a></p>}
     {rows.map(row=>{
       const Icon=row.state==="match"?CircleCheck:row.state==="flag"?CircleAlert:CircleDashed;

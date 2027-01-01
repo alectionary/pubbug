@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { studioLink } from "@/lib/assignment";
 import { count } from "@/lib/participation";
 import { Invite } from "./Invite";
@@ -37,7 +37,7 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
   }
   return <div className={s.start}>
     <div className={s.actions}>
-      <button className="cta" aria-expanded={!!mode} onClick={()=>mode ? choose("") : start("quick")}>{mode ? "Close investigation" : "Investigate another result"}<ArrowRight size={16}/></button>
+      <button className="cta" aria-expanded={!!mode} onClick={()=>mode ? choose("") : start("quick")}>{mode ? "Close investigation" : "Investigate another result"}</button>
 
     </div>
     {mode && <section className={s.picker} aria-label="Pick an investigation">

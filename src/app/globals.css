@@ -987,7 +987,7 @@ small {
   margin-top: 0;
 }
 
-article:not(.card, .forensic-card, .thread-turn, .tracker-row) {
+article:not(.card, .forensic-card, .thread-turn, .tracker-row, .preprint-page) {
   border-top: 1px solid var(--line);
   padding: 22px 0;
 }
@@ -3559,16 +3559,6 @@ mark.studio-mark-active {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow-card);
-}
-.not-found-box::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--green);
-}
-.not-found-box.shell-error-box::before {
-  background: var(--amber);
 }
 .not-found-box .shell-state-kicker {
   display: inline-flex;

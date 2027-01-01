@@ -1,4 +1,4 @@
-import { ArrowRight, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { repo } from "@/lib/proof";
 import manifest from "../../../extension/manifest.json";
 import { JsonLd } from "@/components/JsonLd";
@@ -63,15 +63,14 @@ export default function Page() {
         <span>Browser extension</span>
       </nav>
       <header className={styles.hero}>
-        <div className={styles.eyebrowRow}>
-          <span className={styles.eyebrowPill}>Chrome v{manifest.version}</span>
-          <a className={styles.eyebrowPillMuted} href="#privacy">
-            Local matching · Private watchlist
-          </a>
-        </div>
         <h1 className={styles.title}>Ask about a paper as you read</h1>
         <p className={styles.lead}>
           See questions, replies, and checks inline on PubMed, Google Scholar, arXiv, and journal sites. On unchecked papers, click the PubBug icon and pick <b>Ask about this paper</b> to start a thread.
+        </p>
+        <p className={styles.eyebrowRow}>
+          <span>Chrome v{manifest.version}</span>
+          <span aria-hidden="true">·</span>
+          <a href="#privacy">Local matching and private watchlist</a>
         </p>
         <div className={styles.actionBar}>
           <a className="cta" href="/pubbug-extension.zip" download>
@@ -83,7 +82,6 @@ export default function Page() {
           </a>
           <a className={styles.subtleLink} href="/zotero">
             <span>Try PubBug for Zotero</span>
-            <ArrowRight size={14} aria-hidden="true" />
           </a>
         </div>
       </header>
@@ -108,7 +106,6 @@ export default function Page() {
               <div className={styles.popupCard}>
                 <div className={styles.popupHead}>
                   <span className={styles.popupBrand}>
-                    <span className={styles.popupDot} aria-hidden="true" />
                     PubBug · 1 case
                   </span>
                   <span className={styles.popupUnread}>PB-003 · 1 unread</span>
@@ -209,7 +206,6 @@ export default function Page() {
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href="/screen">
               Open reference screener
-              <ArrowRight size={14} aria-hidden="true" />
             </a>
           </div>
         </section>
@@ -227,7 +223,6 @@ export default function Page() {
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href={repo + "/blob/main/extension/manifest.json"}>
               See all supported sites
-              <ArrowRight size={14} aria-hidden="true" />
             </a>
           </div>
         </section>
@@ -248,7 +243,6 @@ export default function Page() {
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href={repo + "/tree/main/extension"}>
               Read the extension source
-              <ArrowRight size={14} aria-hidden="true" />
             </a>
           </div>
         </section>

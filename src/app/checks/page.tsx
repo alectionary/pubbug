@@ -75,18 +75,20 @@ export default async function Page() {
       />
       <div className={styles.checksHead}>
         <div>
-          <div className={styles.checksEyebrow}>
-            <a className={styles.guidedPill} href="/start">
-              Try a 2-minute guided check
-            </a>
-            {!data && <SyncStatus state="static-ledger" />}
-          </div>
+          {!data && (
+            <div className={styles.checksEyebrow}>
+              <SyncStatus state="static-ledger" />
+            </div>
+          )}
           <h1>Find a case to review</h1>
           <p className={styles.checksLead}>
             Pick a question, check the original source, and compare answers before deciding whether to publish.
           </p>
         </div>
         <div className={styles.checksActions}>
+          <a className="run" href="/start">
+            2-minute guided check
+          </a>
           <a className="run" href="/second-reading">
             Start a blind review
           </a>

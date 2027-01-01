@@ -172,7 +172,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
     forget();
     window.location.assign("/preprints/"+result.id+"?v="+result.version);
   }
-  return <article className={s.page}>
+  return <article className={s.page + " preprint-page"}>
     <a href={previous?"/preprints/"+previous.id:"/preprints"}>← {previous?"Back to preprint":"Preprints"}</a>
     <div className={s.kicker}>Version {version} · Private draft</div>
     <h1 tabIndex={-1} id="preview">{preview?"Private check":previous?"Prepare a revision":"Start a preprint"}</h1>

@@ -82,9 +82,8 @@ export default function Page() {
         ]}
       />
       <header className={s.header}>
-        <span className={s.eyebrow}>Directory</span>
         <h1>All pages and tools</h1>
-        <p className={s.lead}>Browse every PubBug explorer, verification guide, review queue, and open data endpoint in one place.</p>
+        <p className={s.lead}>Explorers, verification guides, review queues, and open data endpoints.</p>
       </header>
       <div className={s.grid}>
         {NAV_MENU_GROUPS.map(group => <section key={group.pillar} className={s.card}>

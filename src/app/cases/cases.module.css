@@ -22,7 +22,6 @@
   padding: 8px 14px;
   margin: 8px 0 10px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--green);
   border-radius: 8px;
   background: var(--surface);
   font: 500 14px/1.4 var(--sans);
@@ -63,10 +62,10 @@
 }
 .directory :global(.tracker-section) {margin: 14px 0 0; padding: 0; border: 0}
 .directory :global(.tracker-summary) {font: 500 14px var(--sans); flex-wrap: wrap}
-.directory :global(.tracker-row) {padding: 20px; align-items: baseline}
+.directory :global(.tracker-row) {padding: 12px 18px; align-items: baseline}
 .directory :global(.tracker-row) h3 {font: 500 clamp(21px, 2vw, 25px)/1.22 var(--serif); letter-spacing: -.015em}
-.directory :global(.tracker-main) > a {position: relative; z-index: 2; display: block; width: fit-content; margin-block: 6px}
-.directory :global(.case-source-link) {font-size: 14px; color: var(--green-dark); text-decoration: none}
+.directory :global(.tracker-main) > a {position: relative; z-index: 2; display: inline-flex; align-items: center; min-height: 36px; width: fit-content; margin-block: 2px}
+.directory :global(.case-source-link) {font-size: 14px; color: var(--green-dark); text-decoration: none; display: inline-flex; align-items: center; min-height: 36px}
 .directory :global(.case-source-link):hover {text-decoration: underline}
 .directory :global(.tracker-main) details {margin: 4px 0 0; max-width: 100%; width: fit-content; font-size: 13px; color: var(--dim)}
 .directory :global(.tracker-main) summary {cursor: pointer; padding: 6px 0; font-weight: 500}
@@ -82,7 +81,11 @@
 .directory :global(.reading-filters > summary) {min-height: 44px; display: inline-flex; align-items: center}
 .directory :global(.tracker-filters) select {min-height: 44px; font-size: 14px}
 .directory :global(.tracker-clear) {min-height: 44px; font-size: 13px}
-.directory :global(.result-actions) a, .directory :global(.result-actions) :global(.run) {min-height: 44px}
+.directory :global(.result-actions) a, .directory :global(.result-actions) :global(.run) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
 .directory :global(.tracker-row) {
   transition: background-color 140ms var(--ease);
 }

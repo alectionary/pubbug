@@ -263,7 +263,7 @@ export default async function Page({
       <div className={styles.directory}>
         <h1>Browse findings</h1>
         <p className={styles.lead}>
-          Each case checks one result. Trace it to the paper or add your own check.
+          Each case checks one result and cannot by itself establish intent, clinical safety, or invalidate a full paper. Trace it to the source or add your own check.
         </p>
         <p className={styles.featuredNote}>
           <a href="/reports/cardiology">15 cardiology papers, checked one result at a time</a>
