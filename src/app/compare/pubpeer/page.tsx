@@ -8,9 +8,9 @@ import {
   buildMetadata,
   faqPageJsonLd,
 } from "@/lib/seo";
-import extensionManifest from "../../../extension/manifest.json";
-import zoteroManifest from "../../../zotero/manifest.json";
-import s from "../pubpeer-alternatives/alternatives.module.css";
+import extensionManifest from "../../../../extension/manifest.json";
+import zoteroManifest from "../../../../zotero/manifest.json";
+import s from "../../pubpeer-alternatives/alternatives.module.css";
 
 const pageTitle = "PubBug vs PubPeer: Post-Publication Review Compared";
 const pageDescription =

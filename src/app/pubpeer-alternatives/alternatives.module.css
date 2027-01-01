@@ -286,38 +286,38 @@
   text-underline-offset: 3px;
 }
 
-.useCaseGrid {
+.workflowGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
 }
 
-.useCase {
+.workflowCard {
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
 }
 
-.useCase h3 {
+.workflowCard h3 {
   margin: 0 0 6px;
   font: 600 15.5px/1.35 var(--sans);
   color: var(--ink);
 }
 
-.useCase p {
+.workflowCard p {
   margin: 0 0 10px;
   font: 400 14px/1.55 var(--sans);
   color: var(--dim);
 }
 
-.useCase a {
+.workflowCard a {
   font: 600 13.5px/1.3 var(--sans);
   color: var(--green-dark);
   text-decoration: none;
 }
 
-.useCase a:hover {
+.workflowCard a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

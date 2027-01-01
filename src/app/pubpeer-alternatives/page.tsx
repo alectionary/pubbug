@@ -386,9 +386,9 @@ export default function PubPeerAlternativesPage() {
           Start from the job you are trying to do rather than looking for one
           drop-in clone.
         </p>
-        <div className={s.useCaseGrid}>
+        <div className={s.workflowGrid}>
           {WORKFLOW_PICKS.map((pick) => (
-            <article key={pick.need} className={s.useCase}>
+            <article key={pick.need} className={s.workflowCard}>
               <h3>{pick.need}</h3>
               <p>{pick.recommendation}</p>
               <a href={pick.href}>
