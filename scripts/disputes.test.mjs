@@ -14,7 +14,7 @@ const data = {reviews:[],comments:[row],queue:[]}
 const project = (record=c, d=data, log=[]) => discussion(record,caseParticipation(record,d),log)
 
 test("one check can reproduce the observation and contest impact",()=>{
-  assert.match(target,/Three conflicting regression signs/)
+  assert.match(target,/Three second-survey depression rows.*dropped minus signs/)
   assert.equal(project().label,"Impact disputed")
   assert.equal(project().reports.length,1)
   assert.equal(project().questions.length,1)

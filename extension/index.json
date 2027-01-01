@@ -1263,7 +1263,7 @@
       "pmid:32298802",
       "pmc7153528"
     ],
-    "title": "Three pairs of signs point in opposite directions",
+    "title": "Three mask-use coefficients appear to drop a minus sign",
     "corrected": false,
     "kind": "check"
   },
@@ -2480,7 +2480,7 @@
       "10.21105/joss.01169"
     ],
     "title": "A table of rising values became a falling trend",
-    "corrected": false,
+    "corrected": true,
     "kind": "check"
   },
   {
@@ -2491,7 +2491,7 @@
       "10.5281/zenodo.3352342"
     ],
     "title": "A perfect ranking got a score of zero",
-    "corrected": false,
+    "corrected": true,
     "kind": "check"
   },
   {

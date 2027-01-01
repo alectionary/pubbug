@@ -551,8 +551,8 @@
   },
   "BSN-P-9360AE52": {
     "revision": "ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce",
-    "title": "Three pairs of signs point in opposite directions",
-    "lead": "In the second mask-use survey, three positive coefficients sit beside negative test statistics, leaving the direction of those depression links unclear."
+    "title": "Three mask-use coefficients appear to drop a minus sign",
+    "lead": "In the second survey’s depression column of the Elsevier PDF, three positive coefficients sit beside negative test statistics, matching a table-wide starred-B typesetting pattern rather than a reversed depression finding."
   },
   "BSN-P-ABD97C5E": {
     "revision": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
@@ -1040,14 +1040,14 @@
     "lead": "On two 18-individual samples (9/9 vs 17/1), unsigned 8-bit storage caused scikit-bio 0.7.4 to score the lopsided sample much higher on diversity."
   },
   "BSN-S-FDA1386F": {
-    "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+    "revision": "2068ee05ab062363666c12f72c7f3c8c0928aabdf2ccd6d47a848d64bd23ca8c",
     "title": "A table of rising values became a falling trend",
-    "lead": "We gave scikit-posthocs 0.20.0 ten rows of rising measurements. The one-sided test gave a p-value of 0.999998 in one table layout and 0.00000649 in another."
+    "lead": "We gave scikit-posthocs 0.20.0 ten rows of rising measurements. The one-sided test gave a p-value of 0.999998 in one table layout and 0.00000649 in another; upstream PR #153 merged the fix on 2026-12-27."
   },
   "BSN-S-1FFF3B19": {
-    "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+    "revision": "7ac4b3eec6940b9d2e4d9f885763181ec6b49241f0d73fadb9cc7882d9fc6ae4",
     "title": "A perfect ranking got a score of zero",
-    "lead": "In a five-person example every early event ranked above every later one. Scikit-survival 0.28.0 scored all six comparisons the wrong way when the scores were unsigned integers."
+    "lead": "In a five-person example every early event ranked above every later one. Scikit-survival 0.28.0 scored all six comparisons the wrong way for unsigned integer scores; upstream PR #682 merged the fix on 2026-12-31."
   },
   "BSN-P-F608BB23": {
     "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",

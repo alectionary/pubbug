@@ -1,0 +1,147 @@
+{
+  "caseId": "BSN-S-1FFF3B19",
+  "type": "software",
+  "slug": "scikit-survival-unsigned-auc",
+  "publicSlug": "scikit-survival-unsigned-auc",
+  "canonicalUrl": "https://bunsen.science/audits/software/scikit-survival-unsigned-auc/",
+  "aliases": [
+    "/audits/software/scikit-survival-unsigned-auc/"
+  ],
+  "package": "scikit-survival",
+  "publishedAt": "2026-12-26",
+  "status": "reproduced",
+  "epistemicClass": "software-defect",
+  "statusBucket": "reproduced",
+  "headline": "How scikit-survival gave a perfect ranking a score of zero",
+  "doi": "10.5281/zenodo.3352342",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.5281/zenodo.3352342",
+      "title": "scikit-survival",
+      "journal": "Zenodo",
+      "year": 2026,
+      "openAccessUrls": [
+        "https://doi.org/10.5281/zenodo.3352342"
+      ]
+    }
+  ],
+  "summary": "Two early events outrank all three later events in a five-person example. Using unsigned eight-bit risk scores changes the time-dependent AUC from 1 to 0.",
+  "investigationPacket": {
+    "question": "How many comparisons count towards the AUC?",
+    "location": "sksurv/metrics.py#L478-L505 at 9f70e2c27bca926eb819cdce1ce268818f7b564d",
+    "whatStillStands": "Ordinary floating-point scores retained their ranking. Adding one is a control for this particular example, not a general repair.",
+    "sourceArtifacts": [
+      "https://github.com/sebp/scikit-survival/blob/9f70e2c27bca926eb819cdce1ce268818f7b564d/sksurv/metrics.py#L478-L505",
+      "https://github.com/paper-support-materials/llm-driven-survival-prediction/blob/9c4e1625d2630b0218b5357ca081d3ff3e958d41/evaluation/res_evaluation.py#L158-L161",
+      "https://github.com/reznik-lab/cachexia/blob/5d63b83a7ca3915949d4a0131e8b0c7ec52f8903/figures/Fig5_nomogram_performance.py#L140-L153",
+      "https://pubbug.org/reports/software-checks/replays.zip"
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-S-1FFF3B19/c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-S-1FFF3B19/c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b/evidence.json"
+  },
+  "claimRevisionHash": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "foundational-method-or-software",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": null,
+      "citationsPerYear": null
+    },
+    "priorityTier": "P0",
+    "impactTier": "major",
+    "impactRank": 2.2,
+    "impactOutcome": "alters-effect-size",
+    "coreOverturn": false,
+    "impactNote": "Six correct comparisons scored as zero",
+    "xEligible": true,
+    "rationale": "headline-reversing in foundational-method-or-software -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/software/scikit-survival-unsigned-auc/",
+      "runtime": "python3-env-pinned",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "scikit-survival",
+          "artifactSha256": null,
+          "artifactType": "source-code",
+          "location": "scikit-survival@0.28.0",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "software_counterexample",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+      "benchmarkRef": "https://bunsen.science/audits/software/",
+      "negativeControlsTested": 100,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.0362,
+      "status": "deterministic-identity"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "alters-effect-size",
+      "counterfactualSummary": "The routine changes the sign of each score before sorting. An unsigned byte represents minus one as 255, putting zero ahead of one. Converting the scores to floating point restores the order.",
+      "whatStillStands": "Ordinary floating-point scores retained their ranking. Adding one is a control for this particular example, not a general repair.",
+      "scriptTested": true
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "drift": [],
+  "publication": {
+    "discoveredAt": "2026-12-26T13:30:43Z",
+    "archive": "https://pubbug.org/proof/BSN-S-1FFF3B19/c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b/proof.zip",
+    "sha256": "b8dd75a02573a9daf93300a1f6d3073133c568c3088dd01f95fb5bf98888c7f2"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "How scikit-survival gave a perfect ranking a score of zero",
+      "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+      "date": "2026-12-26T13:44:25.882436+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+      "date": "2026-12-26T13:44:25.882436+00:00"
+    }
+  ]
+}

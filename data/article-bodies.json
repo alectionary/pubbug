@@ -885,9 +885,9 @@
   "BSN-P-9360AE52": {
     "revision": "ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce",
     "paragraphs": [
-      "In an ordinary regression table, the t statistic for a coefficient tested against zero is the coefficient divided by its standard error. The standard error is positive, so dividing by it must preserve the sign.",
-      "In the second survey’s depression columns, three rows break that rule. Reading the coefficient suggests one direction and reading the test statistic suggests the other. Changing the reference category would reverse both signs together and leave the conflict in place.",
-      "The first survey’s comparison of always wearing a mask with never wearing one supports the reported direction. The second survey’s anxiety comparison also has consistent signs. The original depression output would resolve which entries need correcting."
+      "In an ordinary regression table, the t statistic tested against zero equals the coefficient divided by its standard error. Because the standard error is positive, both numbers must share a sign. In the Elsevier PDF (page 46, Table 4), three second-survey depression rows for mask use print positive coefficients (1.05*, 0.85*, 0.91*) beside negative t statistics (−3.25**, −2.58*, −2.58*).",
+      "Inspecting the full typeset tables shows the same pattern on every cell placing an asterisk on B across Tables 1 and 4—six of six cells pair a positive coefficient with a negative t statistic, including three non-significant rows (0.03* with −0.15, 0.09* with −0.31, and 0.24* with −0.92). Combining the Table 4 magnitudes with the Supplementary Table A.3 group counts (630, 161, 45, 16, and reference 9) yields a nearly constant pooled OLS residual standard deviation of 0.962 to 0.966 across all four rows.",
+      "Those checks support the community challenge that the three positive entries reflect dropped minus signs during typesetting rather than a reversal of the depression result. We retain the documented sign conflict as a minor typesetting erratum; the first-survey depression comparison and the second-survey anxiety and stress comparisons remain negative and internally consistent."
     ]
   },
   "BSN-P-ABD97C5E": {
@@ -1713,20 +1713,20 @@
     ]
   },
   "BSN-S-FDA1386F": {
-    "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+    "revision": "2068ee05ab062363666c12f72c7f3c8c0928aabdf2ccd6d47a848d64bd23ca8c",
     "paragraphs": [
       "Each row read 1, 2, 3. The treatments were named C, B, A and that was the order we asked the program to test. Page’s test multiplies the ranks by their positions. Each row contributes 14 to the total of 140.",
-      "The wide table kept each treatment in its own column. With sorting enabled, the program lost the category order and read the columns alphabetically. The same row contributed just 10. The direction of the test changed.",
-      "Keeping the order on a single category column restored the original result. So did supplying an array already in the intended order. The proposed fix preserves the column categories.",
+      "The wide table kept each treatment in its own column. With sorting enabled in release 0.20.0, the program lost the category order and read the columns alphabetically. The same row contributed just 10. The direction of the test changed.",
+      "Keeping the order on a single category column restored the original result, as did supplying an array already in the intended order. Upstream PR #153 merged on 2026-12-27 (commit 9dfad41507f9 on master) to preserve column categories; independent verification on 2027-01-01 confirmed master returns p = 0.00000649 on the wide table, while PyPI release 0.20.0 still exhibits the reversal until a newer release ships.",
       "The citation identifies the software. A paper we traced used exact permutations for Page’s test. We reproduced its reported significance from the ranks. We have no evidence that the wide table calculation changed a published conclusion."
     ]
   },
   "BSN-S-1FFF3B19": {
-    "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+    "revision": "7ac4b3eec6940b9d2e4d9f885763181ec6b49241f0d73fadb9cc7882d9fc6ae4",
     "paragraphs": [
       "The first two people had events by day two. They each had a score of one. The other three had later events and scores of zero. With no censoring, the time-dependent AUC at day two is the share of those six comparisons that the scores got right. It should be one.",
-      "To put larger numbers first the program negates each score and sorts the results. An unsigned eight-bit integer cannot hold minus one. It stores 255 instead. Zero now sorts before the higher risk score.",
-      "Converting the same scores to floating point restored the result. A local change also passed the focused tests by sorting the original values and then reversing the order. The project requires human review before a contribution, so the change remains unsubmitted.",
+      "To put larger numbers first, release 0.28.0 negated each score before sorting. An unsigned eight-bit integer cannot hold minus one. It stores 255 instead. Zero now sorts before the higher risk score.",
+      "Converting the same scores to floating point restored the result. Upstream PR #682 merged on 2026-12-31 (commit 7c855168cbb1 on main), replacing the negation sort with descending sort helper _argsort_descending and adding unsigned integer regression tests. PyPI release 0.28.0 still reproduces the reversal until a newer release is published.",
       "The citation links the software archive. The tested release is 0.28.0. Two public analyses we checked passed floating-point predictions at the calls we examined. We found no published reversal."
     ]
   },

@@ -1,0 +1,157 @@
+{
+  "caseId": "BSN-S-FDA1386F",
+  "type": "software",
+  "slug": "scikit-posthocs-page-category-order",
+  "publicSlug": "scikit-posthocs-page-category-order",
+  "canonicalUrl": "https://bunsen.science/audits/software/scikit-posthocs-page-category-order/",
+  "aliases": [
+    "/audits/software/scikit-posthocs-page-category-order/"
+  ],
+  "package": "scikit-posthocs",
+  "publishedAt": "2026-12-26",
+  "status": "reproduced",
+  "epistemicClass": "software-defect",
+  "statusBucket": "open",
+  "headline": "When scikit-posthocs reads an increasing trend backwards",
+  "doi": "10.21105/joss.01169",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.21105/joss.01169",
+      "title": "scikit-posthocs: Pairwise multiple comparison tests in Python",
+      "journal": "Journal of Open Source Software",
+      "year": 2019,
+      "openAccessUrls": [
+        "https://doi.org/10.21105/joss.01169"
+      ]
+    }
+  ],
+  "summary": "With the category order set explicitly, the same ten rising rows gave a one-sided p-value near one in a wide table and below 0.00001 in a long one.",
+  "investigationPacket": {
+    "question": "How does the one-sided p-value change?",
+    "location": "scikit_posthocs/_posthocs.py#L232-L244 at ea3678e8aea0d055d7560b6707292c6f66c7b417",
+    "whatStillStands": "The long categorical table and the explicitly ordered array agree. The reported reversal concerns a one-sided test with sorting enabled and category order different from alphabetical order.",
+    "sourceArtifacts": [
+      "https://github.com/maximtrp/scikit-posthocs/blob/ea3678e8aea0d055d7560b6707292c6f66c7b417/scikit_posthocs/_posthocs.py#L232-L244",
+      "https://github.com/maximtrp/scikit-posthocs/pull/153",
+      "https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/page.htm",
+      "https://doi.org/10.1002/nbm.70447",
+      "https://pubbug.org/reports/software-checks/replays.zip"
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-S-FDA1386F/6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-S-FDA1386F/6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895/evidence.json"
+  },
+  "postCorrections": [
+    "https://github.com/maximtrp/scikit-posthocs/pull/153"
+  ],
+  "claimRevisionHash": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "foundational-method-or-software",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": null,
+      "citationsPerYear": null
+    },
+    "priorityTier": "P0",
+    "impactTier": "major",
+    "impactRank": 2.2,
+    "impactOutcome": "alters-effect-size",
+    "coreOverturn": false,
+    "impactNote": "A trend read backwards",
+    "xEligible": true,
+    "rationale": "headline-reversing in foundational-method-or-software -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/software/scikit-posthocs-page-category-order/",
+      "runtime": "python3-env-pinned",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "scikit-posthocs",
+          "artifactSha256": null,
+          "artifactType": "source-code",
+          "location": "scikit-posthocs@0.20.0",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "software_counterexample",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+      "benchmarkRef": "https://bunsen.science/audits/software/",
+      "negativeControlsTested": 100,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.0362,
+      "status": "deterministic-identity"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "alters-effect-size",
+      "counterfactualSummary": "The column labels were C, B, A. That was the intended order. Asking the program to sort them discarded the category order and tested A, B, C instead.",
+      "whatStillStands": "The long categorical table and the explicitly ordered array agree. The reported reversal concerns a one-sided test with sorting enabled and category order different from alphabetical order.",
+      "scriptTested": true
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "drift": [],
+  "publication": {
+    "discoveredAt": "2026-12-26T13:33:00Z",
+    "archive": "https://pubbug.org/proof/BSN-S-FDA1386F/6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895/proof.zip",
+    "sha256": "cb8ab516f94024351fb84f25e5cace43d72e5cce1fc888c5a0952dc7b581db38"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "When scikit-posthocs reads an increasing trend backwards",
+      "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+      "date": "2026-12-26T13:44:25.881957+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+      "date": "2026-12-26T13:44:25.881957+00:00"
+    },
+    {
+      "kind": "Public update",
+      "detail": "https://github.com/maximtrp/scikit-posthocs/pull/153",
+      "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+      "date": "2026-12-26T13:44:25.881957+00:00"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "caseId": "BSN-S-1FFF3B19",
+  "slug": "scikit-survival-unsigned-auc",
+  "package": "scikit-survival",
+  "repository": "sebp/scikit-survival",
+  "testedCommit": "9f70e2c27bca",
+  "publishedAt": "2026-12-26",
+  "discoveredAtUtc": "2026-12-26T13:30:43Z",
+  "doi": "10.5281/zenodo.3352342",
+  "headline": "How scikit-survival gave a perfect ranking a score of zero",
+  "prUrls": [
+    "https://github.com/sebp/scikit-survival/pull/682"
+  ],
+  "relatedLinks": [
+    {
+      "label": "Source at 9f70e2c27bca",
+      "url": "https://github.com/sebp/scikit-survival/blob/9f70e2c27bca926eb819cdce1ce268818f7b564d/sksurv/metrics.py#L478-L505"
+    },
+    {
+      "label": "Floating division",
+      "url": "https://github.com/paper-support-materials/llm-driven-survival-prediction/blob/9c4e1625d2630b0218b5357ca081d3ff3e958d41/evaluation/res_evaluation.py#L158-L161"
+    },
+    {
+      "label": "Partial hazard calls",
+      "url": "https://github.com/reznik-lab/cachexia/blob/5d63b83a7ca3915949d4a0131e8b0c7ec52f8903/figures/Fig5_nomogram_performance.py#L140-L153"
+    }
+  ],
+  "claimRevisionHash": "7ac4b3eec6940b9d2e4d9f885763181ec6b49241f0d73fadb9cc7882d9fc6ae4"
+}
