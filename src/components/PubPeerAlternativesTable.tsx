@@ -52,18 +52,19 @@ export function PubPeerAlternativesTable({ platforms }: Props) {
     <div>
       <div className={s.filterBar} role="group" aria-label="Filter alternatives by workflow">
         {FILTERS.map((filter) => {
+          const filterKey = filter.key;
           const count =
-            filter.key === "all"
+            filterKey === "all"
               ? platforms.length
-              : platforms.filter((item) => item.workflows.includes(filter.key)).length;
-          const selected = active === filter.key;
+              : platforms.filter((item) => item.workflows.includes(filterKey)).length;
+          const selected = active === filterKey;
           return (
             <button
-              key={filter.key}
+              key={filterKey}
               type="button"
               className={selected ? `${s.filterBtn} ${s.filterBtnActive}` : s.filterBtn}
               aria-pressed={selected}
-              onClick={() => setActive(filter.key)}
+              onClick={() => setActive(filterKey)}
             >
               {filter.label} ({count})
             </button>
