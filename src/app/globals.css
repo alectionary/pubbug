@@ -987,7 +987,7 @@ small {
   margin-top: 0;
 }
 
-article:not(.card, .forensic-card, .thread-turn, .tracker-row, .preprint-page) {
+:where(article:not(.card, .forensic-card, .thread-turn, .tracker-row, .preprint-page)) {
   border-top: 1px solid var(--line);
   padding: 22px 0;
 }

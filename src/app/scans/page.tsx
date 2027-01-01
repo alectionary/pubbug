@@ -73,7 +73,7 @@ export default async function ScansPage({
         />
         <div className={s.crumbWrap}>
           <div className={s.crumbBar}>
-            <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks →</a>
+            <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks</a>
           </div>
         </div>
         <FlaggedPapers
@@ -119,7 +119,7 @@ export default async function ScansPage({
       />
       <div className={s.crumbWrap}>
         <div className={s.crumbBar}>
-          <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks →</a>
+          <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks</a>
         </div>
       </div>
       <ScanIndexExplorer

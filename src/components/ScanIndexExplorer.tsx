@@ -210,7 +210,7 @@ export function ScanIndexExplorer({
 
         <div className={s.controls}>
           <label className={s.sortWrap}>
-            Check
+            <span>Check</span>
             <select value={suite} onChange={e => {
               setSuite(e.target.value as ScanSuiteId | "");
               setPage(1);
@@ -222,7 +222,7 @@ export function ScanIndexExplorer({
             </select>
           </label>
           <label className={s.sortWrap}>
-            Show
+            <span>Show</span>
             <select value={currency} onChange={e => {
               setCurrency(e.target.value as ScanCurrencyFilter);
               setPage(1);
@@ -260,7 +260,7 @@ export function ScanIndexExplorer({
           {" "}passed {suite ? `the ${checkNames[suite]} check` : "at least one check"}
         </span>
         <span className={s.statusLinks}>
-          {hasFilters && (
+          {hasFilters && result.papers.length > 0 && (
             <button type="button" className={s.resetLink} onClick={clearAll}>
               Clear filters
             </button>
@@ -343,7 +343,7 @@ export function ScanIndexExplorer({
               )}
               {hasFilters && (
                 <button type="button" className="run" onClick={clearAll}>
-                  Reset filters
+                  Clear filters
                 </button>
               )}
             </div>
@@ -358,7 +358,7 @@ export function ScanIndexExplorer({
             disabled={result.page <= 1 || busy}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            ← Previous
+            Previous
           </button>
           <span>
             Page {fmt(result.page)} of {fmt(result.pages)}
@@ -368,7 +368,7 @@ export function ScanIndexExplorer({
             disabled={result.page >= result.pages || busy}
             onClick={() => setPage((p) => Math.min(result.pages, p + 1))}
           >
-            Next →
+            Next
           </button>
         </nav>
       )}
@@ -440,7 +440,7 @@ export function ScanIndexExplorer({
                       </td>
                       <td data-label="Date">{run.scannedAt}</td>
                       <td data-label="Papers passed">{fmt(run.papersPassed)}</td>
-                      <td data-label="Code or digest">
+                      <td data-label="Code / Digest">
                         <code>{run.codeHash || run.digest}</code>
                       </td>
                     </tr>
