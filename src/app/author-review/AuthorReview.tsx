@@ -1512,7 +1512,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                     </small>
                     <div className={s.actions}>
                       <button className={s.textButton} onClick={() => void quickCheck("example")}>Try a sample manuscript</button>
-                      <button className={s.textButton} onClick={() => picker.current?.click()}>Compare multiple drafts</button>
+                      <button className={s.textButton} onClick={() => picker.current?.click()}>Add data, code, or extra files</button>
                       <button
                         type="button"
                         className={s.textButton}

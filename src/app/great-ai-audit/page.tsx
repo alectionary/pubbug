@@ -199,8 +199,8 @@ export default function GreatAiAudit() {
               formulas.
             </p>
             <p className={styles.heroScope}>
-              Every listing is a lead to check against the source file. Only
-              linked PubBug rechecks are verified against original data.
+              A listing is a lead, never a verdict. Only linked PubBug rechecks
+              are verified against source files.
             </p>
           </div>
 
