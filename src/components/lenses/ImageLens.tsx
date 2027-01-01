@@ -742,9 +742,42 @@ export function ImageLens({
                         overlapping: topChallenge.status === "overlapping_bounds",
                       }
                     : undefined;
+                const canvas = canvasRef.current;
+                let previewImageDataUrl: string | undefined;
+                if (canvas && canvas.width > 0 && canvas.height > 0) {
+                  try {
+                    const maxW = 1200;
+                    if (canvas.width > maxW) {
+                      const scale = maxW / canvas.width;
+                      const scaled = document.createElement("canvas");
+                      scaled.width = maxW;
+                      scaled.height = Math.max(16, Math.round(canvas.height * scale));
+                      const sctx = scaled.getContext("2d");
+                      if (sctx) {
+                        sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+                        previewImageDataUrl = scaled.toDataURL("image/webp", 0.84);
+                      }
+                    } else {
+                      previewImageDataUrl = canvas.toDataURL("image/webp", 0.84);
+                    }
+                  } catch {}
+                }
+                const previewTransforms = [
+                  `Lab ${mode}`,
+                  Math.abs(gamma - 1) >= 0.05 ? `gamma ${gamma.toFixed(2)}` : "",
+                  Math.abs(contrast - 1) >= 0.05 ? `contrast ${contrast.toFixed(1)}×` : "",
+                  flipH ? "B flip H" : "",
+                  flipV ? "B flip V" : "",
+                  rotate ? `B rot ${rotate}°` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+                  .slice(0, 100);
                 onPackageProof({
                   lens: "Image / Blot",
                   location: assetA.name + (assetB && assetB.id !== assetA.id ? ` vs ${assetB.name}` : ""),
+                  previewImageDataUrl,
+                  previewTransforms,
                   summary: topHit
                     ? `Automated patch correlation found ${hits.length} non-overlapping region pair(s) (top NCC ${(topHit.score * 100).toFixed(1)}%${topHit.flipped ? ", horizontally flipped" : topHit.flippedV ? ", vertically flipped" : ""}; displaced-control check: ${topHit.challenge.status.replaceAll("_", " ")}).`
                     : pairChallenge

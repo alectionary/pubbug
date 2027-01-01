@@ -78,7 +78,8 @@ run_reading_pages() {
     scripts/zotero-browser.cjs \
     scripts/first-audit.cjs \
     scripts/launch.cjs \
-    scripts/comments.cjs || status=1
+    scripts/comments.cjs \
+    scripts/pubpeer-features.cjs || status=1
   reset_store
   node scripts/numeric.cjs || status=1
   return "$status"
@@ -97,7 +98,8 @@ run_reading_all() {
     scripts/zotero-browser.cjs \
     scripts/first-audit.cjs \
     scripts/launch.cjs \
-    scripts/comments.cjs || status=1
+    scripts/comments.cjs \
+    scripts/pubpeer-features.cjs || status=1
   node scripts/accountability.cjs || status=1
   reset_store
   node scripts/numeric.cjs || status=1
@@ -109,6 +111,7 @@ case "${2:-all}" in
   contributions) node scripts/browser.cjs ;;
   reading-core) run_reading_core ;;
   reading-pages) run_reading_pages ;;
+  pubpeer) node scripts/pubpeer-features.cjs ;;
   reading) run_reading_all ;;
   second-reading) node scripts/second-reading.cjs ;;
   all) node scripts/preprints.cjs; reset_store; node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_all ;;

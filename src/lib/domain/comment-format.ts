@@ -206,3 +206,31 @@ export function tokenizeInline(text: string): InlineToken[] {
 
   return tokens.length > 0 ? tokens : [{ id: "t:0", kind: "text", value: text }];
 }
+
+export function buildTransformDisclosure(opts: {
+  baseTransforms?: string | undefined;
+  hasPanelB: boolean;
+  flipBH: boolean;
+  flipBV: boolean;
+  rotateB: number;
+  contrast: number;
+  brightness: number;
+  invert: boolean;
+}): string {
+  const parts: string[] = [];
+  if (opts.baseTransforms?.trim()) parts.push(opts.baseTransforms.trim());
+  if (opts.hasPanelB) parts.push("Side-by-side");
+  if (Math.abs(opts.contrast - 1) >= 0.05) {
+    parts.push(`Contrast ${opts.contrast.toFixed(1)}×`);
+  }
+  if (opts.brightness !== 0) {
+    parts.push(`Brightness ${opts.brightness > 0 ? "+" : ""}${opts.brightness}%`);
+  }
+  if (opts.invert) parts.push("Inverted");
+  if (opts.hasPanelB && opts.flipBH) parts.push("B flipped H");
+  if (opts.hasPanelB && opts.flipBV) parts.push("B flipped V");
+  if (opts.hasPanelB && opts.rotateB % 360 !== 0) {
+    parts.push(`B rot ${opts.rotateB % 360}°`);
+  }
+  return parts.join(" · ").slice(0, 120);
+}

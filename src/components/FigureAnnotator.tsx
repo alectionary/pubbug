@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Contrast,
   FlipHorizontal2,
+  FlipVertical2,
   ImagePlus,
+  RotateCcw,
   RotateCw,
   Trash2,
   Undo2,
   Upload,
 } from "lucide-react";
 import type { CommentAttachment } from "@/lib/community-meta";
+import { buildTransformDisclosure } from "@/lib/domain/comment-format";
 import { api } from "./Account";
 import s from "./FigureAnnotator.module.css";
 
@@ -27,6 +31,13 @@ type LoadedImage = {
   name: string;
 };
 
+export type PrefillFigureImage = {
+  dataUrl: string;
+  name: string;
+  transforms?: string | undefined;
+  caption?: string | undefined;
+};
+
 const BOX_COLORS = [
   { hex: "#dc2626", label: "Red" },
   { hex: "#2563eb", label: "Blue" },
@@ -38,31 +49,34 @@ const MAX_CANVAS_WIDTH = 1280;
 const MAX_PANEL_HEIGHT = 760;
 const MAX_UPLOAD_BYTES = 580000;
 
-function loadImageFile(file: File): Promise<LoadedImage> {
+function loadImageUrl(url: string, name: string): Promise<LoadedImage> {
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) {
-      reject(new Error("Choose a PNG, JPEG, or WebP image file."));
-      return;
-    }
-    const url = URL.createObjectURL(file);
     const img = new Image();
     img.addEventListener(
       "load",
       () => {
-        URL.revokeObjectURL(url);
-        resolve({ img, name: file.name || "figure" });
+        resolve({ img, name: name || "figure" });
       },
       { once: true },
     );
     img.addEventListener(
       "error",
       () => {
-        URL.revokeObjectURL(url);
         reject(new Error("Could not decode that image file."));
       },
       { once: true },
     );
     img.src = url;
+  });
+}
+
+function loadImageFile(file: File): Promise<LoadedImage> {
+  if (!file.type.startsWith("image/")) {
+    return Promise.reject(new Error("Choose a PNG, JPEG, or WebP image file."));
+  }
+  const url = URL.createObjectURL(file);
+  return loadImageUrl(url, file.name || "figure").finally(() => {
+    URL.revokeObjectURL(url);
   });
 }
 
@@ -110,6 +124,7 @@ function encodeCanvasUnderLimit(canvas: HTMLCanvasElement): {
 export function FigureAnnotator({
   disabled,
   existing,
+  initialImage,
   onAttach,
   onRemove,
   onClose,
@@ -117,6 +132,7 @@ export function FigureAnnotator({
 }: {
   disabled?: boolean;
   existing?: CommentAttachment | undefined;
+  initialImage?: PrefillFigureImage | undefined;
   onAttach: (attachment: CommentAttachment) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -124,16 +140,52 @@ export function FigureAnnotator({
 }) {
   const [panelA, setPanelA] = useState<LoadedImage | null>(null);
   const [panelB, setPanelB] = useState<LoadedImage | null>(null);
-  const [flipB, setFlipB] = useState(false);
-  const [rotateB, setRotateB] = useState(false);
+  const [baseTransforms, setBaseTransforms] = useState<string>(
+    initialImage?.transforms || "",
+  );
+  const [flipBH, setFlipBH] = useState(false);
+  const [flipBV, setFlipBV] = useState(false);
+  const [rotateB, setRotateB] = useState(0);
+  const [contrast, setContrast] = useState(1);
+  const [brightness, setBrightness] = useState(0);
+  const [invert, setInvert] = useState(false);
   const [color, setColor] = useState<string>(BOX_COLORS[0].hex);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [draftBox, setDraftBox] = useState<Box | null>(null);
-  const [caption, setCaption] = useState(existing?.caption || "");
+  const [caption, setCaption] = useState(
+    existing?.caption || initialImage?.caption || "",
+  );
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragOrigin = useRef<{ x: number; y: number } | null>(null);
+  const preloadedUrlRef = useRef<string>("");
+
+  useEffect(() => {
+    const prefill = initialImage;
+    if (!prefill?.dataUrl || preloadedUrlRef.current === prefill.dataUrl) {
+      return;
+    }
+    const { dataUrl, name, transforms, caption: prefillCaption } = prefill;
+    preloadedUrlRef.current = dataUrl;
+    let active = true;
+    async function load() {
+      try {
+        const loaded = await loadImageUrl(dataUrl, name);
+        if (!active) return;
+        setPanelA(loaded);
+        setBaseTransforms(transforms || "");
+        if (prefillCaption) {
+          setCaption((prev) => prev || prefillCaption);
+        }
+        setStatus("Loaded Forensic Lab figure. Draw highlight boxes or click Upload & attach figure.");
+      } catch {}
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [initialImage]);
 
   const canvasDims = (() => {
     if (!panelA) return { width: 0, height: 0, gap: 0, wA: 0, hA: 0, wB: 0, hB: 0 };
@@ -148,12 +200,15 @@ export function FigureAnnotator({
       return { width: wA, height: hA, gap: 0, wA, hA, wB: 0, hB: 0 };
     }
     const gap = 14;
+    const quarterTurn = rotateB % 180 !== 0;
+    const effBW = quarterTurn ? panelB.img.naturalHeight : panelB.img.naturalWidth;
+    const effBH = quarterTurn ? panelB.img.naturalWidth : panelB.img.naturalHeight;
     const targetH = Math.min(
       MAX_PANEL_HEIGHT,
-      Math.max(panelA.img.naturalHeight, panelB.img.naturalHeight),
+      Math.max(panelA.img.naturalHeight, effBH),
     );
     const rawWA = (panelA.img.naturalWidth / panelA.img.naturalHeight) * targetH;
-    const rawWB = (panelB.img.naturalWidth / panelB.img.naturalHeight) * targetH;
+    const rawWB = (effBW / effBH) * targetH;
     const totalRaw = rawWA + rawWB + gap;
     const fit = Math.min(1, MAX_CANVAS_WIDTH / totalRaw);
     const wA = Math.max(16, Math.round(rawWA * fit));
@@ -173,24 +228,40 @@ export function FigureAnnotator({
 
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const filterParts: string[] = [];
+    if (Math.abs(contrast - 1) >= 0.05) {
+      filterParts.push(`contrast(${Math.round(contrast * 100)}%)`);
+    }
+    if (brightness !== 0) {
+      filterParts.push(`brightness(${100 + brightness}%)`);
+    }
+    if (invert) {
+      filterParts.push("invert(100%)");
+    }
+    const filterCss = filterParts.length ? filterParts.join(" ") : "none";
+
+    ctx.save();
+    ctx.filter = filterCss;
     ctx.drawImage(panelA.img, 0, 0, canvasDims.wA, canvasDims.hA);
 
     if (panelB && canvasDims.wB > 0) {
       const offsetX = canvasDims.wA + canvasDims.gap;
+      const quarterTurn = rotateB % 180 !== 0;
+      const drawW = quarterTurn ? canvasDims.hB : canvasDims.wB;
+      const drawH = quarterTurn ? canvasDims.wB : canvasDims.hB;
       ctx.save();
       ctx.translate(offsetX + canvasDims.wB / 2, canvasDims.hB / 2);
-      if (rotateB) ctx.rotate(Math.PI);
-      if (flipB) ctx.scale(-1, 1);
-      ctx.drawImage(
-        panelB.img,
-        -canvasDims.wB / 2,
-        -canvasDims.hB / 2,
-        canvasDims.wB,
-        canvasDims.hB,
-      );
+      if (rotateB % 360 !== 0) ctx.rotate((rotateB * Math.PI) / 180);
+      ctx.scale(flipBH ? -1 : 1, flipBV ? -1 : 1);
+      ctx.drawImage(panelB.img, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
+    }
+    ctx.restore();
 
-      ctx.fillStyle = "rgba(17, 24, 39, 0.78)";
+    if (panelB && canvasDims.wB > 0) {
+      const offsetX = canvasDims.wA + canvasDims.gap;
+      ctx.fillStyle = "rgba(17, 24, 39, 0.82)";
       ctx.fillRect(8, 8, 68, 22);
       ctx.fillRect(offsetX + 8, 8, 68, 22);
       ctx.fillStyle = "#ffffff";
@@ -200,14 +271,40 @@ export function FigureAnnotator({
     }
 
     const strokeWidth = Math.max(3, Math.round(canvas.width / 260));
-    for (const b of draftBox ? [...boxes, draftBox] : boxes) {
+    const badgeSize = Math.max(18, Math.round(canvas.width / 46));
+    const allBoxes = draftBox ? [...boxes, draftBox] : boxes;
+    allBoxes.forEach((b, index) => {
       ctx.save();
       ctx.strokeStyle = b.color;
       ctx.lineWidth = strokeWidth;
       ctx.strokeRect(b.x, b.y, b.w, b.h);
+      if (b.w >= 14 && b.h >= 14) {
+        const label = String(index + 1);
+        const bx = Math.max(0, Math.min(canvas.width - badgeSize, b.x));
+        const by = Math.max(0, b.y - badgeSize >= 0 ? b.y - badgeSize : b.y);
+        ctx.fillStyle = b.color;
+        ctx.fillRect(bx, by, badgeSize, badgeSize);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `700 ${Math.max(11, Math.round(badgeSize * 0.65))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, bx + badgeSize / 2, by + badgeSize / 2 + 0.5);
+      }
       ctx.restore();
-    }
-  }, [panelA, panelB, flipB, rotateB, boxes, draftBox, canvasDims]);
+    });
+  }, [
+    panelA,
+    panelB,
+    flipBH,
+    flipBV,
+    rotateB,
+    contrast,
+    brightness,
+    invert,
+    boxes,
+    draftBox,
+    canvasDims,
+  ]);
 
   useEffect(() => {
     draw();
@@ -220,6 +317,7 @@ export function FigureAnnotator({
       const loaded = await loadImageFile(file);
       if (slot === "A") {
         setPanelA(loaded);
+        setBaseTransforms("");
         setBoxes([]);
       } else {
         setPanelB(loaded);
@@ -270,6 +368,26 @@ export function FigureAnnotator({
     setDraftBox(null);
   }
 
+  function resetEnhancements() {
+    setContrast(1);
+    setBrightness(0);
+    setInvert(false);
+    setFlipBH(false);
+    setFlipBV(false);
+    setRotateB(0);
+  }
+
+  const transformPreview = buildTransformDisclosure({
+    baseTransforms,
+    hasPanelB: Boolean(panelB),
+    flipBH,
+    flipBV,
+    rotateB,
+    contrast,
+    brightness,
+    invert,
+  });
+
   async function uploadAnnotated() {
     const canvas = canvasRef.current;
     if (!canvas || !panelA) return;
@@ -313,13 +431,6 @@ export function FigureAnnotator({
         setStatus(out.error || "Upload failed. Try again.");
         return;
       }
-      const transformNotes = [
-        panelB ? "Side-by-side comparison" : "",
-        panelB && flipB ? "Panel B flipped horizontally" : "",
-        panelB && rotateB ? "Panel B rotated 180°" : "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
       onAttach({
         id: out.id,
         url: out.url,
@@ -328,7 +439,7 @@ export function FigureAnnotator({
         height: out.height,
         ...(caption.trim() ? { caption: caption.trim().slice(0, 240) } : {}),
         ...(boxes.length > 0 ? { boxes: boxes.length } : {}),
-        ...(transformNotes ? { transforms: transformNotes } : {}),
+        ...(transformPreview ? { transforms: transformPreview } : {}),
       });
       setStatus("Annotated figure uploaded and attached to your draft.");
       onClose();
@@ -363,7 +474,7 @@ export function FigureAnnotator({
         </button>
       </div>
       <p className={s.hint}>
-        Load one figure or two panels side by side (or paste an image). Drag on the image to draw color-coded highlight boxes. EXIF metadata is stripped locally in your browser before upload.
+        Load one figure or two panels side by side (or paste an image). Drag on the image to draw numbered, color-coded highlight boxes. EXIF metadata is stripped locally in your browser before upload.
       </p>
 
       {existing && (
@@ -430,26 +541,83 @@ export function FigureAnnotator({
             >
               <Trash2 size={14} aria-hidden="true" /> Clear ({boxes.length})
             </button>
+            <button
+              type="button"
+              className={s.toolBtn}
+              aria-pressed={invert}
+              disabled={busy}
+              onClick={() => setInvert(!invert)}
+            >
+              <Contrast size={14} aria-hidden="true" /> Invert
+            </button>
             {panelB && (
               <>
                 <button
                   type="button"
                   className={s.toolBtn}
-                  aria-pressed={flipB}
-                  onClick={() => setFlipB(!flipB)}
+                  aria-pressed={flipBH}
+                  disabled={busy}
+                  onClick={() => setFlipBH(!flipBH)}
                 >
-                  <FlipHorizontal2 size={14} aria-hidden="true" /> Flip B
+                  <FlipHorizontal2 size={14} aria-hidden="true" /> Flip B H
                 </button>
                 <button
                   type="button"
                   className={s.toolBtn}
-                  aria-pressed={rotateB}
-                  onClick={() => setRotateB(!rotateB)}
+                  aria-pressed={flipBV}
+                  disabled={busy}
+                  onClick={() => setFlipBV(!flipBV)}
                 >
-                  <RotateCw size={14} aria-hidden="true" /> Rotate B 180°
+                  <FlipVertical2 size={14} aria-hidden="true" /> Flip B V
+                </button>
+                <button
+                  type="button"
+                  className={s.toolBtn}
+                  aria-pressed={rotateB !== 0}
+                  disabled={busy}
+                  onClick={() => setRotateB((prev) => (prev + 90) % 360)}
+                >
+                  <RotateCw size={14} aria-hidden="true" /> Rotate B ({rotateB}°)
                 </button>
               </>
             )}
+            {(contrast !== 1 || brightness !== 0 || invert || flipBH || flipBV || rotateB !== 0) && (
+              <button
+                type="button"
+                className={s.toolBtn}
+                disabled={busy}
+                onClick={resetEnhancements}
+              >
+                <RotateCcw size={14} aria-hidden="true" /> Reset
+              </button>
+            )}
+          </div>
+
+          <div className={s.sliders}>
+            <label className={s.sliderField}>
+              <span>Contrast {contrast.toFixed(1)}×</span>
+              <input
+                type="range"
+                min={1}
+                max={3}
+                step={0.1}
+                disabled={busy}
+                value={contrast}
+                onChange={(e) => setContrast(Number(e.target.value))}
+              />
+            </label>
+            <label className={s.sliderField}>
+              <span>Brightness {brightness > 0 ? `+${brightness}` : brightness}%</span>
+              <input
+                type="range"
+                min={-40}
+                max={40}
+                step={5}
+                disabled={busy}
+                value={brightness}
+                onChange={(e) => setBrightness(Number(e.target.value))}
+              />
+            </label>
           </div>
 
           <div className={s.canvasWrap}>
@@ -463,13 +631,19 @@ export function FigureAnnotator({
             />
           </div>
 
+          {transformPreview && (
+            <p className={s.disclosure}>
+              Disclosed transforms: <strong>{transformPreview}</strong>
+            </p>
+          )}
+
           <label className={s.captionField}>
             <span>Figure note / panel locations (optional)</span>
             <input
               type="text"
               maxLength={240}
               disabled={disabled || busy}
-              placeholder="e.g. Fig. 3B lane 2 (left) vs Fig. 5D lane 4 (right, flipped horizontally)"
+              placeholder="e.g. Box 1 (Fig. 3B lane 2) vs Box 2 (Fig. 5D lane 4, flipped horizontally)"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
             />
@@ -486,7 +660,7 @@ export function FigureAnnotator({
               {busy ? "Uploading…" : "Upload & attach figure"}
             </button>
             <small className={s.metaNote}>
-              Public once posted · SHA-256 hash recorded · Any flip/rotation on Panel B is disclosed automatically.
+              Public once posted · SHA-256 hash recorded · All contrast, invert, flip, and rotation edits are disclosed automatically.
             </small>
           </div>
         </>

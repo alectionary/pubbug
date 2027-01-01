@@ -69,16 +69,18 @@ export default function ComparePubPeerPage() {
 
   const comparisonAxes = [
     {
-      dimension: "Record format",
+      dimension: "Record format & figures",
       pubbug: (
         <>
-          Structured calculation proofs, rounding bounds, SHA-256 archived
-          sources, revision logs, and{" "}
-          <a href="/discussions">public paper discussions</a>.
+          Executive standing summary on every paper, replayable math cards
+          embedded directly in comments (15 statistical checks), in-browser
+          annotated figures with numbered boxes, contrast/invert controls,
+          EXIF stripping, and SHA-256 hashes, plus{" "}
+          <a href="/discussions">structured public discussions</a>.
         </>
       ),
       pubpeer:
-        "Chronological free-text comment threads indexed by DOI, PMID or arXiv ID, with inline figures and author notifications.",
+        "Chronological free-text comment threads indexed by DOI, PMID or arXiv ID, with image uploads and automated author email notifications.",
     },
     {
       dimension: "Before publication",
@@ -106,12 +108,13 @@ export default function ComparePubPeerPage() {
         "No built-in statistical or workbook calculator; users paste findings from external tools or manual inspection.",
     },
     {
-      dimension: "Chrome extension privacy",
+      dimension: "Browser extensions & privacy",
       pubbug: (
         <>
-          <a href="/extension">Chrome v{extensionManifest.version}</a> syncs
-          the public index every 12 hours and matches DOIs locally in Chrome
-          storage with zero browsing history upload.
+          <a href="/extension">Chrome &amp; Firefox v{extensionManifest.version}</a>{" "}
+          sync the public index locally every 12 hours (zero browsing-history
+          upload), badge Google Scholar, PubMed, Europe PMC, and bioRxiv/medRxiv,
+          and run an on-demand live paper check only when you click.
         </>
       ),
       pubpeer:
@@ -130,18 +133,20 @@ export default function ComparePubPeerPage() {
         "Official Zotero plugin flags library items that have PubPeer comments or updates.",
     },
     {
-      dimension: "Anonymity & moderation",
+      dimension: "Author replies & anonymity",
       pubbug: (
         <>
           No email needed for pseudonymous accounts;{" "}
           <a href="/privacy">Publish anonymously</a> hides your handle publicly.
-          Posts publish immediately as Open · Unverified; blind human votes set
-          review standing (<a href="/moderation">moderation</a>,{" "}
+          One-click corresponding-author lookup prepares an invitation email
+          linking straight into author-response mode with Crossref + ORCID
+          verification. Blind human votes set review standing (
+          <a href="/moderation">moderation</a>,{" "}
           <a href="/accountability">appeals</a>).
         </>
       ),
       pubpeer:
-        "Supports anonymous and named commenting, with moderated publication and automated author email alerts.",
+        "Supports anonymous and named commenting, with moderated publication and server-sent author notification emails.",
     },
     {
       dimension: "Open source, API & cost",

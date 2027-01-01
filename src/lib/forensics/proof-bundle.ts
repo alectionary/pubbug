@@ -39,6 +39,8 @@ export interface ProofBundleInput {
     | undefined;
   proof?: Proof | undefined;
   reproductionData?: Record<string, unknown> | undefined;
+  previewImageDataUrl?: string | undefined;
+  previewTransforms?: string | undefined;
 }
 
 export async function sha256Hex(data: ArrayBuffer | string): Promise<string> {
@@ -112,11 +114,12 @@ Best regards,`;
 }
 
 export function buildBundleJson(input: ProofBundleInput): string {
+  const { previewImageDataUrl: _previewImageDataUrl, ...serializable } = input;
   return JSON.stringify(
     {
       schema: "pubbug-evidence-bundle/v1",
       generatedAt: new Date().toISOString(),
-      ...input,
+      ...serializable,
       pubpeerDraft: buildPubPeerDraft(input),
       editorDraft: buildEditorEmailDraft(input),
     },

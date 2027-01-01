@@ -89,6 +89,8 @@ export default async function Page({searchParams}: {
     {results.slice((page-1)*pageSize,page*pageSize).map(post=><article key={post.number}>
       <div className={styles.meta}>
         <strong>{post.type}</strong>
+        {post.hasFigure && <span>Annotated figure</span>}
+        {post.hasMath && <span>Verified math</span>}
         {post.disclosure && <span>{post.disclosure}</span>}
         {post.name.startsWith("@") ? <a href={searchPath(searchOptions(post.name,"all"))}>{post.name}</a> : <span>Anonymous</span>}
         <time dateTime={new Date(post.date).toISOString()}>{dates.format(post.date)}</time>

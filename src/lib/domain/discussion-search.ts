@@ -1,12 +1,17 @@
 import { byline, commentKinds } from "../community";
 import type { records } from "../challenge";
 import type { UnifiedCase } from "../ledger";
+import { hasEmbeddedProof, stripEmbeddedProofMarkers } from "./comment-format";
 import { paperIdentifier } from "./paper-directory";
 import { sourceHost } from "./discussion";
 
 export const filters = {
-  all: "All posts", discussion: "Discussion", authors: "Author replies",
-  sources: "With sources", checks: "Checks & tools",
+  all: "All posts",
+  discussion: "Discussion",
+  authors: "Author replies",
+  figures: "With figures",
+  sources: "With sources",
+  checks: "Checks & tools",
 };
 type Filter = keyof typeof filters;
 type Row = ReturnType<typeof records>[number];
@@ -55,15 +60,20 @@ export function discussionIndex(rows: Row[], cases: UnifiedCase[], now: number) 
     const type = author ? "Author · self-declared" : c?.outcome ? label : c?.replyTo ? "Reply" :
       c ? commentKinds[c.kind] : label;
     const disclosure = e.agentMeta ? "Agent post" : tool ? "Tool disclosed" : "";
-    const body = c?.body || (e.finding ? e.independentCalculation : e.draft?.assumption) || label;
+    const rawBody = c?.body || (e.finding ? e.independentCalculation : e.draft?.assumption) || label;
+    const hasMath = Boolean(c?.body && hasEmbeddedProof(c.body));
+    const hasFigure = Boolean(c?.attachment);
+    const cleanedBody = stripEmbeddedProofMarkers(rawBody);
+    const body = cleanedBody || (hasMath ? "Verified inline calculation check" : label);
     const quote = c?.excerpt || e.draft?.excerpt || (e.finding ? e.evidence : "");
     const location = c?.location || e.draft?.location || "";
     const source = sourceHost(c?.evidenceUrl) ? c?.evidenceUrl : "";
+    const figureMeta = [c?.attachment?.caption, c?.attachment?.transforms].filter(Boolean).join(" ");
     const citation = match?.works.find(w => w.doi.toLowerCase() === doi.toLowerCase())?.shortCitation;
     const text = [identifiers, title, journal, year, citation, name, "#" + e.number, type, body, quote,
-      location, source, c?.caseId, tool, e.editorial?.reason].map(value => String(value ?? "").replace(/\s+/gu," ")).join("\n").toLowerCase();
+      location, source, figureMeta, c?.caseId, tool, e.editorial?.reason].map(value => String(value ?? "").replace(/\s+/gu," ")).join("\n").toLowerCase();
     return {number:e.number, doi, date, title, journal, year, name, type, author, disclosure,
-      body, quote, location, source, target, url, text, identifiers, check, replies:replies.get(e.number) || 0};
+      body, quote, location, source, hasFigure, hasMath, target, url, text, identifiers, check, replies:replies.get(e.number) || 0};
   });
 }
 
@@ -73,6 +83,7 @@ export function searchPosts(index: Hit[], {query,filter,terms}: Options) {
   const id = paperIdentifier(query).toLowerCase();
   return index.filter(row => {
     if (filter === "authors" && !row.author) return false;
+    if (filter === "figures" && !row.hasFigure) return false;
     if (filter === "sources" && !row.source) return false;
     if (filter === "checks" && !row.check) return false;
     if (filter === "discussion" && row.check) return false;

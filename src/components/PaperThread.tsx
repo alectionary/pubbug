@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { AuthorNotify } from "./AuthorNotify";
 import { CommentBody, CommentFigure } from "./CommentContent";
-import { FigureAnnotator } from "./FigureAnnotator";
+import { FigureAnnotator, type PrefillFigureImage } from "./FigureAnnotator";
 import { InlineProofAttacher } from "./InlineProofAttacher";
 import { hasEmbeddedProof } from "@/lib/domain/comment-format";
 import { QuestionShare } from "./QuestionShare";
@@ -84,6 +84,8 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   const [details, expand] = useState(false);
   const [mathOpen, setMathOpen] = useState(false);
   const [figureOpen, setFigureOpen] = useState(false);
+  const [prefillFigure, setPrefillFigure] = useState<PrefillFigureImage>();
+  const [authorOrcid, setAuthorOrcid] = useState("");
   const [needAuthForFigure, setNeedAuthForFigure] = useState(false);
   const [preview, showPreview] = useState(false);
   const [notice, notify] = useState("");
@@ -124,6 +126,32 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
           sessionStorage.removeItem(storage);
         }
         break;
+      }
+      if (!parent) {
+        const rawImage = sessionStorage.getItem("pubbug_prefill_image");
+        if (rawImage) {
+          const parsedImg = JSON.parse(rawImage) as {
+            doi?: string;
+            dataUrl?: string;
+            name?: string;
+            transforms?: string;
+            caption?: string;
+          };
+          if (
+            parsedImg?.doi?.toLowerCase() === doi.toLowerCase() &&
+            typeof parsedImg.dataUrl === "string" &&
+            parsedImg.dataUrl.startsWith("data:image/")
+          ) {
+            setPrefillFigure({
+              dataUrl: parsedImg.dataUrl,
+              name: parsedImg.name || "forensic-lab-comparison",
+              transforms: parsedImg.transforms,
+              caption: parsedImg.caption,
+            });
+            setFigureOpen(true);
+            sessionStorage.removeItem("pubbug_prefill_image");
+          }
+        }
       }
     } catch {}
     setReady(true);
@@ -209,10 +237,18 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     };
   },[parent]);
 
+  const orcidId = authorOrcid.trim().match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$/i)?.[1];
+  const normalizedOrcidUrl = orcidId ? `https://orcid.org/${orcidId.toUpperCase()}` : "";
+  const composedBody =
+    kind === "author-response" &&
+    normalizedOrcidUrl &&
+    !body.includes(normalizedOrcidUrl)
+      ? `${body.trim()}\n\nAuthor ORCID: ${normalizedOrcidUrl}`.slice(0, 2000)
+      : body.trim();
   const comment = {
     ...scope,
     ...(contribution ? {contribution} : {}),
-    doi, kind, body: body.trim(), location: location.trim() || start || "Paper",
+    doi, kind, body: composedBody, location: location.trim() || start || "Paper",
     excerpt: excerpt.trim(), agent: agent.trim(),
     ...(target ? {replyTo: target} : {}),
     ...(evidenceUrl.trim() ? {evidenceUrl: evidenceUrl.trim()} : {}),
@@ -326,11 +362,13 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         <FigureAnnotator
           disabled={busy}
           existing={attachment}
+          initialImage={prefillFigure}
           onClose={() => setFigureOpen(false)}
           onNeedSignIn={() => setNeedAuthForFigure(true)}
           onRemove={() => edit({ attachment: undefined })}
           onAttach={(att) => {
             setNeedAuthForFigure(false);
+            setPrefillFigure(undefined);
             edit({
               attachment: att,
               kind: kind === "general" ? "figure" : kind,
@@ -396,12 +434,34 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
       </fieldset>}
       {scope && !parent && <p className="thread-private">For editors only? <a href="#respond">Send evidence privately</a></p>}
       {comment.body && /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(body + " " + excerpt) && <p role="status">This draft looks like it includes an email address. Remove it unless you want it public.</p>}
-      {kind === "author-response" && <p>Posting as a self-declared author. Add your ORCID link in a named reply to confirm authorship. Keep confidential data private.</p>}
+      {kind === "author-response" && (
+        <div className="thread-author-orcid">
+          <label>
+            Your ORCID iD (optional — helps verify authorship against Crossref)
+            <input
+              type="text"
+              maxLength={60}
+              disabled={busy}
+              placeholder="0000-0002-1825-0097 or https://orcid.org/..."
+              value={authorOrcid}
+              onChange={(e) => setAuthorOrcid(e.target.value)}
+            />
+          </label>
+          <p>
+            Posting as a self-declared author.
+            {normalizedOrcidUrl
+              ? ` Your ORCID link (${normalizedOrcidUrl}) will be appended so anyone can confirm authorship via Crossref & ORCID.`
+              : " Add your ORCID iD in a named reply to confirm authorship. Keep confidential data private."}
+          </p>
+        </div>
+      )}
       {comment.body && <QuestionShare note={comment}/>}
       {comment.body && (invalid ? <p role="alert">{invalid} {(!details || preview) && <button type="button" onClick={()=>{showPreview(false);expand(true);}}>Edit details</button>}</p> :
         <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
           try { sessionStorage.removeItem(key); } catch {}
           setDraft(empty);
+          setAuthorOrcid("");
+          setPrefillFigure(undefined);
           setNeedAuthForFigure(false);
           showPreview(false);
           notify("");

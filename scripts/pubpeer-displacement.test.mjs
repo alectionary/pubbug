@@ -15,9 +15,16 @@ const {
   stripEmbeddedProofMarkers,
   parseCommentBlocks,
   tokenizeInline,
+  buildTransformDisclosure,
 } = require("../src/lib/domain/comment-format.ts");
 const { readerHeading } = require("../src/lib/domain/conversations.ts");
 const { discussionTree } = require("../src/lib/domain/discussion.ts");
+const {
+  discussionIndex,
+  searchOptions,
+  searchPosts,
+} = require("../src/lib/domain/discussion-search.ts");
+const { buildBundleJson } = require("../src/lib/forensics/proof-bundle.ts");
 
 function baseStanding(overrides = {}) {
   return buildPaperStanding({
@@ -338,4 +345,102 @@ test("store comment_image_upload enforces auth, magic bytes, dedup, and serves i
     child.kill();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("discussionIndex strips embedded proof markers, indexes figure captions, and filters by figures", () => {
+  const rows = [
+    {
+      entry: {
+        number: 501,
+        handle: "sleuth",
+        anonymous: false,
+        status: "published",
+        comment: {
+          doi: "10.1055/a-2870-7457",
+          kind: "figure",
+          location: "Figure 3B",
+          body: "[PubBug check: percent | 3, 8 | = | 75.0]\nLane 2 matches lane 4.",
+          attachment: {
+            id: "0123456789abcdef01234567",
+            url: "/api/comment-images/0123456789abcdef01234567",
+            sha256: "b".repeat(64),
+            width: 800,
+            height: 400,
+            caption: "Western blot GAPDH splice comparison",
+            transforms: "Contrast 2.0× · Inverted",
+            boxes: 2,
+          },
+        },
+      },
+      doi: "10.1055/a-2870-7457",
+      date: 1000,
+      label: "Figure / image",
+      target: "/paper/10.1055%2Fa-2870-7457#comment-501",
+      url: "https://pubbug.org/records/501",
+    },
+    {
+      entry: {
+        number: 502,
+        handle: "reader",
+        anonymous: false,
+        status: "published",
+        comment: {
+          doi: "10.1055/a-2870-7457",
+          kind: "general",
+          location: "Paper",
+          body: "Plain text question without figure.",
+        },
+      },
+      doi: "10.1055/a-2870-7457",
+      date: 1001,
+      label: "Comment",
+      target: "/paper/10.1055%2Fa-2870-7457#comment-502",
+      url: "https://pubbug.org/records/502",
+    },
+  ];
+  const idx = discussionIndex(rows, [], 2000);
+  const figRow = idx.find((r) => r.number === 501);
+  assert.ok(figRow);
+  assert.equal(figRow.body, "Lane 2 matches lane 4.");
+  assert.ok(!figRow.body.includes("[PubBug check:"));
+  assert.equal(figRow.hasFigure, true);
+  assert.equal(figRow.hasMath, true);
+
+  const figHits = searchPosts(idx, searchOptions("GAPDH", "figures"));
+  assert.deepEqual(
+    figHits.map((r) => r.number),
+    [501],
+  );
+});
+
+test("buildTransformDisclosure records all image edits cleanly within 120 chars and buildBundleJson drops base64 preview", () => {
+  const disclosure = buildTransformDisclosure({
+    baseTransforms: "Lab pixel diff",
+    hasPanelB: true,
+    flipBH: true,
+    flipBV: true,
+    rotateB: 90,
+    contrast: 2.2,
+    brightness: 15,
+    invert: true,
+  });
+  assert.ok(disclosure.length <= 120);
+  assert.match(disclosure, /Contrast 2\.2×/);
+  assert.match(disclosure, /Brightness \+15%/);
+  assert.match(disclosure, /Inverted/);
+  assert.match(disclosure, /B flipped H/);
+  assert.match(disclosure, /B rot 90°/);
+
+  const json = buildBundleJson({
+    lens: "Image / Blot",
+    location: "Fig. 2A vs 2B",
+    summary: "Aligned panel comparison.",
+    observations: ["High correlation in lanes 2-4."],
+    caveats: ["Check shared control disclosure."],
+    contextChecks: [],
+    previewImageDataUrl: "data:image/webp;base64,AAAA",
+    previewTransforms: "Lab diff",
+  });
+  assert.ok(!json.includes("previewImageDataUrl"));
+  assert.ok(json.includes("Lab diff"));
 });

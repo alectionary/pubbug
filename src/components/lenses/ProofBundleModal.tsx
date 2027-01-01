@@ -13,6 +13,7 @@ import { blank, normalizeIdentifier, type Draft } from "@/lib/proof-meta";
 import { Copy } from "@/components/CopyButton";
 
 const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
+const PREFILL_IMAGE_KEY = "pubbug_prefill_image";
 const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
 
 function lensToCommentKind(lens: ProofBundleInput["lens"]): CommentKind {
@@ -145,6 +146,20 @@ export function ProofBundleModal({
           agent: "PubBug Forensic Lab",
         }),
       );
+      if (effectiveBundle.previewImageDataUrl) {
+        try {
+          sessionStorage.setItem(
+            PREFILL_IMAGE_KEY,
+            JSON.stringify({
+              doi: normalizedDoi,
+              dataUrl: effectiveBundle.previewImageDataUrl,
+              name: effectiveBundle.location.slice(0, 80) || "forensic-lab-comparison",
+              transforms: effectiveBundle.previewTransforms,
+              caption: effectiveBundle.location.slice(0, 200),
+            }),
+          );
+        } catch {}
+      }
     } catch {
       setDraftError("This browser could not save the draft. Copy it here before leaving.");
       return;
