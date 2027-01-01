@@ -3635,6 +3635,146 @@
     "status": "reproduced"
   },
   {
+    "id": "CHK-akther-2022-covid-vaccine-pls-raw-data-mismatch",
+    "doi": "10.1371/journal.pone.0261869",
+    "paperTitle": "A model of factors influencing COVID-19 vaccine acceptance: A synthesis of the theory of reasoned action, conspiracy theory belief, awareness, perceived usefulness, and perceived ease of use",
+    "keys": [
+      "10.1371/journal.pone.0261869",
+      "pmid:35020764",
+      "pmc8754289"
+    ],
+    "title": "Why all five conspiracy and awareness paths in a PLOS ONE COVID-19 vaccine survey turn null in the published CSV",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-al-alshaikh-2024-heart-disease-cat-repo",
+    "doi": "10.1038/s41598-024-58489-7",
+    "paperTitle": "Comprehensive evaluation and performance analysis of machine learning in heart disease prediction",
+    "keys": [
+      "10.1038/s41598-024-58489-7",
+      "pmid:38570582",
+      "pmc10991287"
+    ],
+    "title": "Why a Scientific Reports heart-disease AI paper breaks F-score math and links a cat-image tutorial",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-bai-2022-long-covid-or-ci-contradictions",
+    "doi": "10.1016/j.cmi.2021.11.002",
+    "paperTitle": "Female gender is associated with long COVID syndrome: a prospective cohort study",
+    "keys": [
+      "10.1016/j.cmi.2021.11.002",
+      "pmid:34763058",
+      "pmc8575536"
+    ],
+    "title": "Why a Milan long COVID cohort prints odds ratios outside their own 95% confidence intervals and flips oxygen therapy's sign",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-hussain-2021-corodet-impossible-metrics",
+    "doi": "10.1016/j.chaos.2020.110495",
+    "paperTitle": "CoroDet: A deep learning based classification for COVID-19 detection using chest X-ray images",
+    "keys": [
+      "10.1016/j.chaos.2020.110495",
+      "pmid:33250589",
+      "pmc7682527"
+    ],
+    "title": "Why CoroDet's 99.1% COVID-19 X-ray accuracy breaks binary math, F1 ceilings, and its own confusion matrices",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-li-2020-elderly-covid-nutrition-tables",
+    "doi": "10.1038/s41430-020-0642-3",
+    "paperTitle": "Prevalence of malnutrition and analysis of related factors in elderly patients with COVID-19 in Wuhan, China",
+    "keys": [
+      "10.1038/s41430-020-0642-3",
+      "pmid:32322046",
+      "pmc7175450"
+    ],
+    "title": "All 9 pooled means, 15 Table 1 tests, and 3 logistic regressions fail math in an elderly COVID-19 nutrition paper",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-lu-2020-co2-catalyst-scaled-curves",
+    "doi": "10.1038/s41467-020-18944-1",
+    "paperTitle": "Rationally designed transition metal hydroxide nanosheet arrays on graphene for artificial CO2 reduction",
+    "keys": [
+      "10.1038/s41467-020-18944-1",
+      "pmid:33057004",
+      "pmc7560743"
+    ],
+    "title": "Exact rational scaling and constant offsets link four characterization panels in a Nature Communications CO2 catalyst study",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-sarin-2020-cirrhosis-covid-liver-tables",
+    "doi": "10.1007/s12072-020-10072-8",
+    "paperTitle": "Pre-existing liver disease is associated with poor outcome in patients with SARS CoV2 infection; The APCOLIS Study (APASL COVID-19 Liver Injury Spectrum Study)",
+    "keys": [
+      "10.1007/s12072-020-10072-8",
+      "pmid:32623632",
+      "pmc7334898"
+    ],
+    "title": "A swapped female percentage turns p = 1.00 into p = 0.01 in a multinational COVID-19 liver study",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-sundarasen-2020-student-anxiety-contradictions",
+    "doi": "10.3390/ijerph17176206",
+    "paperTitle": "Psychological Impact of COVID-19 and Lockdown among University Students in Malaysia: Implications and Policy Recommendations",
+    "keys": [
+      "10.3390/ijerph17176206",
+      "pmid:32867024",
+      "pmc7504527"
+    ],
+    "title": "Why a Malaysian student anxiety paper reports 29.8% in text and 8.0% in Table 2",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-wu-2021-stroke-vr-meta-meta-analysis",
+    "doi": "10.2196/31051",
+    "paperTitle": "Effects of Virtual Reality Training on Upper Limb Function and Balance in Stroke Patients: Systematic Review and Meta-Meta-Analysis",
+    "keys": [
+      "10.2196/31051",
+      "pmid:34636735",
+      "pmc8548971"
+    ],
+    "title": "Why both headline forest plots in a JMIR stroke virtual-reality meta-analysis pool wrong columns, raw points, and correlation variances",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-zheng-2020-breast-cancer-dlr-metrics",
+    "doi": "10.1038/s41467-020-15027-z",
+    "paperTitle": "Deep learning radiomics can predict axillary lymph node status in early-stage breast cancer",
+    "keys": [
+      "10.1038/s41467-020-15027-z",
+      "pmid:32144248",
+      "pmc7060275"
+    ],
+    "title": "Why a Nature Communications breast cancer AI claims 80.5% three-class accuracy when Figure 4 counts 64.4%",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

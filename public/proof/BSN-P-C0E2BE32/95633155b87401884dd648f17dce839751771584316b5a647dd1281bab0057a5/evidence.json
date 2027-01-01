@@ -1,0 +1,449 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:01:44.070Z",
+  "findings": [
+    {
+      "location": "Table 1 and Results prose (PDF pp. 693-694)",
+      "title": "A swapped female percentage on 25/43 males turns exact p = 1.00 into a headline p = 0.01",
+      "printLabel": "Published claim",
+      "published": "Male cirrhosis 25 (41.9%) vs non-cirrhosis 107 (57.8%), p = 0.01",
+      "checkLabel": "Math requires",
+      "required": "25 / 43 = 58.1% male; exact Fisher p = 1.000 (chi-square 0.971)",
+      "delta": "True Fisher p = 1.000 vs printed p = 0.01",
+      "explanation": "Clinicians tracking COVID-19 sex differences need accurate patient ratios in baseline tables. In Table 1, the cirrhosis arm contains 25 males out of 43 patients, yet the table prints 41.9% beside that count. Dividing 25 by 43 equals 58.1%, while 41.9% is the female fraction of 18 out of 43.\n\nBoth Table 3 (6 plus 19 equals 25) and Supplementary Table 1 (8 plus 17 equals 25) confirm that 25 is the true male count. Comparing 58.1% against 57.8% in the non-cirrhosis group gives a two-sided Fisher p-value of 1.000. Even testing the swapped 18 of 43 yields Fisher p = 0.063, yet Results prose highlights male preponderance at p = 0.01.",
+      "steps": [
+        "Divide published cirrhosis male count by group size: 25 / 43 = 58.14%, whereas 18 / 43 = 41.86% (the female share).",
+        "Cross-check male totals in Table 3 (6 + 19 = 25) and Supplementary Table 1 (8 + 17 = 25), confirming 25 males in the 43-patient cirrhosis cohort.",
+        "Run exact 2x2 tests on 25/43 vs 107/185: two-sided Fisher p = 1.0000, Pearson chi-square p = 0.9712, G-test p = 0.9712. Even testing 18/43 vs 107/185 gives Fisher p = 0.0633 and chi-square p = 0.0579."
+      ],
+      "takeaway": "The two arms had nearly identical male shares (58.1% versus 57.8%), eliminating the headline sex-difference finding."
+    },
+    {
+      "location": "Table 1, Figure 1, and Results prose (PDF pp. 693-695)",
+      "title": "Headline acute liver injury claims fail every 2x2 test and contradict Figure 1",
+      "printLabel": "Published claim",
+      "published": "Admission ALI 14/43 vs 37/185 (p < 0.001); new-onset 17/43 vs 13/185 (p = 0.01 / < 0.001)",
+      "checkLabel": "Math requires",
+      "required": "Admission Fisher p = 0.1025 (all tests > 0.05); Fig. 1 has 60/185 new-onset (Fisher p = 0.3768)",
+      "delta": "Admission p = 0.103; Fig. 1 gives p = 0.377",
+      "explanation": "Acute liver injury at hospital arrival and during admission forms the central clinical comparison of the APCOLIS study. Table 1 and Results state that cirrhosis patients had more liver injury at admission (32.6% versus 20.0%) at p < 0.001. Running every standard 2-by-2 test on 14 of 43 versus 37 of 185 returns non-significant values between 0.061 and 0.115.\n\nFor new-onset injury in hospital, Figure 1 records 60 of 185 non-cirrhotic patients, or 32.4%, matching Table 2's total of 97 liver-injury cases (37 plus 60). Table 1 instead prints 13 cases (7%), and Results cites 39.5% versus 7% at p < 0.001. Comparing Figure 1's 60 of 185 against 17 of 43 yields Fisher p = 0.377.",
+      "steps": [
+        "Test Admission ALI (14/43 vs 37/185): two-sided Fisher p = 0.1025, one-sided Fisher p = 0.0606, Pearson chi-square p = 0.0751, Yates chi-square p = 0.1148, G-test p = 0.0852 (printed p < 0.001).",
+        "Reconcile non-cirrhotic new-onset ALI: Figure 1 lists 37 at admission plus 60 in-hospital = 97 total (matching Table 2 n = 97), whereas Table 1 lists 13 (7%) and ALI profile 81 (43.8%). Testing 17/43 vs 60/185 gives Fisher p = 0.3768.",
+        "Check companion Table 1 rows: Need of ICU care (11/43 vs 23/185) prints < 0.001 vs Fisher 0.0539; Shortness of breath (8/43 vs 38/185) prints 0.08 vs Fisher 1.0000; Steroid (6/43 vs 11/185) prints 0.03 vs Fisher 0.1007."
+      ],
+      "takeaway": "Both headline acute liver injury comparisons between cirrhosis and non-cirrhotic patients lose significance under exact counts and Figure 1."
+    },
+    {
+      "location": "Table 3 and Supplementary Table 1 (PDF p. 696, MOESM1)",
+      "title": "Table 3 prints 66 ICU cases out of 14 patients, conflicting death totals, and p = 0.02 for p = 0.25",
+      "printLabel": "Published claim",
+      "published": "Jaundice & ascites 5/14 vs 5/29 (p = 0.02); ICU 66 (42.8%) of n = 14; 8 deaths (6 + 2)",
+      "checkLabel": "Math requires",
+      "required": "Jaundice Fisher p = 0.2520; ICU max 14 (Table 1 has 11); Table 1 & Suppl have 7 deaths",
+      "delta": "66/14 ICU typo; 8 vs 7 deaths; p = 0.252 vs 0.02",
+      "explanation": "Splitting the same 43 cirrhosis patients across three tables should preserve identical totals for ICU admissions, complications, and deaths. Instead, Table 3 prints 66 ICU patients (42.8%) inside a 14-patient subgroup. Even reading 66 as a typo for 6 yields 7 cirrhotic ICU admissions across Table 3, contradicting the 11 reported in both Table 1 and Supplementary Table 1.\n\nMortality and complication totals clash across those exact same tables. Table 3 sums to 8 cirrhotic deaths (6 plus 2), while Table 1 and Supplementary Table 1 report 7. Two liver complication rows in Table 3 (worsening jaundice and worsening ascites, each 5 of 14 versus 5 of 29) print p = 0.02 when exact two-sided Fisher gives p = 0.252.",
+      "steps": [
+        "Test Table 3 Worsening jaundice (5/14 vs 5/29) and Worsening ascites (5/14 vs 5/29): both print p = 0.02, yet exact two-sided Fisher p = 0.2520 (one-sided 0.1684, Pearson chi-square 0.1791, Yates 0.3378).",
+        "Compare cirrhotic totals across Table 1, Table 3, and Supplementary Table 1: ICU care is 11 (Table 1), 66 + 1 [or 6 + 1 = 7] (Table 3), and 8 + 3 = 11 (Supplement); deaths are 7 (Table 1), 6 + 2 = 8 (Table 3), and 6 + 1 = 7 (Supplement).",
+        "Check additional Supplementary Table 1 clashes vs Table 3 and Figure 1: New-onset ALI (7 vs 17), Worsening ascites (6 vs 10), Acute variceal bleed (3 vs 4), SBP (5 vs 3), and Liver complications (8/18 vs 6/25 prints p = 0.03 vs exact Fisher p = 0.1977)."
+      ],
+      "takeaway": "Three tables describing the exact same 43 cirrhosis patients cannot agree on ICU admissions, liver complications, or how many patients died."
+    },
+    {
+      "location": "Results prose (PDF p. 697) and clean internal controls",
+      "title": "Mortality HR = 1.4 sits strictly below its own 95% CI [2.5, 5.4] beside clean controls",
+      "printLabel": "Published claim",
+      "published": "AST/ALT > 1.4 predicts cirrhotic mortality: HR = 1.4 (95% CI 2.5-5.4), p = 0.02",
+      "checkLabel": "Math requires",
+      "required": "Point estimate must lie inside its CI (geometric midpoint of [2.5, 5.4] is 3.67)",
+      "delta": "HR 1.4 lies strictly below lower bound 2.5",
+      "explanation": "A hazard ratio must always fall strictly inside its own 95% confidence interval. On page 697, Results reports that an AST-to-ALT ratio above 1.4 predicts mortality among cirrhosis patients with a hazard ratio of 1.4 and a 95% confidence interval from 2.5 to 5.4. The point estimate sits 1.1 units below its lower bound, while the interval's geometric center is 3.67.\n\nClean internal controls across the paper rule out a systematic formatting quirk in the authors' SPSS output. Four companion odds and hazard ratios in the exact same Results section show textbook log-interval symmetry within 1.003 to 1.049 times. Several categorical rows in Tables 1, 2, and 3 also match exact Fisher probabilities to the printed decimal.",
+      "steps": [
+        "Verify Results prose (p. 697): AST/ALT > 1.4 prints HR = 1.4 (95 CI 2.5-5.4), p = 0.02; 1.4 < 2.5 is impossible (geometric midpoint sqrt(2.5 * 5.4) = 3.674).",
+        "Check four clean symmetric ratio controls in the same Results section: Diabetes non-cirrhotic OR 2.06 [1.14-3.73] (log-skew 1.003x), Obesity cirrhosis OR 8.9 [1.9-38.8] (1.049x), Decompensated mortality OR 2.5 [0.7-9.4] (1.040x), CTP > 8 HR 19.2 [2.3-163.3] (1.009x).",
+        "Check clean p-value controls: Table 1 Comorbidity (0.83 vs Fisher 0.8303), Liver complications (0.007 vs 0.0070), Mortality (0.002 vs 0.0020); Table 2 Gender (0.65 vs 0.6550) and Death (1.00 vs 1.0000); Table 3 Respiratory failure (0.04 vs 0.0398) and HE/SBP (0.03 vs 0.0295)."
+      ],
+      "takeaway": "Clean exact matches elsewhere in the same tables and Results section show the broken rows are isolated calculation and transcription errors rather than an alternative statistical method."
+    }
+  ],
+  "context": {
+    "about": "Hepatologists across 13 Asian countries pooled hospital records during the first wave of COVID-19 to determine how SARS-CoV-2 affects patients with chronic liver disease and cirrhosis. Sarin et al. (2020) reported outcomes for 228 patients (43 with cirrhosis and 185 without) in the APCOLIS study published in Hepatology International and cited 306 times in OpenAlex.",
+    "whatWeChecked": "We checked every categorical 2x2 table, percentage, and patient total across Tables 1, 2, and 3, Figure 1, Supplementary Table 1 (MOESM1.docx), and all reported odds and hazard ratios in the Results prose of the official PMC Version of Record PDF (PMC7334898.1.pdf) and JATS XML (PMC7334898.1.xml).",
+    "whatStillStands": "The core mortality difference between cirrhosis and non-cirrhotic chronic liver disease (7 of 43, or 16.3%, versus 5 of 185, or 2.7%, exact Fisher p = 0.0020) and between decompensated and compensated cirrhosis (6 of 18 versus 1 of 25, exact Fisher p = 0.0154), together with the Child-Turcotte-Pugh survival ratio (HR 19.2, 95% CI 2.3 to 163.3), remain statistically consistent. De-identified patient records are needed to reconcile the conflicting acute liver injury, ICU, complication, and death counts."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/sarin-2020-cirrhosis-covid-liver-tables/",
+  "verdict": "Swapped sex percent turns p = 1.00 into 0.01; ALI tests and HR fail",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Shiv Kumar Sarin, Ashok Choudhury, George K. Lau, Ming-Hua Zheng, Dong Ji, Sherief Abd-Elsalam, Jaeseok Hwang, Xiaolong Qi, Ian Homer Cua, Jeong Ill Suh, Jun Gi Park, Opass Putcharoen, Apichat Kaewdech, Teerha Piratvisuth, Sombat Treeprasertsuk, Sooyoung Park, Salisa Wejnaruemarn, Diana A. Payawal, Oidov Baatarkhuu, Sang Hoon Ahn, Chang Dong Yeo, Uzziel Romar Alonzo, Tserendorj Chinbayar, Imelda M. Loho, Osamu Yokosuka, Wasim Jafri, Soeksiam Tan, Lau Ing Soo, Tawesak Tanwandee, Rino Gani, Lovkesh Anand, Eslam Saber Esmail, Mai Khalaf, Shahinul Alam, Chun-Yu Lin, Wan-Long Chuang, A. S. Soin, Hitendra K. Garg, Kemal Kalista, Badamnachin Batsukh, Hery Djagat Purnomo, Vijay Pal Dara, Pravin Rathi, Mamun Al Mahtab, Akash Shukla, Manoj K. Sharma, Masao Omata",
+    "shortCitation": "Sarin et al. (2020)",
+    "title": "Pre-existing liver disease is associated with poor outcome in patients with SARS CoV2 infection; The APCOLIS Study (APASL COVID-19 Liver Injury Spectrum Study)",
+    "journal": "Hepatology International",
+    "year": 2020,
+    "volume": "14",
+    "pages": "690-700",
+    "publishedDate": "2020-07-04",
+    "doi": "10.1007/s12072-020-10072-8",
+    "pmid": "32623632",
+    "pmcid": "PMC7334898",
+    "citations": 306,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Institute of Liver and Biliary Sciences, New Delhi, India (13-country APCOLIS consortium)",
+    "sampleDesign": "Multinational retrospective cohort of 228 COVID-19 patients with chronic liver disease across 13 Asian countries (43 with cirrhosis, including 18 decompensated and 25 compensated; 185 without cirrhosis)",
+    "software": "SPSS for Student t-tests, Fisher exact tests, Pearson chi-square tests, Kaplan-Meier survival curves, and AUROC analyses",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7334898/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "e53fcdb401b3caf4a7ea27786019cd846d9325dc78f79c95cae0c3dd4a3a5f27",
+    "sourceXmlBytes": 112850
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:01:44.070Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 228,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 306,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3038175434"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 228 citations and 0 linked corrections or retractions, OpenAlex listed 306 citations with is_retracted false, and PubPeer returned 0 comments for DOI 10.1007/s12072-020-10072-8 (positive control DOI 10.1038/nature12373 returned 3 comments). This check covers the official Version of Record PDF (PMC7334898.1.pdf), JATS XML (PMC7334898.1.xml), and MOESM1.docx. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Hepatology International)",
+      "https://doi.org/10.1007/s12072-020-10072-8"
+    ],
+    [
+      "PubMed Central (PMC7334898)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7334898/"
+    ],
+    [
+      "PMC Open Access Version of Record PDF (PMC7334898.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7334898.1/PMC7334898.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7334898.1.pdf": "2ef22539e7f5647378174b38467a05f214b3aab50a09520dfc391249285384bf",
+    "PMC7334898.1.xml": "bcfb9d29cf43a59d5e2c68f4506c0c361fa6cbe49c86df229a71e0627caed894",
+    "MOESM1.docx": "b893d22023dede0528975533dd8633ca663ec12ca9eee17bfa91c6eaa8552933",
+    "comparison.jpg": "c8da82c6e36e9318114f3af92edaad977ef67d061f1a9cd07ec25a8dd50fb0b7",
+    "comparison.mp4": "0565bb1305ecd3ef310fdc2771534b35fee1d543646f04b945d8261de2889d60",
+    "reproduce.py": "464c244848fd9d8aac7b9ad73129b154082767079e83713bae1f3d3cd34afb60"
+  },
+  "tldr": {
+    "summary": "In APCOLIS COVID-19 liver study of 228 patients, Table 1 prints the female share (41.9%) beside 25 of 43 male cirrhosis patients, turning Fisher p = 1.00 into headline p = 0.01. Admission liver injury fails every 2x2 test, Table 3 clashes with Table 1, and Results prints HR 1.4 below CI [2.5, 5.4].",
+    "metrics": [
+      {
+        "value": "58.1% vs 41.9%",
+        "label": "True versus printed male cirrhosis share"
+      },
+      {
+        "value": "0.103 vs <0.001",
+        "label": "Admission liver injury exact versus printed test"
+      },
+      {
+        "value": "1.4 < [2.5, 5.4]",
+        "label": "Mortality hazard ratio below its own interval"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected verbatim entries across Tables 1, 2, 3, and Results from Sarin et al. (2020)",
+    "note": "Reproduced verbatim from Hepatology International (2020) 14:690-700 (PMC7334898.1.pdf pp. 693-697 and MOESM1.docx). Note: Table 2 MAFLD (48 [55.2%] vs 55 [69.6%]) matches 48/87 and 55/79, consistent with missing etiology data, and is not flagged.",
+    "columns": [
+      "Location and Variable",
+      "Group 1 (Printed)",
+      "Group 2 (Printed)",
+      "Printed p / CI",
+      "Exact Check"
+    ],
+    "rows": [
+      [
+        "Table 1: Gender (Male)",
+        "25 (41.9%) of 43",
+        "107 (57.8%) of 185",
+        "p = 0.01",
+        "25/43 = 58.1%, Fisher p = 1.000"
+      ],
+      [
+        "Table 1: ALI at admission",
+        "14 (32.6%) of 43",
+        "37 (20%) of 185",
+        "p < 0.001",
+        "Fisher p = 0.1025 (chi2 0.0751)"
+      ],
+      [
+        "Table 1: ALI new onset",
+        "17 (39.5%) of 43",
+        "13 (7%) of 185",
+        "p = 0.01 (text <0.001)",
+        "Fig. 1 has 60/185 (Fisher 0.3768)"
+      ],
+      [
+        "Table 1: Need of ICU care",
+        "11 (25.6%) of 43",
+        "23 (12.4%) of 185",
+        "p < 0.001",
+        "Fisher p = 0.0539 (chi2 0.0292)"
+      ],
+      [
+        "Table 1: Shortness of breath",
+        "8 (18.6%) of 43",
+        "38 (20.5%) of 185",
+        "p = 0.08",
+        "Fisher p = 1.0000 (chi2 0.7757)"
+      ],
+      [
+        "Table 3: Worsening jaundice",
+        "5 (35.7%) of 14",
+        "5 (17.2%) of 29",
+        "p = 0.02",
+        "Fisher p = 0.2520 (chi2 0.1791)"
+      ],
+      [
+        "Table 3: Worsening ascites",
+        "5 (35.7%) of 14",
+        "5 (17.2%) of 29",
+        "p = 0.02",
+        "Fisher p = 0.2520 (chi2 0.1791)"
+      ],
+      [
+        "Table 3: Need of ICU care",
+        "66 (42.8%) of 14",
+        "1 (3.4%) of 29",
+        "p = 0.001",
+        "66 > 14 (6 + 1 = 7 vs 11 in T1)"
+      ],
+      [
+        "Table 3: Death (cirrhosis)",
+        "6 (42.9%) of 14",
+        "2 (6.9%) of 29",
+        "p = 0.03",
+        "6 + 2 = 8 vs 7 in Table 1 & Suppl"
+      ],
+      [
+        "Results p. 697: AST/ALT > 1.4",
+        "HR = 1.4",
+        "95% CI 2.5 to 5.4",
+        "p = 0.02",
+        "1.4 < 2.5 (midpoint 3.67)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "sarin-2x2-tests",
+      "title": "Check 1: Exact 2x2 tests on failed headline rows versus clean internal controls",
+      "description": "Every failed row disagrees across two-sided Fisher, one-sided Fisher, Pearson chi-square, and Yates chi-square, while clean controls in the same tables match exact Fisher values.",
+      "columns": [
+        "Table and Row",
+        "Counts",
+        "Printed p",
+        "Fisher 2-sided",
+        "Pearson chi2",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1: Gender (Male)",
+            "25/43 vs 107/185",
+            "0.01",
+            "1.0000",
+            "0.9712",
+            "Fail (female % swap)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: ALI at admission",
+            "14/43 vs 37/185",
+            "< 0.001",
+            "0.1025",
+            "0.0751",
+            "Fail (all tests > 0.05)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 / Fig 1: New-onset ALI",
+            "17/43 vs 60/185",
+            "0.01 (<0.001)",
+            "0.3768",
+            "0.3750",
+            "Fail (Table 1 prints 13)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: Steroid",
+            "6/43 vs 11/185",
+            "0.03",
+            "0.1007",
+            "0.0718",
+            "Fail (all tests > 0.05)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3: Worsening jaundice",
+            "5/14 vs 5/29",
+            "0.02",
+            "0.2520",
+            "0.1791",
+            "Fail (all tests > 0.16)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3: Worsening ascites",
+            "5/14 vs 5/29",
+            "0.02",
+            "0.2520",
+            "0.1791",
+            "Fail (all tests > 0.16)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Suppl. Table 1: Liver comp",
+            "8/18 vs 6/25",
+            "0.03",
+            "0.1977",
+            "0.1581",
+            "Fail (all tests > 0.11)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Control: Table 1 Comorbidity",
+            "34/43 vs 150/185",
+            "0.83",
+            "0.8303",
+            "0.7634",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: Table 1 Mortality",
+            "7/43 vs 5/185",
+            "0.002",
+            "0.0020",
+            "0.0003",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: Table 3 Resp. failure",
+            "6/14 vs 3/29",
+            "0.04",
+            "0.0398",
+            "0.0141",
+            "Clean control"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "sarin-cross-table-clashes",
+      "title": "Check 2: Cross-table patient count contradictions across the same 43 cirrhosis patients",
+      "description": "Table 1, Table 3, Figure 1, and Supplementary Table 1 partition the same 43 cirrhosis patients yet report incompatible counts for ICU care, deaths, new-onset ALI, ascites, variceal bleed, and SBP.",
+      "columns": [
+        "Cirrhotic Metric (n = 43)",
+        "Table 1 / Fig. 1",
+        "Table 3 (14 + 29)",
+        "Suppl. Table 1 (18 + 25)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Need of ICU care",
+            "11 (25.6%)",
+            "66 + 1 [6 + 1 = 7]",
+            "8 + 3 = 11"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total deaths",
+            "7 (16.3%)",
+            "6 + 2 = 8",
+            "6 + 1 = 7"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "New-onset in-hospital ALI",
+            "17 (5 + 12 in Fig. 1)",
+            "Not listed separately",
+            "3 + 4 = 7"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Worsening ascites",
+            "Not listed",
+            "5 + 5 = 10",
+            "5 + 1 = 6"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Acute variceal bleed / SBP",
+            "Not listed",
+            "AVB 4 (3 + 1) / SBP 3 (3 + 0)",
+            "AVB 3 (2 + 1) / SBP 5 (4 + 1)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Male count (clean control)",
+            "25 (printed 41.9%)",
+            "6 + 19 = 25",
+            "8 + 17 = 25"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 1 male share swap (cirrhosis n = 43)",
+      "expression": "Male: 25 / 43 = 58.14%   |   Female: 18 / 43 = 41.86%\nFisher exact (25/43 vs 107/185) = 1.0000 (printed p = 0.01)"
+    },
+    {
+      "name": "Hypergeometric two-sided Fisher exact probability",
+      "expression": "P(X = k) = C(n1, k) * C(n2, R - k) / C(n1 + n2, R)\nAdmission ALI (14/43 vs 37/185): p = 0.1025 vs printed < 0.001"
+    },
+    {
+      "name": "Confidence interval enclosure check (Results p. 697)",
+      "expression": "CI_low <= HR <= CI_high,  geo_mid = sqrt(CI_low * CI_high)\nAST/ALT > 1.4: HR = 1.4 < CI_low = 2.5 (midpoint of [2.5, 5.4] = 3.674)"
+    }
+  ],
+  "pythonScript": "import math\ndef fisher2(a, n1, b, n2):\n    r = a + b\n    n = n1 + n2\n    p_obs = math.comb(n1, a) * math.comb(n2, b) / math.comb(n, r)\n    lo, hi = max(0, r - n2), min(n1, r)\n    return sum(math.comb(n1, k) * math.comb(n2, r - k) / math.comb(n, r) for k in range(lo, hi + 1) if math.comb(n1, k) * math.comb(n2, r - k) / math.comb(n, r) <= p_obs * (1.0 + 1e-12))\ndef chi2_p(a, n1, b, n2):\n    c, d = n1 - a, n2 - b\n    n = n1 + n2\n    x2 = n * (a * d - b * c) ** 2 / (n1 * n2 * (a + b) * (c + d))\n    return math.erfc(math.sqrt(x2) / math.sqrt(2.0))\nROWS = [\n    ('T1 Male (25/43)', 25, 43, 107, 185, '0.01'),\n    ('T1 Male if 18/43', 18, 43, 107, 185, '0.01'),\n    ('T1 Admission ALI', 14, 43, 37, 185, '<0.001'),\n    ('T1/Fig1 New ALI', 17, 43, 60, 185, '0.01'),\n    ('T1 Steroid', 6, 43, 11, 185, '0.03'),\n    ('T3 Jaundice/Asc', 5, 14, 5, 29, '0.02'),\n    ('Suppl Liver comp', 8, 18, 6, 25, '0.03'),\n    ('Ctrl T1 Comorb', 34, 43, 150, 185, '0.83'),\n    ('Ctrl T1 Mort', 7, 43, 5, 185, '0.002'),\n    ('Ctrl T3 RespFail', 6, 14, 3, 29, '0.04'),\n]\nfor name, a, n1, b, n2, pub in ROWS:\n    print(f'{name:18s} {a}/{n1} ({100*a/n1:4.1f}%) vs {b}/{n2} ({100*b/n2:4.1f}%)  Fisher={fisher2(a,n1,b,n2):.4f}  chi2={chi2_p(a,n1,b,n2):.4f}  pub={pub}')\nhr, lo, hi = 1.4, 2.5, 5.4\nassert hr < lo\nprint(f'Results HR={hr} < CI [{lo}, {hi}] (geo_mid={math.sqrt(lo*hi):.3f}); Table 3 ICU=66>14; Deaths 6+2=8 vs 7')",
+  "pythonVerificationStdout": "T1 Male (25/43)    25/43 (58.1%) vs 107/185 (57.8%)  Fisher=1.0000  chi2=0.9712  pub=0.01\nT1 Male if 18/43   18/43 (41.9%) vs 107/185 (57.8%)  Fisher=0.0633  chi2=0.0579  pub=0.01\nT1 Admission ALI   14/43 (32.6%) vs 37/185 (20.0%)  Fisher=0.1025  chi2=0.0751  pub=<0.001\nT1/Fig1 New ALI    17/43 (39.5%) vs 60/185 (32.4%)  Fisher=0.3768  chi2=0.3750  pub=0.01\nT1 Steroid         6/43 (14.0%) vs 11/185 ( 5.9%)  Fisher=0.1007  chi2=0.0718  pub=0.03\nT3 Jaundice/Asc    5/14 (35.7%) vs 5/29 (17.2%)  Fisher=0.2520  chi2=0.1791  pub=0.02\nSuppl Liver comp   8/18 (44.4%) vs 6/25 (24.0%)  Fisher=0.1977  chi2=0.1581  pub=0.03\nCtrl T1 Comorb     34/43 (79.1%) vs 150/185 (81.1%)  Fisher=0.8303  chi2=0.7634  pub=0.83\nCtrl T1 Mort       7/43 (16.3%) vs 5/185 ( 2.7%)  Fisher=0.0020  chi2=0.0003  pub=0.002\nCtrl T3 RespFail   6/14 (42.9%) vs 3/29 (10.3%)  Fisher=0.0398  chi2=0.0141  pub=0.04\nResults HR=1.4 < CI [2.5, 5.4] (geo_mid=3.674); Table 3 ICU=66>14; Deaths 6+2=8 vs 7"
+}

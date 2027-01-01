@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 276,
-    "paperCases": 252,
+    "totalCases": 286,
+    "paperCases": 262,
     "softwareCases": 24,
-    "p0Cases": 70,
-    "p1Cases": 134,
+    "p0Cases": 79,
+    "p1Cases": 135,
     "p2Cases": 71,
     "p3Cases": 1,
-    "withOpenScript": 276,
-    "withExactCoordinates": 272,
-    "withStamps": 252,
+    "withOpenScript": 286,
+    "withExactCoordinates": 282,
+    "withStamps": 262,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -61335,6 +61335,2798 @@
           "detail": "none",
           "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
           "date": "2027-01-01T12:55:40.156437+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-5F51046E",
+      "type": "paper",
+      "slug": "akther-2022-covid-vaccine-pls-raw-data-mismatch",
+      "publicSlug": "akther-2022-covid-vaccine-pls-raw-data-mismatch",
+      "canonicalUrl": "https://bunsen.science/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/",
+      "aliases": [
+        "/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/"
+      ],
+      "doi": "10.1371/journal.pone.0261869",
+      "pmcid": "PMC8754289",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pone.0261869",
+          "pmcid": "PMC8754289",
+          "pmid": "35020764",
+          "shortCitation": "Akther & Nur (2022)",
+          "title": "A model of factors influencing COVID-19 vaccine acceptance: A synthesis of the theory of reasoned action, conspiracy theory belief, awareness, perceived usefulness, and perceived ease of use",
+          "journal": "PLOS ONE",
+          "year": 2022,
+          "citations": 159,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8754289/",
+            "https://pubmed.ncbi.nlm.nih.gov/35020764/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+      "summary": "Akther and Nur (2022) report that conspiracy beliefs and public awareness strongly shape COVID-19 vaccine acceptance among 351 university students in Bangladesh. Re-running SmartPLS on the published CSV reproduces seven standard control paths to three decimals, yet turns all five conspiracy and awareness paths null and cuts subjective-norm variance explained nearly eightfold.",
+      "claimRevisionHash": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "S1_Data.csv (N = 351) vs Table 4 (p. 12)",
+            "Table 4, p. 12 (internal PDF arithmetic)",
+            "Table 3, p. 12 vs S1_Data.csv",
+            "Table 5, p. 13 vs S1_Data.csv"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "PLS-SEM bootstrap T statistic identity",
+            "Composite Reliability (CR) and Average Variance Extracted (AVE)",
+            "Two-tailed normal p-value for Table 4 H2 and H3"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 159,
+          "citationsPerYear": 31.8
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.291,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (159 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+              "artifactType": "jats-xml",
+              "location": "S1_Data.csv (N = 351) vs Table 4 (p. 12)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+              "artifactType": "jats-xml",
+              "location": "Table 4, p. 12 (internal PDF arithmetic)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+              "artifactType": "jats-xml",
+              "location": "Table 3, p. 12 vs S1_Data.csv",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+              "artifactType": "jats-xml",
+              "location": "Table 5, p. 13 vs S1_Data.csv",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 5",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data.",
+          "whatStillStands": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+        "location": "S1_Data.csv (N = 351) vs Table 4 (p. 12); Table 4, p. 12 (internal PDF arithmetic); Table 3, p. 12 vs S1_Data.csv; Table 5, p. 13 vs S1_Data.csv",
+        "whatStillStands": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8754289/fullTextXML",
+            "sha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e"
+          },
+          {
+            "name": "10.1371_journal.pone.0261869.pdf",
+            "url": null,
+            "sha256": "1b3f8e4e8e655e59c96cd7a4e7397a9759305734829e6f70209cee8d4c61f0d4"
+          },
+          {
+            "name": "PMC8754289.xml",
+            "url": null,
+            "sha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e"
+          },
+          {
+            "name": "S1_Data.csv",
+            "url": null,
+            "sha256": "99856409c0099129b98dacd7f7a2e81d19802a979682776dedf4130193351b1a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "56c529726d7f09ec6c92f8926919c42924ce21aaa80ce2d74d43ba02bf090ff1"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "8bd4087f9ffb5672bb833ec04d74b3a525304f60ea7e439218bb3291d766c998"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "682eb0c31f2660a2be556f7f3aa99a5b3781e7f52c79e5b2b6f2cfe6b296e301"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5F51046E/a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5F51046E/a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "c1a7b88fa36141022c2289eaa29d5d3d98edd1c358c874f5c34f367edaa1a7e2",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-5F51046E/a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7/proof.zip",
+        "sha256": "c1f100593d6b1bbe484b1c5ad74b57512b3addd9be35e2b259bfa10f33eee3b2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+          "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+          "date": "2027-01-01T14:03:32.860615+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+          "date": "2027-01-01T14:03:32.860615+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+          "date": "2027-01-01T14:03:32.860615+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-7DA897D8",
+      "type": "paper",
+      "slug": "al-alshaikh-2024-heart-disease-cat-repo",
+      "publicSlug": "al-alshaikh-2024-heart-disease-cat-repo",
+      "canonicalUrl": "https://bunsen.science/audits/al-alshaikh-2024-heart-disease-cat-repo/",
+      "aliases": [
+        "/audits/al-alshaikh-2024-heart-disease-cat-repo/"
+      ],
+      "doi": "10.1038/s41598-024-58489-7",
+      "pmcid": "PMC10991287",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41598-024-58489-7",
+          "pmcid": "PMC10991287",
+          "pmid": "38570582",
+          "shortCitation": "Al-Alshaikh et al. (2024)",
+          "title": "Comprehensive evaluation and performance analysis of machine learning in heart disease prediction",
+          "journal": "Scientific Reports",
+          "year": 2024,
+          "citations": 194,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC10991287/",
+            "https://pubmed.ncbi.nlm.nih.gov/38570582/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "Impossible F1 and cat-image repo in Scientific Reports",
+      "summary": "Al-Alshaikh et al. (2024) propose ML-HDPM for heart disease prediction. Their printed training F-score of 91.5% sits below both 94.8% precision and 96.2% recall, where the harmonic mean must be 95.5%. False positive rate plus specificity misses 100% in both splits, and the linked GitHub repo embeds an unrunnable cat-image tutorial.",
+      "claimRevisionHash": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
+            "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
+            "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
+            "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Harmonic mean bound on training F1 (ML-HDPM)",
+            "Negative-class complement identity (FPR + Specificity = 100%)",
+            "Mutually incompatible implied positive prevalence"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 194,
+          "citationsPerYear": 64.7
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.386,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Impossible F1 and cat-image repo in Scientific Reports",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (194 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/al-alshaikh-2024-heart-disease-cat-repo/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+          "whatStillStands": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Impossible F1 and cat-image repo in Scientific Reports",
+        "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10; Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11; Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11; Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+        "whatStillStands": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10991287&retmode=xml",
+            "sha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f"
+          },
+          {
+            "name": "s41598-024-58489-7.pdf",
+            "url": null,
+            "sha256": "6374996972525d240907f639931ab866346431fe754178eb5484810fc1695e19"
+          },
+          {
+            "name": "PMC10991287.xml",
+            "url": null,
+            "sha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f"
+          },
+          {
+            "name": "Main.py",
+            "url": null,
+            "sha256": "da41f49e2be877b91a25ebb73fdbd7ffe69e8f0dc5eb541427a0f9263b0862b8"
+          },
+          {
+            "name": "AHHOM.py",
+            "url": null,
+            "sha256": "e46c4cc7cba1d12771f56e308b196aa87da88cb81194b7e8f4ffead2207b91d2"
+          },
+          {
+            "name": "Smote.py",
+            "url": null,
+            "sha256": "c7ba8942838950911bce50a1830c48d76134c33ac725866b7ea6e3c735e7d2c7"
+          },
+          {
+            "name": "classimbalance.py",
+            "url": null,
+            "sha256": "407ac7633b1016ba675266e19023ef1e3f4ce03f3d3a449981b0963689e4d022"
+          },
+          {
+            "name": "heart.csv",
+            "url": null,
+            "sha256": "948420b084d8a3a0ca42b8419fce9aee175879e43f8aedf712377899a67aa49b"
+          },
+          {
+            "name": "NOTEEVENTS.csv",
+            "url": null,
+            "sha256": "b696fe64cdf1026c1b4c996130c0631e6bc76f0811819887703ffdc2f8909cbb"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "f0e528daf41e8b9e8841fa852f2ee83ea896333548cfb8984ac3f1ec09a24fa2"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "2f78e187f01abe70813a7f4cd8f83bc14e8b6e0a75661dd142890a77c084c999"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "214b31b6f7b536fe7f16702ad525c4642af1164bd75648a8bdba88e5fe5f3584"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "5c13da43b557c6eb0a327c06634a62ebb620b2ec36d43ae4c5450b61397d74cb",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-7DA897D8/8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95/proof.zip",
+        "sha256": "9a8595c531812b4f29f8207d65c59de10d59f5ffc12ca97bd012da5ff525f15c"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Impossible F1 and cat-image repo in Scientific Reports",
+          "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+          "date": "2027-01-01T14:03:32.862907+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+          "date": "2027-01-01T14:03:32.862907+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+          "date": "2027-01-01T14:03:32.862907+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-8FEC089D",
+      "type": "paper",
+      "slug": "bai-2022-long-covid-or-ci-contradictions",
+      "publicSlug": "bai-2022-long-covid-or-ci-contradictions",
+      "canonicalUrl": "https://bunsen.science/audits/bai-2022-long-covid-or-ci-contradictions/",
+      "aliases": [
+        "/audits/bai-2022-long-covid-or-ci-contradictions/"
+      ],
+      "doi": "10.1016/j.cmi.2021.11.002",
+      "pmcid": "PMC8575536",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.cmi.2021.11.002",
+          "pmcid": "PMC8575536",
+          "pmid": "34763058",
+          "shortCitation": "Bai et al. (2022)",
+          "title": "Female gender is associated with long COVID syndrome: a prospective cohort study",
+          "journal": "Clinical Microbiology and Infection",
+          "year": 2022,
+          "citations": 756,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8575536/",
+            "https://pubmed.ncbi.nlm.nih.gov/34763058/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "Long COVID Table 4 prints ORs outside CIs and flips O2 sign",
+      "summary": "Table 4 of Bai et al. (2022) prints two odds ratios strictly outside their own 95% confidence intervals, flips univariable oxygen-therapy odds from 1.35 down to 0.67 while violating the No-O2 variance floor, and prints p = 0.44 next to adjusted O2 CI [0.19, 0.82]. Six other univariable rows match Table 1 exactly.",
+      "claimRevisionHash": "d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact 2x2 univariable odds ratio and Woolf 95% CI",
+            "Reference-group variance floor for No O2 (22 LC, 13 No LC)",
+            "Implied two-sided Wald p from symmetric log 95% CI"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 756,
+          "citationsPerYear": 151.2
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.685,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Long COVID Table 4 prints ORs outside CIs and flips O2 sign",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (756 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/bai-2022-long-covid-or-ci-contradictions/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d917b9b868cbb60d7438c3c2acf9f956b53346683b9e701ac78083ddaec2e014",
+              "artifactType": "jats-xml",
+              "location": "Table 4, p. 611.e15",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d917b9b868cbb60d7438c3c2acf9f956b53346683b9e701ac78083ddaec2e014",
+              "artifactType": "jats-xml",
+              "location": "Table 1 p. 611.e12 and Table 4 p. 611.e15",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d917b9b868cbb60d7438c3c2acf9f956b53346683b9e701ac78083ddaec2e014",
+              "artifactType": "jats-xml",
+              "location": "Table 4 Multivariable column, Abstract, and Discussion",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d917b9b868cbb60d7438c3c2acf9f956b53346683b9e701ac78083ddaec2e014",
+              "artifactType": "jats-xml",
+              "location": "Table 1 p. 611.e12 and Table 4 p. 611.e15",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All six non-oxygen categorical univariable controls in Table 4 match Table 1 counts within 0.01 rounding: Female sex (OR 2.78 [1.68, 4.62], AOR 3.32 [1.78, 6.17], p < 0.0001), Comorbidities (1.35 [0.86, 2.11]), all three Smoking rows (0.13, 0.61, 0.36), and BMI Unknown univariable (0.29 [0.096, 0.91]). The headline female sex association reproduces cleanly from Table 1; what breaks is the acute-severity (oxygen therapy) and BMI reporting behind the null severity conclusion. Releasing the STATA 14.0 regression output would settle the adjusted oxygen and BMI terms.",
+          "whatStillStands": "All six non-oxygen categorical univariable controls in Table 4 match Table 1 counts within 0.01 rounding: Female sex (OR 2.78 [1.68, 4.62], AOR 3.32 [1.78, 6.17], p < 0.0001), Comorbidities (1.35 [0.86, 2.11]), all three Smoking rows (0.13, 0.61, 0.36), and BMI Unknown univariable (0.29 [0.096, 0.91]). The headline female sex association reproduces cleanly from Table 1; what breaks is the acute-severity (oxygen therapy) and BMI reporting behind the null severity conclusion. Releasing the STATA 14.0 regression output would settle the adjusted oxygen and BMI terms.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Long COVID Table 4 prints ORs outside CIs and flips O2 sign",
+        "location": "Table 4, p. 611.e15; Table 1 p. 611.e12 and Table 4 p. 611.e15; Table 4 Multivariable column, Abstract, and Discussion; Table 1 p. 611.e12 and Table 4 p. 611.e15",
+        "whatStillStands": "All six non-oxygen categorical univariable controls in Table 4 match Table 1 counts within 0.01 rounding: Female sex (OR 2.78 [1.68, 4.62], AOR 3.32 [1.78, 6.17], p < 0.0001), Comorbidities (1.35 [0.86, 2.11]), all three Smoking rows (0.13, 0.61, 0.36), and BMI Unknown univariable (0.29 [0.096, 0.91]). The headline female sex association reproduces cleanly from Table 1; what breaks is the acute-severity (oxygen therapy) and BMI reporting behind the null severity conclusion. Releasing the STATA 14.0 regression output would settle the adjusted oxygen and BMI terms.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8575536/fullTextXML",
+            "sha256": "d917b9b868cbb60d7438c3c2acf9f956b53346683b9e701ac78083ddaec2e014"
+          },
+          {
+            "name": "PMC8575536.xml",
+            "url": null,
+            "sha256": "ff1ca2909eb093cfa0818f4e878d3427778e603d6ebc862cbfeec4d54a1a517e"
+          },
+          {
+            "name": "PMC8575536_vor.pdf",
+            "url": null,
+            "sha256": "8a2979e2b2366628087cf75fc176bc9062e584e22a828c6e5376ba2ccd6efd52"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "4c592511c4269b1532deb883d30145b4a58c0bbb0150b361a3d1a874e1597641"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3530a41c8ac0e01f4e60e854007319f09cf67268d194b328af18b8dc6b1d9a51"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "b07132f64cd98ba5ebec80cb54d01e3f244c8c7b111d3fa682e570826718bcb3"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-8FEC089D/d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-8FEC089D/d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "55ae0e0a53ed654d3dd05f617fbf4ed28197225fe10bc469d82f7e428d25a16b",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-8FEC089D/d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7/proof.zip",
+        "sha256": "cc1870307c0611e101423a091231ff5fba3203c149ea9f83b8bc17cd10d4c8ed"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Long COVID Table 4 prints ORs outside CIs and flips O2 sign",
+          "revision": "d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7",
+          "date": "2027-01-01T14:03:32.865043+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7",
+          "date": "2027-01-01T14:03:32.865043+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7",
+          "date": "2027-01-01T14:03:32.865043+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-438C43BC",
+      "type": "paper",
+      "slug": "hussain-2021-corodet-impossible-metrics",
+      "publicSlug": "hussain-2021-corodet-impossible-metrics",
+      "canonicalUrl": "https://bunsen.science/audits/hussain-2021-corodet-impossible-metrics/",
+      "aliases": [
+        "/audits/hussain-2021-corodet-impossible-metrics/"
+      ],
+      "doi": "10.1016/j.chaos.2020.110495",
+      "pmcid": "PMC7682527",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.chaos.2020.110495",
+          "pmcid": "PMC7682527",
+          "pmid": "33250589",
+          "shortCitation": "Hussain et al. (2021)",
+          "title": "CoroDet: A deep learning based classification for COVID-19 detection using chest X-ray images",
+          "journal": "Chaos, Solitons, and Fractals",
+          "year": 2021,
+          "citations": 522,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7682527/",
+            "https://pubmed.ncbi.nlm.nih.gov/33250589/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "CoroDet breaks binary accuracy, F1 math, and CNN shapes",
+      "summary": "Hussain et al. (2021) claim 99.1% two-class COVID-19 X-ray accuracy for CoroDet. Four of six Table 8 binary rows place Accuracy above both Sensitivity and Specificity (up to +7.4 points), five of nine class rows break F1 <= H(P, R), confusion matrices mismatch stated counts, and Table 5 grows after pooling.",
+      "claimRevisionHash": "039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Unconditional binary Accuracy bracket",
+            "Concave Jensen ceiling for fold-averaged F1",
+            "Table 5 Flatten and Dense_1 parameter count"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 522,
+          "citationsPerYear": 87
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.575,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "CoroDet breaks binary accuracy, F1 math, and CNN shapes",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (522 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/hussain-2021-corodet-impossible-metrics/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+              "artifactType": "jats-xml",
+              "location": "Table 8 (p. 9)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 8",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+              "artifactType": "jats-xml",
+              "location": "Tables 7, 8, 9, 10, and 11 (pp. 9 to 10)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+              "artifactType": "jats-xml",
+              "location": "Tables 9, 10, 11, 12, and 13 (pp. 9 to 11)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+              "artifactType": "jats-xml",
+              "location": "Figures 7, 8, 9, and 10 (pp. 8 to 10) vs Tables 2 to 4 and 6 to 8",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+              "artifactType": "jats-xml",
+              "location": "Table 5 (p. 6) and clean controls in Tables 1 to 4 and 6 to 8",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 5",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Dataset inventory sums in Tables 1 through 4 are internally consistent (7,390 total COVID-R images; 2,100 four-class; 2,100 three-class; 1,300 two-class) and match Table 12. All 18 five-fold Average cells in Tables 6, 7, and 8 equal exact arithmetic means of Folds 1 through 5, and clinician radiological readings of four sample X-rays in Figures 12 to 15 are separate from the benchmark tables. Releasing the Keras model code, fold splits, and raw test predictions would establish CoroDet's true diagnostic performance.",
+          "whatStillStands": "Dataset inventory sums in Tables 1 through 4 are internally consistent (7,390 total COVID-R images; 2,100 four-class; 2,100 three-class; 1,300 two-class) and match Table 12. All 18 five-fold Average cells in Tables 6, 7, and 8 equal exact arithmetic means of Folds 1 through 5, and clinician radiological readings of four sample X-rays in Figures 12 to 15 are separate from the benchmark tables. Releasing the Keras model code, fold splits, and raw test predictions would establish CoroDet's true diagnostic performance.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "CoroDet breaks binary accuracy, F1 math, and CNN shapes",
+        "location": "Table 8 (p. 9); Tables 7, 8, 9, 10, and 11 (pp. 9 to 10); Tables 9, 10, 11, 12, and 13 (pp. 9 to 11); Figures 7, 8, 9, and 10 (pp. 8 to 10) vs Tables 2 to 4 and 6 to 8; Table 5 (p. 6) and clean controls in Tables 1 to 4 and 6 to 8",
+        "whatStillStands": "Dataset inventory sums in Tables 1 through 4 are internally consistent (7,390 total COVID-R images; 2,100 four-class; 2,100 three-class; 1,300 two-class) and match Table 12. All 18 five-fold Average cells in Tables 6, 7, and 8 equal exact arithmetic means of Folds 1 through 5, and clinician radiological readings of four sample X-rays in Figures 12 to 15 are separate from the benchmark tables. Releasing the Keras model code, fold splits, and raw test predictions would establish CoroDet's true diagnostic performance.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7682527/fullTextXML",
+            "sha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b"
+          },
+          {
+            "name": "PMC7682527.1.pdf",
+            "url": null,
+            "sha256": "dcff4ab9f3ae035cf5017866dbc692f0097d75ccbab4ef3cd9d7bced84c73ae5"
+          },
+          {
+            "name": "PMC7682527.1.xml",
+            "url": null,
+            "sha256": "705ca8b2880837f2314d39a5ecbecbc5533e767f554c54e9e1de7cccd2d74c74"
+          },
+          {
+            "name": "PMC7682527.xml",
+            "url": null,
+            "sha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "82bf067efb988857e2b15bb764ce3c7b668ca6ecf1e459b9df34602e57c2a8f8"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "17a430baac4e6c9f47b3deb9be9f7d28707511661d4d3681ba9ba236a7847696"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "cc5c55e69cc92586cd95126727ef4ed60fb1ba2e4044e74851a8b125adecbc95"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-438C43BC/039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-438C43BC/039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "fad4ec2d5beb233448bd12f7ceeaf738195102ad52bbd4f9c351dedc480ca7a3",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-438C43BC/039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec/proof.zip",
+        "sha256": "f0eef58071dcbdd55e493ee5a2b344a8e419f745c65eff853cb88e762011a754"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "CoroDet breaks binary accuracy, F1 math, and CNN shapes",
+          "revision": "039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec",
+          "date": "2027-01-01T14:03:32.867004+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec",
+          "date": "2027-01-01T14:03:32.867004+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec",
+          "date": "2027-01-01T14:03:32.867004+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-9F61245D",
+      "type": "paper",
+      "slug": "li-2020-elderly-covid-nutrition-tables",
+      "publicSlug": "li-2020-elderly-covid-nutrition-tables",
+      "canonicalUrl": "https://bunsen.science/audits/li-2020-elderly-covid-nutrition-tables/",
+      "aliases": [
+        "/audits/li-2020-elderly-covid-nutrition-tables/"
+      ],
+      "doi": "10.1038/s41430-020-0642-3",
+      "pmcid": "PMC7175450",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41430-020-0642-3",
+          "pmcid": "PMC7175450",
+          "pmid": "32322046",
+          "shortCitation": "Li et al. (2020)",
+          "title": "Prevalence of malnutrition and analysis of related factors in elderly patients with COVID-19 in Wuhan, China",
+          "journal": "European Journal of Clinical Nutrition",
+          "year": 2020,
+          "citations": 390,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7175450/",
+            "https://pubmed.ncbi.nlm.nih.gov/32322046/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+      "summary": "In a Nature Portfolio study of 182 elderly COVID-19 patients, all 9 Table 1 pooled means and standard deviations contradict their three subgroup columns. All 9 ANOVAs, all 6 chi-square tests, and all 3 Table 2 logistic regressions also fail exact formulas, with diabetes crossing above p = 0.05.",
+      "claimRevisionHash": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact pooled mean and SD from subgroup summaries (n = 36, 50, 96)",
+            "One-way ANOVA F-statistic (df1 = 2, df2 = 179)",
+            "Exact 2x3 Pearson chi-square and df = 2 survival function",
+            "Covariate-invariant logistic regression identities (Table 2)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 390,
+          "citationsPerYear": 55.7
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.487,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (390 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/li-2020-elderly-covid-nutrition-tables/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+              "artifactType": "jats-xml",
+              "location": "Table 1, Results (PDF p. 873)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+              "artifactType": "jats-xml",
+              "location": "Table 1, Results (PDF p. 873)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+              "artifactType": "jats-xml",
+              "location": "Table 1, Results (PDF p. 873)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+              "artifactType": "jats-xml",
+              "location": "Table 2, Results (PDF p. 873)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Figure 1 enrollment arithmetic (435 minus 253 excluded equals 182), the three subgroup counts (36 non-malnourished, 50 at risk, and 96 malnourished), sex totals (65 male, 117 female), and all 20 categorical percentages in Table 1 match exact integer ratios. Releasing de-identified patient data and SPSS scripts is required to verify every continuous summary, hypothesis test, and multivariable odds ratio.",
+          "whatStillStands": "Figure 1 enrollment arithmetic (435 minus 253 excluded equals 182), the three subgroup counts (36 non-malnourished, 50 at risk, and 96 malnourished), sex totals (65 male, 117 female), and all 20 categorical percentages in Table 1 match exact integer ratios. Releasing de-identified patient data and SPSS scripts is required to verify every continuous summary, hypothesis test, and multivariable odds ratio.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+        "location": "Table 1, Results (PDF p. 873); Table 1, Results (PDF p. 873); Table 1, Results (PDF p. 873); Table 2, Results (PDF p. 873)",
+        "whatStillStands": "Figure 1 enrollment arithmetic (435 minus 253 excluded equals 182), the three subgroup counts (36 non-malnourished, 50 at risk, and 96 malnourished), sex totals (65 male, 117 female), and all 20 categorical percentages in Table 1 match exact integer ratios. Releasing de-identified patient data and SPSS scripts is required to verify every continuous summary, hypothesis test, and multivariable odds ratio.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7175450/fullTextXML",
+            "sha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990"
+          },
+          {
+            "name": "PMC7175450.1.pdf",
+            "url": null,
+            "sha256": "c866f675c7fe5a757af5121b38f42cc02f9a37b932fb11bdba618e3c39c279b1"
+          },
+          {
+            "name": "PMC7175450.1.xml",
+            "url": null,
+            "sha256": "6495ab3d806793325b6b8d660373c05b4e4305920631f40829d980819d725356"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "eebfbbca48aa5217a3fc203bf6fbf79615c660ef4a019736df037d3ac1f730e5"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "66baf418773dd6163fa1aa78d8d044cfdb42373081d6c3551c15b7b4ce98b559"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "8b0c91122729735f4867e97b0001751a2ab95551415fc3fee23b04e802727627"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-9F61245D/a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-9F61245D/a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "acb47560fd55c5184a3b11b0dcfc9f6d4590677e5a671c54f37899a4aa223b88",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-9F61245D/a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a/proof.zip",
+        "sha256": "cdcde5d62374ade8db53d32fbc6766946b26b89ec99c5ca3c6160c11717ca0fe"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+          "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+          "date": "2027-01-01T14:03:32.868910+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+          "date": "2027-01-01T14:03:32.868910+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+          "date": "2027-01-01T14:03:32.868910+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-00B2FE9B",
+      "type": "paper",
+      "slug": "lu-2020-co2-catalyst-scaled-curves",
+      "publicSlug": "lu-2020-co2-catalyst-scaled-curves",
+      "canonicalUrl": "https://bunsen.science/audits/lu-2020-co2-catalyst-scaled-curves/",
+      "aliases": [
+        "/audits/lu-2020-co2-catalyst-scaled-curves/"
+      ],
+      "doi": "10.1038/s41467-020-18944-1",
+      "pmcid": "PMC7560743",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-020-18944-1",
+          "pmcid": "PMC7560743",
+          "pmid": "33057004",
+          "shortCitation": "Lu et al. (2020)",
+          "title": "Rationally designed transition metal hydroxide nanosheet arrays on graphene for artificial CO2 reduction",
+          "journal": "Nature Communications",
+          "year": 2020,
+          "citations": 386,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7560743/",
+            "https://pubmed.ncbi.nlm.nih.gov/33057004/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "workbook-duplication",
+      "headline": "Exact scaling links curves in a Nature Comms CO2 study",
+      "summary": "A cited Nature Communications study grows nickel hydroxide nanosheets on graphene for solar CO2 reduction. In the Source Data workbook, Main Fig. 4e impedance curves scale by exact rational ratios, bare graphene matches Co(OH)2-10%GR bit-for-bit, four CO2-TPD curves collapse to one trace, and six XRD scans shift by exact 1,400-count steps.",
+      "claimRevisionHash": "eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Main Figure 4e (41467_2020_18944_MOESM2_ESM.xlsx, sheet 'Figure 4e', cols D/E vs H/I, rows 4 to 64)",
+            "Main Figure 4e (cols J/K) vs Supplementary Figure 24c (cols F/G, rows 4 to 64)",
+            "Supplementary Figures 24b (cols C to F, rows 5 to 887) and 22 (cols C to F, rows 8 to 890)",
+            "Supplementary Figure 17b (sheet 'Figure S17b', cols E to J, rows 3 to 3753)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Main Fig. 4e EIS exact rational scaling (n = 61)",
+            "Supp Figs. 24b & 22 CO2-TPD exact scaling (n = 883)",
+            "Supp Fig. 17b Cu(OH)2-GR XRD exact offsets (n = 3,751)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 386,
+          "citationsPerYear": 55.1
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.142,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Exact scaling links curves in a Nature Comms CO2 study",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (386 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/lu-2020-co2-catalyst-scaled-curves/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "1fffc83bc714e6c8fd5fbe5259b3a09abb1966052f0a5d64bfb6fcffe9a05f8d",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 4e (41467_2020_18944_MOESM2_ESM.xlsx, sheet 'Figure 4e', cols D/E vs H/I, rows 4 to 64)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 4e"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "1fffc83bc714e6c8fd5fbe5259b3a09abb1966052f0a5d64bfb6fcffe9a05f8d",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 4e (cols J/K) vs Supplementary Figure 24c (cols F/G, rows 4 to 64)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 4e"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "1fffc83bc714e6c8fd5fbe5259b3a09abb1966052f0a5d64bfb6fcffe9a05f8d",
+              "artifactType": "jats-xml",
+              "location": "Supplementary Figures 24b (cols C to F, rows 5 to 887) and 22 (cols C to F, rows 8 to 890)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "1fffc83bc714e6c8fd5fbe5259b3a09abb1966052f0a5d64bfb6fcffe9a05f8d",
+              "artifactType": "jats-xml",
+              "location": "Supplementary Figure 17b (sheet 'Figure S17b', cols E to J, rows 3 to 3753)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Supplementary Figure 17b"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Main Figure 2a XRD patterns for Ni(OH)2-GR, Figure 3 CO2 photoreduction yields and 13CO isotope mass spectra, Figure 4c photoluminescence spectra, Supplementary Figure 19 post-reaction XRD, and Supplementary Figures 17a and 17c XRD did not show linear scaling in this audit. Raw instrument exports for Fig. 4e, Fig. S24b, Fig. S24c, Fig. S22, and Fig. S17b are needed to verify the mechanistic comparisons.",
+          "whatStillStands": "Main Figure 2a XRD patterns for Ni(OH)2-GR, Figure 3 CO2 photoreduction yields and 13CO isotope mass spectra, Figure 4c photoluminescence spectra, Supplementary Figure 19 post-reaction XRD, and Supplementary Figures 17a and 17c XRD did not show linear scaling in this audit. Raw instrument exports for Fig. 4e, Fig. S24b, Fig. S24c, Fig. S22, and Fig. S17b are needed to verify the mechanistic comparisons.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Exact scaling links curves in a Nature Comms CO2 study",
+        "location": "Main Figure 4e (41467_2020_18944_MOESM2_ESM.xlsx, sheet 'Figure 4e', cols D/E vs H/I, rows 4 to 64); Main Figure 4e (cols J/K) vs Supplementary Figure 24c (cols F/G, rows 4 to 64); Supplementary Figures 24b (cols C to F, rows 5 to 887) and 22 (cols C to F, rows 8 to 890); Supplementary Figure 17b (sheet 'Figure S17b', cols E to J, rows 3 to 3753)",
+        "whatStillStands": "Main Figure 2a XRD patterns for Ni(OH)2-GR, Figure 3 CO2 photoreduction yields and 13CO isotope mass spectra, Figure 4c photoluminescence spectra, Supplementary Figure 19 post-reaction XRD, and Supplementary Figures 17a and 17c XRD did not show linear scaling in this audit. Raw instrument exports for Fig. 4e, Fig. S24b, Fig. S24c, Fig. S22, and Fig. S17b are needed to verify the mechanistic comparisons.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7560743/fullTextXML",
+            "sha256": "1fffc83bc714e6c8fd5fbe5259b3a09abb1966052f0a5d64bfb6fcffe9a05f8d"
+          },
+          {
+            "name": "41467_2020_18944_MOESM2_ESM.xlsx",
+            "url": null,
+            "sha256": "ba497cccb48eb6fa9fbed35b3b5f406d83dbe3bea5b195bbfd8725647ab7dfd7"
+          },
+          {
+            "name": "s41467-020-18944-1.pdf",
+            "url": null,
+            "sha256": "a17a998b69e73fa31b0b83c1f1a305bf48c9df5610bccac95dd7647654fdbf78"
+          },
+          {
+            "name": "41467_2020_18944_MOESM1_ESM.pdf",
+            "url": null,
+            "sha256": "0d2fafbedcd941db1abca933f0469f7fc440aa3e26f1218c0ace57c242d31297"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "e9085c0399fa0cc56321e07927b61f78b6043ad0779f336f5e8d45ff8dda8b27"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "2b45e1ccf39b22971ce56f2f1891d4f02f65a600b3134d2b385c204bc4b385c8"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "61e9e867df72408806f4e6cb135e54c82cb75f54d32112dab738b74db535ee05"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-00B2FE9B/eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-00B2FE9B/eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "0f3c80f9b8fb32d44ebfaacbc0acbcebe4023f25a20cf41111115e759263e4b5",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-00B2FE9B/eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60/proof.zip",
+        "sha256": "d11e449c581c45f2e1d5fbda6f187959cfd1dc90b32a56cc6dee79e2a2575b95"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Exact scaling links curves in a Nature Comms CO2 study",
+          "revision": "eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60",
+          "date": "2027-01-01T14:03:32.870698+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60",
+          "date": "2027-01-01T14:03:32.870698+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60",
+          "date": "2027-01-01T14:03:32.870698+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-C0E2BE32",
+      "type": "paper",
+      "slug": "sarin-2020-cirrhosis-covid-liver-tables",
+      "publicSlug": "sarin-2020-cirrhosis-covid-liver-tables",
+      "canonicalUrl": "https://bunsen.science/audits/sarin-2020-cirrhosis-covid-liver-tables/",
+      "aliases": [
+        "/audits/sarin-2020-cirrhosis-covid-liver-tables/"
+      ],
+      "doi": "10.1007/s12072-020-10072-8",
+      "pmcid": "PMC7334898",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1007/s12072-020-10072-8",
+          "pmcid": "PMC7334898",
+          "pmid": "32623632",
+          "shortCitation": "Sarin et al. (2020)",
+          "title": "Pre-existing liver disease is associated with poor outcome in patients with SARS CoV2 infection; The APCOLIS Study (APASL COVID-19 Liver Injury Spectrum Study)",
+          "journal": "Hepatology International",
+          "year": 2020,
+          "citations": 306,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7334898/",
+            "https://pubmed.ncbi.nlm.nih.gov/32623632/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "Swapped sex % and broken stats in a COVID-19 liver study",
+      "summary": "In APCOLIS COVID-19 liver study of 228 patients, Table 1 prints the female share (41.9%) beside 25 of 43 male cirrhosis patients, turning Fisher p = 1.00 into headline p = 0.01. Admission liver injury fails every 2x2 test, Table 3 clashes with Table 1, and Results prints HR 1.4 below CI [2.5, 5.4].",
+      "claimRevisionHash": "95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 1 male share swap (cirrhosis n = 43)",
+            "Hypergeometric two-sided Fisher exact probability",
+            "Confidence interval enclosure check (Results p. 697)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 306,
+          "citationsPerYear": 43.7
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.426,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Swapped sex % and broken stats in a COVID-19 liver study",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (306 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/sarin-2020-cirrhosis-covid-liver-tables/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e53fcdb401b3caf4a7ea27786019cd846d9325dc78f79c95cae0c3dd4a3a5f27",
+              "artifactType": "jats-xml",
+              "location": "Table 1 and Results prose (PDF pp. 693-694)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e53fcdb401b3caf4a7ea27786019cd846d9325dc78f79c95cae0c3dd4a3a5f27",
+              "artifactType": "jats-xml",
+              "location": "Table 1, Figure 1, and Results prose (PDF pp. 693-695)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": "Figure 1"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e53fcdb401b3caf4a7ea27786019cd846d9325dc78f79c95cae0c3dd4a3a5f27",
+              "artifactType": "jats-xml",
+              "location": "Table 3 and Supplementary Table 1 (PDF p. 696, MOESM1)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e53fcdb401b3caf4a7ea27786019cd846d9325dc78f79c95cae0c3dd4a3a5f27",
+              "artifactType": "jats-xml",
+              "location": "Results prose (PDF p. 697) and clean internal controls",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The core mortality difference between cirrhosis and non-cirrhotic chronic liver disease (7 of 43, or 16.3%, versus 5 of 185, or 2.7%, exact Fisher p = 0.0020) and between decompensated and compensated cirrhosis (6 of 18 versus 1 of 25, exact Fisher p = 0.0154), together with the Child-Turcotte-Pugh survival ratio (HR 19.2, 95% CI 2.3 to 163.3), remain statistically consistent. De-identified patient records are needed to reconcile the conflicting acute liver injury, ICU, complication, and death counts.",
+          "whatStillStands": "The core mortality difference between cirrhosis and non-cirrhotic chronic liver disease (7 of 43, or 16.3%, versus 5 of 185, or 2.7%, exact Fisher p = 0.0020) and between decompensated and compensated cirrhosis (6 of 18 versus 1 of 25, exact Fisher p = 0.0154), together with the Child-Turcotte-Pugh survival ratio (HR 19.2, 95% CI 2.3 to 163.3), remain statistically consistent. De-identified patient records are needed to reconcile the conflicting acute liver injury, ICU, complication, and death counts.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Swapped sex % and broken stats in a COVID-19 liver study",
+        "location": "Table 1 and Results prose (PDF pp. 693-694); Table 1, Figure 1, and Results prose (PDF pp. 693-695); Table 3 and Supplementary Table 1 (PDF p. 696, MOESM1); Results prose (PDF p. 697) and clean internal controls",
+        "whatStillStands": "The core mortality difference between cirrhosis and non-cirrhotic chronic liver disease (7 of 43, or 16.3%, versus 5 of 185, or 2.7%, exact Fisher p = 0.0020) and between decompensated and compensated cirrhosis (6 of 18 versus 1 of 25, exact Fisher p = 0.0154), together with the Child-Turcotte-Pugh survival ratio (HR 19.2, 95% CI 2.3 to 163.3), remain statistically consistent. De-identified patient records are needed to reconcile the conflicting acute liver injury, ICU, complication, and death counts.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7334898/fullTextXML",
+            "sha256": "e53fcdb401b3caf4a7ea27786019cd846d9325dc78f79c95cae0c3dd4a3a5f27"
+          },
+          {
+            "name": "PMC7334898.1.pdf",
+            "url": null,
+            "sha256": "2ef22539e7f5647378174b38467a05f214b3aab50a09520dfc391249285384bf"
+          },
+          {
+            "name": "PMC7334898.1.xml",
+            "url": null,
+            "sha256": "bcfb9d29cf43a59d5e2c68f4506c0c361fa6cbe49c86df229a71e0627caed894"
+          },
+          {
+            "name": "MOESM1.docx",
+            "url": null,
+            "sha256": "b893d22023dede0528975533dd8633ca663ec12ca9eee17bfa91c6eaa8552933"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "c8da82c6e36e9318114f3af92edaad977ef67d061f1a9cd07ec25a8dd50fb0b7"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "0565bb1305ecd3ef310fdc2771534b35fee1d543646f04b945d8261de2889d60"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "464c244848fd9d8aac7b9ad73129b154082767079e83713bae1f3d3cd34afb60"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C0E2BE32/95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C0E2BE32/95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "95e1e0de2065ef60c0ad4eba716872690d2271e2d59ff9374ba5e50389486b97",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C0E2BE32/95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5/proof.zip",
+        "sha256": "f7032ed0535cdae03415372888a947312c7c21f907b48b6e40862c0a94d8e1f2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Swapped sex % and broken stats in a COVID-19 liver study",
+          "revision": "95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5",
+          "date": "2027-01-01T14:03:32.872412+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5",
+          "date": "2027-01-01T14:03:32.872412+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5",
+          "date": "2027-01-01T14:03:32.872412+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-8BD9CEA7",
+      "type": "paper",
+      "slug": "sundarasen-2020-student-anxiety-contradictions",
+      "publicSlug": "sundarasen-2020-student-anxiety-contradictions",
+      "canonicalUrl": "https://bunsen.science/audits/sundarasen-2020-student-anxiety-contradictions/",
+      "aliases": [
+        "/audits/sundarasen-2020-student-anxiety-contradictions/"
+      ],
+      "doi": "10.3390/ijerph17176206",
+      "pmcid": "PMC7504527",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/ijerph17176206",
+          "pmcid": "PMC7504527",
+          "pmid": "32867024",
+          "shortCitation": "Sundarasen et al. (2020)",
+          "title": "Psychological Impact of COVID-19 and Lockdown among University Students in Malaysia: Implications and Policy Recommendations",
+          "journal": "International Journal of Environmental Research and Public Health",
+          "year": 2020,
+          "citations": 956,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7504527/",
+            "https://pubmed.ncbi.nlm.nih.gov/32867024/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+      "summary": "Sundarasen et al. (2020) report 29.8% anxiety across 983 Malaysian university students in the Abstract, Results, Discussion, and Conclusions, while Table 2 reports 8.0% (92.0% normal). The text also prints female OR = 21.456 outside its [1.061, 1.998] interval, all six text predictors disagree with Table 4, and three Table 3 blocks break cohort totals.",
+      "claimRevisionHash": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Headline prevalence contradiction (N = 983)",
+            "Logistic odds ratio symmetry and Wald p-value",
+            "Pearson chi-square for r x 3 contingency tables (even df = 2(r - 1))",
+            "Living Arrangement exact reconstruction"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 956,
+          "citationsPerYear": 136.6
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.714,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (956 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/sundarasen-2020-student-anxiety-contradictions/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+              "artifactType": "jats-xml",
+              "location": "Abstract, Section 3.2, Discussion, Conclusions, and Table 2 (p. 6)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+              "artifactType": "jats-xml",
+              "location": "Abstract, Section 3.3.2, and Table 4 (p. 7)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+              "artifactType": "jats-xml",
+              "location": "Table 3 (pp. 6 to 7) versus Table 1 (p. 5) and Table 2 (p. 6)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+              "artifactType": "jats-xml",
+              "location": "Table 1 (p. 5), Table 3 (pp. 6 to 7), and Table 4 (p. 7)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios.",
+          "whatStillStands": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+        "location": "Abstract, Section 3.2, Discussion, Conclusions, and Table 2 (p. 6); Abstract, Section 3.3.2, and Table 4 (p. 7); Table 3 (pp. 6 to 7) versus Table 1 (p. 5) and Table 2 (p. 6); Table 1 (p. 5), Table 3 (pp. 6 to 7), and Table 4 (p. 7)",
+        "whatStillStands": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7504527/fullTextXML",
+            "sha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118"
+          },
+          {
+            "name": "PMC7504527.1.pdf",
+            "url": null,
+            "sha256": "b0bd6d352bf90b6b9e3c5c5b3d9afe9cae7c675df369e10c65b2023661e71027"
+          },
+          {
+            "name": "PMC7504527.1.xml",
+            "url": null,
+            "sha256": "d7b813c4e8423a4a1337087dd425380b973fc352960ce6bcb94eac6a4cee16f0"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "7ec3171576801876b71cddb0350bfccf723f2f56f80ba210be0209a8c885af1a"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "743eb30c0cdf922cd19cdf937e0c1db5bcddd4d7bf98737bcd72c2adb58e8930"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "e963ac04a348c9469d6c7c5df83378f3db83f44f77d6fd1d2809a34c20537b28"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-8BD9CEA7/19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-8BD9CEA7/19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "78857d11b007c598f4a9e11f799f6463b8022e965c438455b2f01ea89b5e5574",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-8BD9CEA7/19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6/proof.zip",
+        "sha256": "fd7fb59a6c458e244eb5914f8b86001277ffb278fdda95ce6c6eccbeae731a2b"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+          "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+          "date": "2027-01-01T14:03:32.874571+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+          "date": "2027-01-01T14:03:32.874571+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+          "date": "2027-01-01T14:03:32.874571+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-06ACBB32",
+      "type": "paper",
+      "slug": "wu-2021-stroke-vr-meta-meta-analysis",
+      "publicSlug": "wu-2021-stroke-vr-meta-meta-analysis",
+      "canonicalUrl": "https://bunsen.science/audits/wu-2021-stroke-vr-meta-meta-analysis/",
+      "aliases": [
+        "/audits/wu-2021-stroke-vr-meta-meta-analysis/"
+      ],
+      "doi": "10.2196/31051",
+      "pmcid": "PMC8548971",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.2196/31051",
+          "pmcid": "PMC8548971",
+          "pmid": "34636735",
+          "shortCitation": "Wu et al. (2021)",
+          "title": "Effects of Virtual Reality Training on Upper Limb Function and Balance in Stroke Patients: Systematic Review and Meta-Meta-Analysis",
+          "journal": "Journal of Medical Internet Research",
+          "year": 2021,
+          "citations": 141,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8548971/",
+            "https://pubmed.ncbi.nlm.nih.gov/34636735/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "Stroke VR meta-analysis pools study counts and raw scores",
+      "summary": "Wu et al. (2021) combine ten prior meta-analyses and claim virtual reality produces large gains in stroke upper-limb function and balance. Reproducing both forest plots reveals that Figure 2 enters a study count as an effect size, both plots mix raw clinical points with standardized scores, and every study variance uses correlation math.",
+      "claimRevisionHash": "fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Fisher's z correlation variance applied to MDs and SMDs",
+            "DerSimonian-Laird random-effects pooling (CMA 2.0)",
+            "Figure 3 sensitivity when Iruthayarajah matches Table 2"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 141,
+          "citationsPerYear": 23.5
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.245,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Stroke VR meta-analysis pools study counts and raw scores",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (141 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/wu-2021-stroke-vr-meta-meta-analysis/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de",
+              "artifactType": "jats-xml",
+              "location": "Table 1 vs Figure 2 (Upper Limb Function)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": "Figure 2"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de",
+              "artifactType": "jats-xml",
+              "location": "Table 2 vs Figure 3 (Balance Function)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": "Figure 3"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de",
+              "artifactType": "jats-xml",
+              "location": "Figures 2 and 3 (all 10 study variances)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de",
+              "artifactType": "jats-xml",
+              "location": "Figures 2 and 3 (exact CMA 2.0 internal control)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "When restricted to the three balance meta-analyses that actually report standardized mean differences (Gibbons 0.42, Iruthayarajah 0.506, and Mohammadi 0.64) using their published Table 2 confidence intervals instead of Wu's correlation variances, the pooled balance gain is a moderate, completely homogeneous effect (SMD 0.527, 95% CI 0.368 to 0.686, I2 = 0.0%). That still refutes the headline claim of a fourfold larger effect (2.101) with 88.9% heterogeneity.",
+          "whatStillStands": "When restricted to the three balance meta-analyses that actually report standardized mean differences (Gibbons 0.42, Iruthayarajah 0.506, and Mohammadi 0.64) using their published Table 2 confidence intervals instead of Wu's correlation variances, the pooled balance gain is a moderate, completely homogeneous effect (SMD 0.527, 95% CI 0.368 to 0.686, I2 = 0.0%). That still refutes the headline claim of a fourfold larger effect (2.101) with 88.9% heterogeneity.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Stroke VR meta-analysis pools study counts and raw scores",
+        "location": "Table 1 vs Figure 2 (Upper Limb Function); Table 2 vs Figure 3 (Balance Function); Figures 2 and 3 (all 10 study variances); Figures 2 and 3 (exact CMA 2.0 internal control)",
+        "whatStillStands": "When restricted to the three balance meta-analyses that actually report standardized mean differences (Gibbons 0.42, Iruthayarajah 0.506, and Mohammadi 0.64) using their published Table 2 confidence intervals instead of Wu's correlation variances, the pooled balance gain is a moderate, completely homogeneous effect (SMD 0.527, 95% CI 0.368 to 0.686, I2 = 0.0%). That still refutes the headline claim of a fourfold larger effect (2.101) with 88.9% heterogeneity.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8548971/fullTextXML",
+            "sha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de"
+          },
+          {
+            "name": "PMC8548971.xml",
+            "url": null,
+            "sha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de"
+          },
+          {
+            "name": "fig2.jpg",
+            "url": null,
+            "sha256": "debe6be3307000abe74d4258e2727f7573bc249306ca3d9976150eec9bfaa715"
+          },
+          {
+            "name": "fig3.jpg",
+            "url": null,
+            "sha256": "9eb7812b0994d62f5904ac58e7f99215c96df51e0f0789d4fc9720a142953fdf"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "b7965bb3e8223f6e14fb1f81812ffdf0553aea7c58213b936ca0611181cc4318"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "932013c970bdbe2f4c6e0aa1615f54405efb157546ed644790814712aa910ae3"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "d867c07d41f377fbdaf47cde9f569be504368577843119ff38ecba16cc9e8f14"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-06ACBB32/fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-06ACBB32/fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "83f069e8439de6db1f247d44259f3a401f7af56fb2dfde5a675b28709becbf4a",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-06ACBB32/fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f/proof.zip",
+        "sha256": "2657580e44a83c35bc22a5aca68d97f9dc9d66ac88b0a458cf0dc560c24ed223"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Stroke VR meta-analysis pools study counts and raw scores",
+          "revision": "fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f",
+          "date": "2027-01-01T14:03:32.876605+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f",
+          "date": "2027-01-01T14:03:32.876605+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f",
+          "date": "2027-01-01T14:03:32.876605+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-53883C78",
+      "type": "paper",
+      "slug": "zheng-2020-breast-cancer-dlr-metrics",
+      "publicSlug": "zheng-2020-breast-cancer-dlr-metrics",
+      "canonicalUrl": "https://bunsen.science/audits/zheng-2020-breast-cancer-dlr-metrics/",
+      "aliases": [
+        "/audits/zheng-2020-breast-cancer-dlr-metrics/"
+      ],
+      "doi": "10.1038/s41467-020-15027-z",
+      "pmcid": "PMC7060275",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-020-15027-z",
+          "pmcid": "PMC7060275",
+          "pmid": "32144248",
+          "shortCitation": "Zheng et al. (2020)",
+          "title": "Deep learning radiomics can predict axillary lymph node status in early-stage breast cancer",
+          "journal": "Nature Communications",
+          "year": 2020,
+          "citations": 640,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7060275/",
+            "https://pubmed.ncbi.nlm.nih.gov/32144248/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "Breast cancer AI claims 80.5% accuracy; Fig. 4 counts 64.4%",
+      "summary": "Zheng et al. (2020) report 80.5% overall accuracy separating three axillary lymph node stages on 118 test patients. Figure 4's diagonal sums to 76 of 118 (64.4%), while 80.5% is the collapsed binary score (95/118). Seven table rows place Accuracy outside [SENS, SPEC], and Axillary US Sensitivity sits below its 95% CI.",
+      "claimRevisionHash": "9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Results prose p. 4 and Figure 4 p. 6",
+            "Tables 1, 3, and 4, pp. 3 to 6 (Supplementary Methods p. 3)",
+            "Table 3 Row 1, p. 5",
+            "Source Data workbook, Table 2, and 2021 Author Correction"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 4 three-class vs collapsed binary accuracy (n = 118)",
+            "Unconditional binary Accuracy bracket and Bayes prevalence",
+            "Table 4 Combined DLR (I-T, n = 50) exact integer lock",
+            "Table 3 Row 1 Axillary US confidence interval inclusion"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 640,
+          "citationsPerYear": 91.4
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.513,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Breast cancer AI claims 80.5% accuracy; Fig. 4 counts 64.4%",
+        "xEligible": true,
+        "rationale": "headline-reversing in drug-or-diagnostics (640 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/zheng-2020-breast-cancer-dlr-metrics/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "77968fa2affe33fc8cd5f0b77a63e10a23e61df6cec0fb15adaca22978bbcfdb",
+              "artifactType": "jats-xml",
+              "location": "Results prose p. 4 and Figure 4 p. 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 4"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "77968fa2affe33fc8cd5f0b77a63e10a23e61df6cec0fb15adaca22978bbcfdb",
+              "artifactType": "jats-xml",
+              "location": "Tables 1, 3, and 4, pp. 3 to 6 (Supplementary Methods p. 3)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "77968fa2affe33fc8cd5f0b77a63e10a23e61df6cec0fb15adaca22978bbcfdb",
+              "artifactType": "jats-xml",
+              "location": "Table 3 Row 1, p. 5",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "77968fa2affe33fc8cd5f0b77a63e10a23e61df6cec0fb15adaca22978bbcfdb",
+              "artifactType": "jats-xml",
+              "location": "Source Data workbook, Table 2, and 2021 Author Correction",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Key Table 2 baselines (training age 50.46, test age 49.52, test tumor size 18.13 mm) match MOESM6_ESM.xlsx to two decimals. Three training rows in Tables 1, 3, and 4 pass Bayes consistency, including Table 4 Combined DLR training (89.2% vs Bayes 89.2%). The 2021 Author Correction (10.1038/s41467-021-24605-8) only replaced a corrupted Supplementary Software zip and left all tables, figures, and Source Data untouched. Releasing patient-level predictions would reconcile the test metrics.",
+          "whatStillStands": "Key Table 2 baselines (training age 50.46, test age 49.52, test tumor size 18.13 mm) match MOESM6_ESM.xlsx to two decimals. Three training rows in Tables 1, 3, and 4 pass Bayes consistency, including Table 4 Combined DLR training (89.2% vs Bayes 89.2%). The 2021 Author Correction (10.1038/s41467-021-24605-8) only replaced a corrupted Supplementary Software zip and left all tables, figures, and Source Data untouched. Releasing patient-level predictions would reconcile the test metrics.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Breast cancer AI claims 80.5% accuracy; Fig. 4 counts 64.4%",
+        "location": "Results prose p. 4 and Figure 4 p. 6; Tables 1, 3, and 4, pp. 3 to 6 (Supplementary Methods p. 3); Table 3 Row 1, p. 5; Source Data workbook, Table 2, and 2021 Author Correction",
+        "whatStillStands": "Key Table 2 baselines (training age 50.46, test age 49.52, test tumor size 18.13 mm) match MOESM6_ESM.xlsx to two decimals. Three training rows in Tables 1, 3, and 4 pass Bayes consistency, including Table 4 Combined DLR training (89.2% vs Bayes 89.2%). The 2021 Author Correction (10.1038/s41467-021-24605-8) only replaced a corrupted Supplementary Software zip and left all tables, figures, and Source Data untouched. Releasing patient-level predictions would reconcile the test metrics.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7060275/fullTextXML",
+            "sha256": "77968fa2affe33fc8cd5f0b77a63e10a23e61df6cec0fb15adaca22978bbcfdb"
+          },
+          {
+            "name": "PMC7060275.xml",
+            "url": null,
+            "sha256": "15c12817a22f9baa681be6c3a448731cba92cd2de1c1c092ebc3ac090d0271b0"
+          },
+          {
+            "name": "PMC7060275_vor.pdf",
+            "url": null,
+            "sha256": "42750ff8bd6ca7dc62efa548c8c2f0ef59e0a149275b7c569c41afa526ce3179"
+          },
+          {
+            "name": "PMC7060275_MOESM1.pdf",
+            "url": null,
+            "sha256": "a585d169db051d07ce8ad2521944a123ac9000d4c64d753bd70191fb475cdf38"
+          },
+          {
+            "name": "PMC7060275_MOESM6_ESM.xlsx",
+            "url": null,
+            "sha256": "323ab6e02a79677e7b43abb23ad625f9d0b6de3f0bfc6b5cb49d126f23b18b0a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "e6fbb172c8deac6e23d26c1bd86f7d7825925d68332b1c980a8f722a28b18b3a"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "0f9fe3b35a57bde2da880636ce878d0d0586d56eb0e64bf4b70bbc4cdf8f851c"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "1ada4d5d81321f5682fc82abb0239be2d2a0c6f00026b2315751fddc5061bbbd"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-53883C78/9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-53883C78/9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "bb14e0bc0558e86c64df8eb6f0a3f0edbbc24231b141db75c1b459e7190bc537",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-53883C78/9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3/proof.zip",
+        "sha256": "7dc0406c244cc1640aa55d49ac03d9a44fe3f1c7740e7dcfc6e61fbfa5547232"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Breast cancer AI claims 80.5% accuracy; Fig. 4 counts 64.4%",
+          "revision": "9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3",
+          "date": "2027-01-01T14:03:32.878640+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3",
+          "date": "2027-01-01T14:03:32.878640+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3",
+          "date": "2027-01-01T14:03:32.878640+00:00"
         }
       ]
     }

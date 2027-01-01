@@ -1,0 +1,486 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:02:14.186Z",
+  "findings": [
+    {
+      "location": "Table 1 vs Figure 2 (Upper Limb Function)",
+      "title": "Figure 2 enters Maier's adjusted study count (7.950) as an effect size and pools four raw point scores as SMDs",
+      "printLabel": "Published claim",
+      "published": "Upper-limb SMD = 4.606 (Maier 7.950, plus FMA-UE points 3.30 to 5.33)",
+      "checkLabel": "Primary data give",
+      "required": "Maier Table 1 SMD = 0.21; true SMD-only pool = 0.770 (p = 0.238 NS)",
+      "delta": "38x column shift plus raw-point unit mixup",
+      "explanation": "Clinicians interpret a standardized mean difference above 0.8 as a large treatment gain, so Figure 2's headline of 4.606 implies an extraordinary leap in arm recovery. Comparing Figure 2 against Table 1 exposes a direct column shift on the largest contributing review.\n\nTable 1 lists Maier et al. (2019) with an effect size of 0.21 and an overlap-adjusted study count of 7.950. Figure 2 enters 7.950 as the point estimate, inflating that study 38-fold. Four other reviews in Figure 2 are raw 0 to 66 Fugl-Meyer point differences pooled straight alongside standardized mean differences.",
+      "steps": [
+        "Table 1 prints Maier et al. (2019) Effect size = 0.21 (95% CI 0.08 to 0.33) and k_adj = 7.950. Figure 2 enters Point estimate = 7.950 (Z = 17.706), dominating the pooled average.",
+        "Four reviews in Figure 2 (Yang 4.27, Laver 3.30, Zhong 5.33, Mekbib 3.84) report raw 0 to 66 FMA-UE Mean Differences rather than SMDs; Laver's 2017 Cochrane primary upper-limb SMD was null at 0.07 (-0.05 to 0.20).",
+        "Pooling only the two Figure 2 reviews that report actual SMDs (Maier 0.21 and Dominguez-Tellez 1.53) using their Table 1 CIs gives a non-significant SMD of 0.770 (95% CI -0.509 to 2.049, p = 0.238)."
+      ],
+      "takeaway": "Figure 2's headline SMD of 4.606 is an arithmetic artifact of entering a study count as an effect size and averaging raw clinical points with standardized scores."
+    },
+    {
+      "location": "Table 2 vs Figure 3 (Balance Function)",
+      "title": "Restoring Iruthayarajah's Table 2 SMD (0.506) flips headline balance from p = 0.030 to non-significant",
+      "printLabel": "Published claim",
+      "published": "Figure 3 balance SMD = 2.101 (p = 0.030) using Iruthayarajah 2.940",
+      "checkLabel": "Table 2 gives",
+      "required": "Iruthayarajah 0.506 gives 1.477 (p = 0.179 NS); true SMDs give 0.527",
+      "delta": "Balance flips from p = 0.030 to p = 0.179 NS",
+      "explanation": "Balance recovery is the paper's second and final quantitative figure, claimed as a large gain of 2.101 with p = 0.030. Table 2 lists Iruthayarajah et al. (2017) with a Berg Balance Scale standardized mean difference of 0.506.\n\nFigure 3 instead enters 2.940, which the primary PubMed abstract identifies as a raw Berg Balance Scale Mean Difference of 2.94 points. Figure 3 also mixes in Liang et al. (2020) at 4.090, another raw point difference. Simply replacing 2.940 with Table 2's 0.506 inside the paper's own model flips balance to non-significant.",
+      "steps": [
+        "Replacing Iruthayarajah's 2.940 with Table 2's 0.506 inside Wu's exact CMA 2.0 model shifts Figure 3 from 2.101 (p = 0.030) to 1.477 (95% CI -0.675 to 3.629, Z = 1.345, p = 0.179).",
+        "Dropping Liang's raw MD (4.090) and pooling the three true-SMD balance reviews with Wu's Figure 3 SEs is also non-significant at 0.550 (-0.277 to 1.377, p = 0.193).",
+        "Using those three true-SMD reviews' actual Table 2 confidence intervals yields a moderate, zero-heterogeneity balance gain of 0.527 (0.368 to 0.686, I2 = 0.0%), one-fourth of the claimed 2.101."
+      ],
+      "takeaway": "Both quantitative figures in the paper fail unit consistency, and aligning Figure 3 with Table 2 turns the paper's own balance test non-significant."
+    },
+    {
+      "location": "Figures 2 and 3 (all 10 study variances)",
+      "title": "All 10 study variances obey 1 / (k_adj - 3), applying Fisher's z correlation variance to MDs and SMDs",
+      "printLabel": "Published claim",
+      "published": "CMA 2.0 random-effects SMD variances spanning 0.144 to 30.305",
+      "checkLabel": "Math reveals",
+      "required": "All 10 variances equal 1 / (k_adj - 3) within 0.002, ignoring Table 1-2 CIs",
+      "delta": "10 of 10 variances use correlation formula",
+      "explanation": "Every included meta-analysis in Tables 1 and 2 already reports a 95% confidence interval that defines its actual standard error. Yet Figure 2 prints a variance of 30.305 for Yang et al. (2013) even though Table 1's confidence interval implies a variance near 0.84.\n\nTesting the overlap-adjusted study counts resolves every single variance to three decimal places. All ten variances across Figures 2 and 3 follow the exact formula 1 divided by (k_adj minus 3), which is the sampling variance of a Fisher's z-transformed correlation coefficient with sample size N = k_adj.",
+      "steps": [
+        "Figure 2: Yang (k_adj = 3.033) gives 1 / 0.033 = 30.303 vs printed 30.305 (SE 5.505); Laver (4.867) gives 0.536 vs 0.536; Maier (7.950) gives 0.202 vs 0.202; Zhong (8.117) gives 0.195 vs 0.195; Dominguez-Tellez (3.417) gives 2.398 vs 2.399; Mekbib (9.950) gives 0.144 vs 0.144.",
+        "Figure 3: Gibbons (4.077) gives 0.929 vs 0.929; Iruthayarajah (5.012) gives 0.497 vs 0.497; Mohammadi (5.530) gives 0.395 vs 0.396; Liang (8.513) gives 0.181 vs 0.181.",
+        "That correlation formula also explains why Methods excludes any meta-analysis with k_adj <= 3, where 1 / (k_adj - 3) blows up or turns negative."
+      ],
+      "takeaway": "Every study weight, confidence interval, and Z-score in both figures was computed by feeding MDs, SMDs, and k_adj into a correlation-variance formula."
+    },
+    {
+      "location": "Figures 2 and 3 (exact CMA 2.0 internal control)",
+      "title": "Exact DerSimonian-Laird pooling reproduces all 15 published summary values to 0.000",
+      "printLabel": "Published claim",
+      "published": "Fig. 2: 4.606 (SE 0.956, Q 62.851, I2 92.045%); Fig. 3: 2.101 (Q 27.061)",
+      "checkLabel": "Recomputed DL",
+      "required": "Exact 0.000 match across all 7 Fig. 2 and all 8 Fig. 3 statistics",
+      "delta": "15 of 15 summary values match to 0.000",
+      "explanation": "Before concluding that the figures suffer from input and variance-formula errors, we checked whether an undocumented random-effects estimator could explain the printed summary numbers. Running standard DerSimonian-Laird pooling on the exact inputs shown in Figures 2 and 3 removes all ambiguity.\n\nEvery single printed summary value across both figures reproduces to three decimal places: pooled effect size, standard error, variance, lower and upper limits, Z-value, Q statistic, and I2 percentage. The software executed faithfully on mismatched inputs.",
+      "steps": [
+        "Figure 2 DerSimonian-Laird replay gives SMD = 4.606, SE = 0.956, Var = 0.913, CI = [2.733, 6.479], Z = 4.819, Q = 62.851, and I2 = 92.045% (7 of 7 exact matches).",
+        "Figure 3 DerSimonian-Laird replay gives SMD = 2.101, SE = 0.969, Var = 0.938, CI = [0.202, 4.000], Z = 2.169, p = 0.030, Q = 27.061, and I2 = 88.914% (8 of 8 exact matches).",
+        "Exact reproduction confirms there is no hidden software correction or unit conversion behind the printed forest plots."
+      ],
+      "takeaway": "Matching all 15 summary outputs to 0.000 proves the exact data-entry and variance errors directly produced every headline figure."
+    }
+  ],
+  "context": {
+    "about": "Stroke rehabilitation clinics weigh whether to buy virtual reality headsets to help survivors recover arm movement and balance. Wu et al. (2021) published the first meta-meta-analysis of ten prior virtual reality reviews in the Journal of Medical Internet Research, reporting large pooled effects for both upper-limb function and balance in a paper cited 141 times in OpenAlex.",
+    "whatWeChecked": "We checked Tables 1 and 2, high-resolution Figures 2 and 3, and the full Methods and Results text of the publisher-deposited PMC XML (PMC8548971.xml), verified primary review metrics against PubMed abstracts (including Maier 2019, Laver 2017, Mekbib 2020, and Iruthayarajah 2017), and reproduced CMA 2.0 DerSimonian-Laird pooling across all 10 studies.",
+    "whatStillStands": "When restricted to the three balance meta-analyses that actually report standardized mean differences (Gibbons 0.42, Iruthayarajah 0.506, and Mohammadi 0.64) using their published Table 2 confidence intervals instead of Wu's correlation variances, the pooled balance gain is a moderate, completely homogeneous effect (SMD 0.527, 95% CI 0.368 to 0.686, I2 = 0.0%). That still refutes the headline claim of a fourfold larger effect (2.101) with 88.9% heterogeneity."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wu-2021-stroke-vr-meta-meta-analysis/",
+  "verdict": "Both stroke VR forest plots pool wrong columns, raw points, and correlation variances",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Jinlong Wu, Aihua Zeng, Ziyan Chen, Ye Wei, Kunlun Huang, Jiafeng Chen, Zhanbing Ren",
+    "shortCitation": "Wu et al. (2021)",
+    "title": "Effects of Virtual Reality Training on Upper Limb Function and Balance in Stroke Patients: Systematic Review and Meta-Meta-Analysis",
+    "journal": "Journal of Medical Internet Research",
+    "year": 2021,
+    "volume": "23",
+    "pages": "e31051",
+    "publishedDate": "2021-10-12",
+    "doi": "10.2196/31051",
+    "pmid": "34636735",
+    "pmcid": "PMC8548971",
+    "citations": 141,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Shenzhen University, Shenzhen, China; Shanwei Polytech, Shanwei, China; Nanshan District Culture, Radio, Television, Tourism and Sports Bureau, Shenzhen, China",
+    "sampleDesign": "Second-order meta-meta-analysis combining 10 prior meta-analyses across upper-limb function (Figure 2, k = 6) and balance (Figure 3, k = 4) using overlap-adjusted study counts k_adj",
+    "software": "CMA 2.0 using DerSimonian-Laird random-effects pooling",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8548971/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de",
+    "sourceXmlBytes": 102441
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:02:14.186Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 102,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 143,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3195766124"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 101 citations and 0 linked corrections or retractions, OpenAlex listed 141 citations with is_retracted false, and PubPeer returned 0 posts for DOI 10.2196/31051. This check covers PMC8548971.xml, high-resolution Figures 2 and 3, and cited primary PubMed records. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (JMIR)",
+      "https://doi.org/10.2196/31051"
+    ],
+    [
+      "PubMed Central (PMC8548971)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8548971/"
+    ],
+    [
+      "Primary review: Maier et al. (2019)",
+      "https://pubmed.ncbi.nlm.nih.gov/30789101/"
+    ],
+    [
+      "Primary review: Laver et al. (2017, Cochrane)",
+      "https://pubmed.ncbi.nlm.nih.gov/29156493/"
+    ],
+    [
+      "Primary review: Mekbib et al. (2020)",
+      "https://pubmed.ncbi.nlm.nih.gov/32064964/"
+    ],
+    [
+      "Primary review: Iruthayarajah et al. (2017)",
+      "https://pubmed.ncbi.nlm.nih.gov/27309680/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC8548971.xml": "e6cf474b609ceaa6d6a4972f0232994fff7bb614c76acf63342bccec9360a7de",
+    "fig2.jpg": "debe6be3307000abe74d4258e2727f7573bc249306ca3d9976150eec9bfaa715",
+    "fig3.jpg": "9eb7812b0994d62f5904ac58e7f99215c96df51e0f0789d4fc9720a142953fdf",
+    "comparison.jpg": "b7965bb3e8223f6e14fb1f81812ffdf0553aea7c58213b936ca0611181cc4318",
+    "comparison.mp4": "932013c970bdbe2f4c6e0aa1615f54405efb157546ed644790814712aa910ae3",
+    "reproduce.py": "d867c07d41f377fbdaf47cde9f569be504368577843119ff38ecba16cc9e8f14"
+  },
+  "tldr": {
+    "summary": "Wu et al. (2021) combine ten prior meta-analyses and claim virtual reality produces large gains in stroke upper-limb function and balance. Reproducing both forest plots reveals that Figure 2 enters a study count as an effect size, both plots mix raw clinical points with standardized scores, and every study variance uses correlation math.",
+    "metrics": [
+      {
+        "value": "7.95 vs 0.21",
+        "label": "Maier review input versus Table 1 score"
+      },
+      {
+        "value": "10 / 10 Exact",
+        "label": "Study variances using Fisher's z correlation formula"
+      },
+      {
+        "value": "0.030 to 0.179",
+        "label": "Balance significance after restoring Table 2 value"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Tables 1 and 2 inputs versus Figures 2 and 3 forest plots (Wu et al., 2021)",
+    "note": "Reproduced verbatim from Journal of Medical Internet Research (2021) 23(10):e31051 (PMC8548971.xml Tables 1 and 2, and high-resolution Figures 2 and 3).",
+    "columns": [
+      "Outcome & Review",
+      "Table Effect (95% CI)",
+      "Table k_adj",
+      "Figure Input",
+      "Figure Var",
+      "True Primary Scale"
+    ],
+    "rows": [
+      [
+        "Upper Limb: Yang 2013",
+        "4.27 (2.47 to 6.06)",
+        "3.033",
+        "4.270",
+        "30.305",
+        "Raw FMA-UE MD"
+      ],
+      [
+        "Upper Limb: Laver 2017",
+        "3.30 (1.29 to 5.32)",
+        "4.867",
+        "3.300",
+        "0.536",
+        "Raw FMA-UE MD (SMD 0.07)"
+      ],
+      [
+        "Upper Limb: Maier 2019",
+        "0.21 (0.08 to 0.33)",
+        "7.950",
+        "7.950",
+        "0.202",
+        "True SMD (k_adj entered!)"
+      ],
+      [
+        "Upper Limb: Zhong 2019",
+        "5.33 (3.54 to 7.13)",
+        "8.117",
+        "5.330",
+        "0.195",
+        "Raw FMA-UE MD"
+      ],
+      [
+        "Upper Limb: Dominguez-Tellez 2020",
+        "1.53 (0.51 to 2.54)",
+        "3.417",
+        "1.530",
+        "2.399",
+        "True SMD"
+      ],
+      [
+        "Upper Limb: Mekbib 2020",
+        "3.84 (0.93 to 6.75)",
+        "9.950",
+        "3.840",
+        "0.144",
+        "Raw FMA-UE MD"
+      ],
+      [
+        "Balance: Gibbons 2016",
+        "0.42 (0.11 to 0.73)",
+        "4.077",
+        "0.420",
+        "0.929",
+        "True SMD"
+      ],
+      [
+        "Balance: Iruthayarajah 2017",
+        "0.506 (0.259 to 0.753)",
+        "5.012",
+        "2.940",
+        "0.497",
+        "Table SMD; Fig raw BBS MD"
+      ],
+      [
+        "Balance: Mohammadi 2019",
+        "0.64 (0.36 to 0.92)",
+        "5.530",
+        "0.640",
+        "0.396",
+        "True SMD"
+      ],
+      [
+        "Balance: Liang 2020",
+        "4.09 (2.20 to 5.97)",
+        "8.513",
+        "4.090",
+        "0.181",
+        "Raw MD"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "pooled-outcomes-recomputed",
+      "title": "Check 1: Published versus corrected pooled estimates across both quantitative figures",
+      "description": "DerSimonian-Laird pooling reproduces both published figures to 0.000; removing column shifts, raw MDs, and correlation variances overturns both headline effect claims.",
+      "columns": [
+        "Analysis",
+        "Pooled Estimate",
+        "95% CI",
+        "Z (p-value)",
+        "I2 (%)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2 Upper Limb (Published & Exact Replay)",
+            "4.606",
+            "[2.733, 6.479]",
+            "4.819 (< 0.001)",
+            "92.05%",
+            "Mixes k_adj + 4 raw MDs + SMDs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2 Upper Limb (True SMDs only, k = 2, Table 1 CIs)",
+            "0.770",
+            "[-0.509, 2.049]",
+            "1.180 (0.238)",
+            "83.49%",
+            "Non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3 Balance (Published & Exact Replay)",
+            "2.101",
+            "[0.202, 4.000]",
+            "2.169 (0.030)",
+            "88.91%",
+            "Mixes 2 raw MDs + 2 SMDs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3 Balance (Fix Iruthayarajah -> 0.506, Wu SEs)",
+            "1.477",
+            "[-0.675, 3.629]",
+            "1.345 (0.179)",
+            "91.40%",
+            "Flips to null"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3 Balance (True SMDs only, k = 3, Wu SEs)",
+            "0.550",
+            "[-0.277, 1.377]",
+            "1.303 (0.193)",
+            "0.00%",
+            "Flips to null"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3 Balance (True SMDs only, k = 3, Table 2 CIs)",
+            "0.527",
+            "[0.368, 0.686]",
+            "6.491 (< 0.001)",
+            "0.00%",
+            "What stands (moderate, 4x smaller)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "fisher-z-variance-fingerprint",
+      "title": "Check 2: Exact Fisher's z correlation variance fingerprint 1 / (k_adj - 3) across all 10 studies",
+      "description": "Every single study variance and standard error printed in Figures 2 and 3 matches 1 / (k_adj - 3) within 0.002 rather than the actual CI-derived study variance.",
+      "columns": [
+        "Study (Figure)",
+        "Table k_adj",
+        "1 / (k_adj - 3)",
+        "Published Var",
+        "Published SE",
+        "Match"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Yang 2013 (Fig. 2)",
+            "3.033",
+            "30.303",
+            "30.305",
+            "5.505",
+            "Exact (0.002)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Laver 2017 (Fig. 2)",
+            "4.867",
+            "0.536",
+            "0.536",
+            "0.732",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Maier 2019 (Fig. 2)",
+            "7.950",
+            "0.202",
+            "0.202",
+            "0.449",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Zhong 2019 (Fig. 2)",
+            "8.117",
+            "0.195",
+            "0.195",
+            "0.442",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Dominguez-Tellez 2020 (Fig. 2)",
+            "3.417",
+            "2.398",
+            "2.399",
+            "1.549",
+            "Exact (0.001)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mekbib 2020 (Fig. 2)",
+            "9.950",
+            "0.144",
+            "0.144",
+            "0.379",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Gibbons 2016 (Fig. 3)",
+            "4.077",
+            "0.929",
+            "0.929",
+            "0.964",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Iruthayarajah 2017 (Fig. 3)",
+            "5.012",
+            "0.497",
+            "0.497",
+            "0.705",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mohammadi 2019 (Fig. 3)",
+            "5.530",
+            "0.395",
+            "0.396",
+            "0.629",
+            "Exact (0.001)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Liang 2020 (Fig. 3)",
+            "8.513",
+            "0.181",
+            "0.181",
+            "0.426",
+            "Exact (0.000)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fisher's z correlation variance applied to MDs and SMDs",
+      "expression": "Var_printed = 1 / (k_adj - 3)\nSE_printed = sqrt(1 / (k_adj - 3))\nAll 10 studies in Figures 2 and 3 match within 0.002"
+    },
+    {
+      "name": "DerSimonian-Laird random-effects pooling (CMA 2.0)",
+      "expression": "Q = sum(w_i * (y_i - mu_FE)^2),   tau^2 = max(0, (Q - (k - 1)) / C)\nFig. 2 exact replay: SMD = 4.606, SE = 0.956, Q = 62.851, I2 = 92.045%\nFig. 3 exact replay: SMD = 2.101, SE = 0.969, Q = 27.061, I2 = 88.914%"
+    },
+    {
+      "name": "Figure 3 sensitivity when Iruthayarajah matches Table 2",
+      "expression": "y = [0.420, 0.506, 0.640, 4.090],  SE = [0.964, 0.705, 0.629, 0.426]\nDL pool => SMD = 1.477 [-0.675, 3.629], Z = 1.345, p = 0.179 (null)"
+    }
+  ],
+  "pythonScript": "import math\ndef dl(ys, ses):\n    vs = [s * s for s in ses]\n    ws = [1.0 / v for v in vs]\n    sw = sum(ws)\n    mfe = sum(w * y for w, y in zip(ws, ys)) / sw\n    q = sum(w * (y - mfe) ** 2 for w, y in zip(ws, ys))\n    df = len(ys) - 1\n    c = sw - sum(w * w for w in ws) / sw\n    t2 = max(0.0, (q - df) / c)\n    i2 = max(0.0, (q - df) / q) * 100.0 if q > 0 else 0.0\n    wre = [1.0 / (v + t2) for v in vs]\n    mu = sum(w * y for w, y in zip(wre, ys)) / sum(wre)\n    var = 1.0 / sum(wre)\n    se = math.sqrt(var)\n    z = mu / se\n    p = math.erfc(abs(z) / math.sqrt(2.0))\n    return mu, se, var, mu - 1.959964 * se, mu + 1.959964 * se, z, p, q, i2\nF2_Y = [4.270, 3.300, 7.950, 5.330, 1.530, 3.840]\nF2_SE = [5.505, 0.732, 0.449, 0.442, 1.549, 0.379]\nF2_K = [3.033, 4.867, 7.950, 8.117, 3.417, 9.950]\nF3_Y = [0.420, 2.940, 0.640, 4.090]\nF3_SE = [0.964, 0.705, 0.629, 0.426]\nF3_K = [4.077, 5.012, 5.530, 8.513]\nprint('Fig2 replay: SMD=%.3f SE=%.3f Var=%.3f CI=[%.3f,%.3f] Z=%.3f Q=%.3f I2=%.3f%%' % (dl(F2_Y, F2_SE)[:6] + dl(F2_Y, F2_SE)[7:]))\nprint('Fig3 replay: SMD=%.3f SE=%.3f Var=%.3f CI=[%.3f,%.3f] Z=%.3f p=%.3f Q=%.3f I2=%.3f%%' % dl(F3_Y, F3_SE))\nmax_v = max(abs(1.0 / (k - 3.0) - s * s) for k, s in zip(F2_K + F3_K, F2_SE + F3_SE))\nprint(f'10/10 Var vs 1/(k_adj-3) max diff: {max_v:.4f}')\nr2_smd = dl([0.21, 1.53], [(0.33 - 0.08) / 3.919928, (2.54 - 0.51) / 3.919928])\nprint('Fig2 true SMDs only (k=2): SMD=%.3f [%.3f, %.3f] p=%.4f' % (r2_smd[0], r2_smd[3], r2_smd[4], r2_smd[6]))\nr3_fix = dl([0.420, 0.506, 0.640, 4.090], F3_SE)\nprint('Fig3 fix Iruthayarajah (Wu SEs): SMD=%.3f [%.3f, %.3f] Z=%.3f p=%.4f' % (r3_fix[0], r3_fix[3], r3_fix[4], r3_fix[5], r3_fix[6]))\nr3_smd = dl([0.420, 0.506, 0.640], [(0.73 - 0.11) / 3.919928, (0.753 - 0.259) / 3.919928, (0.92 - 0.36) / 3.919928])\nprint('Fig3 true SMDs (Table 2 CIs): SMD=%.3f [%.3f, %.3f] I2=%.1f%%' % (r3_smd[0], r3_smd[3], r3_smd[4], r3_smd[8]))",
+  "pythonVerificationStdout": "Fig2 replay: SMD=4.606 SE=0.956 Var=0.913 CI=[2.733,6.479] Z=4.819 Q=62.851 I2=92.045%\nFig3 replay: SMD=2.101 SE=0.969 Var=0.938 CI=[0.202,4.000] Z=2.169 p=0.030 Q=27.061 I2=88.914%\n10/10 Var vs 1/(k_adj-3) max diff: 0.0020\nFig2 true SMDs only (k=2): SMD=0.770 [-0.509, 2.049] p=0.2379\nFig3 fix Iruthayarajah (Wu SEs): SMD=1.477 [-0.675, 3.629] Z=1.345 p=0.1787\nFig3 true SMDs (Table 2 CIs): SMD=0.527 [0.368, 0.686] I2=0.0%"
+}

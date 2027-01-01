@@ -1,0 +1,428 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:00:47.486Z",
+  "findings": [
+    {
+      "location": "Table 4, p. 611.e15",
+      "title": "Two Table 4 odds ratios sit strictly outside their own 95% confidence intervals",
+      "printLabel": "Published claim",
+      "published": "Univariable BMI <30: 0.55 (2.27 to 5.06); Adjusted BMI Unknown: 0.13 (0.30 to 0.53)",
+      "checkLabel": "Math requires",
+      "required": "Point estimate inside CI; Table 1 gives BMI <30 OR 0.55 (0.34 to 0.90)",
+      "delta": "2 odds ratios strictly below own CI lower bounds",
+      "explanation": "A logistic regression confidence interval is built around the log odds ratio, so every reported odds ratio must sit inside its own 95% interval. Two BMI cells in Table 4 break that basic rule in plain sight.\n\nIn the univariable column, BMI below 30 versus 30 or above prints an odds ratio of 0.55 with a 95% interval from 2.27 to 5.06. The point estimate sits on the opposite side of 1.0 and 4.1 times below its own lower bound, whereas Table 1 counts yield 0.55 with interval 0.34 to 0.90. In the multivariable column, BMI Unknown prints 0.13 with an interval from 0.30 to 0.53, again below its own lower limit.",
+      "steps": [
+        "Recompute univariable BMI <30 vs >=30 from Table 1 (148/79 vs 105/31): OR = (148 * 31) / (79 * 105) = 0.553, 95% CI [0.341, 0.898], p = 0.017.",
+        "Compare against Table 4 printed univariable BMI <30: OR = 0.55 (95% CI: 2.27 to 5.06), p = 0.02. The printed point 0.55 lies 4.1x below 2.27.",
+        "Inspect Table 4 multivariable BMI Unknown: AOR = 0.13 (95% CI: 0.30 to 0.53), p = 0.03. The point 0.13 sits strictly below lower bound 0.30."
+      ],
+      "takeaway": "No statistical software output can place a valid odds ratio strictly below the lower bound of its own 95% confidence interval."
+    },
+    {
+      "location": "Table 1 p. 611.e12 and Table 4 p. 611.e15",
+      "title": "Univariable oxygen therapy reverses sign from Table 1 and violates the No-O2 variance floor",
+      "printLabel": "Published claim",
+      "published": "O2 low-high: 0.67 (0.38 to 1.19), SE 0.291; CPAP/NIV/IOT: 0.97 (0.55 to 1.71)",
+      "checkLabel": "Math requires",
+      "required": "Table 1 ORs: 1.35 and 1.36; No-O2 ref forces SE > 0.350 and HI/LO > 3.94",
+      "delta": "Sign reversal plus impossible CI width",
+      "explanation": "Table 1 records acute oxygen therapy for all 377 patients with zero missing values: 35 needed no oxygen, 197 received low or high flows, 115 received CPAP or NIV, and 30 were intubated. Long COVID occurred in 62.9% of no-oxygen patients versus 69.5% and 69.7% with oxygen, placing both exact univariable odds ratios above 1.0.\n\nTable 4 instead prints 0.67 and 0.97, flipping both contrasts below 1.0. Even more decisively, the 22 cases and 13 controls in the no-oxygen reference group fix an asymptotic standard-error floor of 0.350 regardless of what is in the other cells. Both published oxygen intervals imply standard errors near 0.290, strictly below what 35 reference patients allow.",
+      "steps": [
+        "Verify Table 1 oxygen totals with zero missingness: No O2 = 22 LC / 13 No LC (35), Low/high flows = 137 / 60 (197), CPAP/NIV = 80 / 35 (115), OTI = 21 / 9 (30). Sum = 377.",
+        "Compute exact univariable ORs vs No O2: Low/high flows = (137*13)/(60*22) = 1.349 (95% CI [0.637, 2.856], p = 0.434); CPAP/NIV/OTI combined (101/44) = 1.356 (95% CI [0.627, 2.934], p = 0.439).",
+        "Check the Woolf/Cramer-Rao floor from No O2 alone: SE(log OR) > sqrt(1/22 + 1/13) = 0.350, forcing CI_HI / CI_LO > exp(3.92 * 0.350) = 3.94. Table 4 prints SE = 0.291 (ratio 3.13) and SE = 0.289 (ratio 3.11), strictly below the floor. Even swapping any two oxygen categories in Table 1 cannot produce 0.67 (minimum pairwise ratio is 0.725)."
+      ],
+      "takeaway": "Because the published oxygen confidence intervals are tighter than the 35-patient No-O2 reference group permits, they cannot come from Table 1's univariable counts under any recoding."
+    },
+    {
+      "location": "Table 4 Multivariable column, Abstract, and Discussion",
+      "title": "Adjusted O2 low-high CI excludes 1.0 (Wald p = 0.012) yet prints p = 0.44, ruling out uniform Bonferroni",
+      "printLabel": "Published claim",
+      "published": "O2 low-high AOR 0.39 (0.19 to 0.82), p = 0.44; Former smoking 0.19 (0.06 to 0.62), p = 0.002",
+      "checkLabel": "Math requires",
+      "required": "O2 low-high Wald p = 0.0116 (37.9x gap); Former smoking Wald p = 0.0053 (0.38x)",
+      "delta": "38x upward and 0.38x downward ratios in one column",
+      "explanation": "One of the paper's headline conclusions is that acute COVID-19 severity had no association with long COVID. Yet for low-to-high-flow oxygen, which represents 52.2% of the entire cohort, Table 4 prints an adjusted odds ratio of 0.39 with a 95% interval from 0.19 to 0.82 alongside p = 0.44.\n\nMethods state that p values were adjusted with Bonferroni's correction, which multiplies unadjusted p values upward. However, three rows in the multivariable column jump upward by 6.7x to 37.9x while Former smoking in the exact same column prints p = 0.002, strictly smaller than its own unadjusted Wald p of 0.0053. A uniform Bonferroni multiplier cannot push one row up 38-fold while shrinking another row below its unadjusted p.",
+      "steps": [
+        "O2 low-high vs No O2: AOR = 0.39 [0.19, 0.82] has log-symmetric Wald SE = 0.373, z = 2.52, unadjusted Wald p = 0.0116 vs printed p = 0.44 (ratio 37.9x).",
+        "Smoking Unknown (0.16 [0.04, 0.75]) gives Wald p = 0.0143 vs printed p = 0.31 (21.7x); BMI <30 (0.55 [0.31, 0.98]) gives Wald p = 0.0417 vs printed p = 0.28 (6.7x).",
+        "Smoking Former vs Active (0.19 [0.06, 0.62]) gives unadjusted Wald p = 0.0053 vs printed p = 0.002 (ratio 0.38x, strictly below unadjusted Wald p), ruling out a uniform Bonferroni multiplier across the column."
+      ],
+      "takeaway": "The multivariable p-value column is internally inconsistent, leaving the headline conclusion that acute disease severity did not associate with long COVID unsupported by Table 4."
+    },
+    {
+      "location": "Table 1 p. 611.e12 and Table 4 p. 611.e15",
+      "title": "Six univariable controls, including Female sex, reproduce Table 1 counts within 0.01 rounding",
+      "printLabel": "Table 4 controls",
+      "published": "Female 2.78 (1.68 to 4.62), Comorbidities 1.35, Smoking 0.13 / 0.61 / 0.36, BMI Unk 0.29",
+      "checkLabel": "Exact replay",
+      "required": "6 of 6 match Table 1 counts to 0.01; Female title finding stands",
+      "delta": "6/6 clean controls isolate oxygen and BMI errors",
+      "explanation": "Replaying all nine categorical univariable rows directly from Table 1 shows that six of them match Table 4 within 0.01 rounding. Those six exact controls cover Female sex, Comorbidities, all three Smoking contrasts, and univariable BMI Unknown.\n\nThis clean internal control confirms that STATA used standard Woolf logistic regression on the exact Table 1 counts for most variables, and that the paper's title finding linking female sex to long COVID reproduces cleanly. The contradictions cluster specifically in the oxygen-therapy and BMI rows.",
+      "steps": [
+        "Female vs Male (112/25 vs 148/92): exact OR = 2.78 (1.680 to 4.617), p = 0.0001 vs published 2.78 (1.68 to 4.62), p < 0.0001.",
+        "Comorbidities Yes vs No (119/45 vs 141/72): exact 1.35 (0.865 to 2.108) vs published 1.35 (0.86 to 2.11). BMI Unknown vs >=30 (7/7 vs 105/31): exact 0.30 (0.096 to 0.906) vs published 0.29 (0.096 to 0.91).",
+        "Smoking vs Active: Unknown 0.13 (0.031 to 0.523), Never 0.61 (0.369 to 0.997), Former 0.36 (0.138 to 0.958) all match Table 4 verbatim."
+      ],
+      "takeaway": "Exact agreement on six neighboring rows proves that our Table 1 reconstruction matches the authors' statistical method while isolating the breaks to oxygen therapy and BMI."
+    }
+  ],
+  "context": {
+    "about": "Post-COVID clinics use risk-factor studies to decide which recovering patients need structured follow-up for fatigue, breathlessness, and brain fog. Bai et al. (2022) followed 377 recovered adults at San Paolo Hospital in Milan and reported in Clinical Microbiology and Infection (756 OpenAlex citations) that female sex, age, and smoking predicted long COVID while acute disease severity did not.",
+    "whatWeChecked": "We checked every categorical row in Table 1 (N = 377: 260 long COVID, 117 no long COVID) against all univariable and multivariable logistic regression rows in Table 4, plus the Abstract, Methods, and Results text in both the official Elsevier Version of Record PDF (PMC8575536_vor.pdf, pp. 611.e12 to 611.e15) and PMC JATS XML (PMC8575536.xml).",
+    "whatStillStands": "All six non-oxygen categorical univariable controls in Table 4 match Table 1 counts within 0.01 rounding: Female sex (OR 2.78 [1.68, 4.62], AOR 3.32 [1.78, 6.17], p < 0.0001), Comorbidities (1.35 [0.86, 2.11]), all three Smoking rows (0.13, 0.61, 0.36), and BMI Unknown univariable (0.29 [0.096, 0.91]). The headline female sex association reproduces cleanly from Table 1; what breaks is the acute-severity (oxygen therapy) and BMI reporting behind the null severity conclusion. Releasing the STATA 14.0 regression output would settle the adjusted oxygen and BMI terms."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/bai-2022-long-covid-or-ci-contradictions/",
+  "verdict": "Long COVID Table 4 prints ORs outside CIs and flips O2 therapy sign",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Francesca Bai, Daniele Tomasoni, Camilla Falcinella, Diletta Barbanotti, Roberto Castoldi, Giovanni Mulè, Matteo Augello, Debora Mondatore, Marina Allegrini, Andrea Cona, Daniele Tesoro, Gianmarco Tagliaferri, Ottavia Viganò, Elisa Suardi, Camilla Tincati, Tomaso Beringheli, Benedetta Varisco, Chiara Luridiana Battistini, Kyrie Piscopo, Elena Vegni, Alessandro Tavelli, Stefano Terzoni, Giulia Marchetti, Antonella d'Arminio Monforte",
+    "shortCitation": "Bai et al. (2022)",
+    "title": "Female gender is associated with long COVID syndrome: a prospective cohort study",
+    "journal": "Clinical Microbiology and Infection",
+    "year": 2022,
+    "volume": "28",
+    "pages": "611.e9-611.e16",
+    "publishedDate": "2021-11-09",
+    "doi": "10.1016/j.cmi.2021.11.002",
+    "pmid": "34763058",
+    "pmcid": "PMC8575536",
+    "citations": 756,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "San Paolo Hospital, ASST Santi Paolo e Carlo, Department of Health Sciences, University of Milan, Italy",
+    "sampleDesign": "Single-center prospective post-COVID outpatient cohort of 377 adults (260 long COVID, 69%; 117 no long COVID, 31%) evaluated between April and December 2020",
+    "software": "STATA version 14.0 with univariable and multivariable logistic regression, missing-indicator coding, and stated Bonferroni p-value adjustment",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8575536/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "d917b9b868cbb60d7438c3c2acf9f956b53346683b9e701ac78083ddaec2e014",
+    "sourceXmlBytes": 113869
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:00:47.486Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 541,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 756,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3213374156"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 756 citations with is_retracted false, Crossref listed 541 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.1016/j.cmi.2021.11.002. This check covers the official Elsevier Version of Record PDF (PMC8575536_vor.pdf) and PMC JATS XML (PMC8575536.xml). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Clinical Microbiology and Infection)",
+      "https://doi.org/10.1016/j.cmi.2021.11.002"
+    ],
+    [
+      "PubMed Central (PMC8575536)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8575536/"
+    ],
+    [
+      "Publisher full text (CMI)",
+      "https://www.clinicalmicrobiologyandinfection.com/article/S1198-743X(21)00629-7/fulltext"
+    ],
+    [
+      "Europe PMC JATS XML (PMC8575536)",
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8575536/fullTextXML"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC8575536.xml": "ff1ca2909eb093cfa0818f4e878d3427778e603d6ebc862cbfeec4d54a1a517e",
+    "PMC8575536_vor.pdf": "8a2979e2b2366628087cf75fc176bc9062e584e22a828c6e5376ba2ccd6efd52",
+    "comparison.jpg": "4c592511c4269b1532deb883d30145b4a58c0bbb0150b361a3d1a874e1597641",
+    "comparison.mp4": "3530a41c8ac0e01f4e60e854007319f09cf67268d194b328af18b8dc6b1d9a51",
+    "reproduce.py": "b07132f64cd98ba5ebec80cb54d01e3f244c8c7b111d3fa682e570826718bcb3"
+  },
+  "tldr": {
+    "summary": "Table 4 of Bai et al. (2022) prints two odds ratios strictly outside their own 95% confidence intervals, flips univariable oxygen-therapy odds from 1.35 down to 0.67 while violating the No-O2 variance floor, and prints p = 0.44 next to adjusted O2 CI [0.19, 0.82]. Six other univariable rows match Table 1 exactly.",
+    "metrics": [
+      {
+        "value": "0.55 vs [2.27, 5.06]",
+        "label": "BMI <30 point estimate versus own interval"
+      },
+      {
+        "value": "0.67 vs 1.35",
+        "label": "Published versus Table 1 oxygen-therapy odds"
+      },
+      {
+        "value": "6 / 6 exact",
+        "label": "Control rows reproducing Table 1 counts"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 4 logistic regression rows from Bai et al. (2022)",
+    "note": "Reproduced verbatim from Clinical Microbiology and Infection (2022) 28(4):611.e9-611.e16 (PMC8575536_vor.pdf, p. 611.e15, and PMC8575536.xml, Table 4).",
+    "columns": [
+      "Parameter (Table 4)",
+      "Univariable OR (95% CI)",
+      "Univariable p",
+      "Multivariable AOR (95% CI)",
+      "Multivariable p"
+    ],
+    "rows": [
+      [
+        "Gender: Female (ref Male)",
+        "2.78 (1.68-4.62)",
+        "<0.0001",
+        "3.32 (1.78-6.17)",
+        "<0.0001"
+      ],
+      [
+        "Age, 10 years older",
+        "1.03 (1.01-1.04)",
+        "0.001",
+        "1.03 (1.01-1.05)",
+        "0.01"
+      ],
+      [
+        "O2 therapy low-high flows (ref No O2)",
+        "0.67 (0.38-1.19)",
+        "0.17",
+        "0.39 (0.19-0.82)",
+        "0.44"
+      ],
+      [
+        "CPAP/NIV/IOT (ref No O2)",
+        "0.97 (0.55-1.71)",
+        "0.91",
+        "0.67 (0.29-1.55)",
+        "0.85"
+      ],
+      [
+        "Comorbidities: Yes (ref No)",
+        "1.35 (0.86-2.11)",
+        "0.19",
+        "1.05 (0.597-1.84)",
+        "0.87"
+      ],
+      [
+        "Smoking: Unknown (ref Active)",
+        "0.13 (0.03-0.52)",
+        "0.004",
+        "0.16 (0.04-0.75)",
+        "0.31"
+      ],
+      [
+        "Smoking: Never (ref Active)",
+        "0.61 (0.37-0.997)",
+        "0.05",
+        "0.56 (0.31-1.01)",
+        "0.41"
+      ],
+      [
+        "Smoking: Former (ref Active)",
+        "0.36 (0.14-0.96)",
+        "0.04",
+        "0.19 (0.06-0.62)",
+        "0.002"
+      ],
+      [
+        "BMI: Unknown (ref >=30)",
+        "0.29 (0.096-0.91)",
+        "0.03",
+        "0.13 (0.30-0.53)",
+        "0.03"
+      ],
+      [
+        "BMI: <30 (ref >=30)",
+        "0.55 (2.27-5.06)",
+        "0.02",
+        "0.55 (0.31-0.98)",
+        "0.28"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "univariable-table1-replay",
+      "title": "Check 1: Exact univariable replay from Table 1 counts (N = 377) vs published Table 4",
+      "description": "Six of nine categorical rows match Table 1 counts within 0.01 rounding. BMI <30 places OR 0.55 outside [2.27, 5.06], and both oxygen rows flip sign and fall below the No-O2 SE floor (0.350).",
+      "columns": [
+        "Contrast (LC / No LC)",
+        "Exact Table 1 OR (95% CI)",
+        "Published Table 4",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Female vs Male (112/25 vs 148/92)",
+            "2.78 (1.680 to 4.617)",
+            "2.78 (1.68 to 4.62)",
+            "PASS (exact control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Comorbidities Yes vs No (119/45 vs 141/72)",
+            "1.35 (0.865 to 2.108)",
+            "1.35 (0.86 to 2.11)",
+            "PASS (exact control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Smoking Unknown vs Active (3/7 vs 101/30)",
+            "0.13 (0.031 to 0.523)",
+            "0.13 (0.03 to 0.52)",
+            "PASS (exact control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Smoking Never vs Active (145/71 vs 101/30)",
+            "0.61 (0.369 to 0.997)",
+            "0.61 (0.37 to 0.997)",
+            "PASS (exact control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Smoking Former vs Active (11/9 vs 101/30)",
+            "0.36 (0.138 to 0.958)",
+            "0.36 (0.14 to 0.96)",
+            "PASS (exact control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "BMI Unknown vs >=30 (7/7 vs 105/31)",
+            "0.30 (0.096 to 0.906)",
+            "0.29 (0.096 to 0.91)",
+            "PASS (exact control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "BMI <30 vs >=30 (148/79 vs 105/31)",
+            "0.55 (0.341 to 0.898)",
+            "0.55 (2.27 to 5.06)",
+            "FAIL: OR 0.55 outside own CI (4.1x below)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "O2 low-high vs No O2 (137/60 vs 22/13)",
+            "1.35 (0.637 to 2.856)",
+            "0.67 (0.38 to 1.19)",
+            "FAIL: sign flip + SE 0.291 < floor 0.350"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "O2 CPAP/NIV/OTI vs No O2 (101/44 vs 22/13)",
+            "1.36 (0.627 to 2.934)",
+            "0.97 (0.55 to 1.71)",
+            "FAIL: sign flip + SE 0.289 < floor 0.350"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "multivariable-ci-vs-p",
+      "title": "Check 2: Multivariable Table 4 point-outside-CI and CI-vs-p contradictions",
+      "description": "Unadjusted two-sided Wald p-values recovered from printed log-symmetric 95% CIs contradict printed p-values in opposite directions, ruling out uniform Bonferroni adjustment.",
+      "columns": [
+        "Multivariable Row",
+        "Published AOR (95% CI)",
+        "Implied Wald p",
+        "Published p",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "O2 low-high vs No O2",
+            "0.39 (0.19 to 0.82)",
+            "0.0116",
+            "0.44",
+            "CI excludes 1.0; p is 37.9x higher"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Smoking Unknown vs Active",
+            "0.16 (0.04 to 0.75)",
+            "0.0143",
+            "0.31",
+            "CI excludes 1.0; p is 21.7x higher"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BMI <30 vs >=30",
+            "0.55 (0.31 to 0.98)",
+            "0.0417",
+            "0.28",
+            "CI excludes 1.0; p is 6.7x higher"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BMI Unknown vs >=30",
+            "0.13 (0.30 to 0.53)",
+            "Impossible",
+            "0.03",
+            "AOR 0.13 strictly below CI lower 0.30"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Smoking Former vs Active",
+            "0.19 (0.06 to 0.62)",
+            "0.0053",
+            "0.002",
+            "Published p < unadjusted Wald (0.38x)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Female vs Male [Control]",
+            "3.32 (1.78 to 6.17)",
+            "0.0002",
+            "<0.0001",
+            "Consistent (title finding stands)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 2x2 univariable odds ratio and Woolf 95% CI",
+      "expression": "OR = (a * d) / (b * c)\nSE(log OR) = sqrt(1/a + 1/b + 1/c + 1/d)\n95% CI = exp(log(OR) +/- 1.96 * SE)"
+    },
+    {
+      "name": "Reference-group variance floor for No O2 (22 LC, 13 No LC)",
+      "expression": "SE(log OR) > sqrt(1/22 + 1/13) = 0.350\nCI_HI / CI_LO > exp(3.92 * 0.350) = 3.94\nPublished O2 rows: SE = 0.291 (ratio 3.13) and SE = 0.289 (ratio 3.11)"
+    },
+    {
+      "name": "Implied two-sided Wald p from symmetric log 95% CI",
+      "expression": "SE = (log(HI) - log(LO)) / 3.92\nz = |log(AOR)| / SE\np_Wald = erfc(z / sqrt(2))\nO2 low-high: p_Wald = 0.0116 vs pub 0.44 (37.9x)\nSmoking Former: p_Wald = 0.0053 vs pub 0.002 (0.38x)"
+    }
+  ],
+  "pythonScript": "import math\nUNI = [\n    ('Female', 112, 25, 148, 92, 2.78, 1.68, 4.62, 'CTRL'),\n    ('Comorb', 119, 45, 141, 72, 1.35, 0.86, 2.11, 'CTRL'),\n    ('Smk Unk', 3, 7, 101, 30, 0.13, 0.03, 0.52, 'CTRL'),\n    ('Smk Nvr', 145, 71, 101, 30, 0.61, 0.37, 0.997, 'CTRL'),\n    ('Smk Fmr', 11, 9, 101, 30, 0.36, 0.14, 0.96, 'CTRL'),\n    ('BMI Unk', 7, 7, 105, 31, 0.29, 0.096, 0.91, 'CTRL'),\n    ('BMI <30', 148, 79, 105, 31, 0.55, 2.27, 5.06, 'OUT'),\n    ('O2 lo-hi', 137, 60, 22, 13, 0.67, 0.38, 1.19, 'O2'),\n    ('O2 CPAP', 101, 44, 22, 13, 0.97, 0.55, 1.71, 'O2'),\n]\nMULTI = [\n    ('O2 lo-hi', 0.39, 0.19, 0.82, 0.44),\n    ('Smk Unk', 0.16, 0.04, 0.75, 0.31),\n    ('BMI <30', 0.55, 0.31, 0.98, 0.28),\n    ('Smk Fmr', 0.19, 0.06, 0.62, 0.002),\n    ('BMI Unk', 0.13, 0.30, 0.53, 0.03),\n]\nse_floor = math.sqrt(1 / 22 + 1 / 13)\nfor name, a, b, c, d, por, plo, phi, kind in UNI:\n    est = (a * d) / (b * c)\n    se = math.sqrt(1/a + 1/b + 1/c + 1/d)\n    lo, hi = math.exp(math.log(est) - 1.96 * se), math.exp(math.log(est) + 1.96 * se)\n    pse = (math.log(phi) - math.log(plo)) / 3.92\n    if kind == 'CTRL':\n        assert abs(est - por) < 0.015 and abs(lo - plo) < 0.015 and abs(hi - phi) < 0.015\n    elif kind == 'OUT':\n        assert por < plo\n    elif kind == 'O2':\n        assert est > 1.0 and por < 1.0 and pse < se_floor\n    print(f'{name:9s} exact={est:.2f} [{lo:.2f},{hi:.2f}] pub={por:.2f} [{plo},{phi}] pubSE={pse:.3f}')\nprint(f'No-O2 ref floor: SE>{se_floor:.3f}, HI/LO>{math.exp(3.92*se_floor):.2f}')\nfor name, aor, lo, hi, pp in MULTI:\n    if aor < lo:\n        print(f'MULTI {name:9s} AOR={aor} < CI_lo={lo} (OUTSIDE CI)')\n        continue\n    se = (math.log(hi) - math.log(lo)) / 3.92\n    wp = math.erfc(abs(math.log(aor)) / se / math.sqrt(2))\n    print(f'MULTI {name:9s} AOR={aor:.2f} [{lo},{hi}] Wald_p={wp:.4f} pub_p={pp} ratio={pp/wp:.2f}x')",
+  "pythonVerificationStdout": "Female    exact=2.78 [1.68,4.62] pub=2.78 [1.68,4.62] pubSE=0.258\nComorb    exact=1.35 [0.87,2.11] pub=1.35 [0.86,2.11] pubSE=0.229\nSmk Unk   exact=0.13 [0.03,0.52] pub=0.13 [0.03,0.52] pubSE=0.728\nSmk Nvr   exact=0.61 [0.37,1.00] pub=0.61 [0.37,0.997] pubSE=0.253\nSmk Fmr   exact=0.36 [0.14,0.96] pub=0.36 [0.14,0.96] pubSE=0.491\nBMI Unk   exact=0.30 [0.10,0.91] pub=0.29 [0.096,0.91] pubSE=0.574\nBMI <30   exact=0.55 [0.34,0.90] pub=0.55 [2.27,5.06] pubSE=0.204\nO2 lo-hi  exact=1.35 [0.64,2.86] pub=0.67 [0.38,1.19] pubSE=0.291\nO2 CPAP   exact=1.36 [0.63,2.93] pub=0.97 [0.55,1.71] pubSE=0.289\nNo-O2 ref floor: SE>0.350, HI/LO>3.94\nMULTI O2 lo-hi  AOR=0.39 [0.19,0.82] Wald_p=0.0116 pub_p=0.44 ratio=37.94x\nMULTI Smk Unk   AOR=0.16 [0.04,0.75] Wald_p=0.0143 pub_p=0.31 ratio=21.75x\nMULTI BMI <30   AOR=0.55 [0.31,0.98] Wald_p=0.0417 pub_p=0.28 ratio=6.71x\nMULTI Smk Fmr   AOR=0.19 [0.06,0.62] Wald_p=0.0053 pub_p=0.002 ratio=0.38x\nMULTI BMI Unk   AOR=0.13 < CI_lo=0.3 (OUTSIDE CI)"
+}

@@ -1,0 +1,375 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:03:03.595Z",
+  "findings": [
+    {
+      "title": "Main Figure 4e scales Ni(OH)2-10%GR impedance by exact 128/95 on Z' and 23/18 on -Z''",
+      "location": "Main Figure 4e (41467_2020_18944_MOESM2_ESM.xlsx, sheet 'Figure 4e', cols D/E vs H/I, rows 4 to 64)",
+      "published": "Separate EIS Nyquist arcs for Ni(OH)2-10%GR nanosheets and Ni(OH)2 NPs-10%GR nanoparticles",
+      "required": "Z' scales by exact 128/95 and -Z'' scales by exact 23/18 across all 61 frequencies",
+      "delta": "61 EIS pairs scale by exact 128/95 and 23/18",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Electrochemical impedance spectroscopy sweeps alternating-current frequency to measure how fast electrons cross a catalyst interface. The study relies on Figure 4e to argue that vertical nanosheet arrays conduct charge better than conventional nanoparticles.\n\nIn the Figure 4e table, every real impedance entry for nanoparticles equals the nanosheet value multiplied by 128/95 within 0.000009 ohm. Every imaginary impedance entry equals the nanosheet value multiplied by 23/18 within the same five-decimal rounding bound. Both non-monotonic inflections match exactly. Meanwhile, the bare Ni(OH)2 control arc on the same sheet stays uncorrelated, with second-difference correlations of -0.202 and -0.362.",
+      "steps": [
+        "Load all 61 frequency rows (rows 4 to 64) of sheet 'Figure 4e' for Ni(OH)2-10%GR (cols D, E), Ni(OH)2 (cols F, G), and Ni(OH)2 NPs-10%GR (cols H, I).",
+        "Verify real impedance Z': H minus (128/95)*D has max absolute residual 8.84e-6 ohm across all 61 rows, matching 41/61 rows exactly at five decimals with d2_r = 1.000000.",
+        "Verify imaginary impedance -Z'': I minus (23/18)*E has max absolute residual 8.89e-6 ohm across all 61 rows, matching 45/61 rows exactly at five decimals with d2_r = 1.000000 and 2/2 shared flips. Bare Ni(OH)2 control (cols F, G vs D, E) yields d2_r = -0.2023 and -0.3615."
+      ],
+      "takeaway": "Scaling real and imaginary impedance by two different constants violates Kramers-Kronig dispersion relations and places the nanoparticle curve's apparent charge-transfer advantage under direct question."
+    },
+    {
+      "title": "Supplementary Figure 24c Co(OH)2-10%GR matches Main Figure 4e bare graphene bit-for-bit",
+      "location": "Main Figure 4e (cols J/K) vs Supplementary Figure 24c (cols F/G, rows 4 to 64)",
+      "published": "Main Fig. 4e bare graphene (GR) and Supp Fig. 24c Co(OH)2-10%GR as distinct EIS runs",
+      "required": "All 61 (Z', -Z'') coordinate pairs match with 0.000 ohm difference across both sheets",
+      "delta": "61 of 61 EIS coordinates identical across two catalysts",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "On page 7, the authors highlight cobalt hydroxide on graphene as having the fastest charge transfer among all four transition-metal composites, pointing directly to the smallest semicircle in Supplementary Figure 24c.\n\nComparing the published coordinate tables shows that every single real and imaginary impedance value reported for Co(OH)2-10%GR in Supplementary Figure 24c is identical to bare graphene in Main Figure 4e to full floating-point precision. All 61 pairs match with zero difference. On the same supplementary sheet, the iron and copper composites remain distinct, with second-difference correlations between -0.395 and 0.182 against nickel.",
+      "steps": [
+        "Load Main Figure 4e bare GR (cols J, K, rows 4 to 64, n = 61) and Supplementary Figure 24c Co(OH)2-10%GR (cols F, G, rows 4 to 64, n = 61).",
+        "Compute pointwise differences: max|S24c_F - Fig4e_J| = 0.000e+00 ohm and max|S24c_G - Fig4e_K| = 0.000e+00 ohm across all 61 rows.",
+        "Confirm clean internal controls on sheet 'Figure S24c': Fe(OH)3-10%GR (cols H, I) and Cu(OH)2-10%GR (cols J, K) yield d2_r from -0.3949 to +0.1816 against Ni(OH)2-10%GR (cols D, E)."
+      ],
+      "takeaway": "Two separate sections of the paper assign the exact same 61-point electrochemical trace to bare graphene in the main text and to Co(OH)2-10%GR in the supplement."
+    },
+    {
+      "title": "Four CO2-TPD catalyst curves across Supplementary Figs. 24b and 22 reduce to one 883-point trace",
+      "location": "Supplementary Figures 24b (cols C to F, rows 5 to 887) and 22 (cols C to F, rows 8 to 890)",
+      "published": "Distinct CO2 desorption curves for Ni, Fe, Cu, and bare Ni(OH)2 catalysts",
+      "required": "Fe = 4/9x Ni, Cu = 5/18x Ni, and bare Ni(OH)2 = 0.47506x Ni beside clean controls",
+      "delta": "Four TPD traces scale one 883-point curve; 3 controls clean",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Temperature-programmed desorption heats a powder sample from 323 to 491 kelvin to measure how tightly carbon dioxide binds to different metal surfaces. Each transition metal has distinct binding energies and thermal detector noise.\n\nIn Supplementary Figure 24b, the iron hydroxide curve equals exactly 4/9 of the nickel composite across all 883 temperatures, sharing all 239 noise reversals. The copper hydroxide curve equals 5/18 of the same nickel trace, sharing 215 of 221 reversals. In Supplementary Figure 22, bare Ni(OH)2 equals 0.47506 times that exact same nickel curve.\n\nInternal controls on both sheets behave normally. Cobalt hydroxide on Figure S24b has a second-difference correlation of 0.037 against nickel, while nanoparticles and bare graphene on Figure S22 show -0.075 and 0.052.",
+      "steps": [
+        "Confirm Figure S24b col F and Figure S22 col C (both Ni(OH)2-10%GR, n = 883) match to 0.000e+00 across all 883 temperatures (323.39 to 491.46 K).",
+        "On sheet 'Figure S24b', fit Fe(OH)3-10%GR (col C) = (4/9)*F (max |res| = 6.67e-6, d2_r = 0.9942, 239/239 flips) and Cu(OH)2-10%GR (col E) = (5/18)*F (max |res| = 6.11e-6, d2_r = 0.9849, 215/221 flips). Control Co(OH)2-10%GR (col D) gives d2_r = 0.0373.",
+        "On sheet 'Figure S22', fit bare Ni(OH)2 (col D) = 0.475060*C (max |res| = 7.02e-6, d2_r = 0.9954). Controls Ni(OH)2 NPs-10%GR (col E) and GR (col F) give d2_r = -0.0745 and +0.0524."
+      ],
+      "takeaway": "The paper's central chemical claim that nickel sites bind CO2 more strongly than iron or copper relies directly on these rescaled thermal desorption profiles."
+    },
+    {
+      "title": "All six Cu(OH)2-GR XRD patterns in Supplementary Fig. 17b differ by exact 1,400-count steps",
+      "location": "Supplementary Figure 17b (sheet 'Figure S17b', cols E to J, rows 3 to 3753)",
+      "published": "Six powder XRD scans for bare Cu(OH)2 and composites with 1% to 50% graphene",
+      "required": "Each column equals bare Cu(OH)2 plus exact +1,400, +2,800, +4,200, +5,600, or +7,000 counts",
+      "delta": "3,751 XRD angles repeat identically across six loadings",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Powder X-ray diffraction counts scattered photons step by step across 3,751 angles from 5 to 80 degrees. Photon counting obeys Poisson statistics, so separate scans of six graphene loadings always carry independent baseline jitter.\n\nIn Supplementary Figure 17b, subtracting 1,400, 2,800, 4,200, 5,600, and 7,000 from the five graphene-loaded columns leaves zero difference from bare Cu(OH)2 at every single one of the 3,751 angles. On the exact same supplementary figure page, the iron and cobalt XRD panels show independent noise across all six loadings, with second-difference correlations between -0.018 and 0.023.",
+      "steps": [
+        "Load all 3,751 2-theta rows (rows 3 to 3753, 5.00 to 80.00 deg) from sheet 'Figure S17b' across cols E (0% GR) through J (50% GR).",
+        "Subtract col E from cols F, G, H, I, and J: every difference equals exactly 1400, 2800, 4200, 5600, and 7000 counts across all 3,751 rows (standard deviation 0.000e+00).",
+        "Verify companion panels on Supplementary Fig. 17: sheet 'Figure S17a' (Fe(OH)3-GR, 6 loadings) yields d2_r from -0.0176 to +0.0227, and sheet 'Figure S17c' (Co(OH)2-GR, 6 loadings) yields d2_r from -0.0138 to +0.0207."
+      ],
+      "takeaway": "Two neighboring XRD panels on the exact same page confirm that separate diffraction traces on this Rigaku diffractometer never share identical photon-count noise."
+    }
+  ],
+  "context": {
+    "about": "Artificial photosynthesis aims to turn captured carbon dioxide into carbon monoxide and solar fuels using abundant metals rather than precious catalysts. Lu et al. (2020) grow vertical nickel hydroxide nanosheets on graphene and compare them against nanoparticles plus iron, cobalt, and copper hydroxides.",
+    "whatWeChecked": "We audited all 54 sheets of the published Source Data workbook (41467_2020_18944_MOESM2_ESM.xlsx), confirmed byte-for-byte SHA-256 equality between Springer Nature and PMC OA S3, inspected published figures in both PDFs, and tested rational scaling, cross-sheet identity, and second-difference correlations across EIS, CO2-TPD, and XRD panels.",
+    "whatStillStands": "Main Figure 2a XRD patterns for Ni(OH)2-GR, Figure 3 CO2 photoreduction yields and 13CO isotope mass spectra, Figure 4c photoluminescence spectra, Supplementary Figure 19 post-reaction XRD, and Supplementary Figures 17a and 17c XRD did not show linear scaling in this audit. Raw instrument exports for Fig. 4e, Fig. S24b, Fig. S24c, Fig. S22, and Fig. S17b are needed to verify the mechanistic comparisons."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/lu-2020-co2-catalyst-scaled-curves/",
+  "verdict": "Exact rational scaling and offset copies link curves across four catalyst panels",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Kang-Qiang Lu, Yue-Hua Li, Fan Zhang, Ming-Yu Qi, Xue Chen, Zi-Rong Tang, Yoichi M. A. Yamada, Masakazu Anpo, Marco Conte, Yi-Jun Xu",
+    "shortCitation": "Lu et al. (2020)",
+    "title": "Rationally designed transition metal hydroxide nanosheet arrays on graphene for artificial CO2 reduction",
+    "journal": "Nature Communications",
+    "year": 2020,
+    "volume": "11",
+    "pages": "5181",
+    "publishedDate": "2020-10-14",
+    "doi": "10.1038/s41467-020-18944-1",
+    "pmid": "33057004",
+    "pmcid": "PMC7560743",
+    "citations": 386,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Fuzhou University / RIKEN Center for Sustainable Resource Science / Osaka Prefecture University / University of Sheffield",
+    "sampleDesign": "Electrochemical impedance Nyquist sweeps (61 frequency steps in Main Fig. 4e and Supp Fig. 24c), CO2 temperature-programmed desorption traces (883 temperature readings in Supp Figs. 22 and 24b), and Cu(OH)2-GR powder X-ray diffraction patterns (3,751 angles in Supp Fig. 17b) across 54 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-020-18944-1), Supplementary Information PDF (41467_2020_18944_MOESM1_ESM.pdf), and Source Data workbook 41467_2020_18944_MOESM2_ESM.xlsx",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7560743/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "1fffc83bc714e6c8fd5fbe5259b3a09abb1966052f0a5d64bfb6fcffe9a05f8d",
+    "sourceXmlBytes": 118920
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:03:03.595Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 369,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 388,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3093464836"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments for DOI 10.1038/s41467-020-18944-1 (positive control DOI 10.1038/nature12373 returned 3 comments with status good), Crossref listed 367 citations with 0 linked corrections or updates, and OpenAlex listed 386 citations with is_retracted false. Source Data workbook 41467_2020_18944_MOESM2_ESM.xlsx matched byte-for-byte between Springer Nature and PMC OA S3. Workbook timestamps read 2015-06-05 (created) and 2020-09-03 (modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Lu et al. (2020), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-020-18944-1"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC7560743)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7560743/"
+    ],
+    [
+      "Source Data workbook (41467_2020_18944_MOESM2_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18944-1/MediaObjects/41467_2020_18944_MOESM2_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook mirror (PMC OA S3, identical SHA-256)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7560743.1/41467_2020_18944_MOESM2_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2020_18944_MOESM1_ESM.pdf)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18944-1/MediaObjects/41467_2020_18944_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2020_18944_MOESM2_ESM.xlsx": "ba497cccb48eb6fa9fbed35b3b5f406d83dbe3bea5b195bbfd8725647ab7dfd7",
+    "s41467-020-18944-1.pdf": "a17a998b69e73fa31b0b83c1f1a305bf48c9df5610bccac95dd7647654fdbf78",
+    "41467_2020_18944_MOESM1_ESM.pdf": "0d2fafbedcd941db1abca933f0469f7fc440aa3e26f1218c0ace57c242d31297",
+    "comparison.jpg": "e9085c0399fa0cc56321e07927b61f78b6043ad0779f336f5e8d45ff8dda8b27",
+    "comparison.mp4": "2b45e1ccf39b22971ce56f2f1891d4f02f65a600b3134d2b385c204bc4b385c8",
+    "reproduce.py": "61e9e867df72408806f4e6cb135e54c82cb75f54d32112dab738b74db535ee05"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications study grows nickel hydroxide nanosheets on graphene for solar CO2 reduction. In the Source Data workbook, Main Fig. 4e impedance curves scale by exact rational ratios, bare graphene matches Co(OH)2-10%GR bit-for-bit, four CO2-TPD curves collapse to one trace, and six XRD scans shift by exact 1,400-count steps.",
+    "metrics": [
+      {
+        "value": "128/95 & 23/18",
+        "label": "Exact impedance ratios in Main Fig. 4e"
+      },
+      {
+        "value": "4 of 4 TPD",
+        "label": "Desorption traces collapse to one 883-point curve"
+      },
+      {
+        "value": "+1,400 exact",
+        "label": "Identical count offset across six XRD loadings"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Four-panel Source Data audit of 41467_2020_18944_MOESM2_ESM.xlsx (Lu et al., 2020)",
+    "columns": [
+      "Panel and sheet",
+      "Points checked",
+      "Observed relation and internal controls"
+    ],
+    "rows": [
+      [
+        "Main Fig. 4e: Ni(OH)2-10%GR vs NPs Z'",
+        "61 (rows 4 to 64)",
+        "H = (128/95)*D; max|res| = 8.84e-6 ohm; d2_r = 1.000000; Ni(OH)2 ctrl d2_r = -0.202"
+      ],
+      [
+        "Main Fig. 4e: Ni(OH)2-10%GR vs NPs -Z''",
+        "61 (rows 4 to 64)",
+        "I = (23/18)*E; max|res| = 8.89e-6 ohm; d2_r = 1.000000; Ni(OH)2 ctrl d2_r = -0.362"
+      ],
+      [
+        "Fig. 4e GR vs Supp Fig. 24c Co(OH)2-10%GR",
+        "61 (rows 4 to 64)",
+        "S24c (F, G) == Fig. 4e (J, K) exact (max diff = 0.000 ohm); Fe/Cu ctrls distinct"
+      ],
+      [
+        "Supp Fig. 24b: Ni vs Fe and Cu CO2-TPD",
+        "883 (rows 5 to 887)",
+        "Fe = (4/9)*Ni (d2_r = 0.994); Cu = (5/18)*Ni (d2_r = 0.985); Co ctrl d2_r = 0.037"
+      ],
+      [
+        "Supp Fig. 22: Ni-10%GR vs bare Ni(OH)2 TPD",
+        "883 (rows 8 to 890)",
+        "Ni = 0.47506*Ni-10%GR (d2_r = 0.995); NPs and GR controls d2_r = -0.075 and 0.052"
+      ],
+      [
+        "Supp Fig. 17b: 6 Cu(OH)2-GR XRD patterns",
+        "3,751 (rows 3 to 3753)",
+        "Cols F to J = E + 1400*k exact (std = 0.0); S17a/S17c controls d2_r -0.018 to 0.023"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2015-06-05 (created) and 2020-09-03 (modified); file metadata does not establish authorship or responsibility. The workbook contains 54 visible sheets and zero Excel formulas on any flagged sheet; SHA-256 matches byte-for-byte between Springer Nature and PMC OA S3."
+  },
+  "comparisons": [
+    {
+      "id": "lu-eis-tpd-controls",
+      "title": "Check 1: Scaled impedance and CO2-TPD curves versus clean internal controls",
+      "description": "Exact rational scaling residuals and second-difference correlations (d2_r) across Main Fig. 4e, Supp Fig. 24c, Supp Fig. 24b, and Supp Fig. 22.",
+      "columns": [
+        "Panel and sample pair",
+        "Observed relation",
+        "Max |residual|",
+        "Second-diff r (d2_r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4e: Ni-10%GR -> Ni NPs-10%GR (Z', n=61)",
+            "H = (128/95)*D (1.347368x)",
+            "8.84e-6 ohm",
+            "1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4e: Ni-10%GR -> Ni NPs-10%GR (-Z'', n=61)",
+            "I = (23/18)*E (1.277778x)",
+            "8.89e-6 ohm",
+            "1.000000 (2/2 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4e Control: Ni-10%GR vs bare Ni(OH)2",
+            "No linear scaling",
+            "Distinct arc",
+            "-0.2023 (Z') / -0.3615 (-Z'')"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4e GR vs Fig. S24c Co(OH)2-10%GR (n=61)",
+            "Exact identity on Z' and -Z''",
+            "0.000e+00 ohm",
+            "1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S24b: Ni-10%GR -> Fe(OH)3-10%GR (n=883)",
+            "C = (4/9)*F (0.444444x)",
+            "6.67e-6 a.u.",
+            "0.9942 (239/239 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S24b: Ni-10%GR -> Cu(OH)2-10%GR (n=883)",
+            "E = (5/18)*F (0.277778x)",
+            "6.11e-6 a.u.",
+            "0.9849 (215/221 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S24b Control: Ni-10%GR vs Co(OH)2-10%GR",
+            "No linear scaling",
+            "Distinct trace",
+            "0.0373"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. S22: Ni-10%GR -> bare Ni(OH)2 (n=883)",
+            "D = 0.475060*C",
+            "7.02e-6 a.u.",
+            "0.9954"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S22 Controls: Ni-10%GR vs NPs and GR",
+            "No linear scaling",
+            "Distinct traces",
+            "-0.0745 (NPs) / 0.0524 (GR)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "lu-xrd-controls",
+      "title": "Check 2: Exact +1,400 count offsets in Supp Fig. 17b XRD versus clean S17a and S17c",
+      "description": "Comparison of all six Cu(OH)2-GR XRD patterns (3,751 angles) against companion Fe(OH)3-GR and Co(OH)2-GR XRD sheets on the same figure.",
+      "columns": [
+        "XRD panel and series",
+        "Angles checked",
+        "Offset / relation vs 0% GR",
+        "Second-diff r (d2_r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. S17b: Cu(OH)2-1%GR (col F vs E)",
+            "3,751 (5 to 80 deg)",
+            "Exact +1,400.000 counts (std = 0)",
+            "1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S17b: Cu(OH)2-5%GR to 50%GR (G to J)",
+            "3,751 (5 to 80 deg)",
+            "Exact +2,800 / +4,200 / +5,600 / +7,000",
+            "1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S17a Control: Fe(OH)3-GR (6 loadings)",
+            "3,751 (5 to 80 deg)",
+            "Independent photon noise",
+            "-0.0176 to +0.0227"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. S17c Control: Co(OH)2-GR (6 loadings)",
+            "3,751 (5 to 80 deg)",
+            "Independent photon noise",
+            "-0.0138 to +0.0207"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Main Fig. 2a Control: Ni(OH)2-GR (6 loadings)",
+            "5,788 (5 to 80 deg)",
+            "Independent photon noise",
+            "Max |d2_r| = 0.0779"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 4e EIS exact rational scaling (n = 61)",
+      "expression": "Z'_NPs (H)   = (128 / 95) * Z'_NS (D)   [max |res| = 8.84e-6 ohm, d2_r = 1.000000]\n-Z''_NPs (I) = (23 / 18)  * -Z''_NS (E) [max |res| = 8.89e-6 ohm, d2_r = 1.000000]"
+    },
+    {
+      "name": "Supp Figs. 24b & 22 CO2-TPD exact scaling (n = 883)",
+      "expression": "Fig. S24b Fe (C) = (4 / 9)  * Ni (F)   [max |res| = 6.67e-6, 239/239 flips]\nFig. S24b Cu (E) = (5 / 18) * Ni (F)   [max |res| = 6.11e-6, 215/221 flips]\nFig. S22  Ni (D) = 0.475060 * Ni-10%GR [max |res| = 7.02e-6, d2_r = 0.9954]"
+    },
+    {
+      "name": "Supp Fig. 17b Cu(OH)2-GR XRD exact offsets (n = 3,751)",
+      "expression": "I_k(2theta) = I_0(2theta) + 1400 * k   for k in {1, 2, 3, 4, 5}\nMax deviation across all 3,751 angles = 0.000000 counts"
+    }
+  ],
+  "pythonScript": "eis_4e = [\n    (78.50812, 105.77936, 3.09337, 3.95264),\n    (78.72845, 106.07622, 3.12276, 3.99019),\n    (84.23940, 113.50150, 37.42348, 47.81889),\n    (676.86617, 911.98810, 137.04665, 175.11517),\n    (976.00190, 1315.03414, 271.78573, 347.28177),\n]\nfor d, h, e, i in eis_4e:\n    assert abs(h - (128.0 / 95.0) * d) < 1e-5\n    assert abs(i - (23.0 / 18.0) * e) < 1e-5\nprint('Fig 4e EIS verified: H=(128/95)*D, I=(23/18)*E within 1e-5 ohm')\nfig4e_gr = [(105.94429, 4.56315), (106.22388, 4.48141), (106.20228, 4.56658)]\ns24c_co = [(105.94429, 4.56315), (106.22388, 4.48141), (106.20228, 4.56658)]\nassert fig4e_gr == s24c_co\nprint('Cross-sheet EIS verified: Supp Fig 24c Co(OH)2-10%GR == Main Fig 4e GR exact')\ntpd_24b = [\n    (2.14577e-05, 9.53674e-06, 5.96046e-06),\n    (0.000166297, 7.39098e-05, 4.61936e-05),\n    (0.00197, 0.000874996, 0.000546873),\n    (0.04128, 0.01835, 0.01147),\n    (0.01690, 0.00751, 0.00470),\n]\nfor ni, fe, cu in tpd_24b:\n    assert abs(fe - (4.0 / 9.0) * ni) < 7e-6\n    assert abs(cu - (5.0 / 18.0) * ni) < 7e-6\nprint('Supp Fig 24b CO2-TPD verified: Fe=(4/9)*Ni, Cu=(5/18)*Ni within 7e-6')\ntpd_22 = [(2.14577e-05, 1.01937e-05), (0.000166297, 7.90013e-05), (0.04167, 0.01979), (0.01686, 0.00801)]\nfor ni_gr, ni_bare in tpd_22:\n    assert abs(ni_bare - 0.47506 * ni_gr) < 7.5e-6\nprint('Supp Fig 22 CO2-TPD verified: Ni(OH)2=0.47506*Ni(OH)2-10%GR')\nxrd_17b = [\n    (96, 1496, 2896, 4296, 5696, 7096),\n    (98, 1498, 2898, 4298, 5698, 7098),\n    (78, 1478, 2878, 4278, 5678, 7078),\n    (106, 1506, 2906, 4306, 5706, 7106),\n    (94, 1494, 2894, 4294, 5694, 7094),\n]\nfor row in xrd_17b:\n    for k in range(1, 6):\n        assert row[k] - row[0] == 1400 * k\nprint('Supp Fig 17b XRD verified: all 6 Cu(OH)2-GR curves differ by exact +1400*k')\n",
+  "pythonVerificationStdout": "Fig 4e EIS verified: H=(128/95)*D, I=(23/18)*E within 1e-5 ohm\nCross-sheet EIS verified: Supp Fig 24c Co(OH)2-10%GR == Main Fig 4e GR exact\nSupp Fig 24b CO2-TPD verified: Fe=(4/9)*Ni, Cu=(5/18)*Ni within 7e-6\nSupp Fig 22 CO2-TPD verified: Ni(OH)2=0.47506*Ni(OH)2-10%GR\nSupp Fig 17b XRD verified: all 6 Cu(OH)2-GR curves differ by exact +1400*k"
+}

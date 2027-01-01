@@ -1383,5 +1383,55 @@
     "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
     "title": "Why a global ocean antibiotic-resistance map fell below a constant baseline on clean validation",
     "lead": "In a 2022 Nature Communications study claiming over 75% accuracy predicting marine antibiotic resistance risk, the official GitHub code fits the random forest on all rows before 10-fold scoring, Supplementary Fig. 14 reconstructs all 712 samples instead of 10%, and leak-free cross-validation falls below guessing Rank 1 for every ocean site."
+  },
+  "BSN-P-8BD9CEA7": {
+    "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+    "title": "Why a Malaysian student anxiety paper reports 29.8% in text and 8.0% in Table 2",
+    "lead": "Across the Abstract, Results, Discussion, and Conclusions of Sundarasen et al. (2020), 294 of 983 university students score anxious on Zung's scale, while Table 2 puts 904 students in the normal range and only 79 in any anxiety band."
+  },
+  "BSN-P-438C43BC": {
+    "revision": "039013864f266148a042343e16a9d7320cdf4f71d8500b68a3913dde938947ec",
+    "title": "Why CoroDet's 99.1% COVID-19 X-ray accuracy breaks binary math, F1 ceilings, and its own confusion matrices",
+    "lead": "In Hussain et al. (2021), four of six two-class rows place Accuracy above both Sensitivity and Specificity, five of nine class rows exceed the concave F1 ceiling, and the Fold 5 confusion matrix shows zero errors beside a table printing 91.2% sensitivity."
+  },
+  "BSN-P-9F61245D": {
+    "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+    "title": "All 9 pooled means, 15 Table 1 tests, and 3 logistic regressions fail math in an elderly COVID-19 nutrition paper",
+    "lead": "In Li et al. (2020), every pooled continuous average, one-way ANOVA, categorical chi-square test, and multivariable regression row contradicts the published 182-patient subgroup numbers."
+  },
+  "BSN-P-C0E2BE32": {
+    "revision": "95633155b87401884dd648f17dce839751771584316b5a647dd1281bab0057a5",
+    "title": "A swapped female percentage turns p = 1.00 into p = 0.01 in a multinational COVID-19 liver study",
+    "lead": "In the APCOLIS study of 228 chronic liver disease patients with COVID-19, printing 41.9% beside 25 of 43 male cirrhosis patients drives a false sex-difference claim, headline liver-injury p-values fail exact tests, and a mortality hazard ratio sits strictly below its own confidence interval."
+  },
+  "BSN-P-00B2FE9B": {
+    "revision": "eabbfea7202a7dd2dba63e0748812de9cb9a1ca15beb995971768414213eda60",
+    "title": "Exact rational scaling and constant offsets link four characterization panels in a Nature Communications CO2 catalyst study",
+    "lead": "In the official Source Data workbook for Lu et al. (2020), Main Figure 4e impedance curves scale by exact 128/95 and 23/18 ratios, bare graphene matches Co(OH)2-10%GR bit-for-bit across sheets, four CO2 desorption curves reduce to one 883-point trace, and six Cu(OH)2-GR diffraction scans differ by exact 1,400-count steps."
+  },
+  "BSN-P-7DA897D8": {
+    "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+    "title": "Why a Scientific Reports heart-disease AI paper breaks F-score math and links a cat-image tutorial",
+    "lead": "In Al-Alshaikh et al. (2024), the proposed ML-HDPM model prints a 91.5% training F-score beneath both 94.8% precision and 96.2% recall, misses the 100% sum of false positive rate and specificity in both splits, and links a GitHub repository whose Main.py loads missing 64-by-64 cat images."
+  },
+  "BSN-P-5F51046E": {
+    "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+    "title": "Why all five conspiracy and awareness paths in a PLOS ONE COVID-19 vaccine survey turn null in the published CSV",
+    "lead": "Re-running SmartPLS on the 351-respondent S1_Data.csv file from Akther and Nur (2022) matches seven standard control paths to three decimal places, while all five conspiracy-belief and awareness claims fail significance and Subjective Norms variance explained drops from 0.682 to 0.087."
+  },
+  "BSN-P-06ACBB32": {
+    "revision": "fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f",
+    "title": "Why both headline forest plots in a JMIR stroke virtual-reality meta-analysis pool wrong columns, raw points, and correlation variances",
+    "lead": "In Wu et al. (2021), Figure 2 enters Maier's overlap-adjusted study count (7.950) as an effect size instead of Table 1's 0.21, Figure 3 replaces Table 2's balance SMD (0.506) with a raw 2.940 Berg score so balance turns non-significant once aligned, and all ten study variances match Fisher's z formula 1 / (k_adj - 3)."
+  },
+  "BSN-P-53883C78": {
+    "revision": "9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3",
+    "title": "Why a Nature Communications breast cancer AI claims 80.5% three-class accuracy when Figure 4 counts 64.4%",
+    "lead": "In Zheng et al. (2020), the published confusion matrix in Figure 4 places 76 of 118 test patients on the three-class diagonal (64.4%) while counting 19 metastatic-burden misclassifications inside a reported 0.805 accuracy, and seven table rows print Accuracy strictly outside [SENS, SPEC]."
+  },
+  "BSN-P-8FEC089D": {
+    "revision": "d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7",
+    "title": "Why a Milan long COVID cohort prints odds ratios outside their own 95% confidence intervals and flips oxygen therapy's sign",
+    "lead": "In Bai et al. (2022), six Table 4 rows match Table 1 patient counts within 0.01 rounding, yet two BMI odds ratios sit below their own 95% CI lower bounds, univariable oxygen therapy flips across 1.0 while violating the No-O2 variance floor, and adjusted low-high flow oxygen prints p = 0.44 next to [0.19, 0.82]."
   }
 }

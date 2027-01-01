@@ -1,0 +1,532 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:01:12.937Z",
+  "findings": [
+    {
+      "location": "Table 8 (p. 9)",
+      "title": "Four of six 2-class rows in Table 8 place Accuracy strictly above both Sensitivity and Specificity",
+      "printLabel": "Table 8 printed",
+      "published": "Fold 5 Acc = 99.6% (Se 91.2%, Sp 92.2%); Avg Acc = 99.12% (95.36, 97.36)",
+      "checkLabel": "Math requires",
+      "required": "Binary Acc must lie in [min(Se, Sp), max(Se, Sp)] (<= 92.2% and 97.36%)",
+      "delta": "4 of 6 binary rows above max(Se, Sp)",
+      "explanation": "A binary classifier sorts chest X-rays into two groups: COVID-19 or Normal. Overall Accuracy is the weighted average of Sensitivity on COVID-19 images and Specificity on Normal images, so it can never exceed the larger of those two rates for any sample size or class split.\n\nFour of the six rows in Table 8 break that rule. Fold 1 prints 99.1% Accuracy above 96.7% Sensitivity and 98.7% Specificity, Fold 2 prints 99.5% above 95.1% and 97.1%, and Fold 5 prints 99.6% Accuracy against 91.2% Sensitivity and 92.2% Specificity, sitting 7.40 points above its ceiling. The headline five-fold average of 99.12% sits 1.76 points above both averages, and every row also separates Sensitivity from Recall despite their binary identity.",
+      "steps": [
+        "Verify Fold 1: Accuracy 99.1% exceeds [96.7%, 98.7%] by +0.40 pp. Fold 2: Accuracy 99.5% exceeds [95.1%, 97.1%] by +2.40 pp.",
+        "Verify Fold 5: Accuracy 99.6% exceeds [91.2%, 92.2%] by +7.40 pp, and printed Sensitivity (91.2%) diverges from printed Recall (95.1%) by 3.90 pp.",
+        "Verify 5-fold Average: Accuracy 99.12% exceeds [95.36%, 97.36%] by +1.76 pp. Macro-averaged binary sensitivity equals macro-averaged specificity, which also fails on all six rows (Sp - Se ranges from +1.0 to +3.0 pp)."
+      ],
+      "takeaway": "No two-class confusion matrix at any prevalence can yield 99.6% accuracy from 91.2% sensitivity and 92.2% specificity."
+    },
+    {
+      "location": "Tables 7, 8, 9, 10, and 11 (pp. 9 to 10)",
+      "title": "Five of nine class rows in Tables 9 to 11 break the concave F1 ceiling, and four beat both P and R",
+      "printLabel": "Tables 9 to 11 printed",
+      "published": "T9 COVID F1 97.51 (P 94.27, R 96.17); T9 Bact F1 87.95 (86.15, 84.27)",
+      "checkLabel": "Math requires",
+      "required": "F1 <= H(P, R) = 2PR/(P+R): <= 95.21% (COVID) and <= 85.20% (Bact)",
+      "delta": "5 of 9 break Jensen ceiling; 4 beat max(P, R)",
+      "explanation": "The F1 score is the harmonic mean of Precision and Recall. Because the harmonic mean is a concave function, Jensen's inequality guarantees that averaging F1 across five cross-validation folds can never exceed the harmonic mean of the five-fold average Precision and Recall.\n\nFive of the nine class rows across Tables 9, 10, and 11 violate that upper bound. Four of those five rows print an F1 score strictly above both Precision and Recall, ruling out any F-beta weighting as well. Five of six rows in Table 8 and Fold 2 of Table 7 break the same harmonic-mean ceiling.",
+      "steps": [
+        "Table 9 (4-class): COVID-19 F1 97.51 exceeds H(94.27, 96.17) = 95.21 (+2.30 pp; +1.34 above max); Pneumonia Viral F1 87.85 exceeds H(87.85, 86.85) = 87.35 (+0.50); Pneumonia Bacteria F1 87.95 exceeds H(86.15, 84.27) = 85.20 (+2.75 pp; +1.80 above max).",
+        "Table 10 (3-class): COVID-19 F1 98.62 exceeds H(95.37, 97.47) = 96.41 (+2.21 pp; +1.15 above max); Pneumonia F1 88.95 exceeds H(88.85, 87.85) = 88.35 (+0.60 pp; +0.10 above max).",
+        "Fold tables: Table 8 violates F1 <= H(P, R) on 5 of 6 rows (Folds 1, 3, 4, 5, and Average: 96.88 vs 96.46), and Table 7 Fold 2 prints F1 93.4 above H(91.1, 91.2) = 91.15 (+2.25 pp)."
+      ],
+      "takeaway": "Printed F1 values sit higher than both Precision and Recall on four class rows, which is algebraically impossible for any fold average or F-beta score."
+    },
+    {
+      "location": "Tables 9, 10, 11, 12, and 13 (pp. 9 to 11)",
+      "title": "Exact integer shifts link Tables 9 to 11, while Table 13 reverses 2-class and 4-class columns",
+      "printLabel": "Tables 9 to 13 printed",
+      "published": "Normal P: 96.25, 97.25, 98.25; T13 22-layer: 2c 91.2%, 3c 94.2%, 4c 99.1%",
+      "checkLabel": "Cross-table check",
+      "required": "Independent tasks; T12 prints 4c 91.2%, 3c 94.2%, 2c 99.1%",
+      "delta": "Exact +1.00 steps and 2-class/4-class swap",
+      "explanation": "Training separate neural networks on four-class, three-class, and two-class datasets should produce independent decimal metrics. Across Tables 9, 10, and 11, however, Normal Precision rises by exact 1.00 each step (96.25, 97.25, 98.25) and Normal Recall rises by exact 1.00 each step (95.15, 96.15, 97.15).\n\nCOVID-19 shifts from Table 9 to Table 11 by exact +5.00 Precision, +2.00 Recall, and +1.00 F1 while preserving all three hundredths digits (.27, .17, .51). Pneumonia Viral in Table 9 shifts to Pneumonia in Table 10 by exact +1.00 Precision, +1.00 Recall, and +1.10 F1. Separately, Table 13 reverses the 2-class and 4-class columns from Table 12 across all five model depths.",
+      "steps": [
+        "Compare Normal across Tables 9, 10, and 11: Precision shifts [+1.00, +1.00] (96.25, 97.25, 98.25); Recall shifts [+1.00, +1.00] (95.15, 96.15, 97.15); F1 shifts [+1.10, +0.90] (95.35, 96.45, 97.35).",
+        "Compare COVID-19 in Table 9 vs Table 11: (99.27 - 94.27, 98.17 - 96.17, 98.51 - 97.51) = (+5.00, +2.00, +1.00). Compare Table 9 Pneumonia Viral vs Table 10 Pneumonia: (+1.00, +1.00, +1.10).",
+        "Compare Table 12 and Table 13: Table 12 lists CoroDet as 4-class 91.2%, 3-class 94.2%, 2-class 99.1%. Table 13 lists the 22-layer model as 2-class 91.2%, 3-class 94.2%, 4-class 99.1%, with every depth increasing from 2-class to 4-class."
+      ],
+      "takeaway": "Constant integer offsets recur across separate classification tasks while the ablation table swaps two-class and four-class accuracies."
+    },
+    {
+      "location": "Figures 7, 8, 9, and 10 (pp. 8 to 10) vs Tables 2 to 4 and 6 to 8",
+      "title": "Confusion matrices contradict stated dataset sizes, and Fig. 9(e) shows 100% accuracy on Fold 5",
+      "printLabel": "Figures 7 to 10",
+      "published": "CM totals 2,411 / 2,027 / 1,387; Fig. 9(e) = [[148, 0], [0, 147]] (100%)",
+      "checkLabel": "Tables 2 to 8",
+      "required": "Stated N = 2,100 / 2,100 / 1,300; T8 Fold 5 Se 91.2%, Sp 92.2%, Acc 99.6%",
+      "delta": "Wrong N on all 3 tasks; 100% vs 91.2% Fold 5",
+      "explanation": "The paper prints all fifteen fold confusion matrices in Figures 7, 8, and 9 alongside the fold metric tables. Summing the counts across the five folds does not match the dataset sizes in Tables 2, 3, and 4 on any of the three tasks, and fold sizes vary widely instead of forming equal five-fold splits.\n\nThe sharpest clash sits in two-class Fold 5. Figure 9(e) prints 148 true positives, 147 true negatives, and zero errors, which fixes Sensitivity, Specificity, Precision, Recall, F1, and Accuracy at 100.00%. Table 8 Fold 5 prints 91.2% Sensitivity, 92.2% Specificity, and 99.6% Accuracy instead. Figure 10 also plots four-class validation accuracy hovering near 99% to 100% from epoch 22 to 50 rather than Table 6's 91.2%.",
+      "steps": [
+        "Four-class (Fig. 7 vs Tables 2 and 6): five fold sums are 508, 487, 552, 450, and 414, totaling 2,411 vs Table 2's 2,100 (+311); mean fold accuracy is 93.42% vs Table 6's 91.2%.",
+        "Three-class (Fig. 8 vs Tables 3 and 7): five fold sums are 407, 382, 387, 437, and 414, totaling 2,027 vs Table 3's 2,100 (-73); mean fold accuracy is 94.80% vs Table 7's 94.2%.",
+        "Two-class (Fig. 9 vs Tables 4 and 8): five fold sums are 283, 274, 264, 271, and 295, totaling 1,387 (692 and 695 per class) vs Table 4's 1,300 (500 and 800); mean fold accuracy is 98.37% vs Table 8's 99.12%, and Fig. 9(e) has 0/295 errors."
+      ],
+      "takeaway": "None of the three published confusion-matrix suites reproduces the dataset counts or fold performance metrics printed in Tables 2 through 8."
+    },
+    {
+      "location": "Table 5 (p. 6) and clean controls in Tables 1 to 4 and 6 to 8",
+      "title": "Table 5 expands feature maps after all eight pooling layers alongside clean inventory controls",
+      "printLabel": "Table 5 CNN summary",
+      "published": "MaxPool (64, 18, 18) followed by Conv2D (128, 19, 19); Flatten 4,072",
+      "checkLabel": "Keras geometry",
+      "required": "Standard Conv2D cannot grow spatial size; 256 x 7 x 7 = 12,544",
+      "delta": "8 of 8 pooling jumps & Flatten/Dense mismatch",
+      "explanation": "A standard 2D convolution cannot increase the height and width of a feature map without upsampling or transposed convolution. Yet in Table 5's summary of the 22-layer network, spatial dimensions grow after every single MaxPooling layer, jumping from 9x9 to 21x21 after Max_pooling2d_2 and from 6x6 to 15x15 after Max_pooling2d_5.\n\nThe dense head fails basic multiplication as well. After Max_pooling2d_9 outputs shape (256, 7, 7), Flatten_1 prints 4,072 instead of 12,544, and Dense_1 prints 1,683,376 parameters instead of 2,085,376. The final Dense layer also has 1 output unit for a four-class model. By contrast, dataset counts in Tables 1 to 4 match Table 12 cleanly, and all 18 five-fold averages in Tables 6 to 8 match exact arithmetic means.",
+      "steps": [
+        "Inspect all eight MaxPool-to-Conv2D transitions in Table 5: spatial width rises on 8 of 8 steps (18 to 19, 9 to 21, 10 to 21, 10 to 13, 6 to 15, 7 to 17, 8 to 15, and 7 to 15).",
+        "Check head dimensions: 256 * 7 * 7 = 12,544 vs printed Flatten = 4,072; 4,072 * 512 + 512 = 2,085,376 vs printed Dense_1 = 1,683,376; output Dense = 1 unit for 4 classes.",
+        "Verify clean controls: Table 1 sums to 2,843 + 3,108 + 1,439 = 7,390; Tables 2, 3, and 4 sum to 2,100, 2,100, and 1,300; all 18 Average cells in Tables 6 to 8 equal exact means of Folds 1 to 5."
+      ],
+      "takeaway": "Table 5 cannot represent an executable Keras summary of CoroDet, even though the dataset totals and fold-mean arithmetic are exact."
+    }
+  ],
+  "context": {
+    "about": "Early in the COVID-19 pandemic, machine learning teams built deep neural networks to screen chest X-rays and CT scans for viral infection alongside bacterial and viral pneumonia. Hussain et al. (2021) proposed a 22-layer network called CoroDet claiming 99.1% two-class, 94.2% three-class, and 91.2% four-class accuracy in a Chaos, Solitons, and Fractals paper cited 522 times in OpenAlex.",
+    "whatWeChecked": "We checked Tables 1 through 13 and transcribed all 15 fold confusion matrices in Figures 7, 8, and 9 plus Figure 10 from the official Version of Record PDF (PMC7682527.1.pdf) and PMC XML files (PMC7682527.1.xml and PMC7682527.xml) against binary accuracy bounds, concave F1 harmonic-mean ceilings, and convolutional layer geometry.",
+    "whatStillStands": "Dataset inventory sums in Tables 1 through 4 are internally consistent (7,390 total COVID-R images; 2,100 four-class; 2,100 three-class; 1,300 two-class) and match Table 12. All 18 five-fold Average cells in Tables 6, 7, and 8 equal exact arithmetic means of Folds 1 through 5, and clinician radiological readings of four sample X-rays in Figures 12 to 15 are separate from the benchmark tables. Releasing the Keras model code, fold splits, and raw test predictions would establish CoroDet's true diagnostic performance."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/hussain-2021-corodet-impossible-metrics/",
+  "verdict": "CoroDet breaks binary accuracy, F1 ceilings, confusion matrices, and CNN layers",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Emtiaz Hussain, Mahmudul Hasan, Md Anisur Rahman, Ickjai Lee, Tasmi Tamanna, Mohammad Zavid Parvez",
+    "shortCitation": "Hussain et al. (2021)",
+    "title": "CoroDet: A deep learning based classification for COVID-19 detection using chest X-ray images",
+    "journal": "Chaos, Solitons, and Fractals",
+    "year": 2021,
+    "volume": "142",
+    "pages": "110495",
+    "publishedDate": "2020-11-23",
+    "doi": "10.1016/j.chaos.2020.110495",
+    "pmid": "33250589",
+    "pmcid": "PMC7682527",
+    "citations": 522,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Department of Computer Science and Engineering, Brac University, Dhaka, Bangladesh; Charles Sturt University, Australia; James Cook University, Australia",
+    "sampleDesign": "Five-fold cross-validation on subsets of 7,390 combined chest X-ray and CT images (COVID-R): 2,100 images for 4-class, 2,100 for 3-class, and 1,300 (500 COVID-19, 800 Normal) for 2-class classification",
+    "software": "Keras and TensorFlow 2.0 with Adam optimizer (learning rate 0.0001, batch size 10, 50 epochs) on Google Colaboratory Tesla K80 GPU",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7682527/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+    "sourceXmlBytes": 142996
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:01:12.937Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 403,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 523,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3101606529"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 522 citations with is_retracted false, Crossref listed 403 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.1016/j.chaos.2020.110495. This check covers the archived Elsevier Open Access PDF (PMC7682527.1.pdf) and PMC XML files. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Chaos, Solitons, and Fractals)",
+      "https://doi.org/10.1016/j.chaos.2020.110495"
+    ],
+    [
+      "PubMed Central (PMC7682527)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7682527/"
+    ],
+    [
+      "PMC Open Access PDF (PMC7682527.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7682527.1/PMC7682527.1.pdf"
+    ],
+    [
+      "PMC Open Access XML (PMC7682527.1.xml)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7682527.1/PMC7682527.1.xml"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7682527.1.pdf": "dcff4ab9f3ae035cf5017866dbc692f0097d75ccbab4ef3cd9d7bced84c73ae5",
+    "PMC7682527.1.xml": "705ca8b2880837f2314d39a5ecbecbc5533e767f554c54e9e1de7cccd2d74c74",
+    "PMC7682527.xml": "2902b30cde284bd82139b5157335779065ae33cf892e3796bf1950b692edda2b",
+    "comparison.jpg": "82bf067efb988857e2b15bb764ce3c7b668ca6ecf1e459b9df34602e57c2a8f8",
+    "comparison.mp4": "17a430baac4e6c9f47b3deb9be9f7d28707511661d4d3681ba9ba236a7847696",
+    "reproduce.py": "cc5c55e69cc92586cd95126727ef4ed60fb1ba2e4044e74851a8b125adecbc95"
+  },
+  "tldr": {
+    "summary": "Hussain et al. (2021) claim 99.1% two-class COVID-19 X-ray accuracy for CoroDet. Four of six Table 8 binary rows place Accuracy above both Sensitivity and Specificity (up to +7.4 points), five of nine class rows break F1 <= H(P, R), confusion matrices mismatch stated counts, and Table 5 grows after pooling.",
+    "metrics": [
+      {
+        "value": "4 / 6",
+        "label": "Binary rows exceeding both Sensitivity and Specificity"
+      },
+      {
+        "value": "5 / 9",
+        "label": "Class rows breaking the F1 harmonic-mean ceiling"
+      },
+      {
+        "value": "8 / 8",
+        "label": "Pooling transitions expanding CNN image width"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 8 (2-class 5-fold) and Tables 9 to 11 class rows in Hussain et al. (2021)",
+    "note": "Reproduced verbatim from Chaos, Solitons, and Fractals (2021) 142:110495 (PMC7682527.1.pdf, pp. 9 to 10; verified against PMC7682527.1.xml).",
+    "columns": [
+      "Table & Row",
+      "Sensitivity (%)",
+      "Specificity (%)",
+      "Precision (%)",
+      "Recall (%)",
+      "F1 score (%)",
+      "Accuracy (%)"
+    ],
+    "rows": [
+      [
+        "Table 8: Fold 1",
+        "96.7",
+        "98.7",
+        "97.5",
+        "96.6",
+        "97.4",
+        "99.1"
+      ],
+      [
+        "Table 8: Fold 2",
+        "95.1",
+        "97.1",
+        "98.1",
+        "97.2",
+        "95.4",
+        "99.5"
+      ],
+      [
+        "Table 8: Fold 3",
+        "97.2",
+        "99.2",
+        "97.2",
+        "93.2",
+        "97.1",
+        "98.8"
+      ],
+      [
+        "Table 8: Fold 4",
+        "96.6",
+        "99.6",
+        "96.2",
+        "94.4",
+        "96.2",
+        "98.6"
+      ],
+      [
+        "Table 8: Fold 5",
+        "91.2",
+        "92.2",
+        "99.2",
+        "95.1",
+        "98.3",
+        "99.6"
+      ],
+      [
+        "Table 8: Average",
+        "95.36",
+        "97.36",
+        "97.64",
+        "95.3",
+        "96.88",
+        "99.12"
+      ],
+      [
+        "Table 9: COVID-19 (4-class)",
+        "-",
+        "-",
+        "94.27",
+        "96.17",
+        "97.51",
+        "-"
+      ],
+      [
+        "Table 9: Pneumonia Bacteria",
+        "-",
+        "-",
+        "86.15",
+        "84.27",
+        "87.95",
+        "-"
+      ],
+      [
+        "Table 10: COVID-19 (3-class)",
+        "-",
+        "-",
+        "95.37",
+        "97.47",
+        "98.62",
+        "-"
+      ],
+      [
+        "Table 10: Normal (3-class)",
+        "-",
+        "-",
+        "97.25",
+        "96.15",
+        "96.45",
+        "-"
+      ],
+      [
+        "Table 11: COVID-19 (2-class)",
+        "-",
+        "-",
+        "99.27",
+        "98.17",
+        "98.51",
+        "-"
+      ],
+      [
+        "Table 11: Normal (2-class)",
+        "-",
+        "-",
+        "98.25",
+        "97.15",
+        "97.35",
+        "-"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table8-binary-bounds",
+      "title": "Check 1: Table 8 binary Accuracy bounds and harmonic-mean F1 ceiling",
+      "description": "In a 2-class task, Accuracy must lie within [min(Sens, Spec), max(Sens, Spec)] and F1 cannot exceed H(P, R). Four of six rows break Accuracy bounds and five break F1 <= H(P, R).",
+      "columns": [
+        "Table 8 Row",
+        "Allowed [Se, Sp]",
+        "Printed Acc",
+        "Acc Gap",
+        "Printed F1 vs H(P, R)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fold 1",
+            "[96.7, 98.7]",
+            "99.1",
+            "+0.40 pp above max",
+            "97.4 vs 97.05 (+0.35)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fold 2",
+            "[95.1, 97.1]",
+            "99.5",
+            "+2.40 pp above max",
+            "95.4 vs 97.65 (-2.25)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fold 3",
+            "[97.2, 99.2]",
+            "98.8",
+            "Inside bracket",
+            "97.1 vs 95.16 (+1.94)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fold 4",
+            "[96.6, 99.6]",
+            "98.6",
+            "Inside bracket",
+            "96.2 vs 95.29 (+0.91)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fold 5",
+            "[91.2, 92.2]",
+            "99.6",
+            "+7.40 pp above max",
+            "98.3 vs 97.11 (+1.19)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "5-fold Average",
+            "[95.36, 97.36]",
+            "99.12",
+            "+1.76 pp above max",
+            "96.88 vs 96.46 (+0.42)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "tables9-11-jensen-shifts",
+      "title": "Check 2: Concave Jensen ceiling F1 <= H(P, R) across Tables 9 to 11",
+      "description": "Five of nine class rows exceed H(P, R) = 2PR / (P + R), and four exceed both Precision and Recall. Normal P and R also step by exact +1.00 across Tables 9, 10, and 11.",
+      "columns": [
+        "Table & Class",
+        "Precision / Recall",
+        "Printed F1",
+        "Ceiling H(P, R)",
+        "Excess (F1 - H)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T9 COVID-19",
+            "94.27 / 96.17",
+            "97.51",
+            "95.211",
+            "+2.299 pp (> max)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T9 Pneumonia Viral",
+            "87.85 / 86.85",
+            "87.85",
+            "87.347",
+            "+0.503 pp (= max)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T9 Pneumonia Bacteria",
+            "86.15 / 84.27",
+            "87.95",
+            "85.200",
+            "+2.750 pp (> max)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T10 COVID-19",
+            "95.37 / 97.47",
+            "98.62",
+            "96.409",
+            "+2.211 pp (> max)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T10 Pneumonia",
+            "88.85 / 87.85",
+            "88.95",
+            "88.347",
+            "+0.603 pp (> max)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T9 / T10 / T11 Normal",
+            "96.25->97.25->98.25",
+            "95.35, 96.45, 97.35",
+            "95.70, 96.70, 97.70",
+            "Valid F1; +1.00 P & R"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "cm-and-table5-checks",
+      "title": "Check 3: Confusion matrices (Figs. 7 to 9) and Table 12 vs Table 13",
+      "description": "Summed five-fold confusion matrices mismatch Tables 2 to 4 on all three tasks, Fig. 9(e) has zero errors, and Table 13 reverses 2-class and 4-class accuracies.",
+      "columns": [
+        "Benchmark Item",
+        "Published Figure / Table A",
+        "Published Table B",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "4-class total & mean Acc",
+            "Fig. 7: N = 2,411 (Acc 93.42%)",
+            "Tab. 2 & 6: N = 2,100 (91.2%)",
+            "+311 images; +2.22 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3-class total & mean Acc",
+            "Fig. 8: N = 2,027 (Acc 94.80%)",
+            "Tab. 3 & 7: N = 2,100 (94.2%)",
+            "-73 images; +0.60 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "2-class total & mean Acc",
+            "Fig. 9: N = 1,387 (Acc 98.37%)",
+            "Tab. 4 & 8: N = 1,300 (99.12%)",
+            "+87 images; -0.75 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "2-class Fold 5",
+            "Fig. 9(e): [[148,0],[0,147]] = 100%",
+            "Tab. 8: Se 91.2, Sp 92.2, Acc 99.6",
+            "Zero errors vs 91.2% Se"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "22-layer accuracy table",
+            "Tab. 12: 4c 91.2, 3c 94.2, 2c 99.1",
+            "Tab. 13: 2c 91.2, 3c 94.2, 4c 99.1",
+            "2-class / 4-class swapped"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 6 to 8 averages [Control]",
+            "Mean of Folds 1 to 5 (18 cells)",
+            "Printed Average rows (18 cells)",
+            "18 / 18 exact match"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Unconditional binary Accuracy bracket",
+      "expression": "Acc = p * Se + (1 - p) * Sp\nmin(Se, Sp) <= Acc <= max(Se, Sp) for all p in [0, 1]\nTable 8 Fold 5: Acc = 99.6% > max(91.2%, 92.2%) (+7.40 pp)"
+    },
+    {
+      "name": "Concave Jensen ceiling for fold-averaged F1",
+      "expression": "H(P, R) = 2 * P * R / (P + R) is jointly concave on (0, inf)^2\nmean_f F1_f <= H(mean_f P_f, mean_f R_f) <= max(P, R)\nTable 9 Bacteria: F1 = 87.95 > H(86.15, 84.27) = 85.20 (+2.75 pp)"
+    },
+    {
+      "name": "Table 5 Flatten and Dense_1 parameter count",
+      "expression": "Max_pooling2d_9 = (256, 7, 7) -> Flatten = 256 * 7 * 7 = 12,544 (printed 4,072)\nDense_1(4072 -> 512) = 4,072 * 512 + 512 = 2,085,376 (printed 1,683,376)"
+    }
+  ],
+  "pythonScript": "def hmean(p, r):\n    return 2.0 * p * r / (p + r)\nt8 = [\n    ('Fold 1', 96.7, 98.7, 97.5, 96.6, 97.4, 99.1),\n    ('Fold 2', 95.1, 97.1, 98.1, 97.2, 95.4, 99.5),\n    ('Fold 3', 97.2, 99.2, 97.2, 93.2, 97.1, 98.8),\n    ('Fold 4', 96.6, 99.6, 96.2, 94.4, 96.2, 98.6),\n    ('Fold 5', 91.2, 92.2, 99.2, 95.1, 98.3, 99.6),\n    ('Average', 95.36, 97.36, 97.64, 95.3, 96.88, 99.12),\n]\nacc_bad = sum(1 for _, se, sp, _, _, _, a in t8 if a < min(se, sp) or a > max(se, sp))\nf1_bad8 = sum(1 for _, _, _, p, r, f1, _ in t8 if f1 > hmean(p, r))\nprint(f'Table 8: {acc_bad}/6 Acc outside [Se, Sp], {f1_bad8}/6 F1 > H(P,R), Fold5 gap={99.6-92.2:+.2f} pp')\ncls = [\n    ('T9 COVID-19', 94.27, 96.17, 97.51), ('T9 Normal', 96.25, 95.15, 95.35),\n    ('T9 PneuViral', 87.85, 86.85, 87.85), ('T9 PneuBact', 86.15, 84.27, 87.95),\n    ('T10 COVID-19', 95.37, 97.47, 98.62), ('T10 Normal', 97.25, 96.15, 96.45),\n    ('T10 Pneumonia', 88.85, 87.85, 88.95), ('T11 COVID-19', 99.27, 98.17, 98.51),\n    ('T11 Normal', 98.25, 97.15, 97.35),\n]\nj_bad = sum(1 for _, p, r, f1 in cls if f1 > hmean(p, r))\ngt_max = sum(1 for _, p, r, f1 in cls if f1 > max(p, r))\nprint(f'Tables 9-11: {j_bad}/9 F1 > H(P,R), {gt_max}/9 F1 > max(P,R)')\nfor nm, p, r, f1 in cls:\n    h = hmean(p, r)\n    if f1 > h:\n        print(f'  FAIL {nm:13s} F1={f1:.2f} > H={h:.3f} (diff={f1-h:+.3f}, >max={f1>max(p,r)})')\nprint('Normal P steps:', [round(b - a, 2) for a, b in [(96.25, 97.25), (97.25, 98.25)]])\nprint('Normal R steps:', [round(b - a, 2) for a, b in [(95.15, 96.15), (96.15, 97.15)]])\ncm2_n = [283, 274, 264, 271, 295]\nprint(f'Fig9 2-class sum={sum(cm2_n)} vs Table4=1300; Fig9(e) Fold5=(148+147)/295=100.0% vs T8 Se=91.2%')\nw = [37, 18, 19, 9, 21, 10, 21, 10, 13, 6, 15, 7, 17, 8, 15, 7, 15, 7]\njumps = sum(1 for i in range(1, len(w) - 1, 2) if w[i + 1] > w[i])\nprint(f'Table 5: {jumps}/8 MaxPool->Conv2D spatial jumps; 256*7*7={256*7*7} vs Flatten=4072')",
+  "pythonVerificationStdout": "Table 8: 4/6 Acc outside [Se, Sp], 5/6 F1 > H(P,R), Fold5 gap=+7.40 pp\nTables 9-11: 5/9 F1 > H(P,R), 4/9 F1 > max(P,R)\n  FAIL T9 COVID-19   F1=97.51 > H=95.211 (diff=+2.299, >max=True)\n  FAIL T9 PneuViral  F1=87.85 > H=87.347 (diff=+0.503, >max=False)\n  FAIL T9 PneuBact   F1=87.95 > H=85.200 (diff=+2.750, >max=True)\n  FAIL T10 COVID-19  F1=98.62 > H=96.409 (diff=+2.211, >max=True)\n  FAIL T10 Pneumonia F1=88.95 > H=88.347 (diff=+0.603, >max=True)\nNormal P steps: [1.0, 1.0]\nNormal R steps: [1.0, 1.0]\nFig9 2-class sum=1387 vs Table4=1300; Fig9(e) Fold5=(148+147)/295=100.0% vs T8 Se=91.2%\nTable 5: 8/8 MaxPool->Conv2D spatial jumps; 256*7*7=12544 vs Flatten=4072"
+}

@@ -1,0 +1,473 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:01:48.546Z",
+  "findings": [
+    {
+      "location": "Abstract, Section 3.2, Discussion, Conclusions, and Table 2 (p. 6)",
+      "title": "Headline student anxiety prevalence is 3.7 times higher in the prose (29.9%) than in Table 2 (8.0%)",
+      "printLabel": "Published text",
+      "published": "201 (20.4%) + 65 (6.6%) + 28 (2.8%) = 294 of 983 anxious (29.9%)",
+      "checkLabel": "Table 2 prints",
+      "required": "904 (92.0%) normal; 51 (5.2%) + 28 (2.8%) = 79 anxious (8.0%)",
+      "delta": "3.7x headline anxiety prevalence clash",
+      "explanation": "Universities and public health planners cite this survey to gauge how severely pandemic lockdowns affected student mental health in Malaysia. Across the Abstract, Section 3.2, Discussion, and Conclusions, the paper reports that 201 students had minimal to moderate anxiety, 65 had marked to severe anxiety, and 28 had most extreme anxiety. Those counts total 294 of 983 students, or 29.9%.\n\nTable 2 on page 6 directly contradicts that headline for the same 983 students on the same Zung Anxiety Index. It lists 904 students, or 92.0%, as Normal, alongside 51 mild to moderate and 28 moderate to severe cases, totaling only 79 anxious students, or 8.0%. Table 2's footnote splits those 28 cases into 23 marked to severe and 5 most extreme, redefining the exact same 28 count used for most extreme alone in the text.",
+      "steps": [
+        "Sum the Section 3.2 prose counts: 201 + 65 + 28 = 294 anxious students out of 983 (29.91%; rounded shares 20.4% + 6.6% + 2.8% = 29.8%), implying 689 normal students (70.1%).",
+        "Read Table 2 (p. 6): Normal = 904 (92.0%), Mild to moderate = 51 (5.2%), Moderate to severe = 28 (2.8%, footnote: 23 marked to severe + 5 most extreme). Total anxious = 51 + 28 = 79 (8.04%).",
+        "Check ratio and Table 3 alignment: 294 / 79 = 3.72x. Six of seven clean blocks in Table 3 also sum to columns (904, 51, 28), confirming Table 3 uses Table 2's 8.0% split rather than the 29.8% headline."
+      ],
+      "takeaway": "Two incompatible Zung Anxiety Index splits (294 anxious vs 79 anxious) appear in the same paper for the same 983 students."
+    },
+    {
+      "location": "Abstract, Section 3.3.2, and Table 4 (p. 7)",
+      "title": "Female OR = 21.456 sits 10.7x above its own 95% CI, and all six text predictors contradict Table 4",
+      "printLabel": "Abstract & Sec. 3.3.2",
+      "published": "Female OR = 21.456 (1.061, 1.998), p = 0.020; Age <18 OR = 4.147",
+      "checkLabel": "Math & Table 4",
+      "required": "CI center = 1.456; Table 4 prints Female OR = 2.261, Age <18 = 7.138",
+      "delta": "OR 10.7x above CI; 6 of 6 predictors clash",
+      "explanation": "Odds ratios in logistic regression must lie at the geometric center of their 95% confidence interval. Both the Abstract and Section 3.3.2 state that female students had an odds ratio of 21.456 with a 95% confidence interval from 1.061 to 1.998. That point estimate sits 10.7 times above its own upper confidence bound.\n\nThe geometric mean of 1.061 and 1.998 is 1.456 with a Wald p-value of 0.020, matching a stray leading digit 2. Yet correcting that digit does not reconcile the paper. Every one of the six significant predictors in the prose disagrees sharply with Table 4 directly below, where female odds jump to 2.261 and age below 18 climbs from 4.147 to 7.138.",
+      "steps": [
+        "Verify female OR in prose: sqrt(1.061 * 1.998) = 1.4560, SE = ln(1.998 / 1.061) / 3.92 = 0.1615, Wald p = 0.0200 (printed 0.020). All six prose predictors pass this internal consistency check.",
+        "Compare all six prose ORs against Table 4 (p. 7): Female 1.456 (printed 21.456) vs 2.261; Age <18 4.147 vs 7.138; Age 19 to 25 (relabeled 19 to 35 in Table 4) 3.398 vs 3.884; Pre-Uni 2.882 vs 3.446; Management 2.278 vs 2.699; Staying alone 2.208 vs 3.852.",
+        "Note Table 4's age-category drift: Tables 1 and 3 and the prose use 19 to 25 and Above 25, whereas Table 4 prints 19 to 35 and Above 35."
+      ],
+      "takeaway": "Even after fixing the 21.456 typo to 1.456, the Abstract and Results describe a completely different ordinal regression run from Table 4."
+    },
+    {
+      "location": "Table 3 (pp. 6 to 7) versus Table 1 (p. 5) and Table 2 (p. 6)",
+      "title": "Three Table 3 contingency blocks break N = 983 and flip chi-square significance across p = 0.05",
+      "printLabel": "Table 3 printed",
+      "published": "Age p = 0.069 (N = 987); Ethnicity p = 0.100 (981); Living p = 0.123 (965)",
+      "checkLabel": "Recomputed cells",
+      "required": "Age p = 0.023; Ethnicity p = 0.044; Living p = 0.007 (all p < 0.05)",
+      "delta": "3 blocks break N = 983 and flip p < 0.05",
+      "explanation": "Every demographic block in Table 3 cross-tabulates the same 983 students across Normal, Mild to Moderate, and Moderate to Severe anxiety. Three blocks fail to sum to 983 and contradict Table 1's subgroup counts. Age sums to 987, Ethnicity sums to 981, and Living Arrangement sums to 965.\n\nRecomputing Pearson chi-square directly from the printed cells flips all three tests from non-significant to statistically significant below p = 0.05. For Living Arrangement, replacing the printed Family row of 791, 21, and 28 with 791, 42, and 25 restores Table 1's total of 858 and Table 2's column totals. That corrected block reproduces the printed chi-square of 7.253 to four decimal places.",
+      "steps": [
+        "Age block prints rows summing to [40, 836, 111] = 987 (Table 1: [37, 836, 110]) and columns [904, 55, 28]. Recomputed chi-square = 11.376 (p = 0.0226) vs printed 8.709 (p = 0.069).",
+        "Ethnicity block prints rows summing to [456, 215, 268, 42] = 981 (Table 1: Indian = 270) and columns [904, 49, 28]. Recomputed chi-square = 12.914 (p = 0.0444) vs printed 10.643 (p = 0.100).",
+        "Living Arrangement prints Family = [791, 21, 28] (sum 840 vs Table 1 858; total 965), giving chi-square = 14.056 (p = 0.0071) vs printed 7.253 (p = 0.123). Replacing Family with [791, 42, 25] gives sum 858, columns [904, 51, 28], and exact chi-square = 7.2534 (p = 0.1231)."
+      ],
+      "takeaway": "Printed cell discrepancies in Age, Ethnicity, and Living Arrangement invert all three univariate p-values across the 0.05 threshold."
+    },
+    {
+      "location": "Table 1 (p. 5), Table 3 (pp. 6 to 7), and Table 4 (p. 7)",
+      "title": "Seven clean Table 3 blocks and 13 exact Table 4 rows confirm two distinct SPSS outputs",
+      "printLabel": "Internal controls",
+      "published": "7/10 Table 3 blocks & 13/13 Table 4 rows match exact SPSS math",
+      "checkLabel": "Unnoted gap",
+      "required": "Virtual learning sums to 954 (29 missing); Table 3 & 4 match 8.0% model",
+      "delta": "7/10 T3 & 13/13 T4 clean; 29 missing virtual",
+      "explanation": "Checking the rest of Tables 3 and 4 isolates exactly how the paper's numbers behave when untouched. Seven of the ten blocks in Table 3 reproduce exact Pearson chi-square statistics to three decimal places, and six of those seven sum cleanly to 904 normal, 51 mild to moderate, and 28 moderate to severe.\n\nEvery one of the 13 non-reference rows in Table 4 satisfies OR = exp(B) and its 95% confidence interval within rounding. That internal consistency shows Table 4 and the prose each came from coherent SPSS regression outputs run under different anxiety groupings. Separately, Table 1's virtual-learning variable totals 954 students (927 yes, 27 no), leaving 29 respondents unnoted.",
+      "steps": [
+        "Verify the 7 clean Table 3 blocks: Gender (7.270), University (4.450), Field (11.581), Level (4.264), Year (4.089), Virtual education (2.440, N = 954), and Accommodation (0.712) all match exact Pearson chi-square to 0.001.",
+        "Verify all 13 non-reference rows in Table 4: max |exp(B) - printed OR| = 0.003 (Age <18: exp(1.965) = 7.135 vs 7.138), and 12 of 13 Wald p-values match printed p-values within 0.001 (Friends is 0.689 vs printed 0.669).",
+        "Verify Table 1 totals: 9 of 10 demographic variables sum to 983; Virtual learning sums to 927 + 27 = 954 (29 respondents missing without footnote)."
+      ],
+      "takeaway": "Exact internal controls rule out formula errors and pinpoint two un-reconciled SPSS outputs inside the published paper."
+    }
+  ],
+  "context": {
+    "about": "University closures and lockdowns forced students across Malaysia into sudden remote learning during spring 2020, raising urgent questions about how widely acute anxiety had spread on campuses. Sundarasen et al. (2020) surveyed 983 Malaysian university students on Zung's Self-Rating Anxiety Scale in an International Journal of Environmental Research and Public Health paper cited 956 times in OpenAlex.",
+    "whatWeChecked": "We checked the Abstract, Section 3.2, Section 3.3.2, Discussion, Conclusions, and all cells of Tables 1, 2, 3, and 4 in the publisher-deposited Version of Record PDF (PMC7504527.1.pdf) and JATS XML (PMC7504527.1.xml) against exact contingency totals, Pearson chi-square statistics, and ordinal regression identities.",
+    "whatStillStands": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/sundarasen-2020-student-anxiety-contradictions/",
+  "verdict": "Student anxiety is 29.8% in text, 8.0% in Table 2, and female OR is 21.456",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Sheela Sundarasen, Karuthan Chinna, Kamilah Kamaludin, Mohammad Nurunnabi, Gul Mohammad Baloch, Heba Bakr Khoshaim, Syed Far Abid Hossain, Areej Sukayt",
+    "shortCitation": "Sundarasen et al. (2020)",
+    "title": "Psychological Impact of COVID-19 and Lockdown among University Students in Malaysia: Implications and Policy Recommendations",
+    "journal": "International Journal of Environmental Research and Public Health",
+    "year": 2020,
+    "volume": "17",
+    "pages": "6206",
+    "publishedDate": "2020-08-27",
+    "doi": "10.3390/ijerph17176206",
+    "pmid": "32867024",
+    "pmcid": "PMC7504527",
+    "citations": 956,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Department of Accounting, Prince Sultan University, Riyadh, Saudi Arabia; School of Medicine, Taylor's University, Selangor, Malaysia",
+    "sampleDesign": "Cross-sectional online survey of 983 usable Malaysian university student responses (from 1,054 received between 20 April and 24 May 2020) scored on Zung's 20-item Self-Rating Anxiety Scale",
+    "software": "IBM SPSS version 22 with Pearson chi-square screening (p < 0.25) and multivariable ordinal logistic regression",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7504527/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+    "sourceXmlBytes": 140061
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:01:48.546Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 459,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 956,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3080525486"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 956 citations with is_retracted false, Crossref listed 459 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.3390/ijerph17176206. This check covers the archived MDPI Open Access PDF (PMC7504527.1.pdf) and PMC XML (PMC7504527.1.xml). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (IJERPH)",
+      "https://doi.org/10.3390/ijerph17176206"
+    ],
+    [
+      "PubMed Central (PMC7504527)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7504527/"
+    ],
+    [
+      "PMC Open Access PDF (PMC7504527.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7504527.1/PMC7504527.1.pdf"
+    ],
+    [
+      "PMC Open Access XML (PMC7504527.1.xml)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7504527.1/PMC7504527.1.xml"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7504527.1.pdf": "b0bd6d352bf90b6b9e3c5c5b3d9afe9cae7c675df369e10c65b2023661e71027",
+    "PMC7504527.1.xml": "d7b813c4e8423a4a1337087dd425380b973fc352960ce6bcb94eac6a4cee16f0",
+    "comparison.jpg": "7ec3171576801876b71cddb0350bfccf723f2f56f80ba210be0209a8c885af1a",
+    "comparison.mp4": "743eb30c0cdf922cd19cdf937e0c1db5bcddd4d7bf98737bcd72c2adb58e8930",
+    "reproduce.py": "e963ac04a348c9469d6c7c5df83378f3db83f44f77d6fd1d2809a34c20537b28"
+  },
+  "tldr": {
+    "summary": "Sundarasen et al. (2020) report 29.8% anxiety across 983 Malaysian university students in the Abstract, Results, Discussion, and Conclusions, while Table 2 reports 8.0% (92.0% normal). The text also prints female OR = 21.456 outside its [1.061, 1.998] interval, all six text predictors disagree with Table 4, and three Table 3 blocks break cohort totals.",
+    "metrics": [
+      {
+        "value": "29.9% vs 8.0%",
+        "label": "Anxious share in text versus Table 2"
+      },
+      {
+        "value": "21.456",
+        "label": "Printed female odds ratio outside confidence interval"
+      },
+      {
+        "value": "6 / 6",
+        "label": "Text regression predictors disagreeing with Table 4"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim anxiety prevalence and regression contrasts in Sundarasen et al. (2020)",
+    "note": "Reproduced verbatim from IJERPH 2020, 17(17), 6206 (PMC7504527.1.pdf, Abstract, Section 3.2, Section 3.3.2, Table 2 p. 6, and Table 4 p. 7).",
+    "columns": [
+      "Item / Predictor",
+      "Abstract & Results Prose",
+      "Table 2 / Table 4 Printed",
+      "Check Result"
+    ],
+    "rows": [
+      [
+        "Normal (no anxiety)",
+        "Implied 689 (70.1%)",
+        "904 (92.0%)",
+        "-215 students (-21.9 pp)"
+      ],
+      [
+        "Mild / minimal to moderate",
+        "201 (20.4%)",
+        "51 (5.2%)",
+        "3.94x higher in prose"
+      ],
+      [
+        "Severe & extreme combined",
+        "65 (6.6%) + 28 (2.8%) = 93",
+        "28 (2.8%: 23 + 5 in footnote)",
+        "3.32x higher in prose"
+      ],
+      [
+        "Female (vs Male)",
+        "OR 21.456 (1.061, 1.998), p 0.020",
+        "OR 2.261 (1.248, 4.100), p 0.007",
+        "21.456 > CI; 1.456 != 2.261"
+      ],
+      [
+        "Age below 18",
+        "OR 4.147 (1.331, 12.918), p 0.014",
+        "OR 7.138 (1.461, 34.879), p 0.015",
+        "OR differs by +2.991"
+      ],
+      [
+        "Age 19-25 (T4: 19-35)",
+        "OR 3.398 (1.431, 8.066), p 0.006",
+        "OR 3.884 (1.156, 13.046), p 0.028",
+        "Label & OR both differ"
+      ],
+      [
+        "Pre-University",
+        "OR 2.882 (1.212, 6.854), p 0.017",
+        "OR 3.446 (1.039, 11.433), p 0.043",
+        "OR differs by +0.564"
+      ],
+      [
+        "Management studies",
+        "OR 2.278 (1.526, 3.399), p < 0.001",
+        "OR 2.699 (1.356, 5.371), p 0.005",
+        "OR differs by +0.421"
+      ],
+      [
+        "Staying alone",
+        "OR 2.208 (1.127, 4.325), p 0.021",
+        "OR 3.852 (1.546, 9.599), p 0.004",
+        "OR differs by +1.644"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "prevalence-split-comparison",
+      "title": "Check 1: Zung Anxiety Index prevalence in Prose versus Table 2 (N = 983)",
+      "description": "The Abstract, Section 3.2, Discussion, and Conclusions report 294 anxious students (29.9%), whereas Table 2 and Table 3 report 79 anxious students (8.0%).",
+      "columns": [
+        "Zung Anxiety Category",
+        "Prose Count (%)",
+        "Table 2 Count (%)",
+        "Difference"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Normal",
+            "689 implied (70.1%)",
+            "904 (92.0%)",
+            "-215 students"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Minimal / mild to moderate",
+            "201 (20.4%)",
+            "51 (5.2%)",
+            "+150 students (3.94x)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Marked to severe",
+            "65 (6.6%)",
+            "23 (2.3%, footnote)",
+            "+42 students (2.83x)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Most extreme",
+            "28 (2.8%)",
+            "5 (0.5%, footnote)",
+            "+23 students (5.60x)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total anxious",
+            "294 (29.9% / 29.8%)",
+            "79 (8.0%)",
+            "+215 students (3.72x)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table3-chisquare-audit",
+      "title": "Check 2: Table 3 Pearson chi-square audit across all 10 demographic blocks",
+      "description": "Seven blocks match exact Pearson chi-square to three decimal places; three blocks (Age, Ethnicity, Living Arrangement) break N = 983 and flip p across 0.05.",
+      "columns": [
+        "Table 3 Block",
+        "Printed N (Cols)",
+        "Printed chi2 (p)",
+        "Recomputed chi2 (p)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Age (3x3)",
+            "987 (904, 55, 28)",
+            "8.709 (0.069)",
+            "11.376 (0.023)",
+            "N +4; flips p < 0.05"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ethnicity (4x3)",
+            "981 (904, 49, 28)",
+            "10.643 (0.100)",
+            "12.914 (0.044)",
+            "N -2; flips p < 0.05"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Living Arrangement (3x3)",
+            "965 (904, 30, 31)",
+            "7.253 (0.123)",
+            "14.056 (0.007)",
+            "N -18; flips p < 0.05"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Living [Family = 791, 42, 25]",
+            "983 (904, 51, 28)",
+            "7.253 (0.123)",
+            "7.253 (0.123)",
+            "Exact 4-decimal match"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Gender (2x3) [Control]",
+            "983 (904, 51, 28)",
+            "7.270 (0.026)",
+            "7.270 (0.026)",
+            "Exact control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "University (2x3) [Control]",
+            "983 (904, 51, 28)",
+            "4.450 (0.108)",
+            "4.450 (0.108)",
+            "Exact control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Field of Study (5x3) [Control]",
+            "983 (904, 51, 28)",
+            "11.581 (0.171)",
+            "11.581 (0.171)",
+            "Exact control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Level, Year, Virtual, Accomm.",
+            "983 (Virtual 954)",
+            "4.264, 4.089, 2.440, 0.712",
+            "Exact to 0.001 (4/4)",
+            "Exact controls"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "prose-regression-selfcheck",
+      "title": "Check 3: Internal consistency of the 6 prose ORs versus Table 4",
+      "description": "All 6 prose odds ratios satisfy OR = sqrt(lo * hi) once 21.456 is corrected to 1.456, yet all 6 differ from Table 4's internally exact exp(B) estimates.",
+      "columns": [
+        "Predictor",
+        "Prose OR (95% CI)",
+        "Geom Mean sqrt(lo*hi)",
+        "Table 4 OR (exp B)",
+        "Gap (T4 / Prose)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Female",
+            "21.456 (1.061, 1.998)",
+            "1.4560 (p = 0.020)",
+            "2.261 (exp 0.816 = 2.261)",
+            "1.55x (vs 1.456)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Age below 18",
+            "4.147 (1.331, 12.918)",
+            "4.1465 (p = 0.014)",
+            "7.138 (exp 1.965 = 7.135)",
+            "1.72x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Age 19-25 / 19-35",
+            "3.398 (1.431, 8.066)",
+            "3.3974 (p = 0.006)",
+            "3.884 (exp 1.357 = 3.885)",
+            "1.14x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pre-University",
+            "2.882 (1.212, 6.854)",
+            "2.8822 (p = 0.017)",
+            "3.446 (exp 1.237 = 3.445)",
+            "1.20x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Management studies",
+            "2.278 (1.526, 3.399)",
+            "2.2775 (p < 0.001)",
+            "2.699 (exp 0.993 = 2.699)",
+            "1.18x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Staying alone",
+            "2.208 (1.127, 4.325)",
+            "2.2078 (p = 0.021)",
+            "3.852 (exp 1.349 = 3.854)",
+            "1.74x"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Headline prevalence contradiction (N = 983)",
+      "expression": "Prose anxious = 201 + 65 + 28 = 294 / 983 = 29.91% (normal = 689)\nTable 2 anxious = 51 + 28 = 79 / 983 = 8.04% (normal = 904)\nRatio = 294 / 79 = 3.72x"
+    },
+    {
+      "name": "Logistic odds ratio symmetry and Wald p-value",
+      "expression": "OR_center = sqrt(CI_low * CI_high)\nFemale prose: sqrt(1.061 * 1.998) = 1.4560 vs printed 21.456\nSE = ln(1.998 / 1.061) / 3.92 = 0.1615; Wald p = 0.0200"
+    },
+    {
+      "name": "Pearson chi-square for r x 3 contingency tables (even df = 2(r - 1))",
+      "expression": "chi2 = sum((O_ij - E_ij)^2 / E_ij),  E_ij = R_i * C_j / N\nP(X >= x) = exp(-x/2) * sum_{j=0}^{r-2} (x/2)^j / j!"
+    },
+    {
+      "name": "Living Arrangement exact reconstruction",
+      "expression": "Printed Family [791, 21, 28]: N = 965, chi2 = 14.0565 (p = 0.0071)\nReconstructed [791, 42, 25]: N = 983, chi2 = 7.2534 (p = 0.1231)"
+    }
+  ],
+  "pythonScript": "import math\ndef chi2_3col(rows):\n    n = sum(sum(r) for r in rows)\n    rs = [sum(r) for r in rows]\n    cs = [sum(r[j] for r in rows) for j in range(3)]\n    x = sum((rows[i][j] - rs[i] * cs[j] / n) ** 2 / (rs[i] * cs[j] / n) for i in range(len(rows)) for j in range(3))\n    k = len(rows) - 1\n    p = math.exp(-x / 2.0) * sum((x / 2.0) ** j / math.factorial(j) for j in range(k))\n    return n, cs, x, p\nprose_anx, t2_anx = 201 + 65 + 28, 51 + 28\nprint(f'Prevalence: prose={prose_anx}/983 ({prose_anx/9.83:.2f}%) vs Table2={t2_anx}/983 ({t2_anx/9.83:.2f}%), ratio={prose_anx/t2_anx:.2f}x')\nprose_or = [\n    ('Female', 21.456, 1.061, 1.998, 2.261, 0.816),\n    ('Age<18', 4.147, 1.331, 12.918, 7.138, 1.965),\n    ('Age19-25', 3.398, 1.431, 8.066, 3.884, 1.357),\n    ('Pre-Uni', 2.882, 1.212, 6.854, 3.446, 1.237),\n    ('Mgmt', 2.278, 1.526, 3.399, 2.699, 0.993),\n    ('Alone', 2.208, 1.127, 4.325, 3.852, 1.349),\n]\nfor nm, pr, lo, hi, t4, b in prose_or:\n    gm = math.sqrt(lo * hi)\n    se = math.log(hi / lo) / 3.92\n    pw = math.erfc(abs(math.log(gm) / se) / math.sqrt(2.0))\n    print(f'{nm:8s} prose={pr:6.3f} sqrt(CI)={gm:.4f} (p={pw:.4f}) | T4={t4:.3f} exp(B)={math.exp(b):.3f}')\nt3 = [\n    ('Age', [[32, 5, 3], [765, 46, 25], [107, 4, 0]], 8.709, 0.069),\n    ('Ethnicity', [[407, 32, 17], [203, 8, 4], [255, 6, 7], [39, 3, 0]], 10.643, 0.100),\n    ('Living', [[35, 4, 3], [78, 5, 0], [791, 21, 28]], 7.253, 0.123),\n    ('Living_fix', [[35, 4, 3], [78, 5, 0], [791, 42, 25]], 7.253, 0.123),\n    ('Gender_ctrl', [[590, 42, 21], [314, 9, 7]], 7.270, 0.026),\n    ('Field_ctrl', [[33, 4, 1], [264, 19, 12], [236, 13, 10], [113, 3, 2], [258, 12, 3]], 11.581, 0.171),\n]\nfor nm, m, px, pp in t3:\n    n, cs, x, p = chi2_3col(m)\n    print(f'{nm:11s} N={n} cols={cs} calc={x:.4f} (p={p:.4f}) vs printed={px:.3f} (p={pp:.3f})')",
+  "pythonVerificationStdout": "Prevalence: prose=294/983 (29.91%) vs Table2=79/983 (8.04%), ratio=3.72x\nFemale   prose=21.456 sqrt(CI)=1.4560 (p=0.0200) | T4=2.261 exp(B)=2.261\nAge<18   prose= 4.147 sqrt(CI)=4.1465 (p=0.0142) | T4=7.138 exp(B)=7.135\nAge19-25 prose= 3.398 sqrt(CI)=3.3974 (p=0.0056) | T4=3.884 exp(B)=3.885\nPre-Uni  prose= 2.882 sqrt(CI)=2.8822 (p=0.0166) | T4=3.446 exp(B)=3.445\nMgmt     prose= 2.278 sqrt(CI)=2.2775 (p=0.0001) | T4=2.699 exp(B)=2.699\nAlone    prose= 2.208 sqrt(CI)=2.2078 (p=0.0210) | T4=3.852 exp(B)=3.854\nAge         N=987 cols=[904, 55, 28] calc=11.3761 (p=0.0226) vs printed=8.709 (p=0.069)\nEthnicity   N=981 cols=[904, 49, 28] calc=12.9137 (p=0.0444) vs printed=10.643 (p=0.100)\nLiving      N=965 cols=[904, 30, 31] calc=14.0565 (p=0.0071) vs printed=7.253 (p=0.123)\nLiving_fix  N=983 cols=[904, 51, 28] calc=7.2534 (p=0.1231) vs printed=7.253 (p=0.123)\nGender_ctrl N=983 cols=[904, 51, 28] calc=7.2701 (p=0.0264) vs printed=7.270 (p=0.026)\nField_ctrl  N=983 cols=[904, 51, 28] calc=11.5808 (p=0.1709) vs printed=11.581 (p=0.171)"
+}

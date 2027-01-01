@@ -1,0 +1,563 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:00:07.398Z",
+  "findings": [
+    {
+      "location": "S1_Data.csv (N = 351) vs Table 4 (p. 12)",
+      "title": "Re-running SmartPLS on the published CSV matches 7 control paths to 0.000 while all 5 core paths turn null",
+      "printLabel": "Published claim",
+      "published": "H1-H4 and H6 all confirmed (T = 1.874 to 2.920, P = 0 to 0.03)",
+      "checkLabel": "Raw CSV gives",
+      "required": "All 5 null in S1_Data.csv (T = 0.368 to 1.081, p = 0.280 to 0.713)",
+      "delta": "5 of 5 core paths collapse to null",
+      "explanation": "The paper's headline contribution is adding conspiracy theory belief and public awareness to a standard vaccine-acceptance model. Because PLOS ONE hosts the full 351-respondent dataset as S1_Data.csv, every structural path can be re-estimated directly with the SmartPLS Path Weighting Scheme.\n\nSeven standard control paths match Table 4 to three decimal places, proving the software implementation is exact. On the same 351 rows, however, all three conspiracy-belief paths and both direct awareness paths fail significance under both original-sample and bootstrap-mean T ratios.",
+      "steps": [
+        "Re-running SmartPLS Path Weighting on all 351 rows reproduces all 7 control paths to 0.000: H5 (+0.281, T = 4.68 vs 4.69), H7 (+0.331), H8 (+0.208), H9 (+0.401), H10 (+0.087, p = 0.044 vs 0.036), H11 (+0.518), and H12 (+0.190).",
+        "On the exact same model, H1 (BC to AB) gives beta -0.034, SE 0.061, T = 0.556, p = 0.578; H2 (BC to SN) gives beta -0.111, SE 0.102, T = 1.081, p = 0.280; H3 (BC to AV) gives beta -0.040, SE 0.042, T = 0.942, p = 0.346.",
+        "H4 (AW to AB) gives beta +0.035, SE 0.056, T = 0.636, p = 0.525, and H6 (AW to AV) gives beta -0.013, SE 0.036, T = 0.368, p = 0.713. Using bootstrap-mean T ratios keeps all five between 0.247 and 1.080."
+      ],
+      "takeaway": "Inside the authors' own published dataset, conspiracy beliefs and direct awareness have no statistically significant effect on vaccine attitude, norms, or acceptance."
+    },
+    {
+      "location": "Table 4, p. 12 (internal PDF arithmetic)",
+      "title": "Even without opening the CSV, Table 4 violates T = |Beta| / SE on all five core hypotheses",
+      "printLabel": "Published claim",
+      "published": "H1 -0.034/0.063 prints T=2.538; H4 0.040/0.060 T=2.631; H6 0.021/0.035 T=2.371",
+      "checkLabel": "Math requires",
+      "required": "H1 T=0.540 (p=0.589); H4 T=0.667 (p=0.505); H6 T=0.600 (p=0.549)",
+      "delta": "5 of 12 Table 4 rows fail T = |Beta| / SE",
+      "explanation": "In PLS-SEM bootstrapping, the reported T statistic equals the absolute path coefficient divided by its bootstrap standard error. All seven control rows in Table 4 follow that rule cleanly, confirming how SmartPLS populates the table.\n\nAll five novel hypotheses break that identity inside the printed PDF alone. Three rows print path estimates smaller than their own standard errors yet list T above 2.37 and P equal to zero. A fourth row lists T = 1.874 with P = 0.03 even though two-tailed P at 1.874 is 0.061.",
+      "steps": [
+        "H1 prints Beta = -0.034 and SE = 0.063, giving |Beta| / SE = 0.540 (two-tailed p = 0.589) versus printed T = 2.538 and P = 0.",
+        "H4 prints Beta = 0.040 and SE = 0.060, giving |Beta| / SE = 0.667 (p = 0.505) versus printed T = 2.631 and P = 0; H6 prints 0.021 / 0.035 = 0.600 (p = 0.549) versus T = 2.371 and P = 0.",
+        "H2 prints -0.11 / 0.02 = 5.500 versus T = 1.874 and P = 0.03 (two-tailed p for 1.874 is 0.061); H3 prints -0.24 / 0.04 = 6.000 versus T = 2.920 and P = 0.02 (two-tailed p for 2.920 is 0.0035)."
+      ],
+      "takeaway": "Basic division inside Table 4 alone rules out the published significance claims for all five conspiracy-theory and awareness paths."
+    },
+    {
+      "location": "Table 3, p. 12 vs S1_Data.csv",
+      "title": "Raw conspiracy and awareness scales fail validity cutoffs, while Table 3 breaks CR > Cronbach's alpha",
+      "printLabel": "Published claim",
+      "published": "BC AVE=0.518, CR=0.780, alpha=0.784 (loadings 0.723 to 0.804); AW AVE=0.538",
+      "checkLabel": "Math & CSV give",
+      "required": "Printed BC loadings force CR=0.871, AVE=0.575; raw CSV gives BC AVE=0.419, AW 0.418",
+      "delta": "BC & AW fail AVE > 0.50; Table 3 breaks CR",
+      "explanation": "Before testing structural paths, the paper states that every scale must exceed 0.70 on Cronbach's alpha and 0.50 on Average Variance Extracted. In S1_Data.csv, the five conspiracy items and five awareness items miss both thresholds, with AVE falling to 0.419 and 0.418.\n\nTable 3 prints higher item loadings for those two constructs, including +0.200 to +0.214 shifts on three conspiracy items. Because the Composite Reliability column was not updated to match those printed loadings, Table 3 prints a Composite Reliability of 0.780 that is lower than Cronbach's alpha of 0.784, contradicting the printed loadings' own CR of 0.871.",
+      "steps": [
+        "From Table 3's printed BC loadings [0.804, 0.723, 0.739, 0.770, 0.754], exact AVE is 0.575 (printed 0.518) and exact CR is 0.871 (printed 0.780, which sits below printed alpha 0.784).",
+        "In S1_Data.csv, raw BC loadings are [0.804, 0.523, 0.539, 0.770, 0.540] with alpha = 0.679, AVE = 0.419, and CR = 0.776 (matching Table 3's 0.78 to two decimals).",
+        "Raw AW gives alpha = 0.666, AVE = 0.418, and CR = 0.779 (printed 0.78). Clean control scales AB (AVE 0.757, CR 0.904 vs 0.903) and AV (AVE 0.662, CR 0.886 vs 0.887) match Table 3 exactly."
+      ],
+      "takeaway": "Two control scales match Table 3 to three decimals while the printed conspiracy and awareness reliability metrics conflict with both their own loadings and the raw CSV."
+    },
+    {
+      "location": "Table 5, p. 13 vs S1_Data.csv",
+      "title": "Subjective Norms R2 drops nearly eightfold in raw data while Attitude and Acceptance match to 0.000",
+      "printLabel": "Published claim",
+      "published": "Table 5 R2: Attitude 0.412, Subjective Norms 0.682, Acceptance 0.709",
+      "checkLabel": "Raw CSV gives",
+      "required": "SmartPLS CSV R2: Attitude 0.412, Subjective Norms 0.087, Acceptance 0.709",
+      "delta": "Subjective Norms R2 drops 7.8x (0.682 to 0.087)",
+      "explanation": "Table 5 reports the share of variance explained in each outcome construct to support the claim that conspiracy beliefs and awareness predict social norms around vaccination. Re-estimating the model on all 351 rows reproduces Attitude at 0.412 and Vaccine Acceptance at 0.709 with zero rounding gap.\n\nSubjective Norms diverges sharply. With awareness contributing a modest path of 0.281 and conspiracy belief collapsing to a null path of -0.111, the raw dataset explains only 8.7% of variance in Subjective Norms rather than the 68.2% printed in Table 5.",
+      "steps": [
+        "Attitude toward behavior (AB): raw SmartPLS R2 = 0.412 versus Table 5 printed 0.412 (exact match).",
+        "Vaccine acceptance (AV): raw SmartPLS R2 = 0.709 versus Table 5 printed 0.709 (exact match).",
+        "Subjective Norms (SN): raw SmartPLS R2 = 0.087 versus Table 5 printed 0.682 (a 7.8x discrepancy; raw adjusted R2 is 0.082 versus printed 0.680)."
+      ],
+      "takeaway": "Exact R2 matches on Attitude and Acceptance verify the model specification and isolate the nearly eightfold discrepancy to Subjective Norms."
+    }
+  ],
+  "context": {
+    "about": "Public health agencies rely on behavioral surveys to decide whether anti-conspiracy messaging or awareness campaigns raise COVID-19 vaccine uptake. Akther and Nur (2022) surveyed 351 university students in Bangladesh and reported in PLOS ONE that conspiracy beliefs lowered vaccine attitude, norms, and acceptance while public awareness boosted all three, in a study cited 159 times in OpenAlex.",
+    "whatWeChecked": "We checked Tables 3, 4, and 5 of the official PLOS ONE PDF (p. 12 to 13) and PMC XML (PMC8754289.xml) against closed-form AVE, Composite Reliability, and T-statistic formulas, and re-ran the exact SmartPLS Path Weighting Scheme with bootstrap resampling directly on all 351 rows of the published S1_Data.csv file.",
+    "whatStillStands": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/",
+  "verdict": "All five conspiracy and awareness paths turn null in the published COVID-19 survey CSV",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Taslima Akther, Tasnima Nur",
+    "shortCitation": "Akther & Nur (2022)",
+    "title": "A model of factors influencing COVID-19 vaccine acceptance: A synthesis of the theory of reasoned action, conspiracy theory belief, awareness, perceived usefulness, and perceived ease of use",
+    "journal": "PLOS ONE",
+    "year": 2022,
+    "volume": "17",
+    "pages": "e0261869",
+    "publishedDate": "2022-01-12",
+    "doi": "10.1371/journal.pone.0261869",
+    "pmid": "35020764",
+    "pmcid": "PMC8754289",
+    "citations": 159,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Jagannath University, Dhaka, Bangladesh; Institute of Chartered Accountants of Bangladesh, Dhaka, Bangladesh",
+    "sampleDesign": "Cross-sectional online survey of 351 graduate and postgraduate students across public universities in Bangladesh evaluated via seven-construct PLS-SEM with 12 structural paths",
+    "software": "PLS-SEM Path Weighting Scheme with bootstrap resampling (5,000 minimum resamples stated) across 28 retained Likert indicators",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8754289/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+    "sourceXmlBytes": 145006
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:00:07.398Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 99,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 159,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4206512708"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 99 citations and 0 linked corrections or retractions, OpenAlex listed 159 citations with is_retracted false, Europe PMC listed 0 comment or correction records, and PubPeer returned 0 posts for DOI 10.1371/journal.pone.0261869. This check covers the official PLOS ONE PDF, PMC8754289.xml, and official S1_Data.csv. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (PLOS ONE)",
+      "https://doi.org/10.1371/journal.pone.0261869"
+    ],
+    [
+      "Official PLOS ONE PDF",
+      "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0261869&type=printable"
+    ],
+    [
+      "Official S1_Data.csv supporting dataset",
+      "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0261869.s001&type=supplementary"
+    ],
+    [
+      "PubMed Central (PMC8754289)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8754289/"
+    ]
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pone.0261869.pdf": "1b3f8e4e8e655e59c96cd7a4e7397a9759305734829e6f70209cee8d4c61f0d4",
+    "PMC8754289.xml": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+    "S1_Data.csv": "99856409c0099129b98dacd7f7a2e81d19802a979682776dedf4130193351b1a",
+    "comparison.jpg": "56c529726d7f09ec6c92f8926919c42924ce21aaa80ce2d74d43ba02bf090ff1",
+    "comparison.mp4": "8bd4087f9ffb5672bb833ec04d74b3a525304f60ea7e439218bb3291d766c998",
+    "reproduce.py": "682eb0c31f2660a2be556f7f3aa99a5b3781e7f52c79e5b2b6f2cfe6b296e301"
+  },
+  "tldr": {
+    "summary": "Akther and Nur (2022) report that conspiracy beliefs and public awareness strongly shape COVID-19 vaccine acceptance among 351 university students in Bangladesh. Re-running SmartPLS on the published CSV reproduces seven standard control paths to three decimals, yet turns all five conspiracy and awareness paths null and cuts subjective-norm variance explained nearly eightfold.",
+    "metrics": [
+      {
+        "value": "5 / 5 Null",
+        "label": "Conspiracy and awareness paths failing in CSV"
+      },
+      {
+        "value": "7 / 7 Match",
+        "label": "Control paths reproduced to three decimals"
+      },
+      {
+        "value": "0.087 vs 0.682",
+        "label": "Subjective-norm variance explained, raw versus printed"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 4 structural path results from Akther & Nur (2022)",
+    "note": "Reproduced verbatim from PLOS ONE (2022) 17(1):e0261869 (p. 12, Table 4) and verified against PMC8754289.xml.",
+    "columns": [
+      "Hypothesis",
+      "Relationship",
+      "Standard Beta",
+      "Standard Error",
+      "T Statistics",
+      "P Values"
+    ],
+    "rows": [
+      [
+        "H1",
+        "BC -> AB",
+        "-0.034",
+        "0.063",
+        "2.538",
+        "0"
+      ],
+      [
+        "H2",
+        "BC -> SN",
+        "-0.11",
+        "0.02",
+        "1.874",
+        "0.03"
+      ],
+      [
+        "H3",
+        "BC -> AV",
+        "-0.24",
+        "0.04",
+        "2.92",
+        "0.02"
+      ],
+      [
+        "H4",
+        "AW -> AB",
+        "0.04",
+        "0.06",
+        "2.631",
+        "0"
+      ],
+      [
+        "H5",
+        "AW -> SN",
+        "0.281",
+        "0.06",
+        "4.69",
+        "0"
+      ],
+      [
+        "H6",
+        "AW -> AV",
+        "0.021",
+        "0.035",
+        "2.371",
+        "0"
+      ],
+      [
+        "H7",
+        "PU -> AB",
+        "0.331",
+        "0.066",
+        "5.028",
+        "0"
+      ],
+      [
+        "H8",
+        "PU -> AV",
+        "0.208",
+        "0.04",
+        "5.037",
+        "0"
+      ],
+      [
+        "H9",
+        "EU -> AB",
+        "0.401",
+        "0.06",
+        "6.655",
+        "0"
+      ],
+      [
+        "H10",
+        "EU -> AV",
+        "0.087",
+        "0.041",
+        "2.105",
+        "0.036"
+      ],
+      [
+        "H11",
+        "AB -> AV",
+        "0.518",
+        "0.061",
+        "8.949",
+        "0"
+      ],
+      [
+        "H12",
+        "SN -> AV",
+        "0.19",
+        "0.048",
+        "3.973",
+        "0"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "smartpls-raw-vs-table4",
+      "title": "Check 1: SmartPLS Path Weighting on S1_Data.csv (N = 351) versus Table 4",
+      "description": "All five novel conspiracy and awareness paths (H1 to H4, H6) turn null in S1_Data.csv (p = 0.280 to 0.713), while all seven standard control paths (H5, H7 to H12) match Table 4 beta to 0.000.",
+      "columns": [
+        "Path",
+        "Printed Beta (T, P)",
+        "Printed |Beta|/SE",
+        "Raw CSV Beta (SE)",
+        "Raw CSV T (p)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "H1 BC -> AB",
+            "-0.034 (T 2.538, P 0)",
+            "0.540 (p 0.589)",
+            "-0.034 (0.061)",
+            "0.556 (p 0.578)",
+            "Null in CSV"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "H2 BC -> SN",
+            "-0.110 (T 1.874, P 0.03)",
+            "5.500 (T 1.874 p 0.061)",
+            "-0.111 (0.102)",
+            "1.081 (p 0.280)",
+            "Null in CSV"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "H3 BC -> AV",
+            "-0.240 (T 2.920, P 0.02)",
+            "6.000 (T 2.920 p 0.0035)",
+            "-0.040 (0.042)",
+            "0.942 (p 0.346)",
+            "Null in CSV"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "H4 AW -> AB",
+            "+0.040 (T 2.631, P 0)",
+            "0.667 (p 0.505)",
+            "+0.035 (0.056)",
+            "0.636 (p 0.525)",
+            "Null in CSV"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "H6 AW -> AV",
+            "+0.021 (T 2.371, P 0)",
+            "0.600 (p 0.549)",
+            "-0.013 (0.036)",
+            "0.368 (p 0.713)",
+            "Null in CSV"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "H5 AW -> SN",
+            "+0.281 (T 4.690, P 0)",
+            "4.683",
+            "+0.281 (0.060)",
+            "4.679 (p < 0.001)",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "H7 PU -> AB",
+            "+0.331 (T 5.028, P 0)",
+            "5.015",
+            "+0.331 (0.063)",
+            "5.257 (p < 0.001)",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "H8 PU -> AV",
+            "+0.208 (T 5.037, P 0)",
+            "5.200",
+            "+0.208 (0.042)",
+            "4.989 (p < 0.001)",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "H9 EU -> AB",
+            "+0.401 (T 6.655, P 0)",
+            "6.683",
+            "+0.401 (0.060)",
+            "6.675 (p < 0.001)",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "H10 EU -> AV",
+            "+0.087 (T 2.105, P 0.036)",
+            "2.122",
+            "+0.087 (0.043)",
+            "2.016 (p 0.044)",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "H11 AB -> AV",
+            "+0.518 (T 8.949, P 0)",
+            "8.492",
+            "+0.518 (0.058)",
+            "8.877 (p < 0.001)",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "H12 SN -> AV",
+            "+0.190 (T 3.973, P 0)",
+            "3.958",
+            "+0.190 (0.050)",
+            "3.807 (p < 0.001)",
+            "Clean control"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "table3-reliability-and-ave",
+      "title": "Check 2: Table 3 internal formula audit and S1_Data.csv measurement comparison",
+      "description": "Printed BC and AW loadings conflict with Table 3's own CR and AVE columns, and raw S1_Data.csv places both constructs below the paper's 0.70 alpha and 0.50 AVE thresholds.",
+      "columns": [
+        "Construct",
+        "Table 3 Alpha / CR / AVE",
+        "From Printed Loadings CR / AVE",
+        "Raw CSV Alpha / CR / AVE",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BC (5 items)",
+            "0.784 / 0.780 / 0.518",
+            "0.871 / 0.575",
+            "0.679 / 0.776 / 0.419",
+            "Fails alpha & AVE; CR < alpha"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "AW (5 items)",
+            "0.769 / 0.780 / 0.538",
+            "0.850 / 0.532",
+            "0.666 / 0.779 / 0.418",
+            "Fails alpha & AVE"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "EU (3 items)",
+            "0.725 / 0.790 / 0.560",
+            "0.842 / 0.641",
+            "0.625 / 0.791 / 0.560",
+            "Fails alpha; loadings mismatch"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PU (3 items)",
+            "0.704 / 0.830 / 0.621",
+            "0.855 / 0.665",
+            "0.703 / 0.827 / 0.621",
+            "AVE/CR match CSV"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "AB (3 items)",
+            "0.840 / 0.903 / 0.757",
+            "0.903 / 0.757",
+            "0.834 / 0.904 / 0.757",
+            "Exact control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "SN (5 items)",
+            "0.906 / 0.930 / 0.728",
+            "0.940 / 0.758",
+            "0.906 / 0.930 / 0.727",
+            "Alpha/CR/AVE match CSV"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "AV (4 items)",
+            "0.829 / 0.887 / 0.662",
+            "0.886 / 0.662",
+            "0.828 / 0.886 / 0.662",
+            "Exact control"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "table5-r2-controls",
+      "title": "Check 3: Table 5 variance explained (R2) in S1_Data.csv versus published PDF",
+      "description": "Attitude (AB) and Vaccine Acceptance (AV) match Table 5 to 0.000, isolating the 7.8x discrepancy strictly to Subjective Norms (SN).",
+      "columns": [
+        "Endogenous Construct",
+        "Published Table 5 R2",
+        "Raw S1_Data.csv R2",
+        "Ratio / Delta",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Attitude toward behavior (AB)",
+            "0.412",
+            "0.412",
+            "0.000",
+            "Exact control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subjective Norms (SN)",
+            "0.682",
+            "0.087",
+            "-0.595 (7.8x lower)",
+            "Major mismatch"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Vaccine Acceptance (AV)",
+            "0.709",
+            "0.709",
+            "0.000",
+            "Exact control"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "PLS-SEM bootstrap T statistic identity",
+      "expression": "T = |Beta| / SE\nH1: |-0.034| / 0.063 = 0.540 (p = 0.589) vs printed T = 2.538 (P = 0)\nH4: |0.040| / 0.060 = 0.667 (p = 0.505) vs printed T = 2.631 (P = 0)"
+    },
+    {
+      "name": "Composite Reliability (CR) and Average Variance Extracted (AVE)",
+      "expression": "AVE = mean(lambda_i^2)\nCR = (sum(lambda_i))^2 / ((sum(lambda_i))^2 + sum(1 - lambda_i^2))\nTable 3 BC printed loadings => AVE = 0.575, CR = 0.871 vs printed 0.518, 0.780"
+    },
+    {
+      "name": "Two-tailed normal p-value for Table 4 H2 and H3",
+      "expression": "p = erfc(|T| / sqrt(2))\nH2 printed T = 1.874 => p = 0.0609 (NS) vs printed P = 0.03\nH3 printed T = 2.920 => p = 0.0035 vs printed P = 0.02"
+    }
+  ],
+  "pythonScript": "import math\nT4 = [\n    ('H1', 'BC->AB', -0.034, 0.063, 2.538, 0.0),\n    ('H2', 'BC->SN', -0.110, 0.020, 1.874, 0.03),\n    ('H3', 'BC->AV', -0.240, 0.040, 2.920, 0.02),\n    ('H4', 'AW->AB',  0.040, 0.060, 2.631, 0.0),\n    ('H5', 'AW->SN',  0.281, 0.060, 4.690, 0.0),\n    ('H6', 'AW->AV',  0.021, 0.035, 2.371, 0.0),\n    ('H7', 'PU->AB',  0.331, 0.066, 5.028, 0.0),\n    ('H8', 'PU->AV',  0.208, 0.040, 5.037, 0.0),\n    ('H9', 'EU->AB',  0.401, 0.060, 6.655, 0.0),\n    ('H10', 'EU->AV', 0.087, 0.041, 2.105, 0.036),\n    ('H11', 'AB->AV', 0.518, 0.061, 8.949, 0.0),\n    ('H12', 'SN->AV', 0.190, 0.048, 3.973, 0.0),\n]\nfor h, rel, b, se, trep, prep in T4:\n    tc = abs(b) / se\n    pc = math.erfc(tc / math.sqrt(2.0))\n    pt = math.erfc(trep / math.sqrt(2.0))\n    flag = 'MISMATCH' if abs(tc - trep) > 0.5 else 'MATCH'\n    print(f'{h:3s} {rel:6s} |B|/SE={tc:5.3f} (p={pc:.4f}) vs T_rep={trep:5.3f} (p2t={pt:.4f}, P_rep={prep:.3f}) [{flag}]')\nT3 = [\n    ('BC', [0.804, 0.723, 0.739, 0.770, 0.754], 0.784, 0.780, 0.518),\n    ('AW', [0.714, 0.710, 0.700, 0.765, 0.754], 0.769, 0.780, 0.538),\n    ('PU', [0.800, 0.880, 0.761], 0.704, 0.830, 0.621),\n    ('EU', [0.850, 0.680, 0.860], 0.725, 0.790, 0.560),\n    ('AB', [0.851, 0.883, 0.876], 0.840, 0.903, 0.757),\n    ('SN', [0.880, 0.820, 0.840, 0.910, 0.900], 0.906, 0.930, 0.728),\n    ('AV', [0.813, 0.828, 0.862, 0.747], 0.829, 0.887, 0.662),\n]\nfor k, lams, alpha, cr_p, ave_p in T3:\n    ave = sum(x * x for x in lams) / len(lams)\n    sl = sum(lams)\n    cr = (sl * sl) / (sl * sl + sum(1.0 - x * x for x in lams))\n    print(f'{k}: AVE={ave:.3f} (pub {ave_p:.3f}) CR={cr:.3f} (pub {cr_p:.3f}) alpha={alpha:.3f} CR<alpha={cr_p < alpha}')",
+  "pythonVerificationStdout": "H1  BC->AB |B|/SE=0.540 (p=0.5894) vs T_rep=2.538 (p2t=0.0111, P_rep=0.000) [MISMATCH]\nH2  BC->SN |B|/SE=5.500 (p=0.0000) vs T_rep=1.874 (p2t=0.0609, P_rep=0.030) [MISMATCH]\nH3  BC->AV |B|/SE=6.000 (p=0.0000) vs T_rep=2.920 (p2t=0.0035, P_rep=0.020) [MISMATCH]\nH4  AW->AB |B|/SE=0.667 (p=0.5050) vs T_rep=2.631 (p2t=0.0085, P_rep=0.000) [MISMATCH]\nH5  AW->SN |B|/SE=4.683 (p=0.0000) vs T_rep=4.690 (p2t=0.0000, P_rep=0.000) [MATCH]\nH6  AW->AV |B|/SE=0.600 (p=0.5485) vs T_rep=2.371 (p2t=0.0177, P_rep=0.000) [MISMATCH]\nH7  PU->AB |B|/SE=5.015 (p=0.0000) vs T_rep=5.028 (p2t=0.0000, P_rep=0.000) [MATCH]\nH8  PU->AV |B|/SE=5.200 (p=0.0000) vs T_rep=5.037 (p2t=0.0000, P_rep=0.000) [MATCH]\nH9  EU->AB |B|/SE=6.683 (p=0.0000) vs T_rep=6.655 (p2t=0.0000, P_rep=0.000) [MATCH]\nH10 EU->AV |B|/SE=2.122 (p=0.0338) vs T_rep=2.105 (p2t=0.0353, P_rep=0.036) [MATCH]\nH11 AB->AV |B|/SE=8.492 (p=0.0000) vs T_rep=8.949 (p2t=0.0000, P_rep=0.000) [MATCH]\nH12 SN->AV |B|/SE=3.958 (p=0.0001) vs T_rep=3.973 (p2t=0.0001, P_rep=0.000) [MATCH]\nBC: AVE=0.575 (pub 0.518) CR=0.871 (pub 0.780) alpha=0.784 CR<alpha=True\nAW: AVE=0.532 (pub 0.538) CR=0.850 (pub 0.780) alpha=0.769 CR<alpha=False\nPU: AVE=0.665 (pub 0.621) CR=0.855 (pub 0.830) alpha=0.704 CR<alpha=False\nEU: AVE=0.641 (pub 0.560) CR=0.842 (pub 0.790) alpha=0.725 CR<alpha=False\nAB: AVE=0.757 (pub 0.757) CR=0.903 (pub 0.903) alpha=0.840 CR<alpha=False\nSN: AVE=0.758 (pub 0.728) CR=0.940 (pub 0.930) alpha=0.906 CR<alpha=False\nAV: AVE=0.662 (pub 0.662) CR=0.886 (pub 0.887) alpha=0.829 CR<alpha=False"
+}
