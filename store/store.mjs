@@ -83,7 +83,9 @@ CREATE INDEX IF NOT EXISTS swarm_events_kind_id ON swarm_events(kind, id);
 CREATE INDEX IF NOT EXISTS swarm_events_doi_id ON swarm_events(lower(doi), id);
 CREATE INDEX IF NOT EXISTS compute_shards_expiry ON compute_shards(lease_expires) WHERE state='leased';
 CREATE INDEX IF NOT EXISTS compute_shards_owner ON compute_shards(lease_owner) WHERE state='leased';
-CREATE INDEX IF NOT EXISTS compute_nodes_expiry ON compute_nodes(heartbeat_expires) WHERE state IN ('online','draining');`);
+CREATE INDEX IF NOT EXISTS compute_nodes_expiry ON compute_nodes(heartbeat_expires) WHERE state IN ('online','draining');
+CREATE TABLE IF NOT EXISTS comment_images(id TEXT PRIMARY KEY, owner TEXT NOT NULL, mime TEXT NOT NULL, sha256 TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, data BLOB NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS comment_images_owner ON comment_images(owner, created DESC);`);
 const missionCols = db.prepare("PRAGMA table_info(missions)").all();
 if (!missionCols.some((c) => c.name === "version")) {
   db.exec("ALTER TABLE missions ADD COLUMN version INTEGER NOT NULL DEFAULT 1");
@@ -350,6 +352,31 @@ function worker({op,number,lease,report}){
 const secret = process.env.PUBBUG_STORE_KEY;
 if (!secret) throw Error("Missing store key");
 const hash = (s) => createHash("sha256").update(s).digest("hex");
+function detectImageMime(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return "";
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return "";
+}
 const fail = (error, status = 400) => {
   throw Object.assign(Error(error), { status });
 };
@@ -1077,6 +1104,23 @@ async function run({
     sql("INSERT INTO private_replies(receipt,created,case_id,revision,doi,message,email) VALUES(?,?,?,?,?,?,?)")
       .run(receipt, Date.now(), id, ref, doi, body, email ?? null);
     return { receipt };
+  }
+  if (op === "comment_image_get") {
+    if (typeof id !== "string" || !/^[a-f0-9]{20,32}$/.test(id)) {
+      fail("Image not found.", 404);
+    }
+    const row = sql(
+      "SELECT id,mime,sha256,width,height,data FROM comment_images WHERE id=?",
+    ).get(id);
+    if (!row) fail("Image not found.", 404);
+    return {
+      id: row.id,
+      mime: row.mime,
+      sha256: row.sha256,
+      width: row.width,
+      height: row.height,
+      data: Buffer.from(row.data).toString("base64"),
+    };
   }
   if (op === "public") {
     const version = currentPublicVersion();
@@ -2967,6 +3011,52 @@ async function run({
     if (!orcid) sql("DELETE FROM profiles WHERE handle=?").run(member.handle);
     else sql("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(member.handle,orcid);
     return { ok:true };
+  }
+  if (op === "comment_image_upload") {
+    limit("img:" + as, 16);
+    limit("img-ip:" + ip, 40);
+    const rawData = typeof body?.data === "string" ? body.data : "";
+    const width = Number(body?.width);
+    const height = Number(body?.height);
+    if (
+      !rawData ||
+      rawData.length > 900000 ||
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width < 16 ||
+      width > 4096 ||
+      height < 16 ||
+      height > 4096
+    ) {
+      fail("Provide a valid PNG, JPEG, or WebP image (up to 600 KB).");
+    }
+    const buf = Buffer.from(rawData, "base64");
+    if (buf.length < 32 || buf.length > 600000) {
+      fail("Image must be between 32 bytes and 600 KB.", 413);
+    }
+    const detected = detectImageMime(buf);
+    if (!detected) {
+      fail("Only PNG, JPEG, and WebP images are accepted.", 415);
+    }
+    const digest = createHash("sha256").update(buf).digest("hex");
+    const existing = sql(
+      "SELECT id,mime,sha256,width,height,length(data) AS bytes FROM comment_images WHERE owner=? AND sha256=?",
+    ).get(member.handle, digest);
+    if (existing) {
+      return existing;
+    }
+    const imageId = randomBytes(12).toString("hex");
+    sql(
+      "INSERT INTO comment_images(id,owner,mime,sha256,width,height,data,created) VALUES(?,?,?,?,?,?,?,?)",
+    ).run(imageId, member.handle, detected, digest, width, height, buf, Date.now());
+    return {
+      id: imageId,
+      mime: detected,
+      sha256: digest,
+      width,
+      height,
+      bytes: buf.length,
+    };
   }
   if (op === "desk") {
     if (!qualified(as)) return {termsRequired:true};

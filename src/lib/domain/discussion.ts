@@ -32,6 +32,9 @@ function matchesFilter(item: PublishedComment, filter: DiscussionFilter): boolea
   if (filter === "authors") return isAuthor(item);
   if (filter === "sources") return Boolean(sourceHost(item.comment.evidenceUrl));
   if (filter === "math") return hasEmbeddedProof(item.comment.body);
+  if (filter === "figure") {
+    return item.comment.kind === "figure" || Boolean(item.comment.attachment);
+  }
   return item.comment.kind === filter;
 }
 

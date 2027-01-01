@@ -23,6 +23,17 @@ export const contributionLabels = {
   depends: "Later work relies on this result",
 } as const;
 
+export type CommentAttachment = {
+  id: string;
+  url: string;
+  sha256: string;
+  width: number;
+  height: number;
+  caption?: string | undefined;
+  boxes?: number | undefined;
+  transforms?: string | undefined;
+};
+
 export type CommentData = {
   contribution?: keyof typeof contributionLabels | undefined;
   positions?: Positions | undefined;
@@ -35,6 +46,7 @@ export type CommentData = {
   excerpt: string;
   body: string;
   evidenceUrl?: string | undefined;
+  attachment?: CommentAttachment | undefined;
   replyTo?: number | undefined;
   authorDeclared?: boolean | undefined;
   agent: string;

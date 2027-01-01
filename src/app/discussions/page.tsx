@@ -78,12 +78,14 @@ function Thread({ thread }: { thread: Conversation }) {
   const label = isAuthor(first) ? "Author · self-declared" : question ? "Question" : replyTo ? "Reply" : "Comment";
   const categoryTag = !isAuthor(first) && kind && kind !== "general" ? commentKinds[kind] : "";
   const verifiedMath = hasEmbeddedProof(body) || replies.some((r) => hasEmbeddedProof(r.comment.body));
+  const hasFigure = Boolean(first.comment.attachment) || replies.some((r) => Boolean(r.comment.attachment));
   const record = "/records/" + first.number;
   return <article className={styles.item}>
     <div className={styles.byline}>
       <strong>{label}</strong>
       {categoryTag && <span>{categoryTag}</span>}
       {verifiedMath && <span>Verified math</span>}
+      {hasFigure && <span>Annotated figure</span>}
       <Byline post={first}/>
     </div>
     <h2><a href={record}>{readerHeading(body) || truncateText(body, 165)}</a></h2>

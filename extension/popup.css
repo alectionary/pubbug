@@ -292,6 +292,50 @@ button:hover {
   font-size: 12.5px;
 }
 
+.live-check {
+  margin: 10px 0;
+  padding: 10px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.live-check[hidden] {
+  display: none;
+}
+
+.live-check strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.live-check ul {
+  margin: 6px 0;
+  padding-left: 16px;
+}
+
+.live-check li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.live-check .live-alert {
+  color: #b91c1c;
+}
+
+.live-check .live-ok {
+  color: var(--green);
+}
+
+.live-check small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button,
   button {

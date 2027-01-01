@@ -9,9 +9,13 @@ import {
   CornerDownRight,
   ExternalLink,
   HelpCircle,
+  ImagePlus,
   MessageSquare,
   Search,
+  ZoomIn,
 } from "lucide-react";
+import { AuthorNotify } from "./AuthorNotify";
+import { FigureAnnotator } from "./FigureAnnotator";
 import { InlineProofAttacher } from "./InlineProofAttacher";
 import {
   hasEmbeddedProof,
@@ -31,7 +35,7 @@ import { ReaderVote } from "./ReaderVote";
 import { Account, api } from "./Account";
 import { Copy } from "./CopyButton";
 import { Assessment } from "./Assessment";
-import { byline, contributionLabels, commentKinds, type CommentKind } from "@/lib/community-meta";
+import { byline, contributionLabels, commentKinds, type CommentAttachment, type CommentKind } from "@/lib/community-meta";
 import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 import "./discussion.css";
 
@@ -119,6 +123,80 @@ function EmbeddedProofCard({ check }: { check: VerifiedEmbeddedProof }) {
   );
 }
 
+function CommentFigure({
+  attachment,
+  doi,
+}: {
+  attachment: CommentAttachment;
+  doi: string;
+}) {
+  const [zoomed, setZoomed] = useState(false);
+  useEffect(() => {
+    if (!zoomed) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setZoomed(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomed]);
+  return (
+    <figure className="thread-figure">
+      <button
+        type="button"
+        className="thread-figure-zoom"
+        onClick={() => setZoomed(true)}
+        aria-label="Inspect annotated figure full size"
+      >
+        <img
+          src={attachment.url}
+          width={attachment.width}
+          height={attachment.height}
+          alt={attachment.caption || "Annotated figure evidence"}
+          loading="lazy"
+        />
+        <span className="thread-figure-zoom-hint">
+          <ZoomIn size={13} aria-hidden="true" /> Zoom
+        </span>
+      </button>
+      <figcaption className="thread-figure-cap">
+        {attachment.caption && <p>{attachment.caption}</p>}
+        <div className="thread-figure-meta">
+          {attachment.transforms && <span>{attachment.transforms}</span>}
+          {attachment.boxes ? (
+            <span>
+              {attachment.boxes} {attachment.boxes === 1 ? "highlight box" : "highlight boxes"}
+            </span>
+          ) : null}
+          <span>SHA-256 {attachment.sha256.slice(0, 12)}</span>
+          <a href={"/lab?q=" + encodeURIComponent(doi)}>Inspect in Forensic Lab →</a>
+        </div>
+      </figcaption>
+      {zoomed && (
+        <dialog
+          open
+          className="thread-lightbox"
+          aria-label="Full-size annotated figure"
+        >
+          <div className="thread-lightbox-inner">
+            <button
+              type="button"
+              className="thread-lightbox-close"
+              onClick={() => setZoomed(false)}
+            >
+              Close ×
+            </button>
+            <img
+              src={attachment.url}
+              alt={attachment.caption || "Annotated figure evidence"}
+            />
+            {attachment.caption && <p>{attachment.caption}</p>}
+          </div>
+        </dialog>
+      )}
+    </figure>
+  );
+}
+
 function CommentBody({ text }: { text: string }) {
   const blocks = parseCommentBlocks(text);
   if (blocks.length === 1 && blocks[0]?.kind === "paragraph") {
@@ -181,18 +259,28 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   const keys = useMemo(() => commentDraftKeys(doi,scope?.caseId,scope?.claimRevisionHash,recordNumber,parent?.number),
     [doi,scope?.caseId,scope?.claimRevisionHash,recordNumber,parent?.number]);
   const key = keys[0];
-  const empty = { contribution: "" as keyof typeof contributionLabels | "", body: "", location: start, excerpt: "", evidenceUrl: "", agent: "", kind: thread.category || "general" as CommentKind };
+  const empty: {
+    contribution: keyof typeof contributionLabels | "";
+    body: string;
+    location: string;
+    excerpt: string;
+    evidenceUrl: string;
+    attachment?: CommentAttachment | undefined;
+    agent: string;
+    kind: CommentKind;
+  } = { contribution: "", body: "", location: start, excerpt: "", evidenceUrl: "", attachment: undefined, agent: "", kind: thread.category || "general" };
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [details, expand] = useState(false);
   const [mathOpen, setMathOpen] = useState(false);
+  const [figureOpen, setFigureOpen] = useState(false);
   const [preview, showPreview] = useState(false);
   const [notice, notify] = useState("");
   const [ready, setReady] = useState(false);
   const [discarding, confirmDiscard] = useState(false);
   const [conflict, setConflict] = useState<IncomingDraft>();
   const input = useRef<HTMLTextAreaElement>(null);
-  const { contribution, body, location, excerpt, evidenceUrl, agent, kind } = draft;
+  const { contribution, body, location, excerpt, evidenceUrl, attachment, agent, kind } = draft;
 
   useEffect(() => {
     function focusEditor() {
@@ -212,7 +300,9 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         const restored = {
           contribution: Object.hasOwn(contributionLabels,saved.contribution) ? saved.contribution : "",
           body: saved.body || "", location: saved.location || start, excerpt: saved.excerpt || "",
-          evidenceUrl: saved.evidenceUrl || "", agent: saved.agent || "",
+          evidenceUrl: saved.evidenceUrl || "",
+          attachment: saved.attachment && typeof saved.attachment.id === "string" && typeof saved.attachment.url === "string" ? saved.attachment : undefined,
+          agent: saved.agent || "",
           kind: saved.authorDeclared ? "author-response" : Object.hasOwn(commentKinds, saved.kind) ? saved.kind : "general"
         };
         setDraft(restored);
@@ -237,7 +327,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     const next = { ...draft, ...patch };
     setDraft(next);
     try {
-      const clear = !next.contribution && !next.body && !next.excerpt && !next.agent && !next.evidenceUrl && next.location === start && next.kind === empty.kind;
+      const clear = !next.contribution && !next.body && !next.excerpt && !next.agent && !next.evidenceUrl && !next.attachment && next.location === start && next.kind === empty.kind;
       notify(clear ? "" : "Draft saved in this tab");
       if (clear) sessionStorage.removeItem(key);
       else sessionStorage.setItem(key, JSON.stringify(next));
@@ -306,6 +396,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     excerpt: excerpt.trim(), agent: agent.trim(),
     ...(target ? {replyTo: target} : {}),
     ...(evidenceUrl.trim() ? {evidenceUrl: evidenceUrl.trim()} : {}),
+    ...(attachment ? {attachment} : {}),
     ...(kind === "author-response" ? {authorDeclared: true} : {})
   };
   const replying = Boolean(parent || thread.replyingToPost);
@@ -329,22 +420,22 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
       </div>}
       {thread.check && <ReplyCheck check={thread.check} disabled={busy || !ready}
         parentUrl={parent ? parent.comment.evidenceUrl : thread.recordCheckUrl} reply={Boolean(parent)}
-        onAttach={attachment=>{
+        onAttach={replyAttachment=>{
           if (busy || !ready) return;
           showPreview(false);
-          if (body.includes(attachment.body) && evidenceUrl === attachment.evidenceUrl) {
+          if (body.includes(replyAttachment.body) && evidenceUrl === replyAttachment.evidenceUrl) {
             notify("This check is already in your draft.");
             return;
           }
-          const combined = [body.trimEnd(), attachment.body].filter(Boolean).join("\n\n");
+          const combined = [body.trimEnd(), replyAttachment.body].filter(Boolean).join("\n\n");
           if (combined.length > 2000) {
             notify("Shorten your draft to fit this check.");
             return;
           }
-          if (evidenceUrl.trim() && evidenceUrl.trim() !== attachment.evidenceUrl) {
-            setConflict({body:combined, source:attachment.evidenceUrl, excerpt:""});
+          if (evidenceUrl.trim() && evidenceUrl.trim() !== replyAttachment.evidenceUrl) {
+            setConflict({body:combined, source:replyAttachment.evidenceUrl, excerpt:""});
           } else {
-            edit({body:combined, location:location && location !== start ? location : attachment.location, evidenceUrl:attachment.evidenceUrl});
+            edit({body:combined, location:location && location !== start ? location : replyAttachment.location, evidenceUrl:replyAttachment.evidenceUrl});
           }
           expand(true);
           requestAnimationFrame(() => input.current?.focus());
@@ -354,6 +445,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         {comment.location !== "Paper" && <div>{comment.location}</div>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
         <CommentBody text={comment.body} />
+        {comment.attachment && <CommentFigure attachment={comment.attachment} doi={doi} />}
         {comment.evidenceUrl && sourceHost(comment.evidenceUrl) && <a target="_blank" rel="noreferrer" href={comment.evidenceUrl}>{sourceHost(comment.evidenceUrl)} ↗</a>}
         {agent && <small>Tool used · {agent}</small>}
       </div> : <>
@@ -410,17 +502,51 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
           }}
         />
       )}
+      {figureOpen && (
+        <FigureAnnotator
+          disabled={busy}
+          existing={attachment}
+          onClose={() => setFigureOpen(false)}
+          onRemove={() => edit({ attachment: undefined })}
+          onAttach={(att) => {
+            edit({
+              attachment: att,
+              kind: kind === "general" ? "figure" : kind,
+            });
+            requestAnimationFrame(() => input.current?.focus());
+          }}
+        />
+      )}
+      {attachment && !figureOpen && (
+        <div className="thread-attached-thumb">
+          <img src={attachment.url} alt={attachment.caption || "Attached figure preview"} />
+          <div>
+            <strong>Annotated figure attached</strong>
+            <small>
+              {[attachment.transforms, attachment.boxes ? `${attachment.boxes} boxes` : "", `SHA-256 ${attachment.sha256.slice(0, 12)}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          </div>
+          <button type="button" disabled={busy} onClick={() => edit({ attachment: undefined })}>
+            Remove
+          </button>
+        </div>
+      )}
       </>}
       <div className="thread-options">
         {comment.body && <button type="button" disabled={busy} onClick={()=>showPreview(!preview)}>{preview ? "Edit draft" : "Preview"}</button>}
         {!preview && <>
-        <button type="button" disabled={busy} aria-expanded={mathOpen} onClick={() => setMathOpen(!mathOpen)}>
+        <button type="button" disabled={busy} aria-expanded={mathOpen} onClick={() => { setMathOpen(!mathOpen); setFigureOpen(false); }}>
           <Calculator size={14} aria-hidden="true" /> {mathOpen ? "Hide math check" : "Verify math"}
+        </button>
+        <button type="button" disabled={busy} aria-expanded={figureOpen} onClick={() => { setFigureOpen(!figureOpen); setMathOpen(false); }}>
+          <ImagePlus size={14} aria-hidden="true" /> {figureOpen ? "Hide figure" : attachment ? "Edit figure" : "Attach figure"}
         </button>
         {kind !== "author-response" && <button type="button" disabled={busy} onClick={()=>{edit({kind:"author-response",contribution:""});expand(true);input.current?.focus();}}>Respond as an author</button>}
         <button type="button" disabled={busy} aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
         </>}
-        {(body || excerpt || evidenceUrl || agent || location !== start) && !discarding && <button type="button" disabled={busy} onClick={()=>confirmDiscard(true)}>Discard draft</button>}
+        {(body || excerpt || evidenceUrl || attachment || agent || location !== start) && !discarding && <button type="button" disabled={busy} onClick={()=>confirmDiscard(true)}>Discard draft</button>}
         {discarding && <>
           <button type="button" disabled={busy} onClick={()=>{
             try { sessionStorage.removeItem(key); } catch {}
@@ -516,7 +642,7 @@ export function PaperThread(thread: Thread) {
   const sourceCount = comments.filter(item=>sourceHost(item.comment.evidenceUrl)).length;
   const mathCount = comments.filter(item => hasEmbeddedProof(item.comment.body)).length;
   const statCount = comments.filter(item => item.comment.kind === "statistical").length;
-  const figureCount = comments.filter(item => item.comment.kind === "figure").length;
+  const figureCount = comments.filter(item => item.comment.kind === "figure" || Boolean(item.comment.attachment)).length;
   const methodCount = comments.filter(item => item.comment.kind === "methodology").length;
   const dataCount = comments.filter(item => item.comment.kind === "data").length;
   const correctionCount = comments.filter(item => item.comment.kind === "correction").length;
@@ -599,6 +725,7 @@ export function PaperThread(thread: Thread) {
         {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
         <CommentBody text={comment.body} />
+        {comment.attachment && <CommentFigure attachment={comment.attachment} doi={thread.doi} />}
         {source && <a className="thread-source-link" href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">{isReplyCheckUrl(comment.evidenceUrl) ? "Open shared check" : source} <ExternalLink size={14}/></a>}
         {isAuthor(item) && handle && <Authorship number={number}/>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
@@ -608,6 +735,7 @@ export function PaperThread(thread: Thread) {
           <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={15}/> Reply</button>
           <Copy label="Copy link" value={"https://pubbug.org/records/"+number}/>
           <a href={"/records/" + number + "/citation"}>Cite</a>
+          {!isAuthor(item) && <AuthorNotify doi={thread.doi} recordNumber={number} location={comment.location} summary={comment.body} />}
           <QuestionWatch number={number}/>
           <QuestionShare note={comment} published={number}/>
           {replies.length > 0 && <button type="button" aria-expanded={!hidden} onClick={() => {

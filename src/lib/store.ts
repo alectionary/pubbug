@@ -175,6 +175,7 @@ const READ_ONLY_STORE_OPS = new Set([
   "compute_node_status",
   "credits_balance",
   "desk",
+  "comment_image_get",
 ]);
 
 export async function store(data: StorePayload): Promise<Response> {
@@ -193,7 +194,9 @@ export async function store(data: StorePayload): Promise<Response> {
       redirect: "error",
       headers: {
         authorization: "Bearer " + key,
-        ...(opName === "preprint_publish" ? { "x-pubbug-preprint": "1" } : {}),
+        ...(opName === "preprint_publish" || opName === "comment_image_upload"
+          ? { "x-pubbug-preprint": "1" }
+          : {}),
         ...(opName === "swarm_leads_ingest" ? { "x-pubbug-swarm-batch": "1" } : {}),
         "content-type": "application/json",
       },

@@ -104,12 +104,32 @@ for obs_file in ("workbook-observations.json", "checked-observations.json", "pap
         )
 
 index = (json.dumps(items, ensure_ascii=False, indent=2) + "\n").encode()
-bundle = io.BytesIO()
-with zipfile.ZipFile(bundle, "w") as archive:
-    for name in ("manifest.json", "content.js", "worker.js", "popup.html", "popup.css", "popup.js", "index.json", "icon16.png", "icon32.png", "icon48.png", "icon128.png"):
-        archive.writestr(zipfile.ZipInfo(name), index if name == "index.json" else (folder / name).read_bytes())
+manifest_obj = json.loads((folder / "manifest.json").read_text())
+firefox_manifest = dict(manifest_obj)
+firefox_manifest["background"] = {"scripts": ["worker.js"]}
+firefox_manifest["browser_specific_settings"] = {
+    "gecko": {
+        "id": "extension@pubbug.org",
+        "strict_min_version": "128.0",
+    }
+}
+firefox_manifest_bytes = (json.dumps(firefox_manifest, ensure_ascii=False, indent=2) + "\n").encode()
 
-outputs = {folder / "index.json": index, root / "public/pubbug-extension.zip": bundle.getvalue()}
+bundle = io.BytesIO()
+firefox_bundle = io.BytesIO()
+files = ("manifest.json", "content.js", "worker.js", "popup.html", "popup.css", "popup.js", "index.json", "icon16.png", "icon32.png", "icon48.png", "icon128.png")
+with zipfile.ZipFile(bundle, "w") as archive, zipfile.ZipFile(firefox_bundle, "w") as ff_archive:
+    for name in files:
+        payload = index if name == "index.json" else (folder / name).read_bytes()
+        archive.writestr(zipfile.ZipInfo(name), payload)
+        ff_payload = firefox_manifest_bytes if name == "manifest.json" else payload
+        ff_archive.writestr(zipfile.ZipInfo(name), ff_payload)
+
+outputs = {
+    folder / "index.json": index,
+    root / "public/pubbug-extension.zip": bundle.getvalue(),
+    root / "public/pubbug-firefox.xpi": firefox_bundle.getvalue(),
+}
 if args.check:
     stale = [str(path.relative_to(root)) for path, data in outputs.items()
              if not path.is_file() or path.read_bytes() != data]

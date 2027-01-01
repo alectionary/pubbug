@@ -65,10 +65,10 @@ export default function Page() {
       <header className={styles.hero}>
         <h1 className={styles.title}>Ask about a paper as you read</h1>
         <p className={styles.lead}>
-          See questions, replies, and checks inline on PubMed, Google Scholar, arXiv, and journal sites. On unchecked papers, click the PubBug icon and pick <b>Ask about this paper</b> to start a thread.
+          See questions, replies, and checks inline on PubMed, Google Scholar, Europe PMC, bioRxiv, arXiv, and journal sites. On unchecked papers, click the PubBug icon to <b>Run live check here</b> for instant retraction and Statcheck screening or pick <b>Ask about this paper</b> to start a thread.
         </p>
         <p className={styles.eyebrowRow}>
-          <span>Chrome v{manifest.version}</span>
+          <span>Chrome &amp; Firefox v{manifest.version}</span>
           <span aria-hidden="true">·</span>
           <a href="#privacy">Local matching and private watchlist</a>
         </p>
@@ -76,6 +76,10 @@ export default function Page() {
           <a className="cta" href="/pubbug-extension.zip" download>
             <Download size={15} aria-hidden="true" />
             Download for Chrome
+          </a>
+          <a className="run" href="/pubbug-firefox.xpi" download>
+            <Download size={15} aria-hidden="true" />
+            Download for Firefox (.xpi)
           </a>
           <a className="run" href="#install">
             Install steps

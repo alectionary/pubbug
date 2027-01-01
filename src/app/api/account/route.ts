@@ -132,6 +132,20 @@ const command = z.union([
           excerpt: text.max(500).default(""),
           body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
+          attachment: z
+            .object({
+              id: z.string().regex(/^[a-f0-9]{20,32}$/),
+              url: z.string().regex(/^\/api\/comment-images\/[a-f0-9]{20,32}$/),
+              sha256: z.string().regex(/^[a-f0-9]{64}$/),
+              width: z.number().int().min(16).max(4096),
+              height: z.number().int().min(16).max(4096),
+              caption: text.max(240).optional(),
+              boxes: z.number().int().min(0).max(40).optional(),
+              transforms: text.max(120).optional(),
+            })
+            .strict()
+            .refine((att) => att.url === `/api/comment-images/${att.id}`)
+            .optional(),
           contribution: z.enum(["explanation","supports","against","cites","depends"]).optional(),
           replyTo: z.number().int().positive().optional(),
           authorDeclared: z.boolean().optional(),

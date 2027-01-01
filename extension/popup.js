@@ -64,6 +64,93 @@ function renderWatched(watched, updates) {
   }
 }
 
+function renderLiveAudit(box, id, data) {
+  box.hidden = false;
+  box.replaceChildren();
+  const paper = data?.paper || {};
+  const statFlags = (data?.statChecks || []).filter((s) => s.isDiscrepancy);
+  const advFlags = data?.advancedChecks || [];
+  const retractedRefs = paper.retractedReferences || [];
+  const updates = paper.updates || [];
+
+  const title = document.createElement("strong");
+  if (paper.isRetracted) {
+    title.className = "live-alert";
+    title.textContent = "Retracted paper flagged";
+  } else if (statFlags.length || advFlags.length || retractedRefs.length) {
+    const total = statFlags.length + advFlags.length + retractedRefs.length;
+    title.className = "live-alert";
+    title.textContent = total + (total === 1 ? " automated lead found" : " automated leads found");
+  } else {
+    title.className = "live-ok";
+    title.textContent = "No automated flags in scanned text";
+  }
+  box.append(title);
+
+  const list = document.createElement("ul");
+  if (updates.length) {
+    const li = document.createElement("li");
+    li.textContent = "Publisher notices: " + updates.map((u) => u.label || u.type).join(", ");
+    list.append(li);
+  }
+  for (const ref of retractedRefs.slice(0, 3)) {
+    const li = document.createElement("li");
+    li.textContent = "Cites retracted work: " + (ref.title || ref.doi || "Retracted reference");
+    list.append(li);
+  }
+  for (const item of statFlags.slice(0, 3)) {
+    const li = document.createElement("li");
+    const pStr = typeof item.computedP === "number" ? (item.computedP < 0.0001 ? "< 0.0001" : item.computedP.toFixed(4)) : "";
+    li.textContent = item.raw + (pStr ? " → recomputed p = " + pStr : "");
+    list.append(li);
+  }
+  for (const item of advFlags.slice(0, 3)) {
+    const li = document.createElement("li");
+    li.textContent = item.title || item.explanation || "Numerical discrepancy";
+    list.append(li);
+  }
+  if (list.childNodes.length) box.append(list);
+
+  const meta = document.createElement("small");
+  meta.textContent = "Scanned: " + (paper.fullTextSource || "metadata") + (paper.totalReferencesChecked ? " · " + paper.totalReferencesChecked + " refs checked" : "");
+  box.append(meta);
+
+  const link = document.createElement("a");
+  link.href = "https://pubbug.org/paper/" + encodeURIComponent(id);
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  link.textContent = "Open full PubBug paper record ↗";
+  box.append(link);
+}
+
+async function runLiveCheck(id, btn, box) {
+  btn.disabled = true;
+  btn.textContent = "Checking paper…";
+  box.hidden = false;
+  box.textContent = "Sending only " + id + " to PubBug for automated checks…";
+  try {
+    const res = await fetch("https://pubbug.org/api/audit", {
+      method: "POST",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input: id.replace(/^10\.48550\/arxiv\./i, "arxiv:") }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      box.textContent = data?.error || "Could not check this paper right now.";
+    } else {
+      renderLiveAudit(box, id, data);
+    }
+  } catch {
+    box.textContent = "Live check timed out or offline. Open PubBug to run the check.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run live check again";
+  }
+}
+
 async function show() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const state = tab?.id
@@ -126,7 +213,14 @@ async function show() {
   };
   renderWatched(watched, watchUpdates);
   const watchBtn = el("watch-btn");
+  const liveBtn = el("live-check");
+  const liveBox = el("live-check-out");
   if (id) {
+    if (liveBtn && liveBox) {
+      liveBtn.hidden = false;
+      liveBtn.textContent = "Run live check here";
+      liveBtn.onclick = () => void runLiveCheck(id, liveBtn, liveBox);
+    }
     el("audit").href =
       "https://pubbug.org/audit?q=" +
       encodeURIComponent(id.replace(/^10\.48550\/arxiv\./, "arxiv:"));
@@ -156,6 +250,11 @@ async function show() {
       watchBtn.disabled = false;
     };
   } else {
+    if (liveBtn && liveBox) {
+      liveBtn.hidden = true;
+      liveBtn.onclick = null;
+      liveBox.hidden = true;
+    }
     el("audit").href = "https://pubbug.org/audit";
     el("audit").textContent = "Check a paper ↗";
     el("lab").href = "https://pubbug.org/lab";
