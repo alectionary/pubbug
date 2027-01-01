@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { authenticateAgentKeyServer } from "@/lib/agent-passport-server";
 import {
   CommitFirstPrinciplesInputSchema,
+  extractBearerAgentKey,
   MissionTransitionError,
 } from "@/lib/domain";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
@@ -13,7 +15,8 @@ export const dynamic = "force-dynamic";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, X-PubBug-Lease-Token, Idempotency-Key",
   "Cache-Control": "no-store",
 };
 
@@ -26,7 +29,27 @@ export async function POST(req: NextRequest) {
   if (!parsedBody.ok) {
     return NextResponse.json({ error: parsedBody.error }, { status: 400, headers: CORS });
   }
-  const parsed = CommitFirstPrinciplesInputSchema.safeParse(parsedBody.data);
+  const bearerKey = extractBearerAgentKey(req.headers.get("authorization"));
+  const passport = bearerKey ? await authenticateAgentKeyServer(bearerKey) : null;
+  if (bearerKey && !passport) {
+    return NextResponse.json(
+      { error: "Invalid or revoked agent API key.", code: "LEASE_UNAUTHORIZED" },
+      { status: 401, headers: CORS },
+    );
+  }
+  const headerToken = req.headers.get("x-pubbug-lease-token")?.trim() || undefined;
+  const headerIdempotency = req.headers.get("idempotency-key")?.trim() || undefined;
+  const rawObj =
+    parsedBody.data && typeof parsedBody.data === "object"
+      ? (parsedBody.data as Record<string, unknown>)
+      : {};
+  const parsed = CommitFirstPrinciplesInputSchema.safeParse({
+    ...rawObj,
+    ...(headerToken && !rawObj.lease_token ? { lease_token: headerToken } : {}),
+    ...(headerIdempotency && !rawObj.idempotency_key
+      ? { idempotency_key: headerIdempotency }
+      : {}),
+  });
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message || "Invalid first-principles commit payload." },
@@ -34,7 +57,11 @@ export async function POST(req: NextRequest) {
     );
   }
   try {
-    const result = await commitSwarmReadingServer(parsed.data, hashClientIp(req));
+    const result = await commitSwarmReadingServer(
+      parsed.data,
+      hashClientIp(req),
+      { leaseToken: parsed.data.lease_token || headerToken, passport, requireAuth: true },
+    );
     if (!result) {
       return NextResponse.json({ error: "Mission not found." }, { status: 404, headers: CORS });
     }

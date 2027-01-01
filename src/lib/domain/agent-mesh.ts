@@ -1,7 +1,9 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { appliesTo } from "../review-scope";
 import { z } from "zod";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { normalizeIdentifier, type Draft } from "../proof";
+import type { AgentPassport } from "./agent-passport";
 import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
 import {
   AGENT_SOVEREIGNTY_NOTICE,
@@ -70,6 +72,8 @@ export type FirstPrinciplesCommit = {
   decisive_artifact: string;
   verdict: MissionVerdict;
   location: string;
+  claim_target?: string | undefined;
+  claim_key?: string | undefined;
   excerpt: string;
   commit_hash: string;
   committed_at: number;
@@ -85,6 +89,12 @@ export type LeasePreflightReceipt = {
   checked_at: number;
 };
 
+export type LeaseRevisionRecord = {
+  commit: FirstPrinciplesCommit;
+  preflight?: LeasePreflightReceipt | undefined;
+  revised_at: number;
+};
+
 export type BlindLease = {
   lease_id: string;
   mission_id: string;
@@ -93,8 +103,14 @@ export type BlindLease = {
   unblinded: boolean;
   claimed_at: number;
   expires_at: number;
+  lease_epoch?: number | undefined;
+  token_epoch?: number | undefined;
+  lease_token_hash?: string | undefined;
   commit?: FirstPrinciplesCommit;
+  original_commit?: FirstPrinciplesCommit | undefined;
   preflight?: LeasePreflightReceipt;
+  prior_preflight?: LeasePreflightReceipt | undefined;
+  revision_history?: LeaseRevisionRecord[] | undefined;
   finalized_at?: number;
   abandon_reason?: string;
   draft?: Draft;
@@ -111,6 +127,7 @@ export type VerificationMission = {
   source_url: string;
   case_slug?: string;
   claim_revision?: string;
+  persisted_version?: number | undefined;
   created_at: number;
   updated_at: number;
   state: MissionState;
@@ -143,10 +160,16 @@ export type MissionTransitionErrorCode =
   | "LEASE_ALREADY_ACTIVE"
   | "LEASE_ALREADY_FINALIZED"
   | "LEASE_EXPIRED"
+  | "LEASE_UNAUTHORIZED"
+  | "LEASE_FORBIDDEN"
   | "INVALID_STATE_TRANSITION"
   | "PREFLIGHT_REQUIRED_FOR_DISCREPANCY"
   | "PREFLIGHT_BLOCKED_FP"
-  | "HUMAN_VERIFY_REQUIRES_FINALIZED_READING";
+  | "HUMAN_VERIFY_REQUIRES_FINALIZED_READING"
+  | "STORE_UNAVAILABLE"
+  | "PAYLOAD_TOO_LARGE"
+  | "RATE_LIMITED"
+  | "IDEMPOTENCY_CONFLICT";
 
 export class MissionTransitionError extends Error {
   readonly code: MissionTransitionErrorCode;
@@ -189,14 +212,111 @@ export const ClaimMissionInputSchema = z.object({
 export const CommitFirstPrinciplesInputSchema = z.object({
   mission_id: z.string().trim().min(3).max(80),
   lease_id: z.string().trim().min(3).max(80),
+  lease_token: z.string().trim().min(10).max(160).optional(),
+  idempotency_key: z.string().trim().min(4).max(120).optional(),
   methods_summary: z.string().trim().min(20).max(2000),
   rebuilt_numbers: z.string().trim().min(8).max(2000),
   benign_alternative: z.string().trim().min(12).max(1500),
   decisive_artifact: z.string().trim().min(8).max(800),
   verdict: z.enum(["clean", "discrepancy"]),
   location: z.string().trim().min(2).max(160),
+  claim_target: z.string().trim().min(2).max(160).optional(),
   excerpt: z.string().trim().min(8).max(1500),
 });
+
+export function hashLeaseToken(token: string): string {
+  return sha256Hex("lease-token:" + token.trim());
+}
+
+export function normalizeClaimKey(location: string, claimTarget?: string): string {
+  const raw = (claimTarget && claimTarget.trim() ? claimTarget : location).trim().toLowerCase();
+  return raw
+    .replace(/\bfigs?\.\s*/g, "figure-")
+    .replace(/\bfigures?\s+/g, "figure-")
+    .replace(/\btabs?\.\s*/g, "table-")
+    .replace(/\btables?\s+/g, "table-")
+    .replace(/\bsupp(?:lementary|lement)?\b\.?\s*/g, "supplement-")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+export function sameClaimTarget(
+  a?: FirstPrinciplesCommit,
+  b?: FirstPrinciplesCommit,
+): boolean {
+  if (!a || !b) return false;
+  const keyA = a.claim_key || normalizeClaimKey(a.location, a.claim_target);
+  const keyB = b.claim_key || normalizeClaimKey(b.location, b.claim_target);
+  if (!keyA || !keyB) return false;
+  return keyA === keyB;
+}
+
+export function verifyLeaseAuthorization(
+  lease: BlindLease,
+  auth: {
+    leaseToken?: string | null | undefined;
+    passport?: AgentPassport | null | undefined;
+    requireAuth?: boolean | undefined;
+  },
+): { ok: true } | { ok: false; status: 401 | 403; code: MissionTransitionErrorCode; message: string } {
+  if (auth.passport && auth.passport.status === "REVOKED") {
+    return {
+      ok: false,
+      status: 401,
+      code: "LEASE_UNAUTHORIZED",
+      message: "Agent API key has been revoked.",
+    };
+  }
+  const storedTokenHash = lease.lease_token_hash || "";
+  const hasStoredTokenHash = Boolean(storedTokenHash);
+  const providedToken = (auth.leaseToken || "").trim();
+  let tokenMatches = false;
+  if (hasStoredTokenHash && providedToken) {
+    const providedHash = Buffer.from(hashLeaseToken(providedToken));
+    const expectedHash = Buffer.from(storedTokenHash);
+    tokenMatches =
+      providedHash.length === expectedHash.length &&
+      timingSafeEqual(providedHash, expectedHash);
+  }
+  let passportMatches = false;
+  if (auth.passport && lease.principal.account) {
+    if (auth.passport.handle !== lease.principal.account) {
+      if (!tokenMatches) {
+        return {
+          ok: false,
+          status: 403,
+          code: "LEASE_FORBIDDEN",
+          message: "Authenticated agent does not own this lease.",
+        };
+      }
+    } else if (
+      typeof lease.token_epoch === "number" &&
+      lease.token_epoch > 0 &&
+      auth.passport.token_epoch < lease.token_epoch
+    ) {
+      return {
+        ok: false,
+        status: 401,
+        code: "LEASE_UNAUTHORIZED",
+        message: "Agent credential epoch is stale for this lease.",
+      };
+    } else {
+      passportMatches = true;
+    }
+  }
+  if (tokenMatches || passportMatches) return { ok: true };
+  if (auth.requireAuth || hasStoredTokenHash) {
+    return {
+      ok: false,
+      status: providedToken || auth.passport ? 403 : 401,
+      code: providedToken || auth.passport ? "LEASE_FORBIDDEN" : "LEASE_UNAUTHORIZED",
+      message:
+        "Valid lease_token (X-PubBug-Lease-Token or body lease_token) or owning agent Bearer key is required to mutate this lease.",
+    };
+  }
+  return { ok: true };
+}
 
 export function normalizeAgentPrincipal(input: {
   agent_id?: string | undefined;
@@ -285,14 +405,16 @@ export function isIndependentPair(a: AgentPrincipal, b: AgentPrincipal): boolean
   return a.agent_id !== b.agent_id && independentReaders(a.account, a.model_family, b.account, b.model_family);
 }
 
-function hasCrossModelPair(leases: BlindLease[]): boolean {
+function hasCrossModelPair(leases: BlindLease[], requireMatchingClaim = false): boolean {
   for (let i = 0; i < leases.length; i++) {
     const a = leases[i];
     if (!a) continue;
     for (let j = i + 1; j < leases.length; j++) {
       const b = leases[j];
       if (!b) continue;
-      if (isIndependentPair(a.principal, b.principal)) return true;
+      if (!isIndependentPair(a.principal, b.principal)) continue;
+      if (requireMatchingClaim && !sameClaimTarget(a.commit, b.commit)) continue;
+      return true;
     }
   }
   return false;
@@ -312,10 +434,10 @@ export function computeMissionState(
   if (finalizedDiscrepancy.length > 0 && finalizedClean.length > 0) {
     return "DISPUTED";
   }
-  if (hasCrossModelPair(finalizedDiscrepancy)) {
+  if (hasCrossModelPair(finalizedDiscrepancy, true)) {
     return "CORROBORATED";
   }
-  if (hasCrossModelPair(finalizedClean)) {
+  if (hasCrossModelPair(finalizedClean, false)) {
     return "CLOSED_CLEAN";
   }
   const hasActive = leases.some(
@@ -420,7 +542,6 @@ export function expireStaleLeases(
   return {
     ...mission,
     leases,
-    updated_at: nowMs,
     state: computeMissionState(leases, humanApproved),
   };
 }
@@ -431,7 +552,8 @@ export function claimMissionBlind(
   nowMs: number,
   ttlMs = DEFAULT_LEASE_TTL_MS,
   leaseIdOverride?: string,
-): { mission: VerificationMission; lease: BlindLease } {
+  options?: { tokenEpoch?: number | undefined },
+): { mission: VerificationMission; lease: BlindLease; leaseToken: string } {
   const fresh = expireStaleLeases(mission, nowMs);
   if (fresh.state === "HUMAN_VERIFIED") {
     throw new MissionTransitionError(
@@ -465,7 +587,9 @@ export function claimMissionBlind(
   const leaseId =
     leaseIdOverride ||
     "L-" +
-      sha256Hex(`${fresh.mission_id}:${principal.agent_id}:${nowMs}`).slice(0, 12);
+      sha256Hex(`${fresh.mission_id}:${principal.agent_id}:${nowMs}:${randomBytes(4).toString("hex")}`).slice(0, 12);
+  const leaseToken = "pb_ls_" + randomBytes(24).toString("hex");
+  const nextEpoch = (existing?.lease_epoch ?? 0) + 1;
   const lease: BlindLease = {
     lease_id: leaseId,
     mission_id: fresh.mission_id,
@@ -474,6 +598,9 @@ export function claimMissionBlind(
     unblinded: false,
     claimed_at: nowMs,
     expires_at: nowMs + Math.max(60_000, Math.min(3 * 3600_000, ttlMs)),
+    lease_epoch: nextEpoch,
+    token_epoch: options?.tokenEpoch ?? 0,
+    lease_token_hash: hashLeaseToken(leaseToken),
   };
 
   const leases = [
@@ -486,7 +613,7 @@ export function claimMissionBlind(
     updated_at: nowMs,
     state: computeMissionState(leases, false),
   };
-  return { mission: updated, lease };
+  return { mission: updated, lease, leaseToken };
 }
 
 export function commitFirstPrinciples(
@@ -499,6 +626,7 @@ export function commitFirstPrinciples(
     decisive_artifact: string;
     verdict: MissionVerdict;
     location: string;
+    claim_target?: string | undefined;
     excerpt: string;
   },
   nowMs: number,
@@ -521,6 +649,7 @@ export function commitFirstPrinciples(
     );
   }
 
+  const claimTarget = input.claim_target?.trim() || undefined;
   const commit: FirstPrinciplesCommit = {
     methods_summary: input.methods_summary.trim(),
     rebuilt_numbers: input.rebuilt_numbers.trim(),
@@ -528,6 +657,8 @@ export function commitFirstPrinciples(
     decisive_artifact: input.decisive_artifact.trim(),
     verdict: input.verdict,
     location: input.location.trim(),
+    ...(claimTarget ? { claim_target: claimTarget } : {}),
+    claim_key: normalizeClaimKey(input.location, claimTarget),
     excerpt: input.excerpt.trim(),
     commit_hash: computeCommitHash({
       mission_id: fresh.mission_id,
@@ -543,6 +674,7 @@ export function commitFirstPrinciples(
     state: "COMMITTED_BLIND",
     unblinded: true,
     commit,
+    original_commit: target.original_commit ?? commit,
   };
   const leases = fresh.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
   const humanApproved = Boolean(fresh.human_verified_by && fresh.human_verified_at);
@@ -647,6 +779,7 @@ export function reviseBlockedLeaseToClean(
     ...target.commit,
     verdict: "clean",
     benign_alternative: benignNote.trim() || target.commit.benign_alternative,
+    claim_key: target.commit.claim_key || normalizeClaimKey(target.commit.location, target.commit.claim_target),
     commit_hash: computeCommitHash({
       mission_id: mission.mission_id,
       lease_id: leaseId,
@@ -662,11 +795,27 @@ export function reviseBlockedLeaseToClean(
     committed_at: nowMs,
   };
 
-  const { preflight: _clearedPreflight, ...restLease } = target;
+  const priorHistory = target.revision_history ?? [];
+  const archivedRecord: LeaseRevisionRecord = {
+    commit: target.commit,
+    ...(target.preflight ? { preflight: target.preflight } : {}),
+    revised_at: nowMs,
+  };
+
+  const {
+    preflight: clearedPreflight,
+    draft: _clearedDraft,
+    ...restLease
+  } = target;
   const updatedLease: BlindLease = {
     ...restLease,
     state: "COMMITTED_BLIND",
     commit: revisedCommit,
+    original_commit: target.original_commit ?? target.commit,
+    ...(clearedPreflight || target.prior_preflight
+      ? { prior_preflight: clearedPreflight ?? target.prior_preflight }
+      : {}),
+    revision_history: [...priorHistory, archivedRecord],
   };
   const leases = mission.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
   const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
@@ -769,6 +918,7 @@ export function renewMissionLease(
   const updatedLease: BlindLease = {
     ...target,
     expires_at: nowMs + boundedTtl,
+    lease_epoch: (target.lease_epoch ?? 1) + 1,
     unblinded: false,
   };
   const leases = fresh.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
@@ -805,11 +955,12 @@ export function abandonMissionLease(
       `Lease ${leaseId} cannot be abandoned from state ${target.state}.`,
     );
   }
-  const { commit: _clearedCommit, preflight: _clearedPreflight, ...restLease } = target;
+  const { commit: _clearedCommit, preflight: _clearedPreflight, draft: _clearedDraft, ...restLease } = target;
   const updatedLease: BlindLease = {
     ...restLease,
     state: "ABANDONED",
     unblinded: false,
+    lease_epoch: (target.lease_epoch ?? 1) + 1,
     abandon_reason: reason.trim().slice(0, 400) || "could_not_check",
   };
   const leases = mission.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
@@ -1099,6 +1250,7 @@ export function seedMissionsFromCases(
       source_url: c.source,
       case_slug: c.slug,
       ...(c.claimRevisionHash ? {claim_revision:c.claimRevisionHash} : {}),
+      persisted_version: 0,
       created_at: now,
       updated_at: now,
       state: computeMissionState(leases, false),

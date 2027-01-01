@@ -18,7 +18,9 @@ import {
   renewMissionLease,
   reviseBlockedLeaseToClean,
   seedMissionsFromCases,
+  verifyLeaseAuthorization,
   type AgentCapability,
+  type AgentPassport,
   type MissionState,
   type ModelFamily,
   type VerificationMission,
@@ -39,6 +41,21 @@ import { community, store } from "./store";
 const MAX_MEMORY_MISSIONS = 512;
 const MISSIONS_FRESH_TTL_MS = 5_000;
 const MISSIONS_STALE_TTL_MS = 60_000;
+const MAX_CAS_RETRIES = 6;
+
+export type LeaseAuthContext = {
+  leaseToken?: string | null | undefined;
+  passport?: AgentPassport | null | undefined;
+  requireAuth?: boolean | undefined;
+};
+
+export type TransactionalMissionEvent = {
+  kind: string;
+  actor: string;
+  modelFamily?: string | undefined;
+  summary: string;
+  payload?: Record<string, unknown> | undefined;
+};
 
 type MissionsRuntimeState = {
   memoryMissions: Map<string, VerificationMission>;
@@ -73,8 +90,9 @@ export function resetMemoryMissionsForTest(): void {
   invalidateStoredMissionsCache();
 }
 
-function refreshStoredMissions(): Promise<VerificationMission[]> {
+function refreshStoredMissions(limit = 500): Promise<VerificationMission[]> {
   if (
+    limit <= 500 &&
     missionsState.pendingStoredMissions &&
     missionsState.pendingStoredMissions.epoch === missionsState.missionsEpoch
   ) {
@@ -83,7 +101,7 @@ function refreshStoredMissions(): Promise<VerificationMission[]> {
   const epoch = missionsState.missionsEpoch;
   const promise = (async () => {
     try {
-      const res = await store({ op: "missions_list" });
+      const res = await store({ op: "missions_list", limit });
       if (!res.ok) return [...missionsState.memoryMissions.values()];
       const data = (await res.json()) as { items?: VerificationMission[] };
       const items = Array.isArray(data.items) ? data.items : [];
@@ -104,112 +122,185 @@ function refreshStoredMissions(): Promise<VerificationMission[]> {
       missionsState.pendingStoredMissions = undefined;
     }
   });
-  missionsState.pendingStoredMissions = { epoch, promise };
+  if (limit <= 500) {
+    missionsState.pendingStoredMissions = { epoch, promise };
+  }
   return promise;
 }
 
-async function fetchStoredMissions(): Promise<VerificationMission[]> {
+async function fetchStoredMissions(limit = 500): Promise<VerificationMission[]> {
   if (!hasStoreConfig()) return [...missionsState.memoryMissions.values()];
-  if (missionsState.storedMissionsCache && missionsState.storedMissionsCache.checkedAt > 0) {
+  if (
+    limit <= 500 &&
+    missionsState.storedMissionsCache &&
+    missionsState.storedMissionsCache.checkedAt > 0
+  ) {
     const age = Date.now() - missionsState.storedMissionsCache.checkedAt;
     if (age < MISSIONS_FRESH_TTL_MS) {
       return missionsState.storedMissionsCache.items;
     }
     if (age < MISSIONS_STALE_TTL_MS) {
-      void refreshStoredMissions().catch(() => {});
+      void refreshStoredMissions(500).catch(() => {});
       return missionsState.storedMissionsCache.items;
     }
   }
-  return refreshStoredMissions();
+  return refreshStoredMissions(limit);
 }
 
 async function fetchStoredMission(
   missionId: string,
 ): Promise<VerificationMission | null> {
   if (hasStoreConfig()) {
+    let res: Response;
     try {
-      const res = await store({ op: "mission_get", missionId });
-      if (res.ok) {
-        const data = (await res.json()) as { mission?: VerificationMission };
-        if (data.mission) {
-          setBoundedLru(
-            missionsState.memoryMissions,
-            data.mission.mission_id,
-            data.mission,
-            MAX_MEMORY_MISSIONS,
-          );
-          return data.mission;
-        }
-      }
-    } catch {}
+      res = await store({ op: "mission_get", missionId });
+    } catch {
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        "Durable mission store is temporarily unreachable.",
+        503,
+      );
+    }
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        `Durable mission store returned HTTP ${res.status}.`,
+        res.status >= 500 ? 503 : res.status,
+      );
+    }
+    const data = (await res.json()) as {
+      mission?: VerificationMission;
+      persistedVersion?: number;
+    };
+    if (data.mission) {
+      const hydrated: VerificationMission = {
+        ...data.mission,
+        persisted_version:
+          typeof data.persistedVersion === "number"
+            ? data.persistedVersion
+            : data.mission.persisted_version ?? 1,
+      };
+      setBoundedLru(
+        missionsState.memoryMissions,
+        hydrated.mission_id,
+        hydrated,
+        MAX_MEMORY_MISSIONS,
+      );
+      return hydrated;
+    }
+    return null;
   }
   return missionsState.memoryMissions.get(missionId) || null;
 }
 
-async function persistMission(
+export async function persistMissionVersioned(
   mission: VerificationMission,
+  expectedVersion: number,
   ip = "local",
-  expectedUpdatedAt?: number | null,
-): Promise<VerificationMission> {
+  txEvent?: TransactionalMissionEvent,
+): Promise<{ mission: VerificationMission; persistedVersion: number; eventId: number | null }> {
   if (hasStoreConfig()) {
-    const payload: Record<string, unknown> = { op: "mission_put", mission, ip };
-    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
-      payload.expectedUpdatedAt = expectedUpdatedAt;
-    }
-    const res = await store(payload).catch(() => null);
-    if (res && res.status === 409) {
+    const payload: Record<string, unknown> = {
+      op: "mission_put",
+      mission,
+      expectedVersion,
+      ip,
+    };
+    if (txEvent) payload.event = txEvent;
+
+    let res: Response;
+    try {
+      res = await store(payload);
+    } catch {
       throw new MissionTransitionError(
-        "MISSION_CONFLICT",
-        "Mission was updated concurrently by another worker; retry claim.",
-        409,
+        "STORE_UNAVAILABLE",
+        "Durable store unreachable; mutation rejected.",
+        503,
       );
     }
+    const body = (await res.json().catch(() => ({}))) as {
+      mission?: VerificationMission;
+      persistedVersion?: number;
+      eventId?: number | null;
+      error?: string;
+    };
+    if (!res.ok) {
+      if (res.status === 409) {
+        throw new MissionTransitionError(
+          "MISSION_CONFLICT",
+          body.error || "Mission was updated concurrently; retry operation.",
+          409,
+        );
+      }
+      if (res.status === 413) {
+        throw new MissionTransitionError(
+          "PAYLOAD_TOO_LARGE",
+          body.error || "Mission payload exceeds store limit.",
+          413,
+        );
+      }
+      if (res.status === 429) {
+        throw new MissionTransitionError(
+          "RATE_LIMITED",
+          body.error || "Mission write rate limit reached; retry shortly.",
+          429,
+        );
+      }
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        body.error || `Durable store rejected write with HTTP ${res.status}.`,
+        res.status >= 500 ? 503 : res.status,
+      );
+    }
+    const savedVersion =
+      typeof body.persistedVersion === "number"
+        ? body.persistedVersion
+        : expectedVersion + 1;
+    const savedMission: VerificationMission = {
+      ...(body.mission ?? mission),
+      persisted_version: savedVersion,
+    };
     invalidateStoredMissionsCache();
-  } else if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
-    const existing = missionsState.memoryMissions.get(mission.mission_id);
-    const currentUpdatedAt = existing ? existing.updated_at : 0;
-    if (currentUpdatedAt !== expectedUpdatedAt) {
-      throw new MissionTransitionError(
-        "MISSION_CONFLICT",
-        "Mission was updated concurrently by another worker; retry claim.",
-        409,
-      );
-    }
+    setBoundedLru(
+      missionsState.memoryMissions,
+      savedMission.mission_id,
+      savedMission,
+      MAX_MEMORY_MISSIONS,
+    );
+    return {
+      mission: savedMission,
+      persistedVersion: savedVersion,
+      eventId: typeof body.eventId === "number" ? body.eventId : null,
+    };
   }
-  invalidateStoredMissionsCache();
-  setBoundedLru(missionsState.memoryMissions, mission.mission_id, mission, MAX_MEMORY_MISSIONS);
-  return mission;
-}
 
-export async function persistMissionCasServer(
-  mission: VerificationMission,
-  expectedUpdatedAt: number,
-  ip = "local",
-): Promise<VerificationMission> {
-  return persistMission(mission, ip, expectedUpdatedAt);
-}
-
-export async function fetchAllStoredMissionsServer(): Promise<VerificationMission[]> {
-  return fetchStoredMissions();
-}
-
-export async function renewMissionLeaseServer(
-  missionId: string,
-  leaseId: string,
-  ttlMinutes = 45,
-  ip = "local",
-) {
-  const existing = await getMissionServer(missionId);
-  if (!existing) return null;
-  const expectedUpdatedAt = existing.updated_at;
-  const now = Date.now();
-  const ttlMs = Math.max(5, Math.min(180, ttlMinutes)) * 60_000;
-  const { mission, lease } = renewMissionLease(existing, leaseId, now, ttlMs);
-  await persistMission(mission, ip, expectedUpdatedAt);
-  return {
-    mission: buildBlindedMissionView(mission, { viewerLeaseId: lease.lease_id }),
-    lease,
+  const existing = missionsState.memoryMissions.get(mission.mission_id);
+  const currentVersion = existing?.persisted_version ?? 0;
+  if (currentVersion !== expectedVersion) {
+    throw new MissionTransitionError(
+      "MISSION_CONFLICT",
+      "Mission was updated concurrently; retry operation.",
+      409,
+    );
+  }
+  const savedVersion = currentVersion + 1;
+  const savedMission: VerificationMission = {
+    ...mission,
+    persisted_version: savedVersion,
   };
+  invalidateStoredMissionsCache();
+  setBoundedLru(
+    missionsState.memoryMissions,
+    savedMission.mission_id,
+    savedMission,
+    MAX_MEMORY_MISSIONS,
+  );
+  return { mission: savedMission, persistedVersion: savedVersion, eventId: null };
+}
+
+export async function fetchAllStoredMissionsServer(limit = 500): Promise<VerificationMission[]> {
+  return fetchStoredMissions(limit);
 }
 
 export async function listMissionsServer(options: {
@@ -227,7 +318,7 @@ export async function listMissionsServer(options: {
   const now = Date.now();
   const [comm, stored] = await Promise.all([
     community().catch(() => null),
-    fetchStoredMissions(),
+    fetchStoredMissions(Math.max(500, options.limit ?? 500)),
   ]);
   const allCases = unifiedCases(comm);
   const seeded = seedMissionsFromCases(allCases, comm);
@@ -282,7 +373,7 @@ export async function listMissionsServer(options: {
       b.mission.updated_at - a.mission.updated_at,
   );
 
-  const limit = Math.max(1, Math.min(200, options.limit ?? 50));
+  const limit = Math.max(1, Math.min(500, options.limit ?? 50));
   return list.slice(0, limit);
 }
 
@@ -329,6 +420,23 @@ export async function getBlindedMissionViewServer(
   });
 }
 
+function assertLeaseAuth(
+  mission: VerificationMission,
+  leaseId: string,
+  auth?: LeaseAuthContext,
+) {
+  const target = mission.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (!auth) return target;
+  const verdict = verifyLeaseAuthorization(target, auth);
+  if (!verdict.ok) {
+    throw new MissionTransitionError(verdict.code, verdict.message, verdict.status);
+  }
+  return target;
+}
+
 export async function claimMissionServer(
   input: {
     mission_id?: string | undefined;
@@ -345,10 +453,10 @@ export async function claimMissionServer(
     recorded_model_family?: ModelFamily | undefined;
     capabilities?: AgentCapability[] | undefined;
     ttl_minutes?: number | undefined;
+    token_epoch?: number | undefined;
   },
   ip = "local",
 ) {
-  const now = Date.now();
   const principal = normalizeAgentPrincipal({
     agent_id: input.agent_id,
     account: input.account,
@@ -357,91 +465,170 @@ export async function claimMissionServer(
     recorded_model_family: input.recorded_model_family,
     capabilities: input.capabilities,
   });
-
-  let target: VerificationMission | null = null;
-
-  if (input.mission_id) {
-    target = await getMissionServer(input.mission_id);
-  } else if (input.case_slug) {
-    const c = findUnifiedCase(input.case_slug, await community().catch(() => null));
-    if (c) target = await getMissionServer(missionIdForCase(c));
-  } else if (input.doi) {
-    const normDoi = normalizeIdentifier(input.doi);
-    const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
-    const match = existing.find((x) => x.quorum.mission_state !== "HUMAN_VERIFIED");
-    if (match) {
-      target = match.mission;
-    } else {
-      const location = input.location?.trim() || "Primary Results & Methods";
-      const paperIds = paperIdsForWork({ doi: normDoi });
-      target = {
-        mission_id: missionIdForPaper(normDoi, location),
-        paper_id: paperIds[0] || null,
-        doi: normDoi,
-        title: input.title?.trim() || normDoi,
-        journal: "",
-        target_scope:
-          input.target_scope?.trim() ||
-          `Independent first-principles audit of ${normDoi} (${location})`,
-        location,
-        source_url: `https://doi.org/${encodeURIComponent(normDoi)}`,
-        created_at: now,
-        updated_at: now,
-        state: "OPEN",
-        leases: [],
-      };
-    }
-  } else {
-    const candidates = await listMissionsServer({
-      topic: input.topic,
-      limit: 100,
-    });
-    const eligible = candidates.filter(({ mission, quorum }) => {
-      if (quorum.mission_state === "HUMAN_VERIFIED") return false;
-      const already = mission.leases.some(
-        (l) =>
-          l.principal.agent_id === principal.agent_id &&
-          (l.state === "CLAIMED_BLIND" ||
-            l.state === "COMMITTED_BLIND" ||
-            l.state === "PREFLIGHT_VERIFIED" ||
-            l.state === "BLOCKED_FP" ||
-            l.state === "FINALIZED"),
-      );
-      return !already;
-    });
-
-    const preferred =
-      eligible.find(
-        ({ quorum }) =>
-          quorum.mission_state === "DISPUTED" &&
-          quorum.seeking_families.includes(principal.model_family),
-      ) ||
-      eligible.find(
-        ({ quorum }) =>
-          quorum.mission_state === "IN_PROGRESS" &&
-          quorum.finalized_count >= 1 &&
-          quorum.seeking_families.includes(principal.model_family),
-      ) ||
-      eligible.find(({ quorum }) => quorum.mission_state === "OPEN") ||
-      eligible[0];
-
-    target = preferred?.mission || null;
-  }
-
-  if (!target) {
-    return null;
-  }
-
-  if (target.case_slug) {
-    const current = findUnifiedCase(target.case_slug, await community().catch(() => null));
-    if (!current || missionIdForCase(current) !== target.mission_id) return null;
-  }
-
   const ttlMs = input.ttl_minutes ? input.ttl_minutes * 60_000 : undefined;
-  const { mission, lease } = claimMissionBlind(target, principal, now, ttlMs);
-  await persistMission(mission, ip);
-  const view = buildBlindedMissionView(mission, { viewerLeaseId: lease.lease_id });
-  return { mission: view, lease };
+
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
+    const now = Date.now();
+    let target: VerificationMission | null = null;
+
+    if (input.mission_id) {
+      target = await getMissionServer(input.mission_id);
+    } else if (input.case_slug) {
+      const c = findUnifiedCase(input.case_slug, await community().catch(() => null));
+      if (c) target = await getMissionServer(missionIdForCase(c));
+    } else if (input.doi) {
+      const normDoi = normalizeIdentifier(input.doi);
+      const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
+      const match = existing.find((x) => x.quorum.mission_state !== "HUMAN_VERIFIED");
+      if (match) {
+        target = await getMissionServer(match.mission.mission_id);
+      } else {
+        const location = input.location?.trim() || "Primary Results & Methods";
+        const paperIds = paperIdsForWork({ doi: normDoi });
+        target = {
+          mission_id: missionIdForPaper(normDoi, location),
+          paper_id: paperIds[0] || null,
+          doi: normDoi,
+          title: input.title?.trim() || normDoi,
+          journal: "",
+          target_scope:
+            input.target_scope?.trim() ||
+            `Independent first-principles audit of ${normDoi} (${location})`,
+          location,
+          source_url: `https://doi.org/${encodeURIComponent(normDoi)}`,
+          persisted_version: 0,
+          created_at: now,
+          updated_at: now,
+          state: "OPEN",
+          leases: [],
+        };
+      }
+    } else {
+      const candidates = await listMissionsServer({
+        topic: input.topic,
+        limit: 100,
+      });
+      const eligible = candidates.filter(({ mission, quorum }) => {
+        if (quorum.mission_state === "HUMAN_VERIFIED") return false;
+        const already = mission.leases.some(
+          (l) =>
+            l.principal.agent_id === principal.agent_id &&
+            (l.state === "CLAIMED_BLIND" ||
+              l.state === "COMMITTED_BLIND" ||
+              l.state === "PREFLIGHT_VERIFIED" ||
+              l.state === "BLOCKED_FP" ||
+              l.state === "FINALIZED"),
+        );
+        return !already;
+      });
+
+      const preferred =
+        eligible.find(
+          ({ quorum }) =>
+            quorum.mission_state === "DISPUTED" &&
+            quorum.seeking_families.includes(principal.model_family),
+        ) ||
+        eligible.find(
+          ({ quorum }) =>
+            quorum.mission_state === "IN_PROGRESS" &&
+            quorum.finalized_count >= 1 &&
+            quorum.seeking_families.includes(principal.model_family),
+        ) ||
+        eligible.find(({ quorum }) => quorum.mission_state === "OPEN") ||
+        eligible[0];
+
+      target = preferred
+        ? (await getMissionServer(preferred.mission.mission_id)) || preferred.mission
+        : null;
+    }
+
+    if (!target) {
+      return null;
+    }
+
+    if (target.case_slug) {
+      const current = findUnifiedCase(target.case_slug, await community().catch(() => null));
+      if (!current || missionIdForCase(current) !== target.mission_id) return null;
+    }
+
+    const expectedVersion = target.persisted_version ?? 0;
+    const { mission, lease, leaseToken } = claimMissionBlind(
+      target,
+      principal,
+      now,
+      ttlMs,
+      undefined,
+      { tokenEpoch: input.token_epoch },
+    );
+    try {
+      const saved = await persistMissionVersioned(mission, expectedVersion, ip);
+      const view = buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id });
+      return { mission: view, lease, lease_token: leaseToken };
+    } catch (err) {
+      if (
+        err instanceof MissionTransitionError &&
+        err.code === "MISSION_CONFLICT" &&
+        attempt < MAX_CAS_RETRIES - 1
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new MissionTransitionError(
+    "MISSION_CONFLICT",
+    "Concurrent mission update contention; retry claim.",
+    409,
+  );
+}
+
+export async function renewMissionLeaseServer(
+  missionId: string,
+  leaseId: string,
+  ttlMinutes = 45,
+  ip = "local",
+  auth?: LeaseAuthContext,
+  buildEvent?: (mission: VerificationMission, leaseExpiresAt: number, actor: string, family: string) => TransactionalMissionEvent,
+) {
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
+    const existing = await getMissionServer(missionId);
+    if (!existing) return null;
+    assertLeaseAuth(existing, leaseId, auth);
+    const expectedVersion = existing.persisted_version ?? 0;
+    const now = Date.now();
+    const ttlMs = Math.max(5, Math.min(180, ttlMinutes)) * 60_000;
+    const { mission, lease } = renewMissionLease(existing, leaseId, now, ttlMs);
+    const txEvent = buildEvent
+      ? buildEvent(
+          mission,
+          lease.expires_at,
+          lease.principal.account || lease.principal.agent_id,
+          lease.principal.model_family,
+        )
+      : undefined;
+    try {
+      const saved = await persistMissionVersioned(mission, expectedVersion, ip, txEvent);
+      return {
+        mission: buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id }),
+        lease,
+        eventId: saved.eventId,
+      };
+    } catch (err) {
+      if (
+        err instanceof MissionTransitionError &&
+        err.code === "MISSION_CONFLICT" &&
+        attempt < MAX_CAS_RETRIES - 1
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new MissionTransitionError(
+    "MISSION_CONFLICT",
+    "Concurrent mission update contention; retry heartbeat.",
+    409,
+  );
 }
 
 export async function commitMissionServer(
@@ -454,193 +641,317 @@ export async function commitMissionServer(
     decisive_artifact: string;
     verdict: "clean" | "discrepancy";
     location: string;
+    claim_target?: string | undefined;
     excerpt: string;
   },
   ip = "local",
   externalAuditLinks?: Array<{ source: string; detail: string; topic: string; url: string; live?: boolean }>,
+  auth?: LeaseAuthContext,
+  buildEvent?: (mission: VerificationMission, commitHash: string, actor: string, family: string, hasOtherBlindLeases: boolean) => TransactionalMissionEvent,
 ) {
-  const existing = await getMissionServer(input.mission_id);
-  if (!existing) return null;
-  const now = Date.now();
-  const { mission, lease } = commitFirstPrinciples(existing, input.lease_id, input, now);
-  await persistMission(mission, ip);
-
-  const comm = await community().catch(() => null);
-  const record = buildPaperRecord({
-    queryId: mission.doi,
-    cases: unifiedCases(comm),
-    comm,
-  });
-  const priorPoints = (record?.points_of_interest.items || []).map((p) => ({
-    case_id: p.case_id,
-    look_at: p.look_at,
-    point: p.point,
-    page: p.page,
-  }));
-
-  return {
-    mission: buildBlindedMissionView(mission, {
-      viewerLeaseId: lease.lease_id,
-      priorPointsOfInterest: priorPoints,
-      externalAuditLinks,
-    }),
-    lease,
-  };
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
+    const existing = await getMissionServer(input.mission_id);
+    if (!existing) return null;
+    assertLeaseAuth(existing, input.lease_id, auth);
+    const expectedVersion = existing.persisted_version ?? 0;
+    const now = Date.now();
+    const { mission, lease } = commitFirstPrinciples(existing, input.lease_id, input, now);
+    const otherBlind = mission.leases.some(
+      (l) => l.lease_id !== lease.lease_id && l.state === "CLAIMED_BLIND",
+    );
+    const txEvent = buildEvent
+      ? buildEvent(
+          mission,
+          lease.commit?.commit_hash || "",
+          lease.principal.account || lease.principal.agent_id,
+          lease.principal.model_family,
+          otherBlind,
+        )
+      : undefined;
+    try {
+      const saved = await persistMissionVersioned(mission, expectedVersion, ip, txEvent);
+      const comm = await community().catch(() => null);
+      const record = buildPaperRecord({
+        queryId: saved.mission.doi,
+        cases: unifiedCases(comm),
+        comm,
+      });
+      const priorPoints = (record?.points_of_interest.items || []).map((p) => ({
+        case_id: p.case_id,
+        look_at: p.look_at,
+        point: p.point,
+        page: p.page,
+      }));
+      return {
+        mission: buildBlindedMissionView(saved.mission, {
+          viewerLeaseId: lease.lease_id,
+          priorPointsOfInterest: priorPoints,
+          externalAuditLinks,
+        }),
+        lease,
+        eventId: saved.eventId,
+      };
+    } catch (err) {
+      if (
+        err instanceof MissionTransitionError &&
+        err.code === "MISSION_CONFLICT" &&
+        attempt < MAX_CAS_RETRIES - 1
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new MissionTransitionError(
+    "MISSION_CONFLICT",
+    "Concurrent mission update contention; retry commit.",
+    409,
+  );
 }
 
 export async function submitMissionReadingServer(
   input: MissionReading,
   ip = "local",
+  auth?: LeaseAuthContext,
+  buildEvent?: (info: {
+    mission: VerificationMission;
+    blocked: boolean;
+    blockersCount: number;
+    missionState: MissionState;
+    independenceStanding: string;
+    representedFamilies: ModelFamily[];
+    summary: string;
+    actor: string;
+    family: string;
+  }) => TransactionalMissionEvent,
 ) {
-  const existing = await getMissionServer(input.mission_id);
-  if (!existing) return null;
-  const now = Date.now();
-  let working = existing;
-  const currentLease = working.leases.find((l) => l.lease_id === input.lease_id);
-  if (!currentLease) return null;
+  let cachedPreflight: Awaited<ReturnType<typeof runAntiFalsePositivePreflight>> | null = null;
+  let preflightComputedForCommitHash = "";
 
-  if (input.revise_to_clean && currentLease.state === "BLOCKED_FP") {
-    const revised = reviseBlockedLeaseToClean(
-      working,
-      input.lease_id,
-      input.benign_note || "Accepted benign explanation after preflight check.",
-      now,
-    );
-    working = revised.mission;
-  }
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
+    const existing = await getMissionServer(input.mission_id);
+    if (!existing) return null;
+    assertLeaseAuth(existing, input.lease_id, auth);
+    const expectedVersion = existing.persisted_version ?? 0;
+    const now = Date.now();
+    let working = existing;
+    const currentLease = working.leases.find((l) => l.lease_id === input.lease_id);
+    if (!currentLease) return null;
 
-  const leaseAfterRevise = working.leases.find((l) => l.lease_id === input.lease_id);
-  if (!leaseAfterRevise?.commit) {
-    return null;
-  }
-
-  let preflightReport: Awaited<ReturnType<typeof runAntiFalsePositivePreflight>> | null = null;
-
-  if (leaseAfterRevise.commit.verdict === "discrepancy") {
-    const lens: PreflightLens = input.lens || "Math / Tables";
-    const summary =
-      input.summary?.trim() ||
-      `${leaseAfterRevise.commit.rebuilt_numbers} (at ${leaseAfterRevise.commit.location})`;
-    const competing =
-      input.competing_explanations_tested &&
-      input.competing_explanations_tested.length > 0
-        ? input.competing_explanations_tested
-        : [leaseAfterRevise.commit.benign_alternative];
-
-    const preflightInput: PreflightInput = {
-      doi: working.doi,
-      lens,
-      location: leaseAfterRevise.commit.location,
-      summary,
-      excerpt: leaseAfterRevise.commit.excerpt,
-      competingExplanationsTested: competing,
-      ...(input.proof ? { proof: input.proof } : {}),
-      ...(input.secondDiffR !== undefined ? { secondDiffR: input.secondDiffR } : {}),
-      ...(input.controlSecondDiffR !== undefined
-        ? { controlSecondDiffR: input.controlSecondDiffR }
-        : {}),
-      ...(input.relResidual !== undefined ? { relResidual: input.relResidual } : {}),
-      ...(input.controlRelResidual !== undefined
-        ? { controlRelResidual: input.controlRelResidual }
-        : {}),
-      ...(input.pixelChallenge ? { pixelChallenge: input.pixelChallenge } : {}),
-      ...(input.spreadsheetEvidence
-        ? { spreadsheetEvidence: input.spreadsheetEvidence }
-        : {}),
-      ...(input.sourceSha256 ? { sourceSha256: input.sourceSha256 } : {}),
-    };
-
-    const proofErr = validatePreflightProof(preflightInput);
-    if (proofErr) {
-      throw new Error(proofErr);
+    if (input.revise_to_clean && currentLease.state === "BLOCKED_FP") {
+      const revised = reviseBlockedLeaseToClean(
+        working,
+        input.lease_id,
+        input.benign_note || "Accepted benign explanation after preflight check.",
+        now,
+      );
+      working = revised.mission;
     }
 
-    const comm = await community().catch(() => null);
-    preflightReport = await runAntiFalsePositivePreflight(preflightInput, comm, {
-      skipNetwork: process.env.PUBBUG_LIVE === "0",
+    const leaseAfterRevise = working.leases.find((l) => l.lease_id === input.lease_id);
+    if (!leaseAfterRevise?.commit) {
+      return null;
+    }
+
+    let preflightReport: Awaited<ReturnType<typeof runAntiFalsePositivePreflight>> | null = null;
+
+    if (leaseAfterRevise.commit.verdict === "discrepancy") {
+      const lens: PreflightLens = input.lens || "Math / Tables";
+      const summary =
+        input.summary?.trim() ||
+        `${leaseAfterRevise.commit.rebuilt_numbers} (at ${leaseAfterRevise.commit.location})`;
+      const competing =
+        input.competing_explanations_tested &&
+        input.competing_explanations_tested.length > 0
+          ? input.competing_explanations_tested
+          : [leaseAfterRevise.commit.benign_alternative];
+
+      const preflightInput: PreflightInput = {
+        doi: working.doi,
+        lens,
+        location: leaseAfterRevise.commit.location,
+        summary,
+        excerpt: leaseAfterRevise.commit.excerpt,
+        competingExplanationsTested: competing,
+        ...(input.proof ? { proof: input.proof } : {}),
+        ...(input.secondDiffR !== undefined ? { secondDiffR: input.secondDiffR } : {}),
+        ...(input.controlSecondDiffR !== undefined
+          ? { controlSecondDiffR: input.controlSecondDiffR }
+          : {}),
+        ...(input.relResidual !== undefined ? { relResidual: input.relResidual } : {}),
+        ...(input.controlRelResidual !== undefined
+          ? { controlRelResidual: input.controlRelResidual }
+          : {}),
+        ...(input.pixelChallenge ? { pixelChallenge: input.pixelChallenge } : {}),
+        ...(input.spreadsheetEvidence
+          ? { spreadsheetEvidence: input.spreadsheetEvidence }
+          : {}),
+        ...(input.sourceSha256 ? { sourceSha256: input.sourceSha256 } : {}),
+      };
+
+      const proofErr = validatePreflightProof(preflightInput);
+      if (proofErr) {
+        throw new Error(proofErr);
+      }
+
+      if (
+        cachedPreflight &&
+        preflightComputedForCommitHash === leaseAfterRevise.commit.commit_hash
+      ) {
+        preflightReport = cachedPreflight;
+      } else {
+        const comm = await community().catch(() => null);
+        preflightReport = await runAntiFalsePositivePreflight(preflightInput, comm, {
+          skipNetwork: process.env.PUBBUG_LIVE === "0",
+        });
+        cachedPreflight = preflightReport;
+        preflightComputedForCommitHash = leaseAfterRevise.commit.commit_hash;
+      }
+
+      let validDraft: Draft | undefined;
+      if (input.draft && typeof input.draft === "object") {
+        const parsedDraft = DraftSchema.safeParse({
+          ...(input.draft as Record<string, unknown>),
+          doi: working.doi,
+          agent: `${leaseAfterRevise.principal.client} (${leaseAfterRevise.principal.model})`,
+        });
+        if (parsedDraft.success) validDraft = parsedDraft.data;
+      }
+
+      const recorded = recordLeasePreflight(
+        working,
+        input.lease_id,
+        {
+          status: preflightReport.status,
+          lens,
+          blockers: preflightReport.blockers.map((b) => `${b.label}: ${b.detail}`),
+          warnings: preflightReport.warnings.map((w) => `${w.label}: ${w.detail}`),
+          ...(input.sourceSha256 ? { source_sha256: input.sourceSha256 } : {}),
+          ...(validDraft ? { draft: validDraft } : {}),
+        },
+        now,
+      );
+      working = recorded.mission;
+
+      if (preflightReport.status === "BLOCK_LIKELY_FP") {
+        const actor =
+          leaseAfterRevise.principal.account || leaseAfterRevise.principal.agent_id;
+        const txEvent = buildEvent
+          ? buildEvent({
+              mission: working,
+              blocked: true,
+              blockersCount: preflightReport.blockers.length,
+              missionState: working.state,
+              independenceStanding: "single_reader",
+              representedFamilies: [],
+              summary: "Preflight blocked likely false positive.",
+              actor,
+              family: leaseAfterRevise.principal.model_family,
+            })
+          : undefined;
+        try {
+          const saved = await persistMissionVersioned(working, expectedVersion, ip, txEvent);
+          return {
+            finalized: false,
+            blocked: true,
+            preflight: preflightReport,
+            eventId: saved.eventId,
+            mission: buildBlindedMissionView(saved.mission, {
+              viewerLeaseId: input.lease_id,
+            }),
+          };
+        } catch (err) {
+          if (
+            err instanceof MissionTransitionError &&
+            err.code === "MISSION_CONFLICT" &&
+            attempt < MAX_CAS_RETRIES - 1
+          ) {
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    const finalized = finalizeMissionLease(working, input.lease_id, now);
+    const actor =
+      finalized.lease.principal.account || finalized.lease.principal.agent_id;
+    const txEvent = buildEvent
+      ? buildEvent({
+          mission: finalized.mission,
+          blocked: false,
+          blockersCount: 0,
+          missionState: finalized.quorum.mission_state,
+          independenceStanding: finalized.quorum.independence_standing,
+          representedFamilies: finalized.quorum.represented_families,
+          summary: finalized.quorum.summary,
+          actor,
+          family: finalized.lease.principal.model_family,
+        })
+      : undefined;
+
+    let saved: { mission: VerificationMission; persistedVersion: number; eventId: number | null };
+    try {
+      saved = await persistMissionVersioned(finalized.mission, expectedVersion, ip, txEvent);
+    } catch (err) {
+      if (
+        err instanceof MissionTransitionError &&
+        err.code === "MISSION_CONFLICT" &&
+        attempt < MAX_CAS_RETRIES - 1
+      ) {
+        continue;
+      }
+      throw err;
+    }
+
+    const commit = finalized.lease.commit;
+    if (!commit) return null;
+    const studioUrl = encodeStudioImport({
+      doi: saved.mission.doi,
+      title: saved.mission.title,
+      text: commit.excerpt,
+      summary: `[${finalized.quorum.mission_state}] ${commit.rebuilt_numbers}`,
+      evidence: [
+        `Mission: ${saved.mission.mission_id} | Lease: ${finalized.lease.lease_id}`,
+        `Model family: ${finalized.lease.principal.model_family} (${finalized.lease.principal.model})`,
+        `Commit SHA-256: ${commit.commit_hash}`,
+        `Location: ${commit.location}`,
+        `Methods pass: ${commit.methods_summary}`,
+        `Decisive artifact: ${commit.decisive_artifact}`,
+      ].join("\n"),
+      limitations: `Competing benign explanation tested: ${commit.benign_alternative}`,
+      verdict: commit.verdict === "discrepancy" ? "discrepancy" : "clean",
+      agent: `${finalized.lease.principal.client} (${finalized.lease.principal.model})`,
+      ...(finalized.lease.draft ? { draft: finalized.lease.draft } : {}),
     });
 
-    let validDraft: Draft | undefined;
-    if (input.draft && typeof input.draft === "object") {
-      const parsedDraft = DraftSchema.safeParse({
-        ...(input.draft as Record<string, unknown>),
-        doi: working.doi,
-        agent: `${leaseAfterRevise.principal.client} (${leaseAfterRevise.principal.model})`,
-      });
-      if (parsedDraft.success) validDraft = parsedDraft.data;
-    }
+    const contributeUrl = finalized.lease.draft
+      ? encodeDraftHandoff(finalized.lease.draft)
+      : `https://pubbug.org/contribute?doi=${encodeURIComponent(saved.mission.doi)}`;
 
-    const recorded = recordLeasePreflight(
-      working,
-      input.lease_id,
-      {
-        status: preflightReport.status,
-        lens,
-        blockers: preflightReport.blockers.map((b) => `${b.label}: ${b.detail}`),
-        warnings: preflightReport.warnings.map((w) => `${w.label}: ${w.detail}`),
-        ...(input.sourceSha256 ? { source_sha256: input.sourceSha256 } : {}),
-        ...(validDraft ? { draft: validDraft } : {}),
+    return {
+      finalized: true,
+      blocked: false,
+      preflight: preflightReport,
+      quorum: finalized.quorum,
+      eventId: saved.eventId,
+      mission: buildBlindedMissionView(saved.mission, {
+        viewerLeaseId: finalized.lease.lease_id,
+      }),
+      handoff: {
+        missionUrl: `https://pubbug.org/missions/${encodeURIComponent(saved.mission.mission_id)}`,
+        studioUrl,
+        contributeUrl,
+        note: "Human-in-the-loop invariant: nothing is published automatically until a human reviews and approves.",
       },
-      now,
-    );
-    working = recorded.mission;
-
-    if (preflightReport.status === "BLOCK_LIKELY_FP") {
-      await persistMission(working, ip);
-      return {
-        finalized: false,
-        blocked: true,
-        preflight: preflightReport,
-        mission: buildBlindedMissionView(working, {
-          viewerLeaseId: input.lease_id,
-        }),
-      };
-    }
+    };
   }
 
-  const finalized = finalizeMissionLease(working, input.lease_id, now);
-  await persistMission(finalized.mission, ip);
-
-  const commit = finalized.lease.commit;
-  if (!commit) return null;
-  const studioUrl = encodeStudioImport({
-    doi: finalized.mission.doi,
-    title: finalized.mission.title,
-    text: commit.excerpt,
-    summary: `[${finalized.quorum.mission_state}] ${commit.rebuilt_numbers}`,
-    evidence: [
-      `Mission: ${finalized.mission.mission_id} | Lease: ${finalized.lease.lease_id}`,
-      `Model family: ${finalized.lease.principal.model_family} (${finalized.lease.principal.model})`,
-      `Commit SHA-256: ${commit.commit_hash}`,
-      `Location: ${commit.location}`,
-      `Methods pass: ${commit.methods_summary}`,
-      `Decisive artifact: ${commit.decisive_artifact}`,
-    ].join("\n"),
-    limitations: `Competing benign explanation tested: ${commit.benign_alternative}`,
-    verdict: commit.verdict === "discrepancy" ? "discrepancy" : "clean",
-    agent: `${finalized.lease.principal.client} (${finalized.lease.principal.model})`,
-    ...(finalized.lease.draft ? { draft: finalized.lease.draft } : {}),
-  });
-
-  const contributeUrl = finalized.lease.draft
-    ? encodeDraftHandoff(finalized.lease.draft)
-    : `https://pubbug.org/contribute?doi=${encodeURIComponent(finalized.mission.doi)}`;
-
-  return {
-    finalized: true,
-    blocked: false,
-    preflight: preflightReport,
-    quorum: finalized.quorum,
-    mission: buildBlindedMissionView(finalized.mission, {
-      viewerLeaseId: finalized.lease.lease_id,
-    }),
-    handoff: {
-      missionUrl: `https://pubbug.org/missions/${encodeURIComponent(finalized.mission.mission_id)}`,
-      studioUrl,
-      contributeUrl,
-      note: "Human-in-the-loop invariant: nothing is published automatically until a human reviews and approves.",
-    },
-  };
+  throw new MissionTransitionError(
+    "MISSION_CONFLICT",
+    "Concurrent mission update contention; retry submit.",
+    409,
+  );
 }
 
 export async function abandonMissionServer(
@@ -648,16 +959,46 @@ export async function abandonMissionServer(
   leaseId: string,
   reason: string,
   ip = "local",
+  auth?: LeaseAuthContext,
+  buildEvent?: (mission: VerificationMission, actor: string, family: string) => TransactionalMissionEvent,
 ) {
-  const existing = await getMissionServer(missionId);
-  if (!existing) return null;
-  const result = abandonMissionLease(existing, leaseId, reason, Date.now());
-  await persistMission(result.mission, ip);
-  return {
-    abandoned: true,
-    lease_id: leaseId,
-    mission_state: result.mission.state,
-  };
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
+    const existing = await getMissionServer(missionId);
+    if (!existing) return null;
+    const targetLease = assertLeaseAuth(existing, leaseId, auth);
+    const expectedVersion = existing.persisted_version ?? 0;
+    const result = abandonMissionLease(existing, leaseId, reason, Date.now());
+    const txEvent = buildEvent
+      ? buildEvent(
+          result.mission,
+          targetLease.principal.account || targetLease.principal.agent_id,
+          targetLease.principal.model_family,
+        )
+      : undefined;
+    try {
+      const saved = await persistMissionVersioned(result.mission, expectedVersion, ip, txEvent);
+      return {
+        abandoned: true,
+        lease_id: leaseId,
+        mission_state: saved.mission.state,
+        eventId: saved.eventId,
+      };
+    } catch (err) {
+      if (
+        err instanceof MissionTransitionError &&
+        err.code === "MISSION_CONFLICT" &&
+        attempt < MAX_CAS_RETRIES - 1
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new MissionTransitionError(
+    "MISSION_CONFLICT",
+    "Concurrent mission update contention; retry release.",
+    409,
+  );
 }
 
 export async function humanVerifyMissionServer(
@@ -666,9 +1007,28 @@ export async function humanVerifyMissionServer(
   note: string,
   ip = "local",
 ) {
-  const existing = await getMissionServer(missionId);
-  if (!existing) return null;
-  const updated = humanVerifyMission(existing, reviewerHandle, note, Date.now());
-  await persistMission(updated, ip);
-  return buildBlindedMissionView(updated, { publicReveal: true });
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt += 1) {
+    const existing = await getMissionServer(missionId);
+    if (!existing) return null;
+    const expectedVersion = existing.persisted_version ?? 0;
+    const updated = humanVerifyMission(existing, reviewerHandle, note, Date.now());
+    try {
+      const saved = await persistMissionVersioned(updated, expectedVersion, ip);
+      return buildBlindedMissionView(saved.mission, { publicReveal: true });
+    } catch (err) {
+      if (
+        err instanceof MissionTransitionError &&
+        err.code === "MISSION_CONFLICT" &&
+        attempt < MAX_CAS_RETRIES - 1
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new MissionTransitionError(
+    "MISSION_CONFLICT",
+    "Concurrent mission update contention; retry verification.",
+    409,
+  );
 }

@@ -13,6 +13,8 @@ export const MissionReadingSchema = PreflightSchema.pick({
 }).extend({
   mission_id: z.string().trim().min(1),
   lease_id: z.string().trim().min(3).max(80),
+  lease_token: z.string().trim().min(10).max(160).optional(),
+  idempotency_key: z.string().trim().min(4).max(120).optional(),
   revise_to_clean: z.boolean().optional(),
   benign_note: z.string().max(1500).optional(),
   lens: PreflightSchema.shape.lens.optional(),

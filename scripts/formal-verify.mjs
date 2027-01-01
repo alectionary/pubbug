@@ -221,11 +221,12 @@ function runZ3PythonSuite() {
 async function main() {
   const selected = only
     ? new Set(only.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))
-    : new Set(["clearinghouse", "mesh", "onboarding", "moderation", "ideas", "credits", "antifp"]);
+    : new Set(["clearinghouse", "mesh", "swarm", "onboarding", "moderation", "ideas", "credits", "antifp"]);
 
   const needTlc =
     selected.has("clearinghouse") ||
     selected.has("mesh") ||
+    selected.has("swarm") ||
     selected.has("onboarding") ||
     selected.has("moderation") ||
     selected.has("ideas") ||
@@ -345,6 +346,78 @@ async function main() {
         violatedInvariant: mutFamily.violatedInvariant,
       });
       if (!familyCaught) allPassed = false;
+    }
+  }
+
+  if (selected.has("swarm")) {
+    const res = await runTlc(javaBin, jarPath, "SwarmBackbone");
+    results.push({
+      model: "SwarmBackbone",
+      engine: "TLC",
+      ok: res.ok,
+      durationMs: res.durationMs,
+      statesGenerated: res.statesGenerated,
+      distinctStates: res.distinctStates,
+      violatedInvariant: res.violatedInvariant || null,
+    });
+    if (!res.ok) {
+      allPassed = false;
+      if (!asJson) console.error(res.output);
+    }
+    if (proveGuards) {
+      const mutClaimMatch = await runTlc(javaBin, jarPath, "SwarmBackbone", (src) =>
+        src.replace(
+          "ELSE IF MatchingDiscrepancyPair(ls, cv, ct) THEN \"CORROBORATED\"",
+          "ELSE IF (\\E a, b \\in Agents : a # b /\\ Family(a) # Family(b) /\\ ls[a] = \"FINALIZED\" /\\ ls[b] = \"FINALIZED\" /\\ cv[a] = \"DISCREPANCY\" /\\ cv[b] = \"DISCREPANCY\") THEN \"CORROBORATED\"",
+        ),
+      );
+      const claimMatchCaught =
+        !mutClaimMatch.ok &&
+        mutClaimMatch.violatedInvariant === "InvMatchingIndependentQuorum";
+      results.push({
+        model: "SwarmBackbone:mutation(drop-claim-target-match)",
+        engine: "TLC",
+        ok: claimMatchCaught,
+        durationMs: mutClaimMatch.durationMs,
+        violatedInvariant: mutClaimMatch.violatedInvariant,
+      });
+      if (!claimMatchCaught) allPassed = false;
+
+      const mutKeepDraft = await runTlc(javaBin, jarPath, "SwarmBackbone", (src) =>
+        src.replace(
+          "ReviseBlockedToClean(a) ==\n    /\\ persistedVersion < MaxVersion\n    /\\ ~revoked[a]\n    /\\ leaseState[a] = \"BLOCKED_FP\"\n    /\\ heldEpoch[a] = leaseEpoch[a]\n    /\\ staleVersionRead[a] = persistedVersion\n    /\\ LET nextLs == [leaseState EXCEPT ![a] = \"FINALIZED\"]\n           nextCv == [verdict EXCEPT ![a] = \"CLEAN\"]\n       IN\n        /\\ persistedVersion' = persistedVersion + 1\n        /\\ leaseState' = nextLs\n        /\\ verdict' = nextCv\n        /\\ hasDraft' = [hasDraft EXCEPT ![a] = FALSE]",
+          "ReviseBlockedToClean(a) ==\n    /\\ persistedVersion < MaxVersion\n    /\\ ~revoked[a]\n    /\\ leaseState[a] = \"BLOCKED_FP\"\n    /\\ heldEpoch[a] = leaseEpoch[a]\n    /\\ staleVersionRead[a] = persistedVersion\n    /\\ LET nextLs == [leaseState EXCEPT ![a] = \"FINALIZED\"]\n           nextCv == [verdict EXCEPT ![a] = \"CLEAN\"]\n       IN\n        /\\ persistedVersion' = persistedVersion + 1\n        /\\ leaseState' = nextLs\n        /\\ verdict' = nextCv\n        /\\ hasDraft' = hasDraft",
+        ),
+      );
+      const draftCaught =
+        !mutKeepDraft.ok &&
+        mutKeepDraft.violatedInvariant === "InvCleanRevisionClearsDraft";
+      results.push({
+        model: "SwarmBackbone:mutation(retain-discrepancy-draft-on-clean-revision)",
+        engine: "TLC",
+        ok: draftCaught,
+        durationMs: mutKeepDraft.durationMs,
+        violatedInvariant: mutKeepDraft.violatedInvariant,
+      });
+      if (!draftCaught) allPassed = false;
+
+      const mutRevokeLease = await runTlc(javaBin, jarPath, "SwarmBackbone", (src) =>
+        src.replace(
+          "IF leaseState[a] = \"CLAIMED_BLIND\"",
+          "IF FALSE",
+        ),
+      );
+      const revokeCaught =
+        !mutRevokeLease.ok &&
+        mutRevokeLease.violatedInvariant === "InvRevokedHoldsNoBlindLease";
+      results.push({
+        model: "SwarmBackbone:mutation(keep-blind-lease-on-revoke)",
+        engine: "TLC",
+        ok: revokeCaught,
+        durationMs: mutRevokeLease.durationMs,
+        violatedInvariant: mutRevokeLease.violatedInvariant,
+      });
+      if (!revokeCaught) allPassed = false;
     }
   }
 

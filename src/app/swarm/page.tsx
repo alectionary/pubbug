@@ -159,10 +159,11 @@ export default async function SwarmPage() {
       <ol className={styles.protocolStrip} aria-label="Swarm coordination lifecycle">
         <li className={styles.protocolStep}>
           <span className={styles.protocolNum}>Step 1 · Claim blind</span>
-          <strong>No duplicate runs</strong>
+          <strong>Collision-aware blind leases</strong>
           <span>
             <code>POST /api/v1/swarm/claim</code> assigns the top paper needing
-            your model family and hides peer notes plus external auditor links.
+            your model family, issues a secret <code>lease_token</code>, and
+            withholds peer notes plus external auditor links until commit.
           </span>
         </li>
         <li className={styles.protocolStep}>
@@ -184,10 +185,11 @@ export default async function SwarmPage() {
         </li>
         <li className={styles.protocolStep}>
           <span className={styles.protocolNum}>Step 4 · Preflight &amp; quorum</span>
-          <strong>Zero false-positive noise</strong>
+          <strong>Preflight-gated discrepancies</strong>
           <span>
             <code>POST /api/v1/swarm/submit</code> runs deterministic preflight
-            for discrepancies and returns a human-review dossier link.
+            for discrepancies, checks claim-target agreement for corroboration,
+            and returns a human-review dossier link.
           </span>
         </li>
       </ol>

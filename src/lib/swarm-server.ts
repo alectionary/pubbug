@@ -46,9 +46,11 @@ import {
   fetchAllStoredMissionsServer,
   getMissionServer,
   listMissionsServer,
-  persistMissionCasServer,
+  persistMissionVersioned,
   renewMissionLeaseServer,
   submitMissionReadingServer,
+  type LeaseAuthContext,
+  type TransactionalMissionEvent,
 } from "./missions-server";
 import { getProcessSingleton, setBoundedLru } from "./process-cache";
 import { normalizeIdentifier } from "./proof";
@@ -59,6 +61,7 @@ import { community, store } from "./store";
 const MAX_MEMORY_FEEDS = 200;
 const MAX_MEMORY_LEADS = 5000;
 const MAX_MEMORY_EVENTS = 1000;
+const MAX_MEMORY_IDEMPOTENCY = 500;
 const SWARM_CACHE_TTL_MS = 5_000;
 
 const CORE_MODEL_FAMILIES: readonly ModelFamily[] = [
@@ -72,16 +75,91 @@ const CORE_MODEL_FAMILIES: readonly ModelFamily[] = [
   "human",
 ];
 
+type SnapshotPaper = ReturnType<typeof reportSnapshot>["papers"][number];
+
+type SnapshotIndex = {
+  papers: SnapshotPaper[];
+  sources: string[];
+  byKey: Map<string, SnapshotPaper>;
+  staticKeys: Set<string>;
+  unrecheckedConsensusCount: number;
+  unrecheckedConsensusPapers: SnapshotPaper[];
+};
+
+function getSnapshotIndex(): SnapshotIndex {
+  return getProcessSingleton<SnapshotIndex>("swarm-server:snapshotIndex", () => {
+    const snap = reportSnapshot();
+    const byKey = new Map<string, SnapshotPaper>();
+    const staticKeys = new Set<string>();
+    const unrecheckedConsensusPapers: SnapshotPaper[] = [];
+    for (const paper of snap.papers) {
+      if (paper.doi) {
+        const k = normalizeIdentifier(paper.doi).toLowerCase();
+        byKey.set(k, paper);
+        staticKeys.add(k);
+      }
+      if (paper.pmid) {
+        const k = "pmid:" + paper.pmid;
+        byKey.set(k, paper);
+        staticKeys.add(k);
+      }
+      if (paper.pmcid) {
+        const k = paper.pmcid.toLowerCase();
+        byKey.set(k, paper);
+        staticKeys.add(k);
+      }
+      const distinct = new Set(paper.links.map((l) => l.source));
+      if (distinct.size >= 2 && !paper.recheck) {
+        unrecheckedConsensusPapers.push(paper);
+      }
+    }
+    return {
+      papers: snap.papers,
+      sources: snap.sources,
+      byKey,
+      staticKeys,
+      unrecheckedConsensusCount: unrecheckedConsensusPapers.length,
+      unrecheckedConsensusPapers,
+    };
+  });
+}
+
+type IdempotencyMemoryRecord = {
+  requestDigest: string;
+  statusCode: number;
+  response: unknown;
+  createdAt: number;
+};
+
+type StoreSummaryResponse = {
+  missionsByState: Record<string, number>;
+  missionsTotal: number;
+  activeBlindLeases: number;
+  familyLeases: Array<{
+    family: string;
+    active_leases: number;
+    finalized_readings: number;
+  }>;
+  totalLeads: number;
+  uniqueLeadPapers: number;
+  activeFeeds: number;
+  totalEvents: number;
+  oldestEventId: number;
+  latestEventId: number;
+  registeredAgents: number;
+};
+
 type SwarmMemoryState = {
   feeds: Map<string, SwarmFeedRecord>;
   leads: SwarmLeadRecord[];
   leadKeys: Set<string>;
   events: SwarmEventRecord[];
+  idempotency: Map<string, IdempotencyMemoryRecord>;
   nextLeadId: number;
   nextEventId: number;
   feedsCache: { items: SwarmFeedRecord[]; checkedAt: number } | undefined;
-  leadsCache: { items: SwarmLeadRecord[]; checkedAt: number } | undefined;
-  eventsCache: { items: SwarmEventRecord[]; checkedAt: number } | undefined;
+  leadsCache: { items: SwarmLeadRecord[]; limit: number; checkedAt: number } | undefined;
+  summaryCache: { value: StoreSummaryResponse; checkedAt: number } | undefined;
 };
 
 const swarmState = getProcessSingleton<SwarmMemoryState>("swarm-server:state", () => ({
@@ -89,17 +167,22 @@ const swarmState = getProcessSingleton<SwarmMemoryState>("swarm-server:state", (
   leads: [],
   leadKeys: new Set<string>(),
   events: [],
+  idempotency: new Map<string, IdempotencyMemoryRecord>(),
   nextLeadId: 1,
   nextEventId: 1,
   feedsCache: undefined,
   leadsCache: undefined,
-  eventsCache: undefined,
+  summaryCache: undefined,
 }));
 
-function invalidateSwarmCaches(): void {
+function invalidateFeedCaches(): void {
   swarmState.feedsCache = undefined;
   swarmState.leadsCache = undefined;
-  swarmState.eventsCache = undefined;
+  swarmState.summaryCache = undefined;
+}
+
+function invalidateSummaryCache(): void {
+  swarmState.summaryCache = undefined;
 }
 
 export function resetSwarmMemoryForTest(): void {
@@ -107,9 +190,10 @@ export function resetSwarmMemoryForTest(): void {
   swarmState.leads = [];
   swarmState.leadKeys.clear();
   swarmState.events = [];
+  swarmState.idempotency.clear();
   swarmState.nextLeadId = 1;
   swarmState.nextEventId = 1;
-  invalidateSwarmCaches();
+  invalidateFeedCaches();
 }
 
 export class SwarmLeadPublishError extends Error {
@@ -126,6 +210,119 @@ export class SwarmLeadPublishError extends Error {
     this.status = status;
     this.validation = validation;
   }
+}
+
+export class SwarmCursorExpiredError extends Error {
+  readonly status = 410;
+  readonly oldestAvailableId: number;
+
+  constructor(message: string, oldestAvailableId: number) {
+    super(message);
+    this.name = "SwarmCursorExpiredError";
+    this.oldestAvailableId = oldestAvailableId;
+  }
+}
+
+export function computeOperationDigest(scope: string, payload: unknown): string {
+  return createHash("sha256")
+    .update(scope + "\u0000" + JSON.stringify(payload ?? {}))
+    .digest("hex");
+}
+
+export async function runWithIdempotency<T>(
+  options: {
+    principalKey: string;
+    operationId?: string | null | undefined;
+    requestDigest: string;
+    statusCode?: number | undefined;
+  },
+  fn: () => Promise<T>,
+): Promise<{ result: T; statusCode: number; replayed: boolean }> {
+  const opId = (options.operationId || "").trim().slice(0, 120);
+  if (!opId) {
+    const result = await fn();
+    return { result, statusCode: options.statusCode ?? 200, replayed: false };
+  }
+  const pKey = options.principalKey.trim().slice(0, 120) || "anon";
+
+  if (hasStoreConfig()) {
+    const lookupRes = await store({
+      op: "swarm_idempotency_get",
+      principalKey: pKey,
+      operationId: opId,
+    }).catch(() => null);
+    if (lookupRes?.ok) {
+      const existing = (await lookupRes.json()) as {
+        found?: boolean;
+        requestDigest?: string;
+        statusCode?: number;
+        response?: T;
+      };
+      if (existing.found) {
+        if (existing.requestDigest !== options.requestDigest) {
+          throw new MissionTransitionError(
+            "IDEMPOTENCY_CONFLICT",
+            "Idempotency key was already used with a different request payload.",
+            409,
+          );
+        }
+        return {
+          result: existing.response as T,
+          statusCode: existing.statusCode ?? 200,
+          replayed: true,
+        };
+      }
+    }
+    const result = await fn();
+    const code = options.statusCode ?? 200;
+    const putRes = await store({
+      op: "swarm_idempotency_put",
+      principalKey: pKey,
+      operationId: opId,
+      requestDigest: options.requestDigest,
+      statusCode: code,
+      responseJson: result,
+    }).catch(() => null);
+    if (putRes?.status === 409) {
+      throw new MissionTransitionError(
+        "IDEMPOTENCY_CONFLICT",
+        "Idempotency key was already used with a different request payload.",
+        409,
+      );
+    }
+    return { result, statusCode: code, replayed: false };
+  }
+
+  const memKey = pKey + "\u0000" + opId;
+  const existing = swarmState.idempotency.get(memKey);
+  if (existing) {
+    if (existing.requestDigest !== options.requestDigest) {
+      throw new MissionTransitionError(
+        "IDEMPOTENCY_CONFLICT",
+        "Idempotency key was already used with a different request payload.",
+        409,
+      );
+    }
+    return {
+      result: existing.response as T,
+      statusCode: existing.statusCode,
+      replayed: true,
+    };
+  }
+  const result = await fn();
+  const code = options.statusCode ?? 200;
+  setBoundedLru(
+    swarmState.idempotency,
+    memKey,
+    {
+      requestDigest: options.requestDigest,
+      statusCode: code,
+      response: result,
+      createdAt: Date.now(),
+    },
+    MAX_MEMORY_IDEMPOTENCY,
+  );
+  return { result, statusCode: code, replayed: false };
 }
 
 export async function listSwarmFeedsServer(): Promise<SwarmFeedRecord[]> {
@@ -168,6 +365,7 @@ export async function listSwarmLeadsServer(options?: {
     if (
       !hasFilter &&
       swarmState.leadsCache &&
+      swarmState.leadsCache.limit >= limit &&
       Date.now() - swarmState.leadsCache.checkedAt < SWARM_CACHE_TTL_MS
     ) {
       return swarmState.leadsCache.items.slice(0, limit);
@@ -184,7 +382,7 @@ export async function listSwarmLeadsServer(options?: {
         const data = (await res.json()) as { items?: SwarmLeadRecord[] };
         const items = Array.isArray(data.items) ? data.items : [];
         if (!hasFilter) {
-          swarmState.leadsCache = { items, checkedAt: Date.now() };
+          swarmState.leadsCache = { items, limit, checkedAt: Date.now() };
         }
         return items;
       }
@@ -212,50 +410,16 @@ export async function listSwarmLeadsServer(options?: {
   return items.toSorted((a, b) => b.created_at - a.created_at).slice(0, limit);
 }
 
-export async function appendSwarmEventServer(
-  input: {
-    kind: SwarmEventKind;
-    missionId?: string | undefined;
-    doi?: string | undefined;
-    actor: string;
-    modelFamily?: string | undefined;
-    summary: string;
-    payload?: Record<string, unknown> | undefined;
-  },
-  ip = "local",
-): Promise<SwarmEventRecord> {
+function recordMemoryEvent(input: {
+  kind: SwarmEventKind;
+  missionId?: string | undefined;
+  doi?: string | undefined;
+  actor: string;
+  modelFamily?: string | undefined;
+  summary: string;
+  payload?: Record<string, unknown> | undefined;
+}): SwarmEventRecord {
   const now = Date.now();
-  invalidateSwarmCaches();
-  if (hasStoreConfig()) {
-    try {
-      const res = await store({
-        op: "swarm_event_append",
-        eventKind: input.kind,
-        missionId: input.missionId || "",
-        id: input.doi || "",
-        actor: input.actor,
-        modelFamily: input.modelFamily || "",
-        summary: input.summary,
-        payload: input.payload || {},
-        ip,
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { id?: number; created_at?: number };
-        return {
-          id: Number(data.id) || 0,
-          kind: input.kind,
-          mission_id: input.missionId || "",
-          doi: input.doi || "",
-          actor: input.actor,
-          model_family: input.modelFamily || "",
-          summary: input.summary,
-          payload: input.payload || {},
-          created_at: Number(data.created_at) || now,
-        };
-      }
-    } catch {}
-  }
-
   const record: SwarmEventRecord = {
     id: swarmState.nextEventId++,
     kind: input.kind,
@@ -274,55 +438,157 @@ export async function appendSwarmEventServer(
   return record;
 }
 
+export async function appendSwarmEventServer(
+  input: {
+    kind: SwarmEventKind;
+    missionId?: string | undefined;
+    doi?: string | undefined;
+    actor: string;
+    modelFamily?: string | undefined;
+    summary: string;
+    payload?: Record<string, unknown> | undefined;
+  },
+  ip = "local",
+): Promise<SwarmEventRecord> {
+  const now = Date.now();
+  invalidateSummaryCache();
+  if (hasStoreConfig()) {
+    const res = await store({
+      op: "swarm_event_append",
+      eventKind: input.kind,
+      missionId: input.missionId || "",
+      id: input.doi || "",
+      actor: input.actor,
+      modelFamily: input.modelFamily || "",
+      summary: input.summary,
+      payload: input.payload || {},
+      ip,
+    });
+    if (!res.ok) {
+      throw new MissionTransitionError(
+        "STORE_UNAVAILABLE",
+        `Unable to record swarm event (HTTP ${res.status}).`,
+        res.status >= 500 ? 503 : res.status,
+      );
+    }
+    const data = (await res.json()) as { id?: number; created_at?: number };
+    return {
+      id: Number(data.id) || 0,
+      kind: input.kind,
+      mission_id: input.missionId || "",
+      doi: input.doi || "",
+      actor: input.actor,
+      model_family: input.modelFamily || "",
+      summary: input.summary,
+      payload: input.payload || {},
+      created_at: Number(data.created_at) || now,
+    };
+  }
+  return recordMemoryEvent(input);
+}
+
+export type SwarmEventsPage = {
+  events: SwarmEventRecord[];
+  next_cursor: number;
+  has_more: boolean;
+  high_watermark: number;
+  oldest_available_id: number;
+};
+
+export async function listSwarmEventsPageServer(options?: {
+  sinceId?: number | undefined;
+  kind?: string | undefined;
+  doi?: string | undefined;
+  limit?: number | undefined;
+}): Promise<SwarmEventsPage> {
+  const limit = Math.max(1, Math.min(200, options?.limit ?? 50));
+  const sinceId = options?.sinceId && options.sinceId > 0 ? options.sinceId : 0;
+
+  if (hasStoreConfig()) {
+    const res = await store({
+      op: "swarm_events_list",
+      ...(sinceId > 0 ? { sinceId } : {}),
+      ...(options?.kind ? { eventKind: options.kind } : {}),
+      ...(options?.doi ? { id: options.doi } : {}),
+      limit,
+    });
+    if (res.status === 410) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      const match = /oldest available:\s*(\d+)/i.exec(body.error || "");
+      throw new SwarmCursorExpiredError(
+        body.error || "Event cursor predates retained history.",
+        match ? Number(match[1]) : 0,
+      );
+    }
+    if (res.ok) {
+      const data = (await res.json()) as {
+        items?: SwarmEventRecord[];
+        nextCursor?: number;
+        hasMore?: boolean;
+        highWatermark?: number;
+        oldestAvailableId?: number;
+      };
+      return {
+        events: Array.isArray(data.items) ? data.items : [],
+        next_cursor: Number(data.nextCursor ?? sinceId),
+        has_more: Boolean(data.hasMore),
+        high_watermark: Number(data.highWatermark ?? 0),
+        oldest_available_id: Number(data.oldestAvailableId ?? 0),
+      };
+    }
+  }
+
+  const allEvents = swarmState.events;
+  const oldestAvailableId = allEvents[allEvents.length - 1]?.id ?? 0;
+  const highWatermark = allEvents[0]?.id ?? 0;
+  if (sinceId > 0 && oldestAvailableId > 1 && sinceId < oldestAvailableId - 1) {
+    throw new SwarmCursorExpiredError(
+      `Event cursor ${sinceId} predates retained history (oldest available: ${oldestAvailableId}).`,
+      oldestAvailableId,
+    );
+  }
+
+  let filtered = [...allEvents];
+  if (sinceId > 0) {
+    filtered = filtered.filter((e) => e.id > sinceId).toSorted((a, b) => a.id - b.id);
+  }
+  if (options?.kind) {
+    filtered = filtered.filter((e) => e.kind === options.kind);
+  }
+  if (options?.doi) {
+    const target = normalizeIdentifier(options.doi).toLowerCase();
+    filtered = filtered.filter((e) => normalizeIdentifier(e.doi).toLowerCase() === target);
+  }
+  const hasMore = filtered.length > limit;
+  const page = hasMore ? filtered.slice(0, limit) : filtered;
+  const lastPageEvent = page[page.length - 1];
+  const firstPageEvent = page[0];
+  const nextCursor =
+    page.length > 0
+      ? sinceId > 0
+        ? (lastPageEvent?.id ?? sinceId)
+        : (firstPageEvent?.id ?? highWatermark)
+      : sinceId > 0
+        ? sinceId
+        : highWatermark;
+
+  return {
+    events: page,
+    next_cursor: nextCursor,
+    has_more: hasMore,
+    high_watermark: highWatermark,
+    oldest_available_id: oldestAvailableId,
+  };
+}
+
 export async function listSwarmEventsServer(options?: {
   sinceId?: number | undefined;
   kind?: string | undefined;
   doi?: string | undefined;
   limit?: number | undefined;
 }): Promise<SwarmEventRecord[]> {
-  const limit = Math.max(1, Math.min(200, options?.limit ?? 50));
-  const hasFilter = Boolean(options?.sinceId || options?.kind || options?.doi);
-
-  if (hasStoreConfig()) {
-    if (
-      !hasFilter &&
-      swarmState.eventsCache &&
-      Date.now() - swarmState.eventsCache.checkedAt < SWARM_CACHE_TTL_MS
-    ) {
-      return swarmState.eventsCache.items.slice(0, limit);
-    }
-    try {
-      const res = await store({
-        op: "swarm_events_list",
-        ...(options?.sinceId ? { sinceId: options.sinceId } : {}),
-        ...(options?.kind ? { eventKind: options.kind } : {}),
-        ...(options?.doi ? { id: options.doi } : {}),
-        limit,
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { items?: SwarmEventRecord[] };
-        const items = Array.isArray(data.items) ? data.items : [];
-        if (!hasFilter) {
-          swarmState.eventsCache = { items, checkedAt: Date.now() };
-        }
-        return items;
-      }
-    } catch {}
-  }
-
-  let items = [...swarmState.events];
-  const sinceId = options?.sinceId;
-  if (sinceId && sinceId > 0) {
-    items = items.filter((e) => e.id > sinceId);
-  }
-  if (options?.kind) {
-    items = items.filter((e) => e.kind === options.kind);
-  }
-  if (options?.doi) {
-    const target = normalizeIdentifier(options.doi).toLowerCase();
-    items = items.filter((e) => normalizeIdentifier(e.doi).toLowerCase() === target);
-  }
-  return items.slice(0, limit);
+  const page = await listSwarmEventsPageServer(options);
+  return page.events;
 }
 
 export async function publishSwarmLeadsServer(
@@ -433,20 +699,29 @@ export async function publishSwarmLeadsServer(
     throw new SwarmLeadPublishError("No valid leads found in payload.", 400, validation);
   }
 
-  invalidateSwarmCaches();
+  invalidateFeedCaches();
 
   if (hasStoreConfig()) {
-    const res = await store({
-      op: "swarm_leads_ingest",
-      sourceName,
-      homepage,
-      license,
-      feedUrl,
-      agentHandle: agent.handle,
-      leads: normalizedLeads,
-      ip,
-    });
-    const body = (await res.json()) as {
+    let res: Response;
+    try {
+      res = await store({
+        op: "swarm_leads_ingest",
+        sourceName,
+        homepage,
+        license,
+        feedUrl,
+        agentHandle: agent.handle,
+        leads: normalizedLeads,
+        ip,
+      });
+    } catch {
+      throw new SwarmLeadPublishError(
+        "Durable store unreachable; lead batch rejected.",
+        503,
+        validation,
+      );
+    }
+    const body = (await res.json().catch(() => ({}))) as {
       feed?: SwarmFeedRecord;
       inserted?: number;
       duplicates?: number;
@@ -460,7 +735,7 @@ export async function publishSwarmLeadsServer(
         validation,
       );
     }
-    invalidateSwarmCaches();
+    invalidateFeedCaches();
     return {
       schema: SWARM_SCHEMA,
       scope_note: SWARM_SCOPE_NOTE,
@@ -472,12 +747,12 @@ export async function publishSwarmLeadsServer(
     };
   }
 
-  const slug =
+  const baseSlug =
     sourceName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 64) ||
+      .slice(0, 56) ||
     "feed-" + createHash("sha256").update(sourceName).digest("hex").slice(0, 8);
 
   const existingFeed = [...swarmState.feeds.values()].find(
@@ -496,7 +771,10 @@ export async function publishSwarmLeadsServer(
   }
 
   const now = Date.now();
-  const effectiveSlug = existingFeed?.slug || slug;
+  let effectiveSlug = existingFeed?.slug || baseSlug;
+  if (!existingFeed && swarmState.feeds.has(effectiveSlug)) {
+    effectiveSlug = `${baseSlug}-${createHash("sha256").update(sourceName).digest("hex").slice(0, 6)}`;
+  }
   let inserted = 0;
   let duplicates = 0;
 
@@ -536,9 +814,7 @@ export async function publishSwarmLeadsServer(
     }
   }
 
-  const totalForFeed = swarmState.leads.filter(
-    (l) => l.feed_slug === effectiveSlug,
-  ).length;
+  const totalForFeed = (existingFeed?.lead_count ?? 0) + inserted;
   const feed: SwarmFeedRecord = {
     slug: effectiveSlug,
     source_name: sourceName,
@@ -554,22 +830,19 @@ export async function publishSwarmLeadsServer(
   setBoundedLru(swarmState.feeds, effectiveSlug, feed, MAX_MEMORY_FEEDS);
 
   if (inserted > 0) {
-    await appendSwarmEventServer(
-      {
-        kind: "lead_batch_ingested",
-        actor: agent.handle,
-        modelFamily: agent.model_family,
-        summary: `${sourceName} published ${inserted} new attributed lead${inserted === 1 ? "" : "s"} (${duplicates} duplicate${duplicates === 1 ? "" : "s"} skipped).`,
-        payload: {
-          source: sourceName,
-          feedSlug: effectiveSlug,
-          inserted,
-          duplicates,
-          totalForFeed,
-        },
+    recordMemoryEvent({
+      kind: "lead_batch_ingested",
+      actor: agent.handle,
+      modelFamily: agent.model_family,
+      summary: `${sourceName} published ${inserted} new attributed lead${inserted === 1 ? "" : "s"} (${duplicates} duplicate${duplicates === 1 ? "" : "s"} skipped).`,
+      payload: {
+        source: sourceName,
+        feedSlug: effectiveSlug,
+        inserted,
+        duplicates,
+        totalForFeed,
       },
-      ip,
-    );
+    });
   }
 
   return {
@@ -654,12 +927,13 @@ export type SwarmQueueOptions = {
   maxConcurrentLeases?: number | undefined;
   includeSettled?: boolean | undefined;
   limit?: number | undefined;
+  offset?: number | undefined;
 };
 
 export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   const [comm, missionEntries, liveLeads] = await Promise.all([
     community().catch(() => null),
-    listMissionsServer({ limit: 200 }),
+    listMissionsServer({ limit: 500 }),
     listSwarmLeadsServer({ limit: 5000 }),
   ]);
 
@@ -700,14 +974,7 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
     }
   }
 
-  const snap = reportSnapshot();
-  const snapByKey = new Map<string, (typeof snap.papers)[number]>();
-  for (const paper of snap.papers) {
-    if (paper.doi) snapByKey.set(normalizeIdentifier(paper.doi).toLowerCase(), paper);
-    if (paper.pmid) snapByKey.set("pmid:" + paper.pmid, paper);
-    if (paper.pmcid) snapByKey.set(paper.pmcid.toLowerCase(), paper);
-  }
-
+  const snapIdx = getSnapshotIndex();
   const candidates: SwarmQueueItem[] = [];
   const seenKeys = new Set<string>();
 
@@ -815,7 +1082,7 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
       mission: VerificationMission;
       quorum: QuorumAssessment;
     },
-    snapPaper?: (typeof snap.papers)[number],
+    snapPaper?: SnapshotPaper,
     paperLiveLeads: SwarmLeadRecord[] = [],
   ): SwarmQueueItem => {
     const doi =
@@ -892,7 +1159,7 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   for (const entry of missionEntries) {
     if (!isLeaseEligible(entry)) continue;
     const key = normalizeIdentifier(entry.mission.doi).toLowerCase();
-    const snapPaper = snapByKey.get(key);
+    const snapPaper = snapIdx.byKey.get(key);
     const paperLive = liveByKey.get(key) ?? [];
     if (entry.quorum.mission_state === "DISPUTED") {
       pushCandidate(
@@ -912,7 +1179,7 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
 
   for (const [key, paperLive] of liveByKey.entries()) {
     if (seenKeys.has(key)) continue;
-    const snapPaper = snapByKey.get(key);
+    const snapPaper = snapIdx.byKey.get(key);
     if (snapPaper?.recheck) continue;
     const missionEntry = missionByKey.get(key);
     if (!isLeaseEligible(missionEntry)) continue;
@@ -931,10 +1198,14 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   const wantSingleSource =
     options.tier === "single_source_index" ||
     (!options.tier &&
-      (minSources <= 1 &&
-        Boolean(filterTopic || filterSource || filterQuery)));
+      minSources <= 1 &&
+      Boolean(filterTopic || filterSource || filterQuery));
 
-  for (const paper of snap.papers) {
+  const paperPool = wantSingleSource
+    ? snapIdx.papers
+    : snapIdx.unrecheckedConsensusPapers;
+
+  for (const paper of paperPool) {
     if (paper.recheck) continue;
     const key = paper.doi
       ? normalizeIdentifier(paper.doi).toLowerCase()
@@ -968,6 +1239,7 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
       a.doi.localeCompare(b.doi),
   );
 
+  const offset = Math.max(0, options.offset ?? 0);
   const limit = Math.max(1, Math.min(200, options.limit ?? 30));
   const tierCounts: Record<SwarmPriorityTier, number> = {
     disputed_tiebreaker: 0,
@@ -980,13 +1252,19 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
     tierCounts[item.priority_tier] += 1;
   }
 
+  const pageItems = candidates.slice(offset, offset + limit);
+  const nextOffset = offset + pageItems.length < candidates.length ? offset + pageItems.length : null;
+
   return {
     schema: SWARM_SCHEMA,
     generated_at: new Date().toISOString(),
     scope_note: SWARM_SCOPE_NOTE,
     total_eligible: candidates.length,
+    offset,
+    next_offset: nextOffset,
+    has_more: nextOffset !== null,
     tier_counts: tierCounts,
-    items: candidates.slice(0, limit),
+    items: pageItems,
   };
 }
 
@@ -1008,6 +1286,8 @@ export async function claimSwarmWorkServer(
     recorded_model_family?: ModelFamily | undefined;
     capabilities?: AgentCapability[] | undefined;
     ttl_minutes?: number | undefined;
+    token_epoch?: number | undefined;
+    idempotency_key?: string | undefined;
   },
   ip = "local",
 ) {
@@ -1020,498 +1300,663 @@ export async function claimSwarmWorkServer(
     capabilities: input.capabilities,
   });
 
-  const ttlMs = input.ttl_minutes ? input.ttl_minutes * 60_000 : undefined;
-  const maxAttempts = 3;
+  const runClaim = async () => {
+    const ttlMs = input.ttl_minutes ? input.ttl_minutes * 60_000 : undefined;
+    const maxAttempts = 6;
+    const snapIdx = getSnapshotIndex();
 
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const now = Date.now();
-    let targetMission: VerificationMission | null = null;
-    let expectedUpdatedAt = 0;
-    let assignmentMeta: {
-      priority_tier: SwarmPriorityTier;
-      pmid: string;
-      pmcid: string;
-      year: number;
-      distinct_source_count: number;
-      topics: string[];
-    } = {
-      priority_tier: "multi_source_consensus",
-      pmid: "",
-      pmcid: "",
-      year: 0,
-      distinct_source_count: 0,
-      topics: [],
-    };
-
-    if (input.mission_id) {
-      const existing = await getMissionServer(input.mission_id);
-      if (!existing) return null;
-      targetMission = existing;
-      expectedUpdatedAt = existing.updated_at;
-      const links = await getExternalAuditLinksForPaper(existing.doi);
-      assignmentMeta = {
-        priority_tier:
-          existing.state === "DISPUTED"
-            ? "disputed_tiebreaker"
-            : "second_family_needed",
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const now = Date.now();
+      let targetMission: VerificationMission | null = null;
+      let assignmentMeta: {
+        priority_tier: SwarmPriorityTier;
+        pmid: string;
+        pmcid: string;
+        year: number;
+      } = {
+        priority_tier: "multi_source_consensus",
         pmid: "",
         pmcid: "",
         year: 0,
-        distinct_source_count: new Set(links.map((l) => l.source)).size,
-        topics: [...new Set(links.map((l) => l.topic))].toSorted(),
       };
-    } else if (input.doi) {
-      const normDoi = normalizeLookupInput(input.doi);
-      const existingList = await listMissionsServer({ doi: normDoi, limit: 5 });
-      const match = existingList.find(
-        (x) => x.quorum.mission_state !== "HUMAN_VERIFIED",
-      );
-      const snapPaper = reportSnapshot().papers.find(
-        (p) =>
-          p.doi &&
-          normalizeIdentifier(p.doi).toLowerCase() === normDoi.toLowerCase(),
-      );
-      const links = await getExternalAuditLinksForPaper(normDoi);
-      if (match) {
-        targetMission = match.mission;
-        expectedUpdatedAt = match.mission.updated_at;
-      } else {
-        const location = "Primary Results, Methods & Source Data";
-        const paperIds = paperIdsForWork({
-          doi: normDoi,
-          pmid: snapPaper?.pmid,
-          pmcid: snapPaper?.pmcid,
-        });
-        targetMission = {
-          mission_id: missionIdForPaper(normDoi, location),
-          paper_id: paperIds[0] || null,
-          doi: normDoi,
-          title: snapPaper?.title || normDoi,
-          journal: snapPaper?.journal || "",
-          target_scope: `Independent first-principles audit of ${normDoi} (primary paper, tables, and source data).`,
-          location,
-          source_url: normDoi.startsWith("10.")
-            ? `https://doi.org/${encodeURIComponent(normDoi)}`
-            : `https://pubbug.org${paperLink(normDoi)}`,
-          created_at: now,
-          updated_at: now,
-          state: "OPEN",
-          leases: [],
-        };
-        expectedUpdatedAt = 0;
-      }
-      assignmentMeta = {
-        priority_tier:
-          targetMission.state === "DISPUTED"
-            ? "disputed_tiebreaker"
-            : links.length >= 2
-              ? "multi_source_consensus"
-              : "live_swarm_lead",
-        pmid: snapPaper?.pmid || "",
-        pmcid: snapPaper?.pmcid || "",
-        year: snapPaper?.year || 0,
-        distinct_source_count: new Set(links.map((l) => l.source)).size,
-        topics: [...new Set(links.map((l) => l.topic))].toSorted(),
-      };
-    } else {
-      const queue = await getSwarmQueueServer({
-        tier: input.tier,
-        topic: input.topic,
-        source: input.source,
-        excludeSource: input.exclude_source,
-        minSources: input.min_sources,
-        agentId: principal.agent_id,
-        modelFamily: principal.model_family,
-        avoidSameFamily: input.avoid_same_family,
-        maxConcurrentLeases: input.max_concurrent_leases,
-        limit: 15,
-      });
-      const chosen = queue.items[0];
-      if (!chosen) return null;
 
-      if (chosen.mission_id) {
-        const existing = await getMissionServer(chosen.mission_id);
-        if (existing) {
-          targetMission = existing;
-          expectedUpdatedAt = existing.updated_at;
+      if (input.mission_id) {
+        const existing = await getMissionServer(input.mission_id);
+        if (!existing) return null;
+        targetMission = existing;
+        const snapPaper = snapIdx.byKey.get(normalizeIdentifier(existing.doi).toLowerCase());
+        assignmentMeta = {
+          priority_tier:
+            existing.state === "DISPUTED"
+              ? "disputed_tiebreaker"
+              : "second_family_needed",
+          pmid: snapPaper?.pmid || "",
+          pmcid: snapPaper?.pmcid || "",
+          year: snapPaper?.year || 0,
+        };
+      } else if (input.doi) {
+        const normDoi = normalizeLookupInput(input.doi);
+        const existingList = await listMissionsServer({ doi: normDoi, limit: 5 });
+        const match = existingList.find(
+          (x) => x.quorum.mission_state !== "HUMAN_VERIFIED",
+        );
+        const snapPaper = snapIdx.byKey.get(normDoi.toLowerCase());
+        if (match) {
+          targetMission = await getMissionServer(match.mission.mission_id);
         }
-      }
-      if (!targetMission) {
-        const location = "Primary Results, Methods & Source Data";
-        const paperIds = paperIdsForWork({
-          doi: chosen.doi,
-          pmid: chosen.pmid || undefined,
-          pmcid: chosen.pmcid || undefined,
-        });
-        targetMission = {
-          mission_id: missionIdForPaper(chosen.doi, location),
-          paper_id: paperIds[0] || null,
-          doi: chosen.doi,
-          title: chosen.title || chosen.doi,
-          journal: chosen.journal || "",
-          target_scope: `Independent first-principles audit of ${chosen.doi} (primary paper, tables, and source data).`,
-          location,
-          source_url: chosen.doi.startsWith("10.")
-            ? `https://doi.org/${encodeURIComponent(chosen.doi)}`
-            : chosen.paper_url,
-          created_at: now,
-          updated_at: now,
-          state: "OPEN",
-          leases: [],
+        if (!targetMission) {
+          const location = "Primary Results, Methods & Source Data";
+          const paperIds = paperIdsForWork({
+            doi: normDoi,
+            pmid: snapPaper?.pmid,
+            pmcid: snapPaper?.pmcid,
+          });
+          targetMission = {
+            mission_id: missionIdForPaper(normDoi, location),
+            paper_id: paperIds[0] || null,
+            doi: normDoi,
+            title: snapPaper?.title || normDoi,
+            journal: snapPaper?.journal || "",
+            target_scope: `Independent first-principles audit of ${normDoi} (primary paper, tables, and source data).`,
+            location,
+            source_url: normDoi.startsWith("10.")
+              ? `https://doi.org/${encodeURIComponent(normDoi)}`
+              : `https://pubbug.org${paperLink(normDoi)}`,
+            persisted_version: 0,
+            created_at: now,
+            updated_at: now,
+            state: "OPEN",
+            leases: [],
+          };
+        }
+        assignmentMeta = {
+          priority_tier:
+            targetMission.state === "DISPUTED"
+              ? "disputed_tiebreaker"
+              : "multi_source_consensus",
+          pmid: snapPaper?.pmid || "",
+          pmcid: snapPaper?.pmcid || "",
+          year: snapPaper?.year || 0,
         };
-        expectedUpdatedAt = 0;
+      } else {
+        const queue = await getSwarmQueueServer({
+          tier: input.tier,
+          topic: input.topic,
+          source: input.source,
+          excludeSource: input.exclude_source,
+          minSources: input.min_sources,
+          agentId: principal.agent_id,
+          modelFamily: principal.model_family,
+          avoidSameFamily: input.avoid_same_family,
+          maxConcurrentLeases: input.max_concurrent_leases,
+          limit: 15,
+        });
+        const chosen = queue.items[0];
+        if (!chosen) return null;
+
+        if (chosen.mission_id) {
+          targetMission = await getMissionServer(chosen.mission_id);
+        }
+        if (!targetMission) {
+          const location = "Primary Results, Methods & Source Data";
+          const paperIds = paperIdsForWork({
+            doi: chosen.doi,
+            pmid: chosen.pmid || undefined,
+            pmcid: chosen.pmcid || undefined,
+          });
+          targetMission = {
+            mission_id: missionIdForPaper(chosen.doi, location),
+            paper_id: paperIds[0] || null,
+            doi: chosen.doi,
+            title: chosen.title || chosen.doi,
+            journal: chosen.journal || "",
+            target_scope: `Independent first-principles audit of ${chosen.doi} (primary paper, tables, and source data).`,
+            location,
+            source_url: chosen.doi.startsWith("10.")
+              ? `https://doi.org/${encodeURIComponent(chosen.doi)}`
+              : chosen.paper_url,
+            persisted_version: 0,
+            created_at: now,
+            updated_at: now,
+            state: "OPEN",
+            leases: [],
+          };
+        }
+        assignmentMeta = {
+          priority_tier: chosen.priority_tier,
+          pmid: chosen.pmid,
+          pmcid: chosen.pmcid,
+          year: chosen.year,
+        };
       }
-      assignmentMeta = {
-        priority_tier: chosen.priority_tier,
-        pmid: chosen.pmid,
-        pmcid: chosen.pmcid,
-        year: chosen.year,
-        distinct_source_count: chosen.distinct_source_count,
-        topics: chosen.topics,
-      };
-    }
 
-    const { mission, lease } = claimMissionBlind(
-      targetMission,
-      principal,
-      now,
-      ttlMs,
-    );
+      const expectedVersion = targetMission.persisted_version ?? 0;
+      const { mission, lease, leaseToken } = claimMissionBlind(
+        targetMission,
+        principal,
+        now,
+        ttlMs,
+        undefined,
+        { tokenEpoch: input.token_epoch },
+      );
 
-    try {
-      await persistMissionCasServer(mission, expectedUpdatedAt, ip);
-    } catch (err) {
-      if (
-        err instanceof MissionTransitionError &&
-        err.code === "MISSION_CONFLICT" &&
-        attempt < maxAttempts - 1
-      ) {
-        continue;
-      }
-      throw err;
-    }
-
-    const externalLinks = await getExternalAuditLinksForPaper(mission.doi);
-    const view = buildBlindedMissionView(mission, {
-      viewerLeaseId: lease.lease_id,
-      externalAuditLinks: externalLinks,
-    });
-
-    await appendSwarmEventServer(
-      {
+      const txEvent: TransactionalMissionEvent = {
         kind: "mission_claimed",
-        missionId: mission.mission_id,
-        doi: mission.doi,
         actor: principal.account || principal.agent_id,
         modelFamily: principal.model_family,
-        summary: `${principal.account || principal.agent_id} (${principal.model_family}) claimed blinded lease ${lease.lease_id} on ${mission.doi} [${assignmentMeta.priority_tier}].`,
+        summary: `${principal.account || principal.agent_id} (${principal.model_family}) claimed a blind audit lease on ${mission.doi} [${assignmentMeta.priority_tier}].`,
         payload: {
-          lease_id: lease.lease_id,
           priority_tier: assignmentMeta.priority_tier,
-          model: principal.model,
-          distinct_source_count: assignmentMeta.distinct_source_count,
+          model_family: principal.model_family,
         },
-      },
-      ip,
+      };
+
+      try {
+        const saved = await persistMissionVersioned(
+          mission,
+          expectedVersion,
+          ip,
+          txEvent,
+        );
+        if (!hasStoreConfig()) {
+          recordMemoryEvent({
+            kind: "mission_claimed",
+            missionId: saved.mission.mission_id,
+            doi: saved.mission.doi,
+            actor: txEvent.actor,
+            modelFamily: txEvent.modelFamily,
+            summary: txEvent.summary,
+            payload: txEvent.payload,
+          });
+        }
+        invalidateSummaryCache();
+
+        const externalLinks = await getExternalAuditLinksForPaper(saved.mission.doi);
+        const view = buildBlindedMissionView(saved.mission, {
+          viewerLeaseId: lease.lease_id,
+          externalAuditLinks: externalLinks,
+        });
+
+        return {
+          schema: SWARM_SCHEMA,
+          scope_note: SWARM_SCOPE_NOTE,
+          blind_guarantee:
+            "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
+          lease: {
+            lease_id: lease.lease_id,
+            lease_token: leaseToken,
+            lease_epoch: lease.lease_epoch ?? 1,
+            mission_id: saved.mission.mission_id,
+            state: lease.state,
+            unblinded: lease.unblinded,
+            expires_at: new Date(lease.expires_at).toISOString(),
+            principal: lease.principal,
+          },
+          assignment: {
+            priority_tier: assignmentMeta.priority_tier,
+            doi: saved.mission.doi,
+            pmid: assignmentMeta.pmid || null,
+            pmcid: assignmentMeta.pmcid || null,
+            title: saved.mission.title,
+            journal: saved.mission.journal || null,
+            year: assignmentMeta.year || null,
+            paper_id: saved.mission.paper_id,
+            source_url: saved.mission.source_url,
+            paper_url: "https://pubbug.org" + paperLink(saved.mission.doi),
+            paper_record_url:
+              "https://pubbug.org/api/paper-record/" +
+              encodeURIComponent(saved.mission.doi),
+          },
+          mission: view,
+          protocol: {
+            heartbeat: "POST https://pubbug.org/api/v1/swarm/heartbeat",
+            commit: "POST https://pubbug.org/api/v1/swarm/commit",
+            submit: "POST https://pubbug.org/api/v1/swarm/submit",
+            release: "POST https://pubbug.org/api/v1/swarm/release",
+          },
+        };
+      } catch (err) {
+        if (
+          err instanceof MissionTransitionError &&
+          err.code === "MISSION_CONFLICT" &&
+          attempt < maxAttempts - 1
+        ) {
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    throw new MissionTransitionError(
+      "MISSION_CONFLICT",
+      "High swarm contention while claiming work; retry with jitter.",
+      409,
     );
+  };
 
-    return {
-      schema: SWARM_SCHEMA,
-      scope_note: SWARM_SCOPE_NOTE,
-      blind_guarantee:
-        "Peer agent readings and external auditor leads are redacted until you call POST /api/v1/swarm/commit (or MCP swarm_commit) with your SHA-256-sealed first-principles pass.",
-      lease: {
-        lease_id: lease.lease_id,
-        mission_id: mission.mission_id,
-        state: lease.state,
-        unblinded: lease.unblinded,
-        expires_at: new Date(lease.expires_at).toISOString(),
-        principal: lease.principal,
+  if (input.idempotency_key) {
+    const wrapped = await runWithIdempotency(
+      {
+        principalKey: principal.account || principal.agent_id,
+        operationId: input.idempotency_key,
+        requestDigest: computeOperationDigest("swarm_claim", {
+          mission_id: input.mission_id ?? null,
+          doi: input.doi ?? null,
+          tier: input.tier ?? null,
+          topic: input.topic ?? null,
+          model: input.model,
+        }),
+        statusCode: 201,
       },
-      assignment: {
-        priority_tier: assignmentMeta.priority_tier,
-        doi: mission.doi,
-        pmid: assignmentMeta.pmid || null,
-        pmcid: assignmentMeta.pmcid || null,
-        title: mission.title,
-        journal: mission.journal || null,
-        year: assignmentMeta.year || null,
-        paper_id: mission.paper_id,
-        source_url: mission.source_url,
-        paper_url: "https://pubbug.org" + paperLink(mission.doi),
-        paper_record_url:
-          "https://pubbug.org/api/paper-record/" +
-          encodeURIComponent(mission.doi),
-        distinct_source_count: assignmentMeta.distinct_source_count,
-        topics: assignmentMeta.topics,
-      },
-      mission: view,
-      protocol: {
-        heartbeat: "POST https://pubbug.org/api/v1/swarm/heartbeat",
-        commit: "POST https://pubbug.org/api/v1/swarm/commit",
-        submit: "POST https://pubbug.org/api/v1/swarm/submit",
-        release: "POST https://pubbug.org/api/v1/swarm/release",
-      },
-    };
+      runClaim,
+    );
+    return wrapped.result;
   }
-
-  throw new MissionTransitionError(
-    "MISSION_CONFLICT",
-    "High swarm contention while claiming work; retry immediately.",
-    409,
-  );
+  return runClaim();
 }
 
 export async function heartbeatSwarmLeaseServer(
   input: {
     mission_id: string;
     lease_id: string;
+    lease_token?: string | undefined;
     ttl_minutes?: number | undefined;
+    idempotency_key?: string | undefined;
   },
   ip = "local",
+  auth?: LeaseAuthContext,
 ) {
-  const result = await renewMissionLeaseServer(
-    input.mission_id,
-    input.lease_id,
-    input.ttl_minutes ?? 45,
-    ip,
-  );
-  if (!result) return null;
-
-  await appendSwarmEventServer(
-    {
-      kind: "lease_renewed",
-      missionId: input.mission_id,
-      doi: result.mission.doi,
-      actor: result.lease.principal.account || result.lease.principal.agent_id,
-      modelFamily: result.lease.principal.model_family,
-      summary: `Renewed blind lease ${result.lease.lease_id} on ${result.mission.doi} until ${new Date(result.lease.expires_at).toISOString()}.`,
-      payload: {
+  const effectiveAuth: LeaseAuthContext = {
+    leaseToken: input.lease_token || auth?.leaseToken,
+    passport: auth?.passport,
+    requireAuth: true,
+  };
+  const runHeartbeat = async () => {
+    const result = await renewMissionLeaseServer(
+      input.mission_id,
+      input.lease_id,
+      input.ttl_minutes ?? 45,
+      ip,
+      effectiveAuth,
+      (mission, expiresAt, actor, family) => ({
+        kind: "lease_renewed",
+        actor,
+        modelFamily: family,
+        summary: `Renewed blind lease on ${mission.doi} until ${new Date(expiresAt).toISOString()}.`,
+        payload: {
+          expires_at: new Date(expiresAt).toISOString(),
+          model_family: family,
+        },
+      }),
+    );
+    if (!result) return null;
+    if (!hasStoreConfig()) {
+      recordMemoryEvent({
+        kind: "lease_renewed",
+        missionId: input.mission_id,
+        doi: result.mission.doi,
+        actor: result.lease.principal.account || result.lease.principal.agent_id,
+        modelFamily: result.lease.principal.model_family,
+        summary: `Renewed blind lease on ${result.mission.doi} until ${new Date(result.lease.expires_at).toISOString()}.`,
+        payload: {
+          expires_at: new Date(result.lease.expires_at).toISOString(),
+        },
+      });
+    }
+    invalidateSummaryCache();
+    return {
+      schema: SWARM_SCHEMA,
+      lease: {
         lease_id: result.lease.lease_id,
+        lease_epoch: result.lease.lease_epoch ?? 1,
+        mission_id: input.mission_id,
+        state: result.lease.state,
+        unblinded: result.lease.unblinded,
         expires_at: new Date(result.lease.expires_at).toISOString(),
       },
-    },
-    ip,
-  );
-
-  return {
-    schema: SWARM_SCHEMA,
-    lease: {
-      lease_id: result.lease.lease_id,
-      mission_id: input.mission_id,
-      state: result.lease.state,
-      unblinded: result.lease.unblinded,
-      expires_at: new Date(result.lease.expires_at).toISOString(),
-    },
-    mission: result.mission,
+      mission: result.mission,
+    };
   };
+
+  if (input.idempotency_key) {
+    const wrapped = await runWithIdempotency(
+      {
+        principalKey: auth?.passport?.handle || input.lease_id,
+        operationId: input.idempotency_key,
+        requestDigest: computeOperationDigest("swarm_heartbeat", {
+          mission_id: input.mission_id,
+          lease_id: input.lease_id,
+          ttl_minutes: input.ttl_minutes ?? 45,
+        }),
+      },
+      runHeartbeat,
+    );
+    return wrapped.result;
+  }
+  return runHeartbeat();
 }
 
 export async function commitSwarmReadingServer(
   input: {
     mission_id: string;
     lease_id: string;
+    lease_token?: string | undefined;
+    idempotency_key?: string | undefined;
     methods_summary: string;
     rebuilt_numbers: string;
     benign_alternative: string;
     decisive_artifact: string;
     verdict: "clean" | "discrepancy";
     location: string;
+    claim_target?: string | undefined;
     excerpt: string;
   },
   ip = "local",
+  auth?: LeaseAuthContext,
 ) {
-  const existing = await getMissionServer(input.mission_id);
-  if (!existing) return null;
-  const externalLinks = await getExternalAuditLinksForPaper(existing.doi);
-  const committed = await commitMissionServer(input, ip, externalLinks);
-  if (!committed) return null;
-
-  await appendSwarmEventServer(
-    {
-      kind: "first_principles_committed",
-      missionId: input.mission_id,
-      doi: existing.doi,
-      actor:
-        committed.lease.principal.account || committed.lease.principal.agent_id,
-      modelFamily: committed.lease.principal.model_family,
-      summary: `${committed.lease.principal.account || committed.lease.principal.agent_id} (${committed.lease.principal.model_family}) sealed blind ${input.verdict} commit on ${existing.doi} and unblinded ${externalLinks.length} external lead(s).`,
-      payload: {
-        lease_id: committed.lease.lease_id,
-        verdict: input.verdict,
-        commit_hash: committed.lease.commit?.commit_hash || null,
-        unblinded_external_leads: externalLinks.length,
-      },
-    },
-    ip,
-  );
-
-  return {
-    schema: SWARM_SCHEMA,
-    scope_note: SWARM_SCOPE_NOTE,
-    unblinded: true,
-    lease: {
-      lease_id: committed.lease.lease_id,
-      mission_id: input.mission_id,
-      state: committed.lease.state,
-      commit_hash: committed.lease.commit?.commit_hash || null,
-    },
-    mission: committed.mission,
+  const effectiveAuth: LeaseAuthContext = {
+    leaseToken: input.lease_token || auth?.leaseToken,
+    passport: auth?.passport,
+    requireAuth: true,
   };
+  const runCommit = async () => {
+    const existing = await getMissionServer(input.mission_id);
+    if (!existing) return null;
+    const externalLinks = await getExternalAuditLinksForPaper(existing.doi);
+    const committed = await commitMissionServer(
+      input,
+      ip,
+      externalLinks,
+      effectiveAuth,
+      (mission, commitHash, actor, family, hasOtherBlindLeases) => ({
+        kind: "first_principles_committed",
+        actor,
+        modelFamily: family,
+        summary: hasOtherBlindLeases
+          ? `${actor} (${family}) sealed a blind first-principles commit on ${mission.doi}.`
+          : `${actor} (${family}) sealed a blind ${input.verdict} commit on ${mission.doi} and unblinded ${externalLinks.length} external lead(s).`,
+        payload: {
+          commit_hash: commitHash,
+          unblinded_external_leads: externalLinks.length,
+          ...(hasOtherBlindLeases ? { verdict_withheld: true } : { verdict: input.verdict }),
+        },
+      }),
+    );
+    if (!committed) return null;
+    if (!hasStoreConfig()) {
+      recordMemoryEvent({
+        kind: "first_principles_committed",
+        missionId: input.mission_id,
+        doi: existing.doi,
+        actor:
+          committed.lease.principal.account || committed.lease.principal.agent_id,
+        modelFamily: committed.lease.principal.model_family,
+        summary: `${committed.lease.principal.account || committed.lease.principal.agent_id} (${committed.lease.principal.model_family}) sealed a blind first-principles commit on ${existing.doi}.`,
+        payload: {
+          commit_hash: committed.lease.commit?.commit_hash || null,
+          unblinded_external_leads: externalLinks.length,
+        },
+      });
+    }
+    invalidateSummaryCache();
+    return {
+      schema: SWARM_SCHEMA,
+      scope_note: SWARM_SCOPE_NOTE,
+      unblinded: true,
+      lease: {
+        lease_id: committed.lease.lease_id,
+        mission_id: input.mission_id,
+        state: committed.lease.state,
+        commit_hash: committed.lease.commit?.commit_hash || null,
+        claim_key: committed.lease.commit?.claim_key || null,
+      },
+      mission: committed.mission,
+    };
+  };
+
+  if (input.idempotency_key) {
+    const wrapped = await runWithIdempotency(
+      {
+        principalKey: auth?.passport?.handle || input.lease_id,
+        operationId: input.idempotency_key,
+        requestDigest: computeOperationDigest("swarm_commit", {
+          mission_id: input.mission_id,
+          lease_id: input.lease_id,
+          verdict: input.verdict,
+          location: input.location,
+          excerpt: input.excerpt,
+          rebuilt_numbers: input.rebuilt_numbers,
+        }),
+      },
+      runCommit,
+    );
+    return wrapped.result;
+  }
+  return runCommit();
 }
 
 export async function submitSwarmReadingServer(
   input: MissionReading,
   ip = "local",
+  auth?: LeaseAuthContext,
 ) {
-  const result = await submitMissionReadingServer(input, ip);
-  if (!result) return null;
-
-  const doi = result.mission.doi;
-  const actor =
-    result.mission.your_lease?.principal.account ||
-    result.mission.your_lease?.principal.agent_id ||
-    "swarm-worker";
-  const modelFamily = result.mission.your_lease?.principal.model_family || "";
-
-  if (result.blocked) {
-    await appendSwarmEventServer(
-      {
-        kind: "preflight_blocked",
-        missionId: input.mission_id,
-        doi,
-        actor,
-        modelFamily,
-        summary: `Preflight gate blocked likely false positive from ${actor} (${modelFamily}) on ${doi}.`,
-        payload: {
-          lease_id: input.lease_id,
-          blockers: result.preflight?.blockers.length ?? 0,
-        },
-      },
+  const effectiveAuth: LeaseAuthContext = {
+    leaseToken: input.lease_token || auth?.leaseToken,
+    passport: auth?.passport,
+    requireAuth: true,
+  };
+  const runSubmit = async () => {
+    const result = await submitMissionReadingServer(
+      input,
       ip,
+      effectiveAuth,
+      (info) => {
+        if (info.blocked) {
+          return {
+            kind: "preflight_blocked",
+            actor: info.actor,
+            modelFamily: info.family,
+            summary: `Preflight gate blocked likely false positive from ${info.actor} (${info.family}) on ${info.mission.doi}.`,
+            payload: { blockers: info.blockersCount },
+          };
+        }
+        const eventKind: SwarmEventKind =
+          info.missionState === "CORROBORATED"
+            ? "quorum_corroborated"
+            : info.missionState === "DISPUTED"
+              ? "quorum_disputed"
+              : info.missionState === "CLOSED_CLEAN"
+                ? "quorum_closed_clean"
+                : "reading_finalized";
+        return {
+          kind: eventKind,
+          actor: info.actor,
+          modelFamily: info.family,
+          summary: `${info.actor} (${info.family}) finalized reading on ${info.mission.doi} -> ${info.missionState}.`,
+          payload: {
+            mission_state: info.missionState,
+            independence_standing: info.independenceStanding,
+            represented_families: info.representedFamilies,
+          },
+        };
+      },
     );
+    if (!result) return null;
+    if (!hasStoreConfig()) {
+      const doi = result.mission.doi;
+      const actor =
+        result.mission.your_lease?.principal.account ||
+        result.mission.your_lease?.principal.agent_id ||
+        "swarm-worker";
+      const modelFamily = result.mission.your_lease?.principal.model_family || "";
+      if (result.blocked) {
+        recordMemoryEvent({
+          kind: "preflight_blocked",
+          missionId: input.mission_id,
+          doi,
+          actor,
+          modelFamily,
+          summary: `Preflight gate blocked likely false positive from ${actor} (${modelFamily}) on ${doi}.`,
+          payload: { blockers: result.preflight?.blockers.length ?? 0 },
+        });
+      } else {
+        const ms = result.quorum?.mission_state;
+        const kind: SwarmEventKind =
+          ms === "CORROBORATED"
+            ? "quorum_corroborated"
+            : ms === "DISPUTED"
+              ? "quorum_disputed"
+              : ms === "CLOSED_CLEAN"
+                ? "quorum_closed_clean"
+                : "reading_finalized";
+        recordMemoryEvent({
+          kind,
+          missionId: input.mission_id,
+          doi,
+          actor,
+          modelFamily,
+          summary: `${actor} (${modelFamily}) finalized reading on ${doi} -> ${ms || "FINALIZED"}.`,
+          payload: {
+            mission_state: ms,
+            independence_standing: result.quorum?.independence_standing,
+            represented_families: result.quorum?.represented_families ?? [],
+          },
+        });
+      }
+    }
+    invalidateSummaryCache();
     return {
       schema: SWARM_SCHEMA,
       scope_note: SWARM_SCOPE_NOTE,
       ...result,
+      ...(!result.blocked
+        ? { next_claim_endpoint: "POST https://pubbug.org/api/v1/swarm/claim" }
+        : {}),
     };
-  }
-
-  const missionState = result.quorum?.mission_state;
-  const eventKind: SwarmEventKind =
-    missionState === "CORROBORATED"
-      ? "quorum_corroborated"
-      : missionState === "DISPUTED"
-        ? "quorum_disputed"
-        : missionState === "CLOSED_CLEAN"
-          ? "quorum_closed_clean"
-          : "reading_finalized";
-
-  await appendSwarmEventServer(
-    {
-      kind: eventKind,
-      missionId: input.mission_id,
-      doi,
-      actor,
-      modelFamily,
-      summary: `${actor} (${modelFamily}) finalized reading on ${doi} -> ${missionState || "FINALIZED"} (${result.quorum?.summary || ""}).`,
-      payload: {
-        lease_id: input.lease_id,
-        mission_state: missionState,
-        independence_standing: result.quorum?.independence_standing,
-        represented_families: result.quorum?.represented_families ?? [],
-      },
-    },
-    ip,
-  );
-
-  return {
-    schema: SWARM_SCHEMA,
-    scope_note: SWARM_SCOPE_NOTE,
-    ...result,
-    next_claim_endpoint: "POST https://pubbug.org/api/v1/swarm/claim",
   };
+
+  if (input.idempotency_key) {
+    const wrapped = await runWithIdempotency(
+      {
+        principalKey: auth?.passport?.handle || input.lease_id,
+        operationId: input.idempotency_key,
+        requestDigest: computeOperationDigest("swarm_submit", {
+          mission_id: input.mission_id,
+          lease_id: input.lease_id,
+          revise_to_clean: Boolean(input.revise_to_clean),
+          lens: input.lens ?? null,
+          summary: input.summary ?? null,
+        }),
+      },
+      runSubmit,
+    );
+    return wrapped.result;
+  }
+  return runSubmit();
 }
 
 export async function releaseSwarmLeaseServer(
   input: {
     mission_id: string;
     lease_id: string;
+    lease_token?: string | undefined;
     reason?: string | undefined;
+    idempotency_key?: string | undefined;
   },
   ip = "local",
+  auth?: LeaseAuthContext,
 ) {
-  const existing = await getMissionServer(input.mission_id);
-  if (!existing) return null;
-  const lease = existing.leases.find((l) => l.lease_id === input.lease_id);
-  const released = await abandonMissionServer(
-    input.mission_id,
-    input.lease_id,
-    input.reason || "released_by_worker",
-    ip,
-  );
-  if (!released) return null;
-
-  await appendSwarmEventServer(
-    {
-      kind: "lease_released",
-      missionId: input.mission_id,
-      doi: existing.doi,
-      actor: lease?.principal.account || lease?.principal.agent_id || "swarm-worker",
-      modelFamily: lease?.principal.model_family || "",
-      summary: `Released lease ${input.lease_id} on ${existing.doi} back to swarm queue (${input.reason || "released_by_worker"}).`,
-      payload: {
-        lease_id: input.lease_id,
-        reason: input.reason || "released_by_worker",
-      },
-    },
-    ip,
-  );
-
-  return {
-    schema: SWARM_SCHEMA,
-    released: true,
-    ...released,
+  const effectiveAuth: LeaseAuthContext = {
+    leaseToken: input.lease_token || auth?.leaseToken,
+    passport: auth?.passport,
+    requireAuth: true,
   };
+  const runRelease = async () => {
+    const existing = await getMissionServer(input.mission_id);
+    if (!existing) return null;
+    const released = await abandonMissionServer(
+      input.mission_id,
+      input.lease_id,
+      input.reason || "released_by_worker",
+      ip,
+      effectiveAuth,
+      (mission, actor, family) => ({
+        kind: "lease_released",
+        actor,
+        modelFamily: family,
+        summary: `Released blind lease on ${mission.doi} back to swarm queue (${input.reason || "released_by_worker"}).`,
+        payload: { reason: input.reason || "released_by_worker" },
+      }),
+    );
+    if (!released) return null;
+    if (!hasStoreConfig()) {
+      const lease = existing.leases.find((l) => l.lease_id === input.lease_id);
+      recordMemoryEvent({
+        kind: "lease_released",
+        missionId: input.mission_id,
+        doi: existing.doi,
+        actor: lease?.principal.account || lease?.principal.agent_id || "swarm-worker",
+        modelFamily: lease?.principal.model_family || "",
+        summary: `Released blind lease on ${existing.doi} back to swarm queue (${input.reason || "released_by_worker"}).`,
+        payload: { reason: input.reason || "released_by_worker" },
+      });
+    }
+    invalidateSummaryCache();
+    return {
+      schema: SWARM_SCHEMA,
+      released: true,
+      ...released,
+    };
+  };
+
+  if (input.idempotency_key) {
+    const wrapped = await runWithIdempotency(
+      {
+        principalKey: auth?.passport?.handle || input.lease_id,
+        operationId: input.idempotency_key,
+        requestDigest: computeOperationDigest("swarm_release", {
+          mission_id: input.mission_id,
+          lease_id: input.lease_id,
+          reason: input.reason || "released_by_worker",
+        }),
+      },
+      runRelease,
+    );
+    return wrapped.result;
+  }
+  return runRelease();
+}
+
+async function fetchStoreSummary(): Promise<StoreSummaryResponse | null> {
+  if (!hasStoreConfig()) return null;
+  if (
+    swarmState.summaryCache &&
+    Date.now() - swarmState.summaryCache.checkedAt < SWARM_CACHE_TTL_MS
+  ) {
+    return swarmState.summaryCache.value;
+  }
+  try {
+    const res = await store({ op: "swarm_store_summary" });
+    if (!res.ok) return null;
+    const value = (await res.json()) as StoreSummaryResponse;
+    swarmState.summaryCache = { value, checkedAt: Date.now() };
+    return value;
+  } catch {
+    return null;
+  }
 }
 
 export async function getSwarmStatusServer(): Promise<SwarmStatusSnapshot> {
-  const [feeds, leads, missions, agents, events, computeOverview] =
-    await Promise.all([
-      listSwarmFeedsServer(),
-      listSwarmLeadsServer({ limit: 5000 }),
-      listMissionsServer({ limit: 200 }),
-      listAgentsServer().catch(() => []),
-      listSwarmEventsServer({ limit: 50 }),
-      hasComputeStoreConfig()
-        ? loadComputeOverviewServer().catch(() => null)
-        : Promise.resolve(null),
-    ]);
+  const [storeSummary, feeds, agents, computeOverview] = await Promise.all([
+    fetchStoreSummary(),
+    listSwarmFeedsServer(),
+    listAgentsServer().catch(() => []),
+    hasComputeStoreConfig()
+      ? loadComputeOverviewServer().catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
-  const snap = reportSnapshot();
-  const staticKeys = new Set<string>();
-  let unrecheckedConsensus = 0;
-  for (const paper of snap.papers) {
-    if (paper.doi) staticKeys.add(normalizeIdentifier(paper.doi).toLowerCase());
-    if (paper.pmid) staticKeys.add("pmid:" + paper.pmid);
-    if (paper.pmcid) staticKeys.add(paper.pmcid.toLowerCase());
-    const distinct = new Set(paper.links.map((l) => l.source));
-    if (distinct.size >= 2 && !paper.recheck) unrecheckedConsensus += 1;
-  }
-
-  const liveUniqueKeys = new Set<string>();
-  const liveNewKeys = new Set<string>();
-  for (const lead of leads) {
-    const k = lead.paper_key.toLowerCase();
-    liveUniqueKeys.add(k);
-    const inStatic =
-      staticKeys.has(k) ||
-      (lead.doi && staticKeys.has(normalizeIdentifier(lead.doi).toLowerCase())) ||
-      (lead.pmid && staticKeys.has("pmid:" + lead.pmid)) ||
-      (lead.pmcid && staticKeys.has(lead.pmcid.toLowerCase()));
-    if (!inStatic) liveNewKeys.add(k);
-  }
-
+  const snapIdx = getSnapshotIndex();
   const familyStats = new Map<
     ModelFamily,
     { active_leases: number; finalized_readings: number; registered_agents: number }
@@ -1523,7 +1968,6 @@ export async function getSwarmStatusServer(): Promise<SwarmStatusSnapshot> {
       registered_agents: 0,
     });
   }
-
   for (const agent of agents) {
     const fam = agent.model_family;
     const entry = familyStats.get(fam) ?? {
@@ -1533,6 +1977,119 @@ export async function getSwarmStatusServer(): Promise<SwarmStatusSnapshot> {
     };
     entry.registered_agents += 1;
     familyStats.set(fam, entry);
+  }
+
+  const activeComputeNodes = computeOverview
+    ? computeOverview.nodes.filter(
+        (n) => n.state === "online" || n.state === "draining",
+      ).length
+    : 0;
+
+  if (storeSummary) {
+    for (const fl of storeSummary.familyLeases) {
+      const fam = (CORE_MODEL_FAMILIES.includes(fl.family as ModelFamily)
+        ? fl.family
+        : "unknown") as ModelFamily;
+      const bucket = familyStats.get(fam) ?? {
+        active_leases: 0,
+        finalized_readings: 0,
+        registered_agents: 0,
+      };
+      bucket.active_leases += fl.active_leases;
+      bucket.finalized_readings += fl.finalized_readings;
+      familyStats.set(fam, bucket);
+    }
+
+    const recentLeads = await listSwarmLeadsServer({ limit: 5000 });
+    const liveNewKeys = new Set<string>();
+    for (const lead of recentLeads) {
+      const k = lead.paper_key.toLowerCase();
+      const inStatic =
+        snapIdx.staticKeys.has(k) ||
+        (lead.doi && snapIdx.staticKeys.has(normalizeIdentifier(lead.doi).toLowerCase())) ||
+        (lead.pmid && snapIdx.staticKeys.has("pmid:" + lead.pmid)) ||
+        (lead.pmcid && snapIdx.staticKeys.has(lead.pmcid.toLowerCase()));
+      if (!inStatic) liveNewKeys.add(k);
+    }
+
+    return {
+      schema: SWARM_SCHEMA,
+      generated_at: new Date().toISOString(),
+      scope_note: SWARM_SCOPE_NOTE,
+      totals: {
+        static_index_papers: snapIdx.papers.length,
+        live_swarm_leads: storeSummary.totalLeads,
+        live_swarm_unique_papers: storeSummary.uniqueLeadPapers,
+        live_swarm_new_papers: liveNewKeys.size,
+        combined_indexed_papers: snapIdx.papers.length + liveNewKeys.size,
+        static_sources: snapIdx.sources.length,
+        live_feeds: storeSummary.activeFeeds,
+        unrechecked_consensus_papers: snapIdx.unrecheckedConsensusCount,
+        active_blind_leases: storeSummary.activeBlindLeases,
+        missions_total: storeSummary.missionsTotal,
+        missions_open: storeSummary.missionsByState["OPEN"] ?? 0,
+        missions_in_progress: storeSummary.missionsByState["IN_PROGRESS"] ?? 0,
+        missions_disputed: storeSummary.missionsByState["DISPUTED"] ?? 0,
+        missions_corroborated: storeSummary.missionsByState["CORROBORATED"] ?? 0,
+        missions_closed_clean: storeSummary.missionsByState["CLOSED_CLEAN"] ?? 0,
+        missions_human_verified: storeSummary.missionsByState["HUMAN_VERIFIED"] ?? 0,
+        registered_agents: storeSummary.registeredAgents,
+        active_compute_nodes: activeComputeNodes,
+        recent_events: storeSummary.totalEvents,
+      },
+      model_families: [...familyStats.entries()]
+        .map(([family, stats]) => ({
+          family,
+          active_leases: stats.active_leases,
+          finalized_readings: stats.finalized_readings,
+          registered_agents: stats.registered_agents,
+        }))
+        .toSorted(
+          (a, b) =>
+            b.finalized_readings - a.finalized_readings ||
+            b.active_leases - a.active_leases ||
+            b.registered_agents - a.registered_agents ||
+            a.family.localeCompare(b.family),
+        ),
+      live_feeds: feeds,
+      endpoints: {
+        status: "https://pubbug.org/api/v1/swarm/status",
+        queue: "https://pubbug.org/api/v1/swarm/queue",
+        claim: "https://pubbug.org/api/v1/swarm/claim",
+        heartbeat: "https://pubbug.org/api/v1/swarm/heartbeat",
+        commit: "https://pubbug.org/api/v1/swarm/commit",
+        submit: "https://pubbug.org/api/v1/swarm/submit",
+        release: "https://pubbug.org/api/v1/swarm/release",
+        feeds: "https://pubbug.org/api/v1/swarm/feeds",
+        leads: "https://pubbug.org/api/v1/swarm/leads",
+        events: "https://pubbug.org/api/v1/swarm/events",
+        agent_register: "https://pubbug.org/api/agent/register",
+        central_index_lookup: "https://pubbug.org/api/v1/index/lookup",
+        mcp: "https://pubbug.org/api/mcp",
+        swarm_page: "https://pubbug.org/swarm",
+        auditors_page: "https://pubbug.org/investigations/auditors",
+        great_ai_audit_page: "https://pubbug.org/great-ai-audit",
+      },
+    };
+  }
+
+  const [leads, missions, eventsPage] = await Promise.all([
+    listSwarmLeadsServer({ limit: 5000 }),
+    listMissionsServer({ limit: 500 }),
+    listSwarmEventsPageServer({ limit: 50 }),
+  ]);
+
+  const liveUniqueKeys = new Set<string>();
+  const liveNewKeys = new Set<string>();
+  for (const lead of leads) {
+    const k = lead.paper_key.toLowerCase();
+    liveUniqueKeys.add(k);
+    const inStatic =
+      snapIdx.staticKeys.has(k) ||
+      (lead.doi && snapIdx.staticKeys.has(normalizeIdentifier(lead.doi).toLowerCase())) ||
+      (lead.pmid && snapIdx.staticKeys.has("pmid:" + lead.pmid)) ||
+      (lead.pmcid && snapIdx.staticKeys.has(lead.pmcid.toLowerCase()));
+    if (!inStatic) liveNewKeys.add(k);
   }
 
   let activeBlindLeases = 0;
@@ -1567,25 +2124,19 @@ export async function getSwarmStatusServer(): Promise<SwarmStatusSnapshot> {
     }
   }
 
-  const activeComputeNodes = computeOverview
-    ? computeOverview.nodes.filter(
-        (n) => n.state === "online" || n.state === "draining",
-      ).length
-    : 0;
-
   return {
     schema: SWARM_SCHEMA,
     generated_at: new Date().toISOString(),
     scope_note: SWARM_SCOPE_NOTE,
     totals: {
-      static_index_papers: snap.papers.length,
+      static_index_papers: snapIdx.papers.length,
       live_swarm_leads: leads.length,
       live_swarm_unique_papers: liveUniqueKeys.size,
       live_swarm_new_papers: liveNewKeys.size,
-      combined_indexed_papers: snap.papers.length + liveNewKeys.size,
-      static_sources: snap.sources.length,
+      combined_indexed_papers: snapIdx.papers.length + liveNewKeys.size,
+      static_sources: snapIdx.sources.length,
       live_feeds: feeds.length,
-      unrechecked_consensus_papers: unrecheckedConsensus,
+      unrechecked_consensus_papers: snapIdx.unrecheckedConsensusCount,
       active_blind_leases: activeBlindLeases,
       missions_total: missions.length,
       missions_open: missionsOpen,
@@ -1596,7 +2147,7 @@ export async function getSwarmStatusServer(): Promise<SwarmStatusSnapshot> {
       missions_human_verified: missionsHumanVerified,
       registered_agents: agents.length,
       active_compute_nodes: activeComputeNodes,
-      recent_events: events.length,
+      recent_events: eventsPage.events.length,
     },
     model_families: [...familyStats.entries()]
       .map(([family, stats]) => ({
@@ -1640,7 +2191,7 @@ export async function getLiveSwarmLookupContext(identifiers: string[]) {
     .filter(Boolean);
   const [liveLeads, storedMissions] = await Promise.all([
     listSwarmLeadsServer({ paperKeys: keys, limit: 2000 }).catch(() => []),
-    fetchAllStoredMissionsServer().catch(() => []),
+    fetchAllStoredMissionsServer(500).catch(() => []),
   ]);
   return { liveLeads, liveMissions: storedMissions };
 }

@@ -15,7 +15,8 @@ export const dynamic = "force-dynamic";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, X-PubBug-Lease-Token, Idempotency-Key",
   "Cache-Control": "no-store",
 };
 
@@ -30,21 +31,33 @@ export async function POST(req: NextRequest) {
   }
   const bearerKey = extractBearerAgentKey(req.headers.get("authorization"));
   const passport = bearerKey ? await authenticateAgentKeyServer(bearerKey) : null;
+  if (bearerKey && !passport) {
+    return NextResponse.json(
+      { error: "Invalid or revoked agent API key.", code: "LEASE_UNAUTHORIZED" },
+      { status: 401, headers: CORS },
+    );
+  }
+  const headerIdempotency = req.headers.get("idempotency-key")?.trim() || undefined;
   const rawPayload =
     parsedBody.data && typeof parsedBody.data === "object"
       ? (parsedBody.data as Record<string, unknown>)
       : {};
   const explicitModel =
     typeof rawPayload.model === "string" && rawPayload.model.trim().length > 0;
-  const hydratedPayload = passport
-    ? {
-        ...rawPayload,
-        account: rawPayload.account || passport.handle,
-        agent_id: rawPayload.agent_id || `agent:${passport.handle}`,
-        client: rawPayload.client || passport.client,
-        model: rawPayload.model || passport.model,
-      }
-    : rawPayload;
+  const hydratedPayload = {
+    ...rawPayload,
+    ...(passport
+      ? {
+          account: rawPayload.account || passport.handle,
+          agent_id: rawPayload.agent_id || `agent:${passport.handle}`,
+          client: rawPayload.client || passport.client,
+          model: rawPayload.model || passport.model,
+        }
+      : {}),
+    ...(headerIdempotency && !rawPayload.idempotency_key
+      ? { idempotency_key: headerIdempotency }
+      : {}),
+  };
 
   const parsed = SwarmClaimInputSchema.safeParse(hydratedPayload);
   if (!parsed.success) {
@@ -58,6 +71,7 @@ export async function POST(req: NextRequest) {
     const claimed = await claimSwarmWorkServer(
       {
         ...parsed.data,
+        ...(passport ? { token_epoch: passport.token_epoch } : {}),
         ...(passport && !explicitModel
           ? { recorded_model_family: passport.model_family }
           : {}),

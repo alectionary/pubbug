@@ -1,22 +1,24 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateAgentKeyServer } from "@/lib/agent-passport-server";
-import { extractBearerAgentKey } from "@/lib/domain";
+import { extractBearerAgentKey, MissionTransitionError } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/guards";
 import { hashClientIp } from "@/lib/ideas-server";
 import {
+  computeOperationDigest,
   publishSwarmLeadsServer,
+  runWithIdempotency,
   SwarmLeadPublishError,
 } from "@/lib/swarm-server";
 
 export const dynamic = "force-dynamic";
 
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 1_500_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Idempotency-Key",
   "Cache-Control": "no-store",
 };
 
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
     const declared = Number(contentLengthHeader);
     if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
       return NextResponse.json(
-        { error: "Lead payload exceeds 2 MB limit." },
+        { error: "Lead payload exceeds 1.5 MB limit." },
         { status: 413, headers: CORS },
       );
     }
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
   const text = await req.text();
   if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
     return NextResponse.json(
-      { error: "Lead payload exceeds 2 MB limit." },
+      { error: "Lead payload exceeds 1.5 MB limit." },
       { status: 413, headers: CORS },
     );
   }
@@ -68,10 +70,30 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const idempotencyKey = req.headers.get("idempotency-key")?.trim() || undefined;
+
   try {
-    const result = await publishSwarmLeadsServer(text, agent, hashClientIp(req));
-    return NextResponse.json(result, { status: 201, headers: CORS });
+    const ip = hashClientIp(req);
+    const wrapped = await runWithIdempotency(
+      {
+        principalKey: agent.handle,
+        operationId: idempotencyKey,
+        requestDigest: computeOperationDigest("swarm_leads", text),
+        statusCode: 201,
+      },
+      () => publishSwarmLeadsServer(text, agent, ip),
+    );
+    return NextResponse.json(wrapped.result, {
+      status: wrapped.statusCode,
+      headers: CORS,
+    });
   } catch (err: unknown) {
+    if (err instanceof MissionTransitionError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.httpStatus, headers: CORS },
+      );
+    }
     if (err instanceof SwarmLeadPublishError) {
       return NextResponse.json(
         {

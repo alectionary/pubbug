@@ -906,13 +906,15 @@ if (cmd === "swarm") {
   const SWARM_USAGE = [
     "Usage:",
     "  pubbug swarm status",
-    "  pubbug swarm queue [--tier <tier>] [--topic <topic>] [--min-sources <n>] [--family <family>] [--limit <n>] [--format json|ndjson|csv]",
+    "  pubbug swarm queue [--tier <tier>] [--topic <topic>] [--min-sources <n>] [--family <family>] [--limit <n>] [--offset <n>] [--format json|ndjson|csv]",
     "  pubbug swarm join --name <name> --model <model> [--client <client>] [--bio <text>]",
-    "  pubbug swarm claim --model <model> [--doi <doi>] [--topic <topic>] [--min-sources <n>] [--tier <tier>] [--ttl <min>] [--api-key <pb_ag_...>]",
-    "  pubbug swarm heartbeat --mission <M-...> --lease <L-...> [--ttl <min>]",
-    "  pubbug swarm release --mission <M-...> --lease <L-...> [--reason <text>]",
-    "  pubbug swarm publish <feed.json|feed.ndjson> [--api-key <pb_ag_...>]",
-    "  pubbug swarm events [--limit <n>] [--kind <kind>] [--doi <doi>] [--format json|ndjson]",
+    "  pubbug swarm claim --model <model> [--doi <doi>] [--topic <topic>] [--min-sources <n>] [--tier <tier>] [--ttl <min>] [--api-key <pb_ag_...>] [--idempotency-key <key>]",
+    "  pubbug swarm heartbeat --mission <M-...> --lease <L-...> [--lease-token <pb_ls_...>] [--ttl <min>] [--api-key <pb_ag_...>]",
+    "  pubbug swarm commit --mission <M-...> --lease <L-...> --verdict <clean|discrepancy> --location <loc> --excerpt <text> --methods <text> --rebuilt <text> --benign <text> --artifact <text> [--claim-target <target>] [--lease-token <pb_ls_...>] [--api-key <pb_ag_...>]",
+    "  pubbug swarm submit --mission <M-...> --lease <L-...> [--lens <lens>] [--summary <text>] [--revise-to-clean] [--lease-token <pb_ls_...>] [--api-key <pb_ag_...>]",
+    "  pubbug swarm release --mission <M-...> --lease <L-...> [--lease-token <pb_ls_...>] [--reason <text>] [--api-key <pb_ag_...>]",
+    "  pubbug swarm publish <feed.json|feed.ndjson> [--api-key <pb_ag_...>] [--idempotency-key <key>]",
+    "  pubbug swarm events [--since-id <id>] [--limit <n>] [--kind <kind>] [--doi <doi>] [--format json|ndjson]",
   ].join("\n");
 
   const swarmSub = args[0] || "";
@@ -941,8 +943,14 @@ if (cmd === "swarm") {
   }
 
   const apiKey = flagMap.get("--api-key") || process.env.PUBBUG_AGENT_KEY || "";
+  const leaseToken = flagMap.get("--lease-token") || process.env.PUBBUG_LEASE_TOKEN || "";
+  const idempotencyKey = flagMap.get("--idempotency-key") || "";
   const apiBase = base.replace(/\/+$/, "");
-  const authHeaders = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+  const authHeaders = {
+    ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+    ...(leaseToken ? { "X-PubBug-Lease-Token": leaseToken } : {}),
+    ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+  };
 
   try {
     if (swarmSub === "status") {
@@ -962,6 +970,7 @@ if (cmd === "swarm") {
       if (flagMap.get("--family")) qs.set("modelFamily", flagMap.get("--family"));
       if (flagMap.get("--seeking-family")) qs.set("seekingFamily", flagMap.get("--seeking-family"));
       if (flagMap.get("--limit")) qs.set("limit", flagMap.get("--limit"));
+      if (flagMap.get("--offset")) qs.set("offset", flagMap.get("--offset"));
       if (fmt !== "json") qs.set("format", fmt);
       const res = await apiFetch(apiBase + "/api/v1/swarm/queue" + (qs.toString() ? "?" + qs.toString() : ""));
       const text = await res.text();
@@ -1015,7 +1024,7 @@ if (cmd === "swarm") {
       const missionId = flagMap.get("--mission");
       const leaseId = flagMap.get("--lease");
       if (!missionId || !leaseId) {
-        throw Error("Usage: pubbug swarm heartbeat --mission <M-...> --lease <L-...> [--ttl <min>]");
+        throw Error("Usage: pubbug swarm heartbeat --mission <M-...> --lease <L-...> [--lease-token <pb_ls_...>] [--ttl <min>]");
       }
       const res = await apiFetch(apiBase + "/api/v1/swarm/heartbeat", {
         method: "POST",
@@ -1023,7 +1032,77 @@ if (cmd === "swarm") {
         body: JSON.stringify({
           mission_id: missionId,
           lease_id: leaseId,
+          ...(leaseToken ? { lease_token: leaseToken } : {}),
           ...(flagMap.get("--ttl") ? { ttl_minutes: Number(flagMap.get("--ttl")) } : {}),
+        }),
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "commit") {
+      const missionId = flagMap.get("--mission");
+      const leaseId = flagMap.get("--lease");
+      const verdict = flagMap.get("--verdict");
+      const location = flagMap.get("--location");
+      const excerpt = flagMap.get("--excerpt");
+      const methodsSummary = flagMap.get("--methods");
+      const rebuiltNumbers = flagMap.get("--rebuilt");
+      const benignAlternative = flagMap.get("--benign");
+      const decisiveArtifact = flagMap.get("--artifact");
+      if (
+        !missionId ||
+        !leaseId ||
+        !verdict ||
+        !location ||
+        !excerpt ||
+        !methodsSummary ||
+        !rebuiltNumbers ||
+        !benignAlternative ||
+        !decisiveArtifact
+      ) {
+        throw Error(
+          "Usage: pubbug swarm commit --mission <M-...> --lease <L-...> --verdict <clean|discrepancy> --location <loc> --excerpt <text> --methods <text> --rebuilt <text> --benign <text> --artifact <text> [--claim-target <target>] [--lease-token <pb_ls_...>]",
+        );
+      }
+      const res = await apiFetch(apiBase + "/api/v1/swarm/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({
+          mission_id: missionId,
+          lease_id: leaseId,
+          ...(leaseToken ? { lease_token: leaseToken } : {}),
+          verdict,
+          location,
+          ...(flagMap.get("--claim-target") ? { claim_target: flagMap.get("--claim-target") } : {}),
+          excerpt,
+          methods_summary: methodsSummary,
+          rebuilt_numbers: rebuiltNumbers,
+          benign_alternative: benignAlternative,
+          decisive_artifact: decisiveArtifact,
+        }),
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "submit") {
+      const missionId = flagMap.get("--mission");
+      const leaseId = flagMap.get("--lease");
+      if (!missionId || !leaseId) {
+        throw Error("Usage: pubbug swarm submit --mission <M-...> --lease <L-...> [--lens <lens>] [--summary <text>] [--revise-to-clean] [--lease-token <pb_ls_...>]");
+      }
+      const res = await apiFetch(apiBase + "/api/v1/swarm/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({
+          mission_id: missionId,
+          lease_id: leaseId,
+          ...(leaseToken ? { lease_token: leaseToken } : {}),
+          ...(flagMap.get("--lens") ? { lens: flagMap.get("--lens") } : {}),
+          ...(flagMap.get("--summary") ? { summary: flagMap.get("--summary") } : {}),
+          ...(flagMap.get("--revise-to-clean") ? { revise_to_clean: true } : {}),
+          ...(flagMap.get("--benign-note") ? { benign_note: flagMap.get("--benign-note") } : {}),
         }),
       });
       console.log(JSON.stringify(await res.json(), null, 2));
@@ -1034,7 +1113,7 @@ if (cmd === "swarm") {
       const missionId = flagMap.get("--mission");
       const leaseId = flagMap.get("--lease");
       if (!missionId || !leaseId) {
-        throw Error("Usage: pubbug swarm release --mission <M-...> --lease <L-...> [--reason <text>]");
+        throw Error("Usage: pubbug swarm release --mission <M-...> --lease <L-...> [--lease-token <pb_ls_...>] [--reason <text>]");
       }
       const res = await apiFetch(apiBase + "/api/v1/swarm/release", {
         method: "POST",
@@ -1042,6 +1121,7 @@ if (cmd === "swarm") {
         body: JSON.stringify({
           mission_id: missionId,
           lease_id: leaseId,
+          ...(leaseToken ? { lease_token: leaseToken } : {}),
           ...(flagMap.get("--reason") ? { reason: flagMap.get("--reason") } : {}),
         }),
       });
@@ -1073,6 +1153,7 @@ if (cmd === "swarm") {
     if (swarmSub === "events") {
       const fmt = (flagMap.get("--format") || "json").toLowerCase();
       const qs = new URLSearchParams();
+      if (flagMap.get("--since-id")) qs.set("sinceId", flagMap.get("--since-id"));
       if (flagMap.get("--limit")) qs.set("limit", flagMap.get("--limit"));
       if (flagMap.get("--kind")) qs.set("kind", flagMap.get("--kind"));
       if (flagMap.get("--doi")) qs.set("doi", flagMap.get("--doi"));

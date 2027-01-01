@@ -2262,6 +2262,9 @@ async function runTool(
       (typeof args.api_key === "string" && args.api_key.trim()) ||
       extractBearerAgentKey(req?.headers.get("authorization") || null);
     const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) {
+      return fail("Invalid or revoked agent API key.");
+    }
     const explicitModel =
       typeof args.model === "string" && args.model.trim().length > 0;
     const hydrated = passport
@@ -2281,6 +2284,7 @@ async function runTool(
       const claimed = await claimSwarmWorkServer(
         {
           ...parsed.data,
+          ...(passport ? { token_epoch: passport.token_epoch } : {}),
           ...(passport && !explicitModel
             ? { recorded_model_family: passport.model_family }
             : {}),
@@ -2297,6 +2301,11 @@ async function runTool(
   }
 
   if (name === "swarm_heartbeat") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const parsed = SwarmHeartbeatInputSchema.safeParse(args);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid swarm_heartbeat arguments.");
@@ -2305,6 +2314,11 @@ async function runTool(
       const res = await heartbeatSwarmLeaseServer(
         parsed.data,
         req ? hashClientIp(req) : "mcp",
+        {
+          leaseToken: parsed.data.lease_token || req?.headers.get("x-pubbug-lease-token"),
+          passport,
+          requireAuth: true,
+        },
       );
       if (!res) return fail("Mission not found.");
       return ok(res);
@@ -2314,6 +2328,11 @@ async function runTool(
   }
 
   if (name === "swarm_commit") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const parsed = CommitFirstPrinciplesInputSchema.safeParse(args);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid swarm_commit arguments.");
@@ -2322,6 +2341,11 @@ async function runTool(
       const res = await commitSwarmReadingServer(
         parsed.data,
         req ? hashClientIp(req) : "mcp",
+        {
+          leaseToken: parsed.data.lease_token || req?.headers.get("x-pubbug-lease-token"),
+          passport,
+          requireAuth: true,
+        },
       );
       if (!res) return fail("Mission not found.");
       return ok(res);
@@ -2331,6 +2355,11 @@ async function runTool(
   }
 
   if (name === "swarm_submit") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const parsed = MissionReadingSchema.safeParse(args);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid swarm_submit arguments.");
@@ -2339,6 +2368,11 @@ async function runTool(
       const res = await submitSwarmReadingServer(
         parsed.data,
         req ? hashClientIp(req) : "mcp",
+        {
+          leaseToken: parsed.data.lease_token || req?.headers.get("x-pubbug-lease-token"),
+          passport,
+          requireAuth: true,
+        },
       );
       if (!res) return fail("Mission or lease not found.");
       return ok(res);
@@ -2348,6 +2382,11 @@ async function runTool(
   }
 
   if (name === "swarm_release") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
     const parsed = SwarmReleaseInputSchema.safeParse(args);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid swarm_release arguments.");
@@ -2356,6 +2395,11 @@ async function runTool(
       const res = await releaseSwarmLeaseServer(
         parsed.data,
         req ? hashClientIp(req) : "mcp",
+        {
+          leaseToken: parsed.data.lease_token || req?.headers.get("x-pubbug-lease-token"),
+          passport,
+          requireAuth: true,
+        },
       );
       if (!res) return fail("Mission not found.");
       return ok(res);
@@ -3143,9 +3187,15 @@ export async function POST(request: NextRequest) {
           { status: 400, headers: CORS_HEADERS },
         );
       }
-      const results = await Promise.all(
-        parsedBody.data.map((item) => handleJsonRpcItem(item, request)),
-      );
+      const results: Array<Awaited<ReturnType<typeof handleJsonRpcItem>>> = [];
+      const batchConcurrency = 4;
+      for (let i = 0; i < parsedBody.data.length; i += batchConcurrency) {
+        const chunk = parsedBody.data.slice(i, i + batchConcurrency);
+        const chunkResults = await Promise.all(
+          chunk.map((item) => handleJsonRpcItem(item, request)),
+        );
+        results.push(...chunkResults);
+      }
       const payloads = results
         .filter(
           (r): r is { kind: "response"; status: number; payload: Record<string, unknown> } =>

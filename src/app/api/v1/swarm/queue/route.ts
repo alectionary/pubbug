@@ -60,6 +60,8 @@ export async function GET(req: NextRequest) {
       : undefined;
   const limitRaw = Number(sp.get("limit") || "30");
   const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(200, Math.floor(limitRaw))) : 30;
+  const offsetRaw = Number(sp.get("offset") || "0");
+  const offset = Number.isFinite(offsetRaw) && offsetRaw >= 0 ? Math.floor(offsetRaw) : 0;
 
   const avoidSameFamilyRaw = (sp.get("avoidSameFamily") || sp.get("avoid_same_family") || "").trim().toLowerCase();
   const avoidSameFamily = avoidSameFamilyRaw !== "0" && avoidSameFamilyRaw !== "false";
@@ -80,6 +82,7 @@ export async function GET(req: NextRequest) {
     maxConcurrentLeases,
     includeSettled,
     limit,
+    offset,
   });
 
   const format = (sp.get("format") || "json").trim().toLowerCase();

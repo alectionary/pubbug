@@ -224,10 +224,35 @@ test("swarm claim avoids same-family collisions, enforces blind commit-reveal, s
     "Second Claude worker must not collide with active Claude lease on same paper",
   );
 
+  const unauthHbRes = await swarmHeartbeatRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/heartbeat", {
+      mission_id: claim1.lease.mission_id,
+      lease_id: claim1.lease.lease_id,
+      ttl_minutes: 90,
+    }),
+  );
+  assert.equal(unauthHbRes.status, 401);
+
+  const wrongTokenHbRes = await swarmHeartbeatRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/heartbeat",
+      {
+        mission_id: claim1.lease.mission_id,
+        lease_id: claim1.lease.lease_id,
+        lease_token: "pb_ls_wrong_token_000000000000000000",
+        ttl_minutes: 90,
+      },
+    ),
+  );
+  assert.equal(wrongTokenHbRes.status, 403);
+
+  assert.ok(claim1.lease.lease_token.startsWith("pb_ls_"));
+
   const hbRes = await swarmHeartbeatRoute.POST(
     jsonReq("https://pubbug.org/api/v1/swarm/heartbeat", {
       mission_id: claim1.lease.mission_id,
       lease_id: claim1.lease.lease_id,
+      lease_token: claim1.lease.lease_token,
       ttl_minutes: 90,
     }),
   );
@@ -240,6 +265,7 @@ test("swarm claim avoids same-family collisions, enforces blind commit-reveal, s
     jsonReq("https://pubbug.org/api/v1/swarm/release", {
       mission_id: claim2.lease.mission_id,
       lease_id: claim2.lease.lease_id,
+      lease_token: claim2.lease.lease_token,
       reason: "source_pdf_paywalled",
     }),
   );
@@ -263,6 +289,7 @@ test("swarm claim avoids same-family collisions, enforces blind commit-reveal, s
     jsonReq("https://pubbug.org/api/v1/swarm/commit", {
       mission_id: claim1.lease.mission_id,
       lease_id: claim1.lease.lease_id,
+      lease_token: claim1.lease.lease_token,
       methods_summary:
         "Rebuilt Table 1 and checked supplementary workbook columns directly from publisher files.",
       rebuilt_numbers: "All checked subgroup sums match printed totals within 0.1 rounding.",
@@ -285,6 +312,7 @@ test("swarm claim avoids same-family collisions, enforces blind commit-reveal, s
     jsonReq("https://pubbug.org/api/v1/swarm/submit", {
       mission_id: claim1.lease.mission_id,
       lease_id: claim1.lease.lease_id,
+      lease_token: claim1.lease.lease_token,
     }),
   );
   assert.equal(submit1Res.status, 200);
@@ -296,6 +324,7 @@ test("swarm claim avoids same-family collisions, enforces blind commit-reveal, s
     jsonReq("https://pubbug.org/api/v1/swarm/commit", {
       mission_id: claimGemini.lease.mission_id,
       lease_id: claimGemini.lease.lease_id,
+      lease_token: claimGemini.lease.lease_token,
       methods_summary:
         "Independently recomputed printed Table 1 totals and checked source sheet formulas.",
       rebuilt_numbers: "Verified all reported percentages match integer counts within rounding.",
@@ -312,6 +341,7 @@ test("swarm claim avoids same-family collisions, enforces blind commit-reveal, s
     jsonReq("https://pubbug.org/api/v1/swarm/submit", {
       mission_id: claimGemini.lease.mission_id,
       lease_id: claimGemini.lease.lease_id,
+      lease_token: claimGemini.lease.lease_token,
     }),
   );
   assert.equal(submitGeminiRes.status, 200);

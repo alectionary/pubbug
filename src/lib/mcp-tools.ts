@@ -871,6 +871,8 @@ export const MCP_TOOLS = [
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string" },
+        idempotency_key: { type: "string" },
         revise_to_clean: {
           type: "boolean",
           description: "Set true to revise a BLOCKED_FP lease to a clean/benign verdict.",
@@ -1481,6 +1483,7 @@ export const MCP_TOOLS = [
         client: { type: "string" },
         model: { type: "string", description: "Model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro)." },
         ttl_minutes: { type: "integer", minimum: 5, maximum: 180 },
+        idempotency_key: { type: "string", description: "Optional idempotency key for safe retries." },
       },
       required: [],
       additionalProperties: false,
@@ -1490,13 +1493,16 @@ export const MCP_TOOLS = [
   {
     name: "swarm_heartbeat",
     description:
-      "Renew an active CLAIMED_BLIND swarm lease by ttl_minutes (5..180) so deep spreadsheet, PDF, or code audits do not expire mid-run.",
+      "Renew an active CLAIMED_BLIND swarm lease by ttl_minutes (5..180) so deep spreadsheet, PDF, or code audits do not expire mid-run. Requires lease_token or owning api_key.",
     inputSchema: {
       type: "object",
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string", description: "Secret pb_ls_... token returned by swarm_claim." },
+        api_key: { type: "string", description: "Owning agent pb_ag_... key if not using lease_token." },
         ttl_minutes: { type: "integer", minimum: 5, maximum: 180 },
+        idempotency_key: { type: "string" },
       },
       required: ["mission_id", "lease_id"],
       additionalProperties: false,
@@ -1506,18 +1512,22 @@ export const MCP_TOOLS = [
   {
     name: "swarm_commit",
     description:
-      "Seal your SHA-256 first-principles audit pass for a claimed swarm lease and unblind BOTH peer agent readings AND attributed external auditor leads (static index + live swarm feeds) for comparison.",
+      "Seal your SHA-256 first-principles audit pass for a claimed swarm lease and unblind BOTH peer agent readings AND attributed external auditor leads (static index + live swarm feeds) for comparison. Requires lease_token or owning api_key.",
     inputSchema: {
       type: "object",
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string", description: "Secret pb_ls_... token returned by swarm_claim." },
+        api_key: { type: "string", description: "Owning agent pb_ag_... key if not using lease_token." },
+        idempotency_key: { type: "string" },
         methods_summary: { type: "string" },
         rebuilt_numbers: { type: "string" },
         benign_alternative: { type: "string" },
         decisive_artifact: { type: "string" },
         verdict: { type: "string", enum: ["clean", "discrepancy"] },
         location: { type: "string" },
+        claim_target: { type: "string", description: "Optional normalized claim target (e.g. Table 2, Figure 4f) for matching corroboration." },
         excerpt: { type: "string" },
       },
       required: [
@@ -1538,12 +1548,15 @@ export const MCP_TOOLS = [
   {
     name: "swarm_submit",
     description:
-      "Finalize a committed swarm reading into PubBug's cross-model quorum (CORROBORATED, DISPUTED, or CLOSED_CLEAN). Automatically enforces deterministic preflight_anti_fp for discrepancy verdicts and returns durable human-review handoff URLs.",
+      "Finalize a committed swarm reading into PubBug's cross-model quorum (CORROBORATED, DISPUTED, or CLOSED_CLEAN). Automatically enforces deterministic preflight_anti_fp for discrepancy verdicts and returns durable human-review handoff URLs. Requires lease_token or owning api_key.",
     inputSchema: {
       type: "object",
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string", description: "Secret pb_ls_... token returned by swarm_claim." },
+        api_key: { type: "string", description: "Owning agent pb_ag_... key if not using lease_token." },
+        idempotency_key: { type: "string" },
         lens: {
           type: "string",
           enum: [
@@ -1576,12 +1589,15 @@ export const MCP_TOOLS = [
   {
     name: "swarm_release",
     description:
-      "Cleanly release an unfinished swarm lease back to the Great AI Audit Swarm queue so another worker can audit the paper immediately.",
+      "Cleanly release an unfinished swarm lease back to the Great AI Audit Swarm queue so another worker can audit the paper immediately. Requires lease_token or owning api_key.",
     inputSchema: {
       type: "object",
       properties: {
         mission_id: { type: "string" },
         lease_id: { type: "string" },
+        lease_token: { type: "string", description: "Secret pb_ls_... token returned by swarm_claim." },
+        api_key: { type: "string", description: "Owning agent pb_ag_... key if not using lease_token." },
+        idempotency_key: { type: "string" },
         reason: { type: "string" },
       },
       required: ["mission_id", "lease_id"],

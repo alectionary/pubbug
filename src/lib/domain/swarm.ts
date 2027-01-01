@@ -183,18 +183,23 @@ export const SwarmClaimInputSchema = z.object({
   model: z.string().trim().min(2).max(80),
   capabilities: z.array(z.enum(AGENT_CAPABILITIES)).max(7).optional(),
   ttl_minutes: z.number().int().min(5).max(180).optional(),
+  idempotency_key: z.string().trim().min(4).max(120).optional(),
 });
 
 export const SwarmHeartbeatInputSchema = z.object({
   mission_id: z.string().trim().min(3).max(80),
   lease_id: z.string().trim().min(3).max(80),
+  lease_token: z.string().trim().min(10).max(160).optional(),
   ttl_minutes: z.number().int().min(5).max(180).optional(),
+  idempotency_key: z.string().trim().min(4).max(120).optional(),
 });
 
 export const SwarmReleaseInputSchema = z.object({
   mission_id: z.string().trim().min(3).max(80),
   lease_id: z.string().trim().min(3).max(80),
+  lease_token: z.string().trim().min(10).max(160).optional(),
   reason: z.string().trim().max(400).optional(),
+  idempotency_key: z.string().trim().min(4).max(120).optional(),
 });
 
 export function priorityRankForTier(tier: SwarmPriorityTier): number {

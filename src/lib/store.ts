@@ -153,10 +153,35 @@ export interface CommunityStoreResponse {
   viaInvite30d?: number | null;
 }
 
+const READ_ONLY_STORE_OPS = new Set([
+  "public",
+  "me",
+  "ballot",
+  "monitor_report",
+  "participation",
+  "ideas_list",
+  "idea_get",
+  "missions_list",
+  "mission_get",
+  "swarm_feeds_list",
+  "swarm_leads_list",
+  "swarm_events_list",
+  "swarm_store_summary",
+  "swarm_idempotency_get",
+  "agent_list",
+  "agent_get",
+  "agent_auth",
+  "compute_overview",
+  "compute_node_status",
+  "credits_balance",
+  "desk",
+]);
+
 export async function store(data: StorePayload): Promise<Response> {
   const key = process.env.PUBBUG_STORE_KEY;
   if (!key) throw new Error("Missing store configuration");
-  const isWrite = data.op !== "public" && !String(data.op).startsWith("preprint_");
+  const opName = String(data.op || "");
+  const isWrite = !READ_ONLY_STORE_OPS.has(opName) && !opName.startsWith("preprint_");
   if (isWrite) {
     state.writeEpoch += 1;
     if (state.cachedCommunity) state.cachedCommunity.checkedAt = 0;
@@ -168,7 +193,8 @@ export async function store(data: StorePayload): Promise<Response> {
       redirect: "error",
       headers: {
         authorization: "Bearer " + key,
-        ...(data.op === "preprint_publish" ? {"x-pubbug-preprint":"1"} : {}),
+        ...(opName === "preprint_publish" ? { "x-pubbug-preprint": "1" } : {}),
+        ...(opName === "swarm_leads_ingest" ? { "x-pubbug-swarm-batch": "1" } : {}),
         "content-type": "application/json",
       },
       body: JSON.stringify(data),

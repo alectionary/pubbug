@@ -64,10 +64,30 @@ CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at 
 CREATE TABLE IF NOT EXISTS swarm_feeds(slug TEXT PRIMARY KEY, source_name TEXT NOT NULL UNIQUE, homepage TEXT NOT NULL, license TEXT NOT NULL DEFAULT 'CC0-1.0', feed_url TEXT NOT NULL DEFAULT '', agent_handle TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', lead_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS swarm_leads(id INTEGER PRIMARY KEY AUTOINCREMENT, feed_slug TEXT NOT NULL, source_name TEXT NOT NULL, paper_key TEXT NOT NULL, doi TEXT NOT NULL DEFAULT '', pmid TEXT NOT NULL DEFAULT '', pmcid TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, detail TEXT NOT NULL, report_url TEXT NOT NULL, finding_id TEXT NOT NULL DEFAULT '', review_state TEXT NOT NULL DEFAULT 'automated-lead', agent_handle TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, UNIQUE(source_name, paper_key, report_url));
 CREATE INDEX IF NOT EXISTS swarm_leads_paper_key ON swarm_leads(paper_key);
+CREATE INDEX IF NOT EXISTS swarm_leads_feed ON swarm_leads(feed_slug);
 CREATE INDEX IF NOT EXISTS swarm_leads_source ON swarm_leads(source_name, created_at DESC);
+CREATE INDEX IF NOT EXISTS swarm_leads_topic_time ON swarm_leads(topic, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS swarm_leads_created ON swarm_leads(created_at DESC);
+CREATE TABLE IF NOT EXISTS swarm_paper_aliases(alias_key TEXT PRIMARY KEY, paper_key TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS swarm_paper_aliases_paper ON swarm_paper_aliases(paper_key);
+CREATE TABLE IF NOT EXISTS swarm_leases(lease_id TEXT PRIMARY KEY, mission_id TEXT NOT NULL, paper_key TEXT NOT NULL, agent_id TEXT NOT NULL, account TEXT NOT NULL DEFAULT '', model_family TEXT NOT NULL, lease_token_hash TEXT NOT NULL DEFAULT '', lease_epoch INTEGER NOT NULL DEFAULT 1, token_epoch INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS swarm_leases_mission ON swarm_leases(mission_id, state);
+CREATE INDEX IF NOT EXISTS swarm_leases_paper ON swarm_leases(paper_key, state);
+CREATE INDEX IF NOT EXISTS swarm_leases_expiry ON swarm_leases(expires_at) WHERE state='CLAIMED_BLIND';
+CREATE INDEX IF NOT EXISTS swarm_leases_account ON swarm_leases(account, state);
+CREATE TABLE IF NOT EXISTS swarm_idempotency(principal_key TEXT NOT NULL, operation_id TEXT NOT NULL, request_digest TEXT NOT NULL, status_code INTEGER NOT NULL, response_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(principal_key, operation_id));
+CREATE INDEX IF NOT EXISTS swarm_idempotency_created ON swarm_idempotency(created_at);
 CREATE TABLE IF NOT EXISTS swarm_events(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, mission_id TEXT NOT NULL DEFAULT '', doi TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL, model_family TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL, payload TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS swarm_events_created ON swarm_events(created_at DESC);`);
+CREATE INDEX IF NOT EXISTS swarm_events_created ON swarm_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS swarm_events_kind_id ON swarm_events(kind, id);
+CREATE INDEX IF NOT EXISTS swarm_events_doi_id ON swarm_events(lower(doi), id);
+CREATE INDEX IF NOT EXISTS compute_shards_expiry ON compute_shards(lease_expires) WHERE state='leased';
+CREATE INDEX IF NOT EXISTS compute_shards_owner ON compute_shards(lease_owner) WHERE state='leased';
+CREATE INDEX IF NOT EXISTS compute_nodes_expiry ON compute_nodes(heartbeat_expires) WHERE state IN ('online','draining');`);
+const missionCols = db.prepare("PRAGMA table_info(missions)").all();
+if (!missionCols.some((c) => c.name === "version")) {
+  db.exec("ALTER TABLE missions ADD COLUMN version INTEGER NOT NULL DEFAULT 1");
+}
 const monitor = monitoring(db);
 if (process.env.PUBBUG_MONITOR === "1") monitor.start();
 const sql = (q) => db.prepare(q);
@@ -863,6 +883,14 @@ async function run({
   cost: runCost,
   ifVersion,
   expectedUpdatedAt,
+  expectedVersion,
+  event: txEvent,
+  idempotency,
+  principalKey,
+  operationId,
+  requestDigest,
+  statusCode,
+  responseJson,
   sourceName,
   homepage,
   license,
@@ -1135,20 +1163,33 @@ async function run({
     return { idea: formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(id)) };
   }
   if (op === "missions_list") {
-    const items = sql("SELECT payload FROM missions ORDER BY updated_at DESC LIMIT 500")
-      .all()
-      .map((r) => JSON.parse(r.payload));
-    return { items };
+    const maxRows = Math.max(1, Math.min(2000, Number(queryLimit) || 500));
+    const rowsList = sql(
+      "SELECT mission_id,version,payload FROM missions ORDER BY updated_at DESC LIMIT ?",
+    ).all(maxRows);
+    const items = [];
+    const versions = {};
+    for (const r of rowsList) {
+      const parsedMission = JSON.parse(r.payload);
+      const ver = Number(r.version) || 1;
+      parsedMission.persisted_version = ver;
+      items.push(parsedMission);
+      versions[r.mission_id] = ver;
+    }
+    return { items, versions };
   }
   if (op === "mission_get") {
     const cleanId = String(missionId || "").trim();
     if (!cleanId) fail("Invalid mission ID.");
-    const row = sql("SELECT payload FROM missions WHERE mission_id=?").get(cleanId);
+    const row = sql("SELECT version,payload FROM missions WHERE mission_id=?").get(cleanId);
     if (!row) fail("Mission not found.", 404);
-    return { mission: JSON.parse(row.payload) };
+    const parsedMission = JSON.parse(row.payload);
+    const ver = Number(row.version) || 1;
+    parsedMission.persisted_version = ver;
+    return { mission: parsedMission, persistedVersion: ver };
   }
   if (op === "mission_put") {
-    limit("mission-write:" + (ip || "anon"), 120);
+    limit("mission-write:" + (ip || "anon"), 240);
     if (!mission || typeof mission !== "object" || typeof mission.mission_id !== "string") {
       fail("Invalid mission payload.");
     }
@@ -1156,29 +1197,198 @@ async function run({
     const cleanDoi = String(mission.doi || "").trim().slice(0, 180);
     const cleanState = String(mission.state || "OPEN").trim().slice(0, 32);
     const now = Number(mission.updated_at) || Date.now();
-    const serialized = JSON.stringify(mission);
-    if (serialized.length > 96000) fail("Mission payload too large.", 413);
+    const paperKey = cleanDoi.toLowerCase();
+    let savedVersion = 1;
+    let savedEventId = null;
     db.exec("BEGIN IMMEDIATE");
     try {
-      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
-        const existing = sql("SELECT updated_at FROM missions WHERE mission_id=?").get(cleanId);
+      if (idempotency && typeof idempotency === "object" && idempotency.principalKey && idempotency.operationId) {
+        const prev = sql(
+          "SELECT request_digest,status_code,response_json FROM swarm_idempotency WHERE principal_key=? AND operation_id=?",
+        ).get(String(idempotency.principalKey), String(idempotency.operationId));
+        if (prev) {
+          db.exec("ROLLBACK");
+          if (prev.request_digest !== String(idempotency.requestDigest || "")) {
+            fail("Idempotency key reused with a different request payload.", 409);
+          }
+          return {
+            replayed: true,
+            statusCode: Number(prev.status_code) || 200,
+            response: JSON.parse(prev.response_json),
+          };
+        }
+      }
+      const existing = sql("SELECT version,updated_at FROM missions WHERE mission_id=?").get(cleanId);
+      const currentVersion = existing ? Number(existing.version) || 1 : 0;
+      if (expectedVersion !== undefined && expectedVersion !== null) {
+        const want = Number(expectedVersion);
+        if (!Number.isInteger(want) || want < 0 || currentVersion !== want) {
+          db.exec("ROLLBACK");
+          fail("Mission was updated concurrently; retry operation.", 409);
+        }
+      } else if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
         const currentUpdatedAt = existing ? Number(existing.updated_at) : 0;
         if (currentUpdatedAt !== Number(expectedUpdatedAt)) {
           db.exec("ROLLBACK");
-          fail("Mission was updated concurrently; retry claim.", 409);
+          fail("Mission was updated concurrently; retry operation.", 409);
         }
       }
+      savedVersion = currentVersion + 1;
+      const toStore = Object.assign({}, mission, { persisted_version: savedVersion });
+      const serialized = JSON.stringify(toStore);
+      if (serialized.length > 96000) {
+        db.exec("ROLLBACK");
+        fail("Mission payload too large.", 413);
+      }
       sql(
-        "INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at",
-      ).run(cleanId, cleanDoi, cleanState, serialized, now);
+        "INSERT INTO missions(mission_id,doi,state,payload,updated_at,version) VALUES(?,?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at,version=excluded.version",
+      ).run(cleanId, cleanDoi, cleanState, serialized, now, savedVersion);
+      if (Array.isArray(mission.leases)) {
+        const upsertLease = sql(
+          "INSERT INTO swarm_leases(lease_id,mission_id,paper_key,agent_id,account,model_family,lease_token_hash,lease_epoch,token_epoch,state,expires_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lease_id) DO UPDATE SET state=excluded.state,expires_at=excluded.expires_at,lease_epoch=excluded.lease_epoch,token_epoch=excluded.token_epoch,lease_token_hash=excluded.lease_token_hash,updated_at=excluded.updated_at",
+        );
+        for (const lease of mission.leases) {
+          if (!lease || typeof lease !== "object" || typeof lease.lease_id !== "string") continue;
+          upsertLease.run(
+            String(lease.lease_id).slice(0, 80),
+            cleanId,
+            paperKey,
+            String(lease.principal?.agent_id || "").slice(0, 80),
+            String(lease.principal?.account || "").toLowerCase().slice(0, 60),
+            String(lease.principal?.model_family || "unknown").slice(0, 32),
+            String(lease.lease_token_hash || "").slice(0, 128),
+            Number(lease.lease_epoch) || 1,
+            Number(lease.token_epoch) || 0,
+            String(lease.state || "CLAIMED_BLIND").slice(0, 32),
+            Number(lease.expires_at) || now,
+            Number(lease.claimed_at) || now,
+            now,
+          );
+        }
+      }
+      if (txEvent && typeof txEvent === "object" && typeof txEvent.summary === "string" && txEvent.summary.trim()) {
+        const evRes = sql(
+          "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
+        ).run(
+          String(txEvent.kind || "event").trim().slice(0, 64),
+          cleanId,
+          cleanDoi,
+          String(txEvent.actor || "swarm-worker").trim().slice(0, 80),
+          String(txEvent.modelFamily || "").trim().slice(0, 32),
+          String(txEvent.summary).trim().slice(0, 400),
+          JSON.stringify(txEvent.payload && typeof txEvent.payload === "object" ? txEvent.payload : {}).slice(0, 4000),
+          now,
+        );
+        savedEventId = Number(evRes.lastInsertRowid);
+        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 5000").get();
+        if (cutoff && cutoff.id) {
+          sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
+        }
+      }
       db.exec("COMMIT");
+      return { mission: toStore, persistedVersion: savedVersion, eventId: savedEventId };
     } catch (err) {
       try {
         db.exec("ROLLBACK");
       } catch {}
       throw err;
     }
-    return { mission };
+  }
+  if (op === "swarm_idempotency_get") {
+    const pKey = String(principalKey || "").trim().slice(0, 120);
+    const opId = String(operationId || "").trim().slice(0, 120);
+    if (!pKey || !opId) fail("Invalid idempotency lookup.");
+    const row = sql(
+      "SELECT request_digest,status_code,response_json,created_at FROM swarm_idempotency WHERE principal_key=? AND operation_id=?",
+    ).get(pKey, opId);
+    if (!row) return { found: false };
+    return {
+      found: true,
+      requestDigest: row.request_digest,
+      statusCode: Number(row.status_code) || 200,
+      response: JSON.parse(row.response_json),
+      createdAt: Number(row.created_at) || 0,
+    };
+  }
+  if (op === "swarm_idempotency_put") {
+    const pKey = String(principalKey || "").trim().slice(0, 120);
+    const opId = String(operationId || "").trim().slice(0, 120);
+    const digest = String(requestDigest || "").trim().slice(0, 128);
+    const code = Math.max(100, Math.min(599, Number(statusCode) || 200));
+    const serialized = typeof responseJson === "string" ? responseJson : JSON.stringify(responseJson ?? {});
+    if (!pKey || !opId || !digest) fail("Invalid idempotency receipt.");
+    if (serialized.length > 96000) fail("Idempotency response too large.", 413);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = sql(
+        "SELECT request_digest,status_code,response_json FROM swarm_idempotency WHERE principal_key=? AND operation_id=?",
+      ).get(pKey, opId);
+      if (existing) {
+        db.exec("ROLLBACK");
+        if (existing.request_digest !== digest) {
+          fail("Idempotency key reused with a different request payload.", 409);
+        }
+        return {
+          stored: false,
+          replayed: true,
+          statusCode: Number(existing.status_code) || 200,
+          response: JSON.parse(existing.response_json),
+        };
+      }
+      sql(
+        "INSERT INTO swarm_idempotency(principal_key,operation_id,request_digest,status_code,response_json,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(pKey, opId, digest, code, serialized, now);
+      sql("DELETE FROM swarm_idempotency WHERE created_at < ?").run(now - 24 * 3600 * 1000);
+      db.exec("COMMIT");
+      return { stored: true, replayed: false };
+    } catch (err) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {}
+      throw err;
+    }
+  }
+  if (op === "swarm_store_summary") {
+    const now = Date.now();
+    const missionCounts = sql(
+      "SELECT state, count(*) AS n FROM missions GROUP BY state",
+    ).all();
+    const leaseActiveRow = sql(
+      "SELECT count(*) AS n FROM swarm_leases WHERE state='CLAIMED_BLIND' AND expires_at > ?",
+    ).get(now);
+    const familyLeases = sql(
+      "SELECT model_family, sum(CASE WHEN state='CLAIMED_BLIND' AND expires_at > ? THEN 1 ELSE 0 END) AS active_leases, sum(CASE WHEN state='FINALIZED' THEN 1 ELSE 0 END) AS finalized_readings FROM swarm_leases GROUP BY model_family",
+    ).all(now);
+    const leadsTotals = sql(
+      "SELECT count(*) AS total_leads, count(DISTINCT paper_key) AS unique_papers FROM swarm_leads",
+    ).get();
+    const feedsTotal = sql(
+      "SELECT count(*) AS n FROM swarm_feeds WHERE status='active'",
+    ).get();
+    const eventsTotal = sql(
+      "SELECT count(*) AS n, coalesce(min(id),0) AS oldest_id, coalesce(max(id),0) AS latest_id FROM swarm_events",
+    ).get();
+    const agentsTotal = sql(
+      "SELECT count(*) AS n FROM agent_accounts WHERE status!='REVOKED'",
+    ).get();
+    return {
+      missionsByState: Object.fromEntries(missionCounts.map((r) => [r.state, Number(r.n) || 0])),
+      missionsTotal: missionCounts.reduce((acc, r) => acc + (Number(r.n) || 0), 0),
+      activeBlindLeases: Number(leaseActiveRow?.n || 0),
+      familyLeases: familyLeases.map((r) => ({
+        family: r.model_family,
+        active_leases: Number(r.active_leases || 0),
+        finalized_readings: Number(r.finalized_readings || 0),
+      })),
+      totalLeads: Number(leadsTotals?.total_leads || 0),
+      uniqueLeadPapers: Number(leadsTotals?.unique_papers || 0),
+      activeFeeds: Number(feedsTotal?.n || 0),
+      totalEvents: Number(eventsTotal?.n || 0),
+      oldestEventId: Number(eventsTotal?.oldest_id || 0),
+      latestEventId: Number(eventsTotal?.latest_id || 0),
+      registeredAgents: Number(agentsTotal?.n || 0),
+    };
   }
   if (op === "swarm_feeds_list") {
     const items = sql(
@@ -1191,34 +1401,39 @@ async function run({
     if (Array.isArray(paperKeys) && paperKeys.length > 0) {
       const cleanKeys = [...new Set(paperKeys.map((k) => String(k || "").trim().toLowerCase()).filter(Boolean))].slice(0, 1000);
       if (cleanKeys.length === 0) return { items: [] };
-      const placeholders = cleanKeys.map(() => "?").join(",");
+      const aliasPlaceholders = cleanKeys.map(() => "?").join(",");
+      const aliasRows = sql(
+        `SELECT paper_key FROM swarm_paper_aliases WHERE alias_key IN (${aliasPlaceholders})`,
+      ).all(...cleanKeys);
+      const expandedKeys = [...new Set([...cleanKeys, ...aliasRows.map((r) => r.paper_key)])].slice(0, 1500);
+      const placeholders = expandedKeys.map(() => "?").join(",");
       const items = sql(
-        `SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE paper_key IN (${placeholders}) ORDER BY created_at DESC LIMIT ?`,
-      ).all(...cleanKeys, maxRows);
+        `SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE paper_key IN (${placeholders}) ORDER BY created_at DESC, id DESC LIMIT ?`,
+      ).all(...expandedKeys, maxRows);
       return { items };
     }
     const cleanSource = String(sourceName || "").trim();
     const cleanTopic = String(topic || "").trim().toLowerCase();
     if (cleanSource && cleanTopic) {
       const items = sql(
-        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE source_name=? AND topic=? ORDER BY created_at DESC LIMIT ?",
+        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE source_name=? AND topic=? ORDER BY created_at DESC, id DESC LIMIT ?",
       ).all(cleanSource, cleanTopic, maxRows);
       return { items };
     }
     if (cleanSource) {
       const items = sql(
-        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE source_name=? ORDER BY created_at DESC LIMIT ?",
+        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE source_name=? ORDER BY created_at DESC, id DESC LIMIT ?",
       ).all(cleanSource, maxRows);
       return { items };
     }
     if (cleanTopic) {
       const items = sql(
-        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE topic=? ORDER BY created_at DESC LIMIT ?",
+        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE topic=? ORDER BY created_at DESC, id DESC LIMIT ?",
       ).all(cleanTopic, maxRows);
       return { items };
     }
     const items = sql(
-      "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads ORDER BY created_at DESC LIMIT ?",
+      "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads ORDER BY created_at DESC, id DESC LIMIT ?",
     ).all(maxRows);
     return { items };
   }
@@ -1233,18 +1448,21 @@ async function run({
     if (!cleanHomepage || !cleanHomepage.startsWith("https://")) fail("HTTPS homepage is required.");
     if (!Array.isArray(leads) || leads.length === 0) fail("At least one lead is required.");
     if (leads.length > 500) fail("At most 500 leads may be ingested per request.", 413);
-    const feedSlug = cleanSource
+    const baseSlug = cleanSource
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 64) || "feed-" + hash(cleanSource).slice(0, 8);
+      .slice(0, 56) || "feed-" + hash(cleanSource).slice(0, 8);
     const now = Date.now();
     let inserted = 0;
     let duplicates = 0;
     db.exec("BEGIN IMMEDIATE");
     try {
-      const existingFeed = sql("SELECT slug,agent_handle FROM swarm_feeds WHERE source_name=?").get(cleanSource);
-      const effectiveSlug = existingFeed ? existingFeed.slug : feedSlug;
+      const existingFeed = sql("SELECT slug,agent_handle,lead_count FROM swarm_feeds WHERE source_name=?").get(cleanSource);
+      let effectiveSlug = existingFeed ? existingFeed.slug : baseSlug;
+      if (!existingFeed && sql("SELECT 1 FROM swarm_feeds WHERE slug=?").get(effectiveSlug)) {
+        effectiveSlug = `${baseSlug}-${hash(cleanSource).slice(0, 6)}`;
+      }
       if (existingFeed && existingFeed.agent_handle && cleanAgent && existingFeed.agent_handle !== cleanAgent) {
         db.exec("ROLLBACK");
         fail(`Source "${cleanSource}" is registered to another agent handle.`, 403);
@@ -1255,18 +1473,24 @@ async function run({
       const insertLead = sql(
         "INSERT OR IGNORE INTO swarm_leads(feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
       );
+      const upsertAlias = sql(
+        "INSERT OR IGNORE INTO swarm_paper_aliases(alias_key,paper_key) VALUES(?,?)",
+      );
       for (const item of leads) {
         if (!item || typeof item !== "object") continue;
         const paperKey = String(item.paperKey || "").trim().toLowerCase().slice(0, 200);
         const reportUrl = String(item.reportUrl || "").trim().slice(0, 500);
         if (!paperKey || !reportUrl.startsWith("https://")) continue;
+        const normDoi = String(item.doi || "").trim().slice(0, 180);
+        const normPmid = String(item.pmid || "").trim().slice(0, 20);
+        const normPmcid = String(item.pmcid || "").trim().slice(0, 20);
         const res = insertLead.run(
           effectiveSlug,
           cleanSource,
           paperKey,
-          String(item.doi || "").trim().slice(0, 180),
-          String(item.pmid || "").trim().slice(0, 20),
-          String(item.pmcid || "").trim().slice(0, 20),
+          normDoi,
+          normPmid,
+          normPmcid,
           String(item.topic || "other").trim().slice(0, 32),
           String(item.detail || "").trim().slice(0, 240),
           reportUrl,
@@ -1275,11 +1499,15 @@ async function run({
           cleanAgent,
           now,
         );
+        upsertAlias.run(paperKey, paperKey);
+        if (normDoi) upsertAlias.run(normDoi.toLowerCase(), paperKey);
+        if (normPmid) upsertAlias.run("pmid:" + normPmid, paperKey);
+        if (normPmcid) upsertAlias.run(normPmcid.toLowerCase(), paperKey);
         if (res.changes > 0) inserted += 1;
         else duplicates += 1;
       }
-      const totalRow = sql("SELECT count(*) AS n FROM swarm_leads WHERE feed_slug=?").get(effectiveSlug);
-      const totalForFeed = Number(totalRow?.n || 0);
+      const prevCount = existingFeed ? Number(existingFeed.lead_count || 0) : 0;
+      const totalForFeed = prevCount + inserted;
       sql("UPDATE swarm_feeds SET lead_count=?, updated_at=? WHERE slug=?").run(totalForFeed, now, effectiveSlug);
       if (inserted > 0) {
         sql(
@@ -1294,7 +1522,10 @@ async function run({
           JSON.stringify({ source: cleanSource, feedSlug: effectiveSlug, inserted, duplicates, totalForFeed }),
           now,
         );
-        sql("DELETE FROM swarm_events WHERE id NOT IN (SELECT id FROM swarm_events ORDER BY id DESC LIMIT 5000)").run();
+        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 5000").get();
+        if (cutoff && cutoff.id) {
+          sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
+        }
       }
       const feed = sql(
         "SELECT slug,source_name,homepage,license,feed_url,agent_handle,status,lead_count,created_at,updated_at FROM swarm_feeds WHERE slug=?",
@@ -1328,7 +1559,10 @@ async function run({
       serialized,
       now,
     );
-    sql("DELETE FROM swarm_events WHERE id NOT IN (SELECT id FROM swarm_events ORDER BY id DESC LIMIT 5000)").run();
+    const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 5000").get();
+    if (cutoff && cutoff.id) {
+      sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
+    }
     return { id: Number(res.lastInsertRowid), created_at: now };
   }
   if (op === "swarm_events_list") {
@@ -1336,6 +1570,14 @@ async function run({
     const afterId = Number(sinceId) || 0;
     const cleanKind = String(eventKind || "").trim();
     const cleanDoi = String(id || "").trim().toLowerCase();
+    const bounds = sql(
+      "SELECT coalesce(min(id),0) AS oldest_id, coalesce(max(id),0) AS latest_id FROM swarm_events",
+    ).get();
+    const oldestAvailableId = Number(bounds?.oldest_id || 0);
+    const highWatermark = Number(bounds?.latest_id || 0);
+    if (afterId > 0 && oldestAvailableId > 1 && afterId < oldestAvailableId - 1) {
+      fail(`Event cursor ${afterId} predates retained history (oldest available: ${oldestAvailableId}).`, 410);
+    }
     const clauses = [];
     const params = [];
     if (afterId > 0) {
@@ -1351,12 +1593,28 @@ async function run({
       params.push(cleanDoi);
     }
     const whereSql = clauses.length > 0 ? "WHERE " + clauses.join(" AND ") : "";
-    const items = sql(
-      `SELECT id,kind,mission_id,doi,actor,model_family,summary,payload,created_at FROM swarm_events ${whereSql} ORDER BY id DESC LIMIT ?`,
-    )
-      .all(...params, maxRows)
-      .map((r) => Object.assign({}, r, { payload: JSON.parse(r.payload || "{}") }));
-    return { items };
+    const orderSql = afterId > 0 ? "ORDER BY id ASC" : "ORDER BY id DESC";
+    const fetched = sql(
+      `SELECT id,kind,mission_id,doi,actor,model_family,summary,payload,created_at FROM swarm_events ${whereSql} ${orderSql} LIMIT ?`,
+    ).all(...params, maxRows + 1);
+    const hasMore = fetched.length > maxRows;
+    const pageRows = hasMore ? fetched.slice(0, maxRows) : fetched;
+    const items = pageRows.map((r) => Object.assign({}, r, { payload: JSON.parse(r.payload || "{}") }));
+    const nextCursor =
+      items.length > 0
+        ? afterId > 0
+          ? items[items.length - 1].id
+          : items[0].id
+        : afterId > 0
+          ? afterId
+          : highWatermark;
+    return {
+      items,
+      nextCursor,
+      hasMore,
+      highWatermark,
+      oldestAvailableId,
+    };
   }
   if (op === "agent_list") {
     const items = sql(
@@ -1503,9 +1761,53 @@ async function run({
     } else {
       fail("Authenticate as the agent or its human owner to revoke.", 401);
     }
-    sql(
-      "UPDATE agent_accounts SET status='REVOKED', claim_code_hash=NULL, token_epoch=0, last_seen_at=? WHERE handle=?",
-    ).run(Date.now(), targetHandle);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      sql(
+        "UPDATE agent_accounts SET status='REVOKED', claim_code_hash=NULL, token_epoch=0, last_seen_at=? WHERE handle=?",
+      ).run(now, targetHandle);
+      const activeRows = sql(
+        "SELECT DISTINCT mission_id FROM swarm_leases WHERE account=? AND state='CLAIMED_BLIND'",
+      ).all(targetHandle);
+      sql(
+        "UPDATE swarm_leases SET state='ABANDONED', lease_epoch=lease_epoch+1, updated_at=? WHERE account=? AND state='CLAIMED_BLIND'",
+      ).run(now, targetHandle);
+      for (const ar of activeRows) {
+        const mRow = sql("SELECT version,payload FROM missions WHERE mission_id=?").get(ar.mission_id);
+        if (!mRow) continue;
+        const m = JSON.parse(mRow.payload);
+        let touched = false;
+        if (Array.isArray(m.leases)) {
+          for (const l of m.leases) {
+            if (l?.principal?.account === targetHandle && l.state === "CLAIMED_BLIND") {
+              l.state = "ABANDONED";
+              l.unblinded = false;
+              l.abandon_reason = "agent_revoked";
+              l.lease_epoch = (Number(l.lease_epoch) || 1) + 1;
+              touched = true;
+            }
+          }
+        }
+        if (touched) {
+          const nextVer = (Number(mRow.version) || 1) + 1;
+          m.persisted_version = nextVer;
+          m.updated_at = now;
+          sql("UPDATE missions SET payload=?, updated_at=?, version=? WHERE mission_id=?").run(
+            JSON.stringify(m),
+            now,
+            nextVer,
+            ar.mission_id,
+          );
+        }
+      }
+      db.exec("COMMIT");
+    } catch (err) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {}
+      throw err;
+    }
     return { revoked: true, handle: targetHandle };
   }
   if (op === "agent_rotate") {
@@ -2556,7 +2858,13 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) {
       raw += part;
-      if (raw.length > (req.headers["x-pubbug-preprint"] === "1" ? 13000000 : 256000)) fail("Too large", 413);
+      const maxBody =
+        req.headers["x-pubbug-preprint"] === "1"
+          ? 13000000
+          : req.headers["x-pubbug-swarm-batch"] === "1"
+            ? 1600000
+            : 256000;
+      if (raw.length > maxBody) fail("Too large", 413);
     }
     const payload = JSON.parse(raw);
     const out = local ? worker(payload) : await run(payload);
