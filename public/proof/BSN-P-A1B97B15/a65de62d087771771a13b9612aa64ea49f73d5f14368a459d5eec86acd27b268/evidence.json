@@ -1,0 +1,430 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:55:18.819Z",
+  "findings": [
+    {
+      "location": "Table 4 (journal p. 6 / PDF p. 7) and equations (pp. 4 to 6)",
+      "title": "Model 2 prints 0.98 Accuracy strictly above 0.87 Sensitivity and 0.94 Specificity",
+      "printLabel": "Table 4 Model 2",
+      "published": "Sensitivity 0.87, Specificity 0.94, F-Measure 0.89, Accuracy 0.98",
+      "checkLabel": "Math requires",
+      "required": "Binary Accuracy must sit in [0.87, 0.94] (max 0.945 after rounding)",
+      "delta": "+0.04 above max(Se, Sp); +0.03 past rounding",
+      "explanation": "Model 2 sorts diseased chest X-rays into two buckets: COVID-19 or other pulmonary disease. Under the paper's own binary equations on pages 4 through 6, overall Accuracy is a weighted average of Sensitivity on COVID-19 scans and Specificity on non-COVID pulmonary scans.\n\nNo class balance or label convention can push a weighted average above its larger endpoint. Table 4 prints Model 2 Accuracy as 0.98 against Sensitivity 0.87 and Specificity 0.94, sitting four percentage points above the ceiling. Even allowing maximum two-decimal rounding on every number leaves a three-point impossibility gap, and the paper's printed F-Measure formula yields 0.9036 instead of 0.89.",
+      "steps": [
+        "Check Model 2 binary bounds: min(0.87, 0.94) = 0.87 and max(0.87, 0.94) = 0.94, so Accuracy must lie between 0.87 and 0.94 for every possible class prevalence.",
+        "Apply worst-case two-decimal rounding (+/-0.005): Acc >= 0.975 still exceeds max(Se, Sp) <= 0.945 by +0.030.",
+        "Check the paper's printed F-Measure formula on journal p. 5: 2 * 0.87 * 0.94 / (0.87 + 0.94) = 0.9036 against printed 0.89."
+      ],
+      "takeaway": "No two-class classifier with 0.87 Sensitivity and 0.94 Specificity can achieve 0.98 overall Accuracy at any disease prevalence."
+    },
+    {
+      "location": "Table 4 (journal p. 6 / PDF p. 7) and F-Measure equation (journal p. 5)",
+      "title": "Model 1 prints F-Measure 0.94 strictly below both its 0.96 Sensitivity and 0.98 Specificity",
+      "printLabel": "Table 4 Model 1",
+      "published": "Sensitivity 0.96, Specificity 0.98, F-Measure 0.94, Accuracy 0.96",
+      "checkLabel": "Math requires",
+      "required": "Paper eq yields 0.9699; standard binary F1 >= 0.9646 over rounding",
+      "delta": "F-Measure 0.94 fails both formulas by >= 2.5 pp",
+      "explanation": "Model 1 separates healthy chest X-rays from pulmonary disease X-rays. On journal page 5, the authors define F-Measure as the harmonic mean of Sensitivity and Specificity. Plugging Model 1's 0.96 Sensitivity and 0.98 Specificity into that equation produces 0.9699, three percentage points above the printed 0.94.\n\nChecking standard binary F1 instead of the authors' printed equation does not fix the mismatch. Because Accuracy is 0.96 while Specificity is 0.98, solving for positive prevalence across the full two-decimal rounding box forces standard F1 to sit at least at 0.9646. Printed F-Measure 0.94 is algebraically impossible under both formulas.",
+      "steps": [
+        "Plug Model 1 (Se = 0.96, Sp = 0.98) into the paper's printed F-Measure equation on journal p. 5: 2 * 0.96 * 0.98 / (0.96 + 0.98) = 0.9699 vs printed 0.94 (-0.0299).",
+        "Search the entire +/-0.005 rounding box around (Se = 0.96, Sp = 0.98, Acc = 0.96) for standard binary F1 = 2*TP / (2*TP + FP + FN): every feasible confusion matrix gives F1 >= 0.9646.",
+        "Confirm that printed 0.94 (upper rounding edge 0.945) misses standard binary F1 by at least 0.0196 and misses the paper's own formula by 0.0299."
+      ],
+      "takeaway": "Model 1's headline Table 4 row cannot satisfy either the paper's printed F-Measure equation or standard binary F1."
+    },
+    {
+      "location": "Figures 3, 4, 5, and 6 vs Table 4 (journal p. 6 / PDF p. 7)",
+      "title": "Every single Table 4 headline score contradicts all four confusion matrices printed on the same page",
+      "printLabel": "Figs. 3 to 6 recomputed",
+      "published": "M1 Figs 3/5 Acc 0.970/0.979; M2 Figs 4/6 Se 0.960/0.940, Acc 0.988",
+      "checkLabel": "Table 4 prints",
+      "required": "M1 0.96, 0.98, 0.94, 0.96; M2 0.87, 0.94, 0.89, 0.98 (0 of 4 match)",
+      "delta": "0 of 4 same-page confusion matrices match Table 4",
+      "explanation": "Journal page 6 prints all four confusion matrices right beside Table 4, allowing exact recomputation from raw integer counts. None of the four matrices matches Table 4 on Sensitivity, Specificity, F-Measure, or Accuracy. Model 1 Testing in Fig. 3 gives 0.982 Sensitivity and 0.970 Accuracy, and Model 1 Validation in Fig. 5 gives 0.981 Sensitivity and 0.979 Accuracy.\n\nModel 2 diverges just as sharply. In Fig. 4, testing Sensitivity reaches 0.960 and Accuracy reaches 0.988, while Fig. 6 validation gives 0.940 Sensitivity and 0.988 Accuracy. Even swapping Fig. 6 Precision of 0.870 and Sensitivity of 0.940 into Table 4 leaves F1 at 0.904 and Accuracy at 0.988, still disagreeing with Table 4.",
+      "steps": [
+        "Recompute Fig. 3 (Model 1 Test: TN=957, FP=43, FN=18, TP=982; N=2,000): Se 0.982, Sp 0.957, F1 0.970, Acc 0.970 vs Table 4 (0.96, 0.98, 0.94, 0.96).",
+        "Recompute Fig. 5 (Model 1 Val: TN=1,487, FP=33, FN=19, TP=984; N=2,523): Se 0.981, Sp 0.978, F1 0.974, Acc 0.979 vs Table 4.",
+        "Recompute Fig. 4 (Model 2 Test: TN=991, FP=9, FN=4, TP=96; N=1,100) and Fig. 6 (Model 2 Val: TN=744, FP=7, FN=3, TP=47; N=801): Se 0.960/0.940, Sp 0.991/0.991, F1 0.937/0.904, Acc 0.988/0.988 vs Table 4 (0.87, 0.94, 0.89, 0.98)."
+      ],
+      "takeaway": "Table 4 does not report the metrics of any of the four confusion matrices printed directly beside it on page 6."
+    },
+    {
+      "location": "Table 1 (p. 4), Table 3 (p. 6), Section 3.2 prose, and Figs. 4 and 6 (p. 6)",
+      "title": "Table 1 sums cleanly to 6,523 while Table 3 splits 1,150 COVID-19 scans from 250 and Figs. 4 and 6 miss totals",
+      "printLabel": "Table 3 & Figs. 4, 6",
+      "published": "T3 COVID 1,000+100+50 = 1,150; Fig. 4 N=1,100 (prose 2,000); Fig. 6 801",
+      "checkLabel": "Table 1 & prose",
+      "required": "Table 1 holds 250 COVID-19 scans; T3 M2 Val = 753 + 50 = 803",
+      "delta": "+900 COVID-19 scans in Table 3; wrong N in Figs. 4 & 6",
+      "explanation": "Dataset accounting in Table 1 passes an exact internal control: summing all 21 pulmonary and healthy rows produces 6,523 chest X-rays, split cleanly into 3,520 healthy, 2,753 non-COVID disease, and 250 COVID-19 scans. Three of Table 3's four split rows match those exact counts to the image.\n\nOnly the COVID-19 split in Model 2 breaks accounting. Table 3 lists 1,000 training, 100 testing, and 50 evaluation COVID-19 scans, totaling 1,150 when Table 1 has only 250. On the same page, Fig. 4 sums to 1,100 images while Section 3.2 prose calls it 2,000 considered X-rays, and Fig. 6 sums to 801 images against Table 3's 803.",
+      "steps": [
+        "Verify clean internal control in Table 1: all 21 class counts sum to 6,523 (3,520 Health, 2,753 other Disease, 250 COVID-19). Table 3 M1 Health (3,520), M1 Disease (3,003), and M2 Disease (2,753) match exactly.",
+        "Check Table 3 Model 2 COVID-19 split: 1,000 training + 100 testing + 50 evaluation = 1,150 scans against 250 in Table 1 (+900 excess).",
+        "Check Model 2 confusion-matrix sums: Fig. 4 sums to 991 + 9 + 4 + 96 = 1,100 against Section 3.2 prose '2000 considered X-rays' (-900); Fig. 6 sums to 744 + 7 + 3 + 47 = 801 against Table 3 and prose 803 (-2)."
+      ],
+      "takeaway": "Three independent count mismatches surround Model 2's COVID-19 splits even though Table 1's 6,523-image inventory sums cleanly."
+    }
+  ],
+  "context": {
+    "about": "Early in the COVID-19 pandemic, radiology and computer science teams proposed deep neural networks to triage chest X-rays in seconds before PCR lab results returned. Brunese et al. (2020) trained a two-stage VGG-16 pipeline on 6,523 chest X-rays in Computer Methods and Programs in Biomedicine, an article cited 692 times in OpenAlex.",
+    "whatWeChecked": "We checked Tables 1, 3, and 4, Section 3.2 equations and prose, and all four printed confusion matrices (Figures 3, 4, 5, and 6 on journal p. 6 / PDF p. 7) from the official Elsevier Version of Record PDF (PMC7831868_vor.pdf) and official PMC JATS XML (PMC7831868.xml).",
+    "whatStillStands": "Table 1's 21 chest X-ray class counts sum cleanly to 6,523 (3,520 healthy, 2,753 other pulmonary diseases, and 250 COVID-19), and Model 1's Table 3 splits (3,520 and 3,003) and Model 2's Disease split (2,753) reconcile to the image. Model 1's Figures 3 and 5 also match Table 3's 2,000 testing and 2,523 validation totals. Releasing the VGG-16 training scripts, exact split manifests, and per-image predictions would reconcile Table 4 with the four confusion matrices."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/brunese-2020-covid-xray-confusion-contradictions/",
+  "verdict": "COVID X-ray AI prints 0.98 accuracy above 0.87 Se, 0.94 Sp, and 4 matrices",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Luca Brunese, Francesco Mercaldo, Alfonso Reginelli, Antonella Santone",
+    "shortCitation": "Brunese et al. (2020)",
+    "title": "Explainable Deep Learning for Pulmonary Disease and Coronavirus COVID-19 Detection from X-rays",
+    "journal": "Computer Methods and Programs in Biomedicine",
+    "year": 2020,
+    "volume": "196",
+    "pages": "105608",
+    "publishedDate": "2020-06-20",
+    "doi": "10.1016/j.cmpb.2020.105608",
+    "pmid": "32599338",
+    "pmcid": "PMC7831868",
+    "citations": 692,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "University of Molise, Campobasso and Pesche, Italy; National Research Council of Italy (CNR), Pisa, Italy; University of Campania Luigi Vanvitelli, Naples, Italy",
+    "sampleDesign": "6,523 chest X-rays pooled from three public collections (250 COVID-19, 2,753 other pulmonary diseases, 3,520 healthy), evaluated across two binary classifiers: Model 1 (Health vs Disease) and Model 2 (Disease vs COVID-19)",
+    "software": "Transfer-learned VGG-16 with ImageNet weights, AveragePooling2D-Flatten-Dense-Dropout-Dense softmax head, 15-degree rotation augmentation, and Grad-CAM heatmaps",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7831868&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "9470df303487a52a369d3dac1b15d80800a7118535d7c6ac8b37a333c4004fc6",
+    "sourceXmlBytes": 127989
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:55:18.819Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 550,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 692,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3036552116"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 692 citations with is_retracted false, Crossref listed 550 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.1016/j.cmpb.2020.105608. This check covers the archived Elsevier Version of Record PDF and PMC JATS XML. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Computer Methods and Programs in Biomedicine)",
+      "https://doi.org/10.1016/j.cmpb.2020.105608"
+    ],
+    [
+      "PubMed Central (PMC7831868)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7831868/"
+    ],
+    [
+      "ScienceDirect Version of Record",
+      "https://www.sciencedirect.com/science/article/pii/S0169260720314413"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7831868_vor.pdf": "2b19b1e953252d22380a8bce72b8d0fc209c8cdae0e81789ce3687e18be33384",
+    "PMC7831868.xml": "3d264aa61609d903fdcf2ede4ed160ad01a9b0b98986fbd21fee6e36fbb6ae2a",
+    "comparison.jpg": "b8db0a36c779e5cc584254b0626929aca001e3349997ffc0b6f77ea76faac4a5",
+    "comparison.mp4": "bd6935b455974aed1ac9b1370aad8cc5200c1faf2d05a2ec5031690ad5754b75",
+    "reproduce.py": "494ad1e15c10ba0c9e74b71a98be845aa9ec45ab88e900b39f2cbbae8f1d78ad"
+  },
+  "tldr": {
+    "summary": "Brunese et al. (2020) report 0.98 accuracy for COVID-19 chest X-ray detection from 6,523 scans. Table 4 places Model 2 Accuracy (0.98) strictly above Sensitivity (0.87) and Specificity (0.94), prints an impossible Model 1 F-Measure (0.94), contradicts all four same-page confusion matrices, and splits 1,150 COVID scans from 250.",
+    "metrics": [
+      {
+        "value": "0.98 vs 0.94",
+        "label": "Model 2 accuracy versus maximum of Se and Sp"
+      },
+      {
+        "value": "0 / 4",
+        "label": "Same-page confusion matrices matching Table 4"
+      },
+      {
+        "value": "1,150 vs 250",
+        "label": "Table 3 COVID-19 split versus Table 1 total"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 3 (splits), Table 4 (results), and Figures 3 to 6 counts in Brunese et al. (2020)",
+    "note": "Reproduced verbatim from Computer Methods and Programs in Biomedicine (2020) 196:105608 (PMC7831868_vor.pdf, journal p. 6 / PDF p. 7; verified against PMC7831868.xml). Table 1 clean sum is 6,523 (250 COVID-19, 2,753 other Disease, 3,520 Healthy).",
+    "columns": [
+      "Source Item (Journal p. 6)",
+      "Counts / Split",
+      "Sensitivity",
+      "Specificity",
+      "F-Measure / F1",
+      "Accuracy"
+    ],
+    "rows": [
+      [
+        "Table 4: Model 1 (Health vs Disease)",
+        "Time 2.569s",
+        "0.96",
+        "0.98",
+        "0.94",
+        "0.96"
+      ],
+      [
+        "Fig. 3: Model 1 Testing (recomputed)",
+        "TN 957, FP 43, FN 18, TP 982 (N=2,000)",
+        "0.982",
+        "0.957",
+        "0.970",
+        "0.970"
+      ],
+      [
+        "Fig. 5: Model 1 Validation (recomputed)",
+        "TN 1487, FP 33, FN 19, TP 984 (N=2,523)",
+        "0.981",
+        "0.978",
+        "0.974",
+        "0.979"
+      ],
+      [
+        "Table 4: Model 2 (Disease vs COVID-19)",
+        "Time 2.498s",
+        "0.87",
+        "0.94",
+        "0.89",
+        "0.98"
+      ],
+      [
+        "Fig. 4: Model 2 Testing (recomputed)",
+        "TN 991, FP 9, FN 4, TP 96 (N=1,100)",
+        "0.960",
+        "0.991",
+        "0.937",
+        "0.988"
+      ],
+      [
+        "Fig. 6: Model 2 Validation (recomputed)",
+        "TN 744, FP 7, FN 3, TP 47 (N=801)",
+        "0.940",
+        "0.991",
+        "0.904",
+        "0.988"
+      ],
+      [
+        "Table 3: M1 Health [Control]",
+        "1,000 / 1,000 / 1,520 = 3,520",
+        "-",
+        "-",
+        "-",
+        "Matches Table 1"
+      ],
+      [
+        "Table 3: M2 COVID-19",
+        "1,000 / 100 / 50 = 1,150",
+        "-",
+        "-",
+        "-",
+        "vs 250 in Table 1"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table4-algebraic-bounds",
+      "title": "Check 1: Table 4 internal algebraic bounds (independent of Figures 3 to 6)",
+      "description": "Both rows in Table 4 break unconditional binary classification bounds even before consulting the same-page confusion matrices.",
+      "columns": [
+        "Table 4 Row",
+        "Printed Values",
+        "Algebraic Bound",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Model 2: Accuracy",
+            "Acc 0.98 (Se 0.87, Sp 0.94)",
+            "Acc in [0.87, 0.94] (<= 0.945)",
+            "+0.04 above max (+0.03 past rounding)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Model 2: F-Measure",
+            "0.89 (Se 0.87, Sp 0.94)",
+            "Paper eq 2*Se*Sp/(Se+Sp) = 0.9036",
+            "-0.0136 below printed formula"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Model 1: F-Measure (paper eq)",
+            "0.94 (Se 0.96, Sp 0.98)",
+            "Paper eq 2*Se*Sp/(Se+Sp) = 0.9699",
+            "-0.0299 below both Se and Sp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Model 1: F-Measure (std F1)",
+            "0.94 (Se 0.96, Sp 0.98, Acc 0.96)",
+            "Min std binary F1 = 0.9646",
+            "-0.0246 below min feasible F1"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "figs-vs-table4",
+      "title": "Check 2: Exact recomputation from Figures 3 to 6 vs Table 4 (journal p. 6)",
+      "description": "Recomputing Sensitivity, Specificity, Precision, F1, and Accuracy from all four printed confusion matrices disagrees with Table 4 on every single metric.",
+      "columns": [
+        "Confusion Matrix",
+        "Matrix N vs Claimed",
+        "Recomputed (Se, Sp, F1, Acc)",
+        "Table 4 Printed",
+        "Match"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3 (Model 1 Test)",
+            "2,000 vs 2,000 (OK)",
+            "0.982, 0.957, 0.970, 0.970",
+            "0.96, 0.98, 0.94, 0.96",
+            "Mismatch on 4/4 metrics"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5 (Model 1 Val)",
+            "2,523 vs 2,523 (OK)",
+            "0.981, 0.978, 0.974, 0.979",
+            "0.96, 0.98, 0.94, 0.96",
+            "Mismatch on 4/4 metrics"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4 (Model 2 Test)",
+            "1,100 vs prose 2,000",
+            "0.960, 0.991, 0.937, 0.988",
+            "0.87, 0.94, 0.89, 0.98",
+            "Mismatch on 4/4 & N (-900)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6 (Model 2 Val)",
+            "801 vs Table 3 803",
+            "0.940, 0.991, 0.904, 0.988",
+            "0.87, 0.94, 0.89, 0.98",
+            "Mismatch on 4/4 & N (-2)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "dataset-accounting",
+      "title": "Check 3: Table 1 clean internal controls vs Table 3 and Model 2 image totals",
+      "description": "Table 1 sums cleanly to 6,523 and three of four Table 3 splits match exactly, isolating the +900 COVID-19 split excess and Model 2 matrix totals.",
+      "columns": [
+        "Dataset Partition",
+        "Table 1 / Expected",
+        "Printed Split / Matrix",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1 all 21 classes [Control]",
+            "6,523 stated total",
+            "3,520 + 2,753 + 250 = 6,523",
+            "Exact match (0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 3 M1 Health [Control]",
+            "3,520 in Table 1",
+            "1,000 + 1,000 + 1,520 = 3,520",
+            "Exact match (0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 3 M1 Disease [Control]",
+            "3,003 (2,753 + 250)",
+            "1,000 + 1,000 + 1,003 = 3,003",
+            "Exact match (0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 3 M2 Disease [Control]",
+            "2,753 in Table 1",
+            "1,000 + 1,000 + 753 = 2,753",
+            "Exact match (0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 3 M2 COVID-19",
+            "250 in Table 1",
+            "1,000 + 100 + 50 = 1,150",
+            "+900 excess images"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4 vs Section 3.2 prose",
+            "2,000 stated in prose",
+            "991 + 9 + 4 + 96 = 1,100",
+            "-900 images"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6 vs Table 3 / prose",
+            "803 (753 + 50)",
+            "744 + 7 + 3 + 47 = 801",
+            "-2 images"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Unconditional binary Accuracy bound (Model 2)",
+      "expression": "Acc = p * Se + (1 - p) * Sp, so min(Se, Sp) <= Acc <= max(Se, Sp)\nModel 2: Acc = 0.98 > max(0.87, 0.94) = 0.94 (+0.04; +0.03 past +/-0.005)"
+    },
+    {
+      "name": "Model 1 F-Measure under printed equation and standard binary F1",
+      "expression": "Paper eq (p. 5): F = 2 * Se * Sp / (Se + Sp) = 2*0.96*0.98 / 1.94 = 0.9699\nStandard binary F1 over +/-0.005 box around (0.96, 0.98, 0.96): min F1 = 0.9646"
+    },
+    {
+      "name": "Model 2 confusion-matrix recomputation (Figs. 4 and 6)",
+      "expression": "Fig. 4 (N=1,100): Se=96/100=0.960, Sp=991/1000=0.991, Acc=1087/1100=0.988\nFig. 6 (N=801):   Se=47/50=0.940,  Sp=744/751=0.991,  Acc=791/801=0.988"
+    }
+  ],
+  "pythonScript": "t1 = [4, 2, 250, 4, 1, 2, 14, 15, 16, 508, 125, 160, 93, 392, 84, 56, 7, 623, 147, 500, 3520]\ncms = [\n    (\"Fig. 3 (M1 Test)\", 982, 43, 18, 957, 2000),\n    (\"Fig. 5 (M1 Val)\", 984, 33, 19, 1487, 2523),\n    (\"Fig. 4 (M2 Test)\", 96, 9, 4, 991, 2000),\n    (\"Fig. 6 (M2 Val)\", 47, 7, 3, 744, 803),\n]\nprint(f\"Table 1 clean sum: {sum(t1)} (COVID-19: 250); Table 3 M2 COVID-19 split: {1000+100+50} (+{1150-250})\")\nfor lbl, tp, fp, fn, tn, claimed in cms:\n    n = tp + fp + fn + tn\n    se, sp, prec = tp / (tp + fn), tn / (tn + fp), tp / (tp + fp)\n    acc, f1 = (tp + tn) / n, 2.0 * tp / (2.0 * tp + fp + fn)\n    feq = 2.0 * se * sp / (se + sp)\n    print(f\"{lbl:17s} N={n:4d} (prose {claimed:4d}) Se={se:.3f} Sp={sp:.3f} Prec={prec:.3f} Acc={acc:.3f} F1={f1:.3f} Feq={feq:.3f}\")\nbest_f1 = 1.0\nfor i in range(41):\n    s = 0.955 + 0.01 * i / 40\n    for j in range(41):\n        q = 0.975 + 0.01 * j / 40\n        for k in range(41):\n            a = 0.955 + 0.01 * k / 40\n            p = (q - a) / (q - s)\n            if 0.0 < p <= 1.0:\n                tp, fp, fn = p * s, (1.0 - p) * (1.0 - q), p * (1.0 - s)\n                best_f1 = min(best_f1, 2.0 * tp / (2.0 * tp + fp + fn))\nfeq1 = 2.0 * 0.96 * 0.98 / (0.96 + 0.98)\nfeq2 = 2.0 * 0.87 * 0.94 / (0.87 + 0.94)\nprint(f\"Table 4 M1: pub F-Measure 0.94 < paper eq {feq1:.4f} and < min std binary F1 {best_f1:.4f}\")\nprint(f\"Table 4 M2: pub Acc 0.98 > max(0.87, 0.94) by +{0.98-0.94:.2f} (+{0.975-0.945:.2f} past rounding); paper F-eq {feq2:.4f} vs 0.89\")\n",
+  "pythonVerificationStdout": "Table 1 clean sum: 6523 (COVID-19: 250); Table 3 M2 COVID-19 split: 1150 (+900)\nFig. 3 (M1 Test)  N=2000 (prose 2000) Se=0.982 Sp=0.957 Prec=0.958 Acc=0.970 F1=0.970 Feq=0.969\nFig. 5 (M1 Val)   N=2523 (prose 2523) Se=0.981 Sp=0.978 Prec=0.968 Acc=0.979 F1=0.974 Feq=0.980\nFig. 4 (M2 Test)  N=1100 (prose 2000) Se=0.960 Sp=0.991 Prec=0.914 Acc=0.988 F1=0.937 Feq=0.975\nFig. 6 (M2 Val)   N= 801 (prose  803) Se=0.940 Sp=0.991 Prec=0.870 Acc=0.988 F1=0.904 Feq=0.965\nTable 4 M1: pub F-Measure 0.94 < paper eq 0.9699 and < min std binary F1 0.9646\nTable 4 M2: pub Acc 0.98 > max(0.87, 0.94) by +0.04 (+0.03 past rounding); paper F-eq 0.9036 vs 0.89"
+}

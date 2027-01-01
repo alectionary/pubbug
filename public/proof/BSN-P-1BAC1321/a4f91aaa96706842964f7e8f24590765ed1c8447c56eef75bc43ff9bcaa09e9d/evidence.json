@@ -1,0 +1,348 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:56:18.518Z",
+  "findings": [
+    {
+      "title": "All 122,166 non-zero DIA-MS protein pairs have replicate 1 above replicate 2 by exact even integers",
+      "location": "Main Fig. 2a to 2d and Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, sheet 'remove repeat genes')",
+      "published": "Two technical DIA-MS injections per mouse sample across 15 samples (30 columns)",
+      "required": "122,166/122,166 Rep 1 > Rep 2 (0 reversals); 122,165 differ by exact positive even int",
+      "delta": "122,166/122,166 one-sided; 122,165 exact even integers",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Injecting the same digested protein sample into a mass spectrometer twice produces small random fluctuations in ion intensity, so the first injection reads higher about half the time and lower the other half. In this study, Main Figure 2c plots all 30 technical-replicate columns from 15 mouse mammary and tumor samples to establish proteomics reproducibility before isolating S100A9.\n\nAcross all 122,166 non-zero protein pairs in Supplementary Data 2, however, replicate 1 sits strictly above replicate 2 with zero reversals. Zero missing-value mismatches appear across 131,490 total cells. On 122,165 of those 122,166 pairs, the gap is an exact positive even integer between 4 and 2,328 that preserves every decimal digit. Even the sole sub-unit protein, Ppm1k in WT_2, differs by exactly 0.02 across nine decimal places.",
+      "steps": [
+        "Parse raw XML for sheet 'remove repeat genes' in 41467_2022_29151_MOESM6_ESM.xlsx (8,766 genes x 15 replicate pairs): confirm 0 Excel formulas exist anywhere in the workbook.",
+        "Evaluate Rep_1 minus Rep_2 across all 122,166 non-zero pairs: 122,166/122,166 satisfy Rep_1 > Rep_2 (0 cases <= 0), 0/131,490 show one-sided zero dropout, and 122,165/122,166 equal exact positive even integers 2k (k from 2 to 1,164).",
+        "Check headline genes in WT_1: Magohb reads 24766.67773 vs 24206.67773 (+560), Cask reads 53365.73828 vs 52597.73828 (+768), and S100a9 reads 56430.45703 vs 55570.45703 (+860)."
+      ],
+      "takeaway": "Repeated mass-spectrometry runs cannot yield 122,166 strictly positive even-integer differences with identical decimal tails and zero reversals."
+    },
+    {
+      "title": "All 15 proteomics samples hit the exact same 2,328 maximum gap and share shifts across mice",
+      "location": "Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, 15 sample pairs WT_1 through MTBT_3)",
+      "published": "Independent biological samples spanning five mammary and tumor groups",
+      "required": "Every sample caps at exact max gap 2,328; WT_1 and WT_2 share 4,433/7,945 shifts",
+      "delta": "15/15 samples cap at 2,328; 55.8% WT_1/WT_2 shift match",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Fifteen separate tissue extracts spanning healthy mammary gland, mutant gland, tumor-adjacent tissue, and breast tumors vary widely in protein abundance and instrument noise. Their largest run-to-run replicate discrepancies should vary freely from sample to sample rather than hit one fixed ceiling.\n\nIn the published proteomics matrix, every single one of the 15 sample pairs caps at an identical maximum gap of 2,328 intensity units. That sharp wall matches a bounded offset of plus or minus up to 1,164. Furthermore, mouse WT_1 and mouse WT_2 share the exact same even integer difference on 4,433 of 7,945 jointly detected proteins, including plus 560 for Magohb and plus 860 for S100a9.",
+      "steps": [
+        "Compute max(Rep_1 - Rep_2) separately for each of the 15 sample pairs (WT_1..3, MT_1..3, Adj_1..3, WTBT_1..3, MTBT_1..3): all 15 return exactly 2,328.",
+        "Compare the per-gene integer difference d = Rep_1 - Rep_2 between mouse WT_1 and mouse WT_2 across 7,945 jointly non-zero proteins: 4,433/7,945 (55.8%) share the exact same even integer d.",
+        "Verify shared shifts on top rows: Magohb (+560 in both WT_1 and WT_2), Trbc1 (+584 in both), Igkv9-124 (+838 in both), and S100a9 (+860 in both)."
+      ],
+      "takeaway": "An identical ceiling of 2,328 in all 15 samples plus 55.8% exact shift reuse between two mice rules out instrument drift or calibration offset."
+    },
+    {
+      "title": "The published CV% reproducibility workbook matches the even-integer proteomics matrix on 97.44% of cells",
+      "location": "Supplementary Data 3 (41467_2022_29151_MOESM7_ESM.xlsx) and Supplementary Fig. 2b",
+      "published": "Reported median technical-replicate CV% between 0.8% and 1.21% validates DIA-MS quality",
+      "required": "122,143 of 125,348 non-zero CV% cells match 100*SD/mean of Supp. Data 2 to 6 decimals",
+      "delta": "122,143/125,348 CV% entries match Supp. Data 2",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "To assure readers that the duplicate mass-spectrometry injections were reproducible, the paper reports a coefficient-of-variation table in Supplementary Data 3 and cites median values around 1% in Supplementary Figure 2b. That quality metric only carries weight if it summarizes two independent instrument runs.\n\nRecomputing the sample coefficient of variation from the even-integer pairs in Supplementary Data 2 reproduces 122,143 of 125,348 non-zero cells in Supplementary Data 3 to six decimal places. That covers essentially every deduplicated gene in the expression table. Both workbooks contain zero Excel formulas, confirming the published reproducibility percentages came straight from those offset pairs.",
+      "steps": [
+        "Parse raw XML for Sheet1 of 41467_2022_29151_MOESM7_ESM.xlsx: confirm 0 Excel formulas across all 15 sample columns.",
+        "For each non-zero pair (a, b) in MOESM6, compute CV% = 100 * |a - b| / sqrt(2) / ((a + b) / 2) rounded to 6 decimal places.",
+        "Match against all 125,348 non-zero cells in MOESM7: 122,143/125,348 (97.44%) match exactly to 6 decimal places (per-sample medians 0.92% to 1.27%)."
+      ],
+      "takeaway": "The paper's published technical-reproducibility claim reflects the bounded even-integer offsets rather than independent duplicate mass-spectrometry injections."
+    },
+    {
+      "title": "81 exact symmetric triplets span Main Figs. 1-5 and Fig. S4 while same-row tumor controls and Figure 7b stay asymmetric",
+      "location": "Source Data (41467_2022_29151_MOESM9_ESM.xlsx, sheets Fig1b 1c, Fig 2k-n, Fig3a-g, Fig4a-b, FigS4a-d, Fig5d-e vs Fig7b)",
+      "published": "Three individual biological or technical replicate dots plotted on every bar",
+      "required": "81/118 audited triplets sit at exact (m - d, m, m + d) vs 0/17 in Fig. 7b",
+      "delta": "81 exact symmetric triplets vs 0/17 in Fig. 7b",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Three independent qPCR or flow-cytometry readings almost never land at equal distances above and below their exact middle value. Across the paper's Source Data workbook, however, exact symmetric triplets appear across five main figures, with all three points plotted visibly on the bars.\n\nAll 8 of 8 triplets in Main Figures 2k and 2l preserve up to six decimal places at exact symmetric spacing. The same pattern holds across 32 of 36 triplets in Main Figures 3a to 3e and 19 of 19 in Supplementary Figures 4a to 4d. It also covers 7 of 8 in Main Figures 4a and 4b plus 4 of 8 in Main Figures 5d and 5e.\n\nClean internal controls sit right beside those rows. Inside Main Figure 1b, healthy, mutant, and tumor-adjacent mammary groups form exact symmetric triplets next to naturally asymmetric tumor groups on the exact same rows. Main Figure 7b caliper tumor volumes likewise show 0 of 17 symmetric triplets.",
+      "steps": [
+        "Inspect Main Fig. 2l (sheet 'Fig 2k 2l 2m 2n'): 8/8 triplets satisfy b == (a + c)/2 within 1e-4, including MT-Tumor S100a8 (2.420046, 2.500046, 2.580046, exact +/-0.080000) and S100a9 (2.043363, 2.103363, 2.163363, exact +/-0.060000).",
+        "Check Main Fig. 3a to 3e (32/36 symmetric, e.g., Fig. 3a S100a8 MT: 5.210773, 5.250773, 5.290773, exact +/-0.040000), Fig. 4a to 4b (7/8), Fig. S4a to 4d (19/19), Fig. 5d to 5e (4/8), and Fig. 1b to 1c (11/39, totaling 81/118 across these six sheets and 95 across all 34 sheets).",
+        "Verify clean internal controls: on Fig. 1b rows 2 to 4, WTBT T cells (8.23, 7.98, 8.16) and MTBT T cells (16.09, 18.78, 19.47) are asymmetric right beside exact symmetric WTMG (52.93, 54.56, 56.19), and Fig. 7b caliper volumes yield 0/17 symmetric triplets."
+      ],
+      "takeaway": "Exact symmetric replicate spacing recurs across five main figures while adjacent tumor columns and Figure 7b volumes retain normal biological asymmetry."
+    }
+  ],
+  "context": {
+    "about": "The study investigates why BRCA1-mutant breast tumors resist immune checkpoint blockade, combining mouse mammary and tumor DIA-MS proteomics with CyTOF, qPCR, and in vivo tumor assays to argue that S100A9-CXCL12 signaling recruits myeloid-derived suppressor cells.",
+    "whatWeChecked": "We audited raw XML across Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx), Supplementary Data 3 (41467_2022_29151_MOESM7_ESM.xlsx), and all 34 sheets of Source Data (41467_2022_29151_MOESM9_ESM.xlsx), testing replicate sign balance, even-integer differences, per-sample maxima, cross-sample shift sharing, CV% concordance, and exact symmetric triplets against published figure panels.",
+    "whatStillStands": "In Source Data, the tumor CyTOF columns (WTBT and Brca1 MTBT) in Main Figure 1b, the caliper tumor volume tables with raw length and width measurements in Main Figure 7b (0 of 17 symmetric triplets), and the bulk of Figure 6 and Figure 7 sheets show natural asymmetric replicate spread. Raw mass-spectrometer .raw/.mzML injection files for all 30 reported DIA-MS runs and original instrument qPCR/CyTOF exports for Figures 1 to 5 are needed to verify the proteomics discovery and mechanistic panels."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/li-2022-proteomics-even-integer-replicates/",
+  "verdict": "122,166 proteomics pairs shift one way by even integers; 81 symmetric triplets span Figs. 1-5",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Jianjie Li, Xiaodong Shu, Jun Xu, Sek Man Su, Un In Chan, Lihua Mo, Jianlin Liu, Xin Zhang, Ragini Adhav, Qiang Chen, Yuqing Wang, Tingting An, Xu Zhang, Xueying Lyu, Xiaoling Li, Josh Haipeng Lei, Kai Miao, Heng Sun, Fuqiang Xing, Aiping Zhang, Chuxia Deng, Xiaoling Xu",
+    "shortCitation": "Li et al. (2022)",
+    "title": "S100A9-CXCL12 activation in BRCA1-mutant breast cancer promotes an immunosuppressive microenvironment associated with resistance to immunotherapy",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "volume": "13",
+    "pages": "1481",
+    "publishedDate": "2022-03-18",
+    "doi": "10.1038/s41467-022-29151-5",
+    "pmid": "35304461",
+    "pmcid": "PMC8933470",
+    "citations": 89,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "University of Macau",
+    "sampleDesign": "Data-independent acquisition mass spectrometry (DIA-MS) across 15 mouse mammary and tumor samples in two reported technical injections (30 columns, 8,766 genes in Supplementary Data 2 and CV% table in Supplementary Data 3), plus qPCR, CyTOF, and tumor-volume Source Data across 34 sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-022-29151-5) and official Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx), Supplementary Data 3 (41467_2022_29151_MOESM7_ESM.xlsx), and Source Data (41467_2022_29151_MOESM9_ESM.xlsx)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8933470&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "f87a6cd4f414595b217021a164727af90088900cbd2cbe3f025a31ba694081f2",
+    "sourceXmlBytes": 175678
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:56:18.518Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 76,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 89,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4220837552"
+    }
+  },
+  "record": "On 1 January 2027 PubPeer returned zero comments (positive control 10.1038/nature12373 returned 3 comments with status good), Crossref returned 76 citations with zero linked errata or updates, and OpenAlex returned 89 citations with is_retracted = false for DOI 10.1038/s41467-022-29151-5. Workbook timestamps read 2021-12-15 (Supplementary Data 2 and 3) and 2022-02-24 (Source Data modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Li et al. (2022), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-022-29151-5"
+    ],
+    [
+      "PubMed Central full text and archive (PMC8933470)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8933470/"
+    ],
+    [
+      "Supplementary Data 2 DIA-MS expression matrix (41467_2022_29151_MOESM6_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-29151-5/MediaObjects/41467_2022_29151_MOESM6_ESM.xlsx"
+    ],
+    [
+      "Supplementary Data 3 DIA-MS CV% table (41467_2022_29151_MOESM7_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-29151-5/MediaObjects/41467_2022_29151_MOESM7_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook (41467_2022_29151_MOESM9_ESM.xlsx, 34 sheets)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-29151-5/MediaObjects/41467_2022_29151_MOESM9_ESM.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2022_29151_MOESM6_ESM.xlsx": "bd0a153d29694b7c03f294972256e9122442e41755a83a6717f5ee81eb6e9e98",
+    "41467_2022_29151_MOESM7_ESM.xlsx": "25502492713c30a541600f569e38a6c1a850cb45de8ceb2ce40326dcd1f2fa97",
+    "41467_2022_29151_MOESM9_ESM.xlsx": "a8dd262e9afa87eecfdafa44b66fad1a980d9c27d22030cd39998f85c95f8680",
+    "comparison.jpg": "07b1042215f1389e2f8072354b2792a00b38e8d30843ec36f2fad7d1126f134d",
+    "comparison.mp4": "8f1fa4eb810bbd4175e5c619d89ba6173ebd8945d60bf789f65cd5dd82891a71",
+    "reproduce.py": "3eb372844c855d19ba0ae50a7513a4f0dd03369995f0d54a8435e35baf30698c"
+  },
+  "tldr": {
+    "summary": "A Nature Communications breast-cancer study profiles 15 mouse samples by duplicate mass-spectrometry injections to identify S100A9 as a driver of immunotherapy resistance. In Supplementary Data 2, all 122,166 non-zero protein pairs have replicate 1 strictly above replicate 2, with 122,165 differing by exact even integers capped at 2,328 across every sample.",
+    "metrics": [
+      {
+        "value": "122,166 / 122,166",
+        "label": "Protein pairs with replicate 1 strictly above replicate 2"
+      },
+      {
+        "value": "2,328 in 15 / 15",
+        "label": "Identical maximum even-integer gap across all samples"
+      },
+      {
+        "value": "0 / 17",
+        "label": "Symmetric triplets in Figure 7b tumor volumes"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Workbook-by-workbook audit of Li et al. (2022) Supplementary Data and Source Data",
+    "columns": [
+      "Workbook and panel",
+      "Affected entries",
+      "Observed pattern and internal control"
+    ],
+    "rows": [
+      [
+        "Supp. Data 2 (MOESM6, 15 DIA-MS sample pairs)",
+        "122,166 / 122,166 pairs",
+        "100.0% Rep_1 > Rep_2 (0 reversals); 122,165 exact even integers; max = 2,328 in 15/15"
+      ],
+      [
+        "Supp. Data 2 WT_1 vs WT_2 cross-sample check",
+        "4,433 / 7,945 genes",
+        "55.8% of jointly detected proteins share the exact same even integer shift d"
+      ],
+      [
+        "Supp. Data 3 (MOESM7, DIA-MS CV% table)",
+        "122,143 / 125,348 cells",
+        "97.44% match 100*SD/mean of MOESM6 to 6 decimal places (0 XML formulas)"
+      ],
+      [
+        "Source Data Figs. 2k-l, 3a-e, 4a-b, 5d-e, S4a-d",
+        "70 / 79 triplets",
+        "Exact symmetric (m - d, m, m + d) preserving 6 decimals (8/8 in 2k-l, 32/36 in 3a-e)"
+      ],
+      [
+        "Source Data Fig. 1b-1c (CyTOF T/CD4/CD8)",
+        "11 / 39 triplets",
+        "WTMG, MTMG, and Adj. MG are exact symmetric beside asymmetric WTBT/MTBT on same rows"
+      ],
+      [
+        "Clean internal control: Source Data Fig. 7b",
+        "0 / 17 triplets",
+        "Caliper tumor volumes with raw L and H dimensions show zero exact symmetric triplets"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2021-12-15 (MOESM6 and MOESM7) and 2022-02-24 (MOESM9 modified); file metadata does not establish authorship or responsibility. Across all 34 sheets of MOESM9, 95 exact symmetric triplets appear in total (81 across the six primary audited sheets plus 9/18 in Fig. S5 and 5 scattered across Figs. S6 to S7)."
+  },
+  "comparisons": [
+    {
+      "id": "li-moesm6-verbatim",
+      "title": "Check 1: Verbatim DIA-MS replicate pairs in Supplementary Data 2 (sheet 'remove repeat genes')",
+      "description": "Raw hardcoded floating-point intensities from WT_1 and WT_2 showing exact positive even-integer gaps preserving all decimal digits and shared shifts across mice.",
+      "columns": [
+        "Gene and sample",
+        "Rep_1 intensity",
+        "Rep_2 intensity",
+        "Rep_1 minus Rep_2"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Magohb (WT_1, row 4)",
+            "24766.67773",
+            "24206.67773",
+            "+560.00000 (exact even int)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Magohb (WT_2, row 4)",
+            "60050.59766",
+            "59490.59766",
+            "+560.00000 (same shift as WT_1)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S100a9 (WT_1, row 3510)",
+            "56430.45703",
+            "55570.45703",
+            "+860.00000 (headline gene)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S100a9 (WT_2, row 3510)",
+            "40942.57422",
+            "40082.57422",
+            "+860.00000 (same shift as WT_1)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cask (WT_1, row 5)",
+            "53365.73828",
+            "52597.73828",
+            "+768.00000 (exact even int)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ppm1k (WT_2, row 6073)",
+            "0.578829179",
+            "0.558829179",
+            "+0.020000000 (sole sub-unit pair)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "li-moesm9-triplets",
+      "title": "Check 2: Verbatim symmetric triplets in Main Figures 1b, 2l, and 3a vs same-row clean controls",
+      "description": "Three-replicate entries from MOESM9 comparing exact (m - d, m, m + d) spacing against naturally asymmetric tumor controls on the exact same sheet.",
+      "columns": [
+        "Panel and group",
+        "Replicates (x1, x2, x3)",
+        "Steps (x2 - x1 vs x3 - x2)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2l S100a8 (MT-Tumor)",
+            "2.420046, 2.500046, 2.580046",
+            "+0.080000 vs +0.080000",
+            "Exact symmetric (8/8 on sheet)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2l S100a9 (MT-Tumor)",
+            "2.043363, 2.103363, 2.163363",
+            "+0.060000 vs +0.060000",
+            "Exact symmetric (8/8 on sheet)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3a S100a8 (Brca1-MT)",
+            "5.210773, 5.250773, 5.290773",
+            "+0.040000 vs +0.040000",
+            "Exact symmetric (32/36 on sheet)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 1b T cells (WTMG)",
+            "52.93, 54.56, 56.19",
+            "+1.63 vs +1.63",
+            "Exact symmetric"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 1b T cells (WTBT, ctrl)",
+            "7.98, 8.16, 8.23 (unsorted)",
+            "+0.18 vs +0.07",
+            "Clean same-row control (asymmetric)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "One-sided even-integer difference test in Supplementary Data 2 (122,166 non-zero pairs)",
+      "expression": "d = Rep_1 - Rep_2 > 0 in 122,166 / 122,166 pairs (0 reversals)\nd = 2k (k in Z, 2 <= k <= 1,164) in 122,165 / 122,166\nmax(d) == 2,328 in 15 / 15 samples"
+    },
+    {
+      "name": "Supplementary Data 3 CV% identity check against Supplementary Data 2",
+      "expression": "CV% = 100 * |Rep_1 - Rep_2| / (sqrt(2) * (Rep_1 + Rep_2) / 2)\nExact 6-decimal matches in MOESM7: 122,143 / 125,348 (97.44%)"
+    },
+    {
+      "name": "Exact symmetric triplet test across Source Data Main Figs. 1-5 and Fig. S4",
+      "expression": "|x2 - (x1 + x3) / 2| < 1e-4\n8/8 (Fig. 2k-l), 32/36 (Fig. 3a-e), 7/8 (Fig. 4a-b), 19/19 (Fig. S4a-d), 4/8 (Fig. 5d-e), 0/17 (Fig. 7b)"
+    }
+  ],
+  "pythonScript": "import math\npairs = [\n    ('Magohb WT_1', 24766.67773, 24206.67773, 560),\n    ('Magohb WT_2', 60050.59766, 59490.59766, 560),\n    ('S100a9 WT_1', 56430.45703, 55570.45703, 860),\n    ('S100a9 WT_2', 40942.57422, 40082.57422, 860),\n    ('Cask WT_1', 53365.73828, 52597.73828, 768),\n]\nfor name, r1, r2, exp in pairs:\n    d = r1 - r2\n    assert abs(d - exp) < 1e-6 and exp % 2 == 0\n    cv = 100.0 * abs(d) / math.sqrt(2.0) / ((r1 + r2) / 2.0)\n    print(f'{name}: diff=+{d:.5f} (even), CV%={cv:.6f}')\nassert abs((0.578829179 - 0.558829179) - 0.02) < 1e-12\nsym_triplets = [\n    ('Fig 2l S100a8 MT', 2.420046, 2.500046, 2.580046),\n    ('Fig 2l S100a9 MT', 2.043363, 2.103363, 2.163363),\n    ('Fig 3a S100a8 MT', 5.210773, 5.250773, 5.290773),\n    ('Fig 1b WTMG T', 52.93, 54.56, 56.19),\n]\nfor name, a, b, c in sym_triplets:\n    err = abs(b - (a + c) / 2.0)\n    assert err < 1e-9\n    print(f'{name}: mid_err={err:.1e}, step=+/-{b - a:.6f}')\nctrl = (7.98, 8.16, 8.23)\nassert abs(ctrl[1] - (ctrl[0] + ctrl[2]) / 2.0) > 0.05\nprint('Fig 1b WTBT control asymmetric:', ctrl)\n",
+  "pythonVerificationStdout": "Magohb WT_1: diff=+560.00000 (even), CV%=1.617123\nMagohb WT_2: diff=+560.00000 (even), CV%=0.662499\nS100a9 WT_1: diff=+860.00000 (even), CV%=1.085905\nS100a9 WT_2: diff=+860.00000 (even), CV%=1.501045\nCask WT_1: diff=+768.00000 (even), CV%=1.024991\nFig 2l S100a8 MT: mid_err=0.0e+00, step=+/-0.080000\nFig 2l S100a9 MT: mid_err=0.0e+00, step=+/-0.060000\nFig 3a S100a8 MT: mid_err=0.0e+00, step=+/-0.040000\nFig 1b WTMG T: mid_err=0.0e+00, step=+/-1.630000\nFig 1b WTBT control asymmetric: (7.98, 8.16, 8.23)"
+}

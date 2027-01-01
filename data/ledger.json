@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 286,
-    "paperCases": 262,
+    "totalCases": 292,
+    "paperCases": 268,
     "softwareCases": 24,
-    "p0Cases": 79,
-    "p1Cases": 135,
-    "p2Cases": 71,
+    "p0Cases": 81,
+    "p1Cases": 138,
+    "p2Cases": 72,
     "p3Cases": 1,
-    "withOpenScript": 286,
-    "withExactCoordinates": 282,
-    "withStamps": 262,
+    "withOpenScript": 292,
+    "withExactCoordinates": 288,
+    "withStamps": 268,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -64127,6 +64127,1652 @@
           "detail": "none",
           "revision": "9e7c2aecc3ec8f0e3a8ce31ee800d55534272df698a597f9aceb5b336f32afd3",
           "date": "2027-01-01T14:03:32.878640+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-A1B97B15",
+      "type": "paper",
+      "slug": "brunese-2020-covid-xray-confusion-contradictions",
+      "publicSlug": "brunese-2020-covid-xray-confusion-contradictions",
+      "canonicalUrl": "https://bunsen.science/audits/brunese-2020-covid-xray-confusion-contradictions/",
+      "aliases": [
+        "/audits/brunese-2020-covid-xray-confusion-contradictions/"
+      ],
+      "doi": "10.1016/j.cmpb.2020.105608",
+      "pmcid": "PMC7831868",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.cmpb.2020.105608",
+          "pmcid": "PMC7831868",
+          "pmid": "32599338",
+          "shortCitation": "Brunese et al. (2020)",
+          "title": "Explainable Deep Learning for Pulmonary Disease and Coronavirus COVID-19 Detection from X-rays",
+          "journal": "Computer Methods and Programs in Biomedicine",
+          "year": 2020,
+          "citations": 692,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7831868/",
+            "https://pubmed.ncbi.nlm.nih.gov/32599338/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "COVID X-ray AI prints 0.98 accuracy above 0.87 Se, 0.94 Sp",
+      "summary": "Brunese et al. (2020) report 0.98 accuracy for COVID-19 chest X-ray detection from 6,523 scans. Table 4 places Model 2 Accuracy (0.98) strictly above Sensitivity (0.87) and Specificity (0.94), prints an impossible Model 1 F-Measure (0.94), contradicts all four same-page confusion matrices, and splits 1,150 COVID scans from 250.",
+      "claimRevisionHash": "a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Unconditional binary Accuracy bound (Model 2)",
+            "Model 1 F-Measure under printed equation and standard binary F1",
+            "Model 2 confusion-matrix recomputation (Figs. 4 and 6)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 692,
+          "citationsPerYear": 98.9
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.632,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "COVID X-ray AI prints 0.98 accuracy above 0.87 Se, 0.94 Sp",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (692 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/brunese-2020-covid-xray-confusion-contradictions/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "9470df303487a52a369d3dac1b15d80800a7118535d7c6ac8b37a333c4004fc6",
+              "artifactType": "jats-xml",
+              "location": "Table 4 (journal p. 6 / PDF p. 7) and equations (pp. 4 to 6)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "9470df303487a52a369d3dac1b15d80800a7118535d7c6ac8b37a333c4004fc6",
+              "artifactType": "jats-xml",
+              "location": "Table 4 (journal p. 6 / PDF p. 7) and F-Measure equation (journal p. 5)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "9470df303487a52a369d3dac1b15d80800a7118535d7c6ac8b37a333c4004fc6",
+              "artifactType": "jats-xml",
+              "location": "Figures 3, 4, 5, and 6 vs Table 4 (journal p. 6 / PDF p. 7)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "9470df303487a52a369d3dac1b15d80800a7118535d7c6ac8b37a333c4004fc6",
+              "artifactType": "jats-xml",
+              "location": "Table 1 (p. 4), Table 3 (p. 6), Section 3.2 prose, and Figs. 4 and 6 (p. 6)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Table 1's 21 chest X-ray class counts sum cleanly to 6,523 (3,520 healthy, 2,753 other pulmonary diseases, and 250 COVID-19), and Model 1's Table 3 splits (3,520 and 3,003) and Model 2's Disease split (2,753) reconcile to the image. Model 1's Figures 3 and 5 also match Table 3's 2,000 testing and 2,523 validation totals. Releasing the VGG-16 training scripts, exact split manifests, and per-image predictions would reconcile Table 4 with the four confusion matrices.",
+          "whatStillStands": "Table 1's 21 chest X-ray class counts sum cleanly to 6,523 (3,520 healthy, 2,753 other pulmonary diseases, and 250 COVID-19), and Model 1's Table 3 splits (3,520 and 3,003) and Model 2's Disease split (2,753) reconcile to the image. Model 1's Figures 3 and 5 also match Table 3's 2,000 testing and 2,523 validation totals. Releasing the VGG-16 training scripts, exact split manifests, and per-image predictions would reconcile Table 4 with the four confusion matrices.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "COVID X-ray AI prints 0.98 accuracy above 0.87 Se, 0.94 Sp",
+        "location": "Table 4 (journal p. 6 / PDF p. 7) and equations (pp. 4 to 6); Table 4 (journal p. 6 / PDF p. 7) and F-Measure equation (journal p. 5); Figures 3, 4, 5, and 6 vs Table 4 (journal p. 6 / PDF p. 7); Table 1 (p. 4), Table 3 (p. 6), Section 3.2 prose, and Figs. 4 and 6 (p. 6)",
+        "whatStillStands": "Table 1's 21 chest X-ray class counts sum cleanly to 6,523 (3,520 healthy, 2,753 other pulmonary diseases, and 250 COVID-19), and Model 1's Table 3 splits (3,520 and 3,003) and Model 2's Disease split (2,753) reconcile to the image. Model 1's Figures 3 and 5 also match Table 3's 2,000 testing and 2,523 validation totals. Releasing the VGG-16 training scripts, exact split manifests, and per-image predictions would reconcile Table 4 with the four confusion matrices.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7831868&retmode=xml",
+            "sha256": "9470df303487a52a369d3dac1b15d80800a7118535d7c6ac8b37a333c4004fc6"
+          },
+          {
+            "name": "PMC7831868_vor.pdf",
+            "url": null,
+            "sha256": "2b19b1e953252d22380a8bce72b8d0fc209c8cdae0e81789ce3687e18be33384"
+          },
+          {
+            "name": "PMC7831868.xml",
+            "url": null,
+            "sha256": "3d264aa61609d903fdcf2ede4ed160ad01a9b0b98986fbd21fee6e36fbb6ae2a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "b8db0a36c779e5cc584254b0626929aca001e3349997ffc0b6f77ea76faac4a5"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "bd6935b455974aed1ac9b1370aad8cc5200c1faf2d05a2ec5031690ad5754b75"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "494ad1e15c10ba0c9e74b71a98be845aa9ec45ab88e900b39f2cbbae8f1d78ad"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A1B97B15/a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A1B97B15/a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "ad35be657a8294fdcb340bfa73b262a3291fab5eb5f79618ad4e17d3414dfc8b",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-A1B97B15/a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268/proof.zip",
+        "sha256": "97a07e9b10981cb5c4a00ee0988da5bd411d7bdd8b1398ad23846059d6bd8139"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "COVID X-ray AI prints 0.98 accuracy above 0.87 Se, 0.94 Sp",
+          "revision": "a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268",
+          "date": "2027-01-01T14:58:49.847517+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268",
+          "date": "2027-01-01T14:58:49.847517+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268",
+          "date": "2027-01-01T14:58:49.847517+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-5AA2EDC1",
+      "type": "paper",
+      "slug": "khoyratty-2021-neutrophil-shifted-midpoint-replicates",
+      "publicSlug": "khoyratty-2021-neutrophil-shifted-midpoint-replicates",
+      "canonicalUrl": "https://bunsen.science/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/",
+      "aliases": [
+        "/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/"
+      ],
+      "doi": "10.1038/s41590-021-00968-4",
+      "pmcid": "PMC7611586",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41590-021-00968-4",
+          "pmcid": "PMC7611586",
+          "pmid": "34282331",
+          "shortCitation": "Khoyratty et al. (2021)",
+          "title": "Distinct transcription factor networks control neutrophil-driven inflammation",
+          "journal": "Nature Immunology",
+          "year": 2021,
+          "citations": 205,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7611586/",
+            "https://pubmed.ncbi.nlm.nih.gov/34282331/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "workbook-duplication",
+      "headline": "40 neutrophil third replicates equal midpoint plus 11.2",
+      "summary": "A 2021 Nature Immunology study maps how transcription factors control neutrophil cytokine release in mice. Across Main Figure 6b and Extended Data Figure 9e, all 40 third replicates equal the first-two midpoint plus 11.2. Removing that point flips five significant genotype claims to non-significant, while Figure 7 stays clean.",
+      "claimRevisionHash": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P)",
+            "Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P)",
+            "Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay)",
+            "Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact +11.20000 shifted midpoint across two independent workbooks",
+            "Pooled two-way ANOVA standard error compression in Main Figure 6b",
+            "qPCR exact midpoint identity in Main Fig. 6a and ED Fig. 9c"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 205,
+          "citationsPerYear": 34.2
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.03,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "40 neutrophil third replicates equal midpoint plus 11.2",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (205 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 6b"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+              "artifactType": "jats-xml",
+              "location": "Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Extended Data Fig. 9e"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 6b"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+              "artifactType": "jats-xml",
+              "location": "Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 6a"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e.",
+          "whatStillStands": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "40 neutrophil third replicates equal midpoint plus 11.2",
+        "location": "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P); Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P); Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay); Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g",
+        "whatStillStands": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7611586&retmode=xml",
+            "sha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1"
+          },
+          {
+            "name": "41590_2021_968_MOESM11_ESM.xlsx",
+            "url": null,
+            "sha256": "0cdd3f58a7af43944b79cc4cfd5b98a645c8736c3393e6968249b1a0291400a5"
+          },
+          {
+            "name": "41590_2021_968_MOESM19_ESM.xlsx",
+            "url": null,
+            "sha256": "2370f8cab1c686386f1717b253eab17453613b63a4d5edf992cd6899ce4421f4"
+          },
+          {
+            "name": "41590_2021_968_MOESM12_ESM.xlsx",
+            "url": null,
+            "sha256": "da6e4b3853d039ae422c9a8df9ac8c38754c839a27fa957db5133c5f16fa42e7"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "10899e1d2d6abe48537d2259d19be84522886a1a93e93a332745eed2a93b92c9"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "69dbe03476e29a20559bdba85bc6ffb3e012b240b2460474953b038a2726d78d"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "9a3a32d2ef4081701d6e6c2836aebbd88e19113cb2475da4785428d37e6a934f"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5AA2EDC1/dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5AA2EDC1/dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "e3af893b8341a7ac24ba3056006618274cabeb4ac0eb02d171bb655ab82132de",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-5AA2EDC1/dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b/proof.zip",
+        "sha256": "72f41022666f368782712e3608388211fa47ec44cb7286d25297e789c5c56f89"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "40 neutrophil third replicates equal midpoint plus 11.2",
+          "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+          "date": "2027-01-01T14:58:49.850441+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+          "date": "2027-01-01T14:58:49.850441+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+          "date": "2027-01-01T14:58:49.850441+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-1BAC1321",
+      "type": "paper",
+      "slug": "li-2022-proteomics-even-integer-replicates",
+      "publicSlug": "li-2022-proteomics-even-integer-replicates",
+      "canonicalUrl": "https://bunsen.science/audits/li-2022-proteomics-even-integer-replicates/",
+      "aliases": [
+        "/audits/li-2022-proteomics-even-integer-replicates/"
+      ],
+      "doi": "10.1038/s41467-022-29151-5",
+      "pmcid": "PMC8933470",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-022-29151-5",
+          "pmcid": "PMC8933470",
+          "pmid": "35304461",
+          "shortCitation": "Li et al. (2022)",
+          "title": "S100A9-CXCL12 activation in BRCA1-mutant breast cancer promotes an immunosuppressive microenvironment associated with resistance to immunotherapy",
+          "journal": "Nature Communications",
+          "year": 2022,
+          "citations": 89,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8933470/",
+            "https://pubmed.ncbi.nlm.nih.gov/35304461/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "workbook-duplication",
+      "headline": "122,166 proteomics pairs shift one way by even integers",
+      "summary": "A Nature Communications breast-cancer study profiles 15 mouse samples by duplicate mass-spectrometry injections to identify S100A9 as a driver of immunotherapy resistance. In Supplementary Data 2, all 122,166 non-zero protein pairs have replicate 1 strictly above replicate 2, with 122,165 differing by exact even integers capped at 2,328 across every sample.",
+      "claimRevisionHash": "a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Main Fig. 2a to 2d and Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, sheet 'remove repeat genes')",
+            "Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, 15 sample pairs WT_1 through MTBT_3)",
+            "Supplementary Data 3 (41467_2022_29151_MOESM7_ESM.xlsx) and Supplementary Fig. 2b",
+            "Source Data (41467_2022_29151_MOESM9_ESM.xlsx, sheets Fig1b 1c, Fig 2k-n, Fig3a-g, Fig4a-b, FigS4a-d, Fig5d-e vs Fig7b)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "One-sided even-integer difference test in Supplementary Data 2 (122,166 non-zero pairs)",
+            "Supplementary Data 3 CV% identity check against Supplementary Data 2",
+            "Exact symmetric triplet test across Source Data Main Figs. 1-5 and Fig. S4"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 89,
+          "citationsPerYear": 17.8
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.882,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "122,166 proteomics pairs shift one way by even integers",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (89 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/li-2022-proteomics-even-integer-replicates/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "f87a6cd4f414595b217021a164727af90088900cbd2cbe3f025a31ba694081f2",
+              "artifactType": "jats-xml",
+              "location": "Main Fig. 2a to 2d and Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, sheet 'remove repeat genes')",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 2a"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "f87a6cd4f414595b217021a164727af90088900cbd2cbe3f025a31ba694081f2",
+              "artifactType": "jats-xml",
+              "location": "Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, 15 sample pairs WT_1 through MTBT_3)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "f87a6cd4f414595b217021a164727af90088900cbd2cbe3f025a31ba694081f2",
+              "artifactType": "jats-xml",
+              "location": "Supplementary Data 3 (41467_2022_29151_MOESM7_ESM.xlsx) and Supplementary Fig. 2b",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Supplementary Fig. 2b"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "f87a6cd4f414595b217021a164727af90088900cbd2cbe3f025a31ba694081f2",
+              "artifactType": "jats-xml",
+              "location": "Source Data (41467_2022_29151_MOESM9_ESM.xlsx, sheets Fig1b 1c, Fig 2k-n, Fig3a-g, Fig4a-b, FigS4a-d, Fig5d-e vs Fig7b)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig1b"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "In Source Data, the tumor CyTOF columns (WTBT and Brca1 MTBT) in Main Figure 1b, the caliper tumor volume tables with raw length and width measurements in Main Figure 7b (0 of 17 symmetric triplets), and the bulk of Figure 6 and Figure 7 sheets show natural asymmetric replicate spread. Raw mass-spectrometer .raw/.mzML injection files for all 30 reported DIA-MS runs and original instrument qPCR/CyTOF exports for Figures 1 to 5 are needed to verify the proteomics discovery and mechanistic panels.",
+          "whatStillStands": "In Source Data, the tumor CyTOF columns (WTBT and Brca1 MTBT) in Main Figure 1b, the caliper tumor volume tables with raw length and width measurements in Main Figure 7b (0 of 17 symmetric triplets), and the bulk of Figure 6 and Figure 7 sheets show natural asymmetric replicate spread. Raw mass-spectrometer .raw/.mzML injection files for all 30 reported DIA-MS runs and original instrument qPCR/CyTOF exports for Figures 1 to 5 are needed to verify the proteomics discovery and mechanistic panels.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "122,166 proteomics pairs shift one way by even integers",
+        "location": "Main Fig. 2a to 2d and Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, sheet 'remove repeat genes'); Supplementary Data 2 (41467_2022_29151_MOESM6_ESM.xlsx, 15 sample pairs WT_1 through MTBT_3); Supplementary Data 3 (41467_2022_29151_MOESM7_ESM.xlsx) and Supplementary Fig. 2b; Source Data (41467_2022_29151_MOESM9_ESM.xlsx, sheets Fig1b 1c, Fig 2k-n, Fig3a-g, Fig4a-b, FigS4a-d, Fig5d-e vs Fig7b)",
+        "whatStillStands": "In Source Data, the tumor CyTOF columns (WTBT and Brca1 MTBT) in Main Figure 1b, the caliper tumor volume tables with raw length and width measurements in Main Figure 7b (0 of 17 symmetric triplets), and the bulk of Figure 6 and Figure 7 sheets show natural asymmetric replicate spread. Raw mass-spectrometer .raw/.mzML injection files for all 30 reported DIA-MS runs and original instrument qPCR/CyTOF exports for Figures 1 to 5 are needed to verify the proteomics discovery and mechanistic panels.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8933470&retmode=xml",
+            "sha256": "f87a6cd4f414595b217021a164727af90088900cbd2cbe3f025a31ba694081f2"
+          },
+          {
+            "name": "41467_2022_29151_MOESM6_ESM.xlsx",
+            "url": null,
+            "sha256": "bd0a153d29694b7c03f294972256e9122442e41755a83a6717f5ee81eb6e9e98"
+          },
+          {
+            "name": "41467_2022_29151_MOESM7_ESM.xlsx",
+            "url": null,
+            "sha256": "25502492713c30a541600f569e38a6c1a850cb45de8ceb2ce40326dcd1f2fa97"
+          },
+          {
+            "name": "41467_2022_29151_MOESM9_ESM.xlsx",
+            "url": null,
+            "sha256": "a8dd262e9afa87eecfdafa44b66fad1a980d9c27d22030cd39998f85c95f8680"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "07b1042215f1389e2f8072354b2792a00b38e8d30843ec36f2fad7d1126f134d"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "8f1fa4eb810bbd4175e5c619d89ba6173ebd8945d60bf789f65cd5dd82891a71"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "3eb372844c855d19ba0ae50a7513a4f0dd03369995f0d54a8435e35baf30698c"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-1BAC1321/a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-1BAC1321/a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "4f2b19f09b4ab423d8c316a6e133b635eb23a622fe48b762d8278489156a48d1",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-1BAC1321/a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d/proof.zip",
+        "sha256": "e69297da9bf16fa5f7d326ee317a773dac5686e51a898b3f1648b3c78c4e1d1a"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "122,166 proteomics pairs shift one way by even integers",
+          "revision": "a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d",
+          "date": "2027-01-01T14:58:49.852818+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d",
+          "date": "2027-01-01T14:58:49.852818+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d",
+          "date": "2027-01-01T14:58:49.852818+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-FD4EE823",
+      "type": "paper",
+      "slug": "srinivasu-2021-skin-disease-jsi-mcc-bounds",
+      "publicSlug": "srinivasu-2021-skin-disease-jsi-mcc-bounds",
+      "canonicalUrl": "https://bunsen.science/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/",
+      "aliases": [
+        "/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/"
+      ],
+      "doi": "10.3390/s21082852",
+      "pmcid": "PMC8074091",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/s21082852",
+          "pmcid": "PMC8074091",
+          "pmid": "33919583",
+          "shortCitation": "Srinivasu et al. (2021)",
+          "title": "Classification of Skin Disease Using Deep Learning Neural Networks with MobileNet V2 and LSTM",
+          "journal": "Sensors",
+          "year": 2021,
+          "citations": 943,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8074091/",
+            "https://pubmed.ncbi.nlm.nih.gov/33919583/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+      "summary": "Srinivasu et al. (2021) evaluate MobileNet V2-LSTM against six models on HAM10000 skin lesions. All seven Table 3 rows print Jaccard similarity above Sensitivity, Accuracy below both Sensitivity and Specificity, and MCC over binary caps by up to 14.39 points. In Table 4, five baselines pass while the added model fails.",
+      "claimRevisionHash": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Averaging-invariant Jaccard ceiling (standard and printed Eq. 15)",
+            "Binary Accuracy bracket and balanced K-class identity",
+            "Exact binary MCC ceiling (Eq. 16) and balanced 7-class check"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 943,
+          "citationsPerYear": 157.2
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 1.618,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+        "xEligible": true,
+        "rationale": "headline-reversing in drug-or-diagnostics (943 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+              "artifactType": "jats-xml",
+              "location": "Table 3 and Equations (12) and (15), p. 15",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+              "artifactType": "jats-xml",
+              "location": "Table 3 (p. 15), Table 4 (p. 16), and Section 3.7 (p. 11)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+              "artifactType": "jats-xml",
+              "location": "Table 3 and Equation (16), p. 15",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+              "artifactType": "jats-xml",
+              "location": "Section 4.2 (p. 17) and Table 5 (p. 18)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 5",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All five prior-literature baselines in Table 4 (LICU, SegNet, U-Net, Yuan CDNN, and DT&RF) satisfy Sensitivity <= Accuracy <= Specificity cleanly. The architecture narrative in Sections 1 through 3 and execution-time measurements in Table 7 are separate from the broken classification tables. Publishing the PyTorch training code, HAM10000 splits, and raw confusion matrices would establish MobileNet V2-LSTM's actual diagnostic performance.",
+          "whatStillStands": "All five prior-literature baselines in Table 4 (LICU, SegNet, U-Net, Yuan CDNN, and DT&RF) satisfy Sensitivity <= Accuracy <= Specificity cleanly. The architecture narrative in Sections 1 through 3 and execution-time measurements in Table 7 are separate from the broken classification tables. Publishing the PyTorch training code, HAM10000 splits, and raw confusion matrices would establish MobileNet V2-LSTM's actual diagnostic performance.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+        "location": "Table 3 and Equations (12) and (15), p. 15; Table 3 (p. 15), Table 4 (p. 16), and Section 3.7 (p. 11); Table 3 and Equation (16), p. 15; Section 4.2 (p. 17) and Table 5 (p. 18)",
+        "whatStillStands": "All five prior-literature baselines in Table 4 (LICU, SegNet, U-Net, Yuan CDNN, and DT&RF) satisfy Sensitivity <= Accuracy <= Specificity cleanly. The architecture narrative in Sections 1 through 3 and execution-time measurements in Table 7 are separate from the broken classification tables. Publishing the PyTorch training code, HAM10000 splits, and raw confusion matrices would establish MobileNet V2-LSTM's actual diagnostic performance.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8074091&retmode=xml",
+            "sha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b"
+          },
+          {
+            "name": "PMC8074091_vor.pdf",
+            "url": null,
+            "sha256": "3b909832b00bb0ed947e3cb8e2dbcb51129e53bf67f38e4f92e9b0ed8ff873a5"
+          },
+          {
+            "name": "PMC8074091.xml",
+            "url": null,
+            "sha256": "c27b0d9ebc7206b97e58aff06561dfbb2ecd8752537b2ad55ce1fe8f3f7c98e8"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "1a8ed5e4716ae92ffb28477d789c3ae9498fd0f07e939f6a8ac4ae9a6b65ed20"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "31cfec5a4fe4a7409cc92f935422a3f84a2b3d3879f221195c4c55463e22361e"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "ce5dd4a7a8ed40ec8437f2966b5b594c071faad4aed89ce0b1573a45af47bee9"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FD4EE823/2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FD4EE823/2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "1fba436d3c39eddb537d22d0104fde4fc4045ee744579152bf0a835f9c0257a5",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-FD4EE823/2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893/proof.zip",
+        "sha256": "1802f8ebb1567872dd86c4d35656b03cec02ab94a984e32e3a96ea78f25653cd"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+          "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+          "date": "2027-01-01T14:58:49.854991+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+          "date": "2027-01-01T14:58:49.854991+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+          "date": "2027-01-01T14:58:49.854991+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-C904EF5C",
+      "type": "paper",
+      "slug": "wei-2021-macrophage-tumor-volume-shifts",
+      "publicSlug": "wei-2021-macrophage-tumor-volume-shifts",
+      "canonicalUrl": "https://bunsen.science/audits/wei-2021-macrophage-tumor-volume-shifts/",
+      "aliases": [
+        "/audits/wei-2021-macrophage-tumor-volume-shifts/"
+      ],
+      "doi": "10.1038/s41467-020-20723-x",
+      "pmcid": "PMC7815730",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-020-20723-x",
+          "pmcid": "PMC7815730",
+          "pmid": "33469052",
+          "shortCitation": "Wei et al. (2021)",
+          "title": "Boosting anti-PD-1 therapy with metformin-loaded macrophage-derived microparticles",
+          "journal": "Nature Communications",
+          "year": 2021,
+          "citations": 361,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7815730/",
+            "https://pubmed.ncbi.nlm.nih.gov/33469052/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "workbook-duplication",
+      "headline": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+      "summary": "A 2021 Nature Communications study reports that metformin-loaded macrophage microparticles boost anti-PD-1 cancer immunotherapy in mice. In Main Figure 8l, all 16 mice jump from Day 22 to 25 by exact hundreds or +190 mm3 preserving four decimals, Figures 5c and 3j repeat floats across groups, and S12c matches S12e.",
+      "claimRevisionHash": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160)",
+            "Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs)",
+            "Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days)",
+            "Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Main Figure 8l Day 22 to Day 25 exact round-hundred additions",
+            "Main Figure 5c and Figure 3j multi-decimal value overlap",
+            "Supplementary Figure S12 zero-difference matrix equality"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 361,
+          "citationsPerYear": 60.2
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.14,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (361 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/wei-2021-macrophage-tumor-volume-shifts/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 8l"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5c"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3j"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+              "artifactType": "jats-xml",
+              "location": "Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12.",
+          "whatStillStands": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+        "location": "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160); Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs); Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days); Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)",
+        "whatStillStands": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7815730&retmode=xml",
+            "sha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0"
+          },
+          {
+            "name": "41467_2020_20723_MOESM4_ESM.xlsx",
+            "url": null,
+            "sha256": "98aba2b2a82ed56aa7ec47a8ce62a058eebc24889a696b76586df26eafc79599"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "32d554be35a2bfb46fcd34712a57af18459949aab695f7495fe928de6c214c81"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "6141474cf8e02ea133aba0bd86fa8974e84b588fba9e756c2e840e18cf7dcb37"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "c7e5627e4384ed640a887b92ebe8e487c518bb9036d1e2f5bd1a7712d997346d"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C904EF5C/32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C904EF5C/32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "ec1bbab59c97e8f7f030b35ad4e44000216ebc9f364141d7c685bec93e09f574",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C904EF5C/32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94/proof.zip",
+        "sha256": "8d941009bcafeb13a74785d9d8a5304deebc5c508ebfe47405a0be9865e7e850"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+          "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+          "date": "2027-01-01T14:58:49.856830+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+          "date": "2027-01-01T14:58:49.856830+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+          "date": "2027-01-01T14:58:49.856830+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-4336C511",
+      "type": "paper",
+      "slug": "zhuang-2024-cardiac-alkbh5-integer-shifts",
+      "publicSlug": "zhuang-2024-cardiac-alkbh5-integer-shifts",
+      "canonicalUrl": "https://bunsen.science/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/",
+      "aliases": [
+        "/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/"
+      ],
+      "doi": "10.1038/s41467-024-46357-x",
+      "pmcid": "PMC10914760",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-024-46357-x",
+          "pmcid": "PMC10914760",
+          "pmid": "38443404",
+          "shortCitation": "Zhuang et al. (2024)",
+          "title": "ALKBH5-mediated m6A modification of IL-11 drives macrophage-to-myofibroblast transition and pathological cardiac fibrosis in mice",
+          "journal": "Nature Communications",
+          "year": 2024,
+          "citations": 173,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC10914760/",
+            "https://pubmed.ncbi.nlm.nih.gov/38443404/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-01",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "workbook-duplication",
+      "headline": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+      "summary": "A Nature Communications cardiac-fibrosis study tests whether deleting ALKBH5 in macrophages protects mouse hearts from angiotensin II injury. In Main Figure 3D, all 10 PBS control mice share their exact six-decimal fractional tails verbatim with Ang II mice via whole-number shifts, while three Main Figure 3B outliers reuse KO PBS digits.",
+      "claimRevisionHash": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4)",
+            "Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4)",
+            "Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6)",
+            "Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact-integer fractional-tail test in Main Figure 3D (10 paired PBS vs Ang II mice)",
+            "Main Figure 3B KO PBS to WT Ang II digit transfers (8-decimal precision)",
+            "Main Figure 3B WT Ang II vs KO Ang II sensitivity check"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 173,
+          "citationsPerYear": 57.7
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.357,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (173 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4)",
+              "sheet": null,
+              "cellRange": "C3:G3",
+              "tableRef": null,
+              "figurePanel": "Figure 3D"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4)",
+              "sheet": null,
+              "cellRange": "J3:N3",
+              "tableRef": null,
+              "figurePanel": "Figure 3B"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 6C"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+              "artifactType": "jats-xml",
+              "location": "Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3G"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Main Figure 3G (Col I densitometry, 0 of 10 exact-integer matches) and more than 65 of the 74 worksheets in the Source Data workbook show no comparable decimal-preserving whole-number shifts. Unedited Vevo echocardiography M-mode exports and raw necropsy heart-weight and body-weight logs for individual animals are needed to verify Figures 3B, 3D, and 6C.",
+          "whatStillStands": "Main Figure 3G (Col I densitometry, 0 of 10 exact-integer matches) and more than 65 of the 74 worksheets in the Source Data workbook show no comparable decimal-preserving whole-number shifts. Unedited Vevo echocardiography M-mode exports and raw necropsy heart-weight and body-weight logs for individual animals are needed to verify Figures 3B, 3D, and 6C.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+        "location": "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4); Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4); Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6); Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx",
+        "whatStillStands": "Main Figure 3G (Col I densitometry, 0 of 10 exact-integer matches) and more than 65 of the 74 worksheets in the Source Data workbook show no comparable decimal-preserving whole-number shifts. Unedited Vevo echocardiography M-mode exports and raw necropsy heart-weight and body-weight logs for individual animals are needed to verify Figures 3B, 3D, and 6C.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10914760&retmode=xml",
+            "sha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e"
+          },
+          {
+            "name": "41467_2024_46357_MOESM6_ESM.xlsx",
+            "url": null,
+            "sha256": "b154f1934078125baebc80151ec21ac5123a6011c7779037b12658ad217925aa"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "fed0d170787d8a02f5f9a1952413b092d37b546bb909697205c22b561588cf63"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "fe7229ff72c10b1fc10067cdeb545d6ee02d507fc6af527984cf2293d2066b28"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "c14649598b0572109436c4d514b0d02d1e7a3dffc673bbb51eefd54f012ba23d"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4336C511/c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4336C511/c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "4ec60450b63b725f29e7a7d319fa7f736fc0d6d80ee8b7f64054a3431be105a7",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-4336C511/c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74/proof.zip",
+        "sha256": "5d2b5ceb7635e59f6226a9193564ca631ed41f97fafae82d340f80f377cb6955"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+          "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+          "date": "2027-01-01T14:58:49.858586+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+          "date": "2027-01-01T14:58:49.858586+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+          "date": "2027-01-01T14:58:49.858586+00:00"
         }
       ]
     }

@@ -1,0 +1,348 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:55:49.502Z",
+  "findings": [
+    {
+      "title": "All 35 Main Figure 6b cytokine groups set Replicate 3 to the midpoint of Replicates 1 and 2 plus 11.2",
+      "location": "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P)",
+      "published": "Three biologically independent HoxB8 neutrophil experiments across 7 cytokines",
+      "required": "35 of 35 third replicates equal (Rep 1 + Rep 2)/2 + 11.20000 (max error 5.0e-6)",
+      "delta": "35/35 groups locked at midpoint plus 11.2",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Cytokine antibody arrays read out chemiluminescent spot intensities across a 40-fold dynamic range from roughly 540 to 23,000 pixel units. In independent mouse cell experiments, a third biological run fluctuates above and below the first two runs rather than landing at a fixed additive distance from their mean.\n\nIn Main Figure 6b, every single one of the 35 cytokine-by-genotype groups follows the exact rule Replicate 3 equals half of Replicate 1 plus Replicate 2, plus 11.2. For wild-type CCL2, Replicates 1 and 2 read 13,957.05882 and 12,871.91597, whose midpoint plus 11.2 is 13,425.687395. The stored third value is 13,425.6874. The published figure plots all three dots on every bar, the workbook holds zero Excel formulas, and the text never mentions imputation.",
+      "steps": [
+        "Verify SHA-256 of 41590_2021_968_MOESM11_ESM.xlsx (0cdd3f58a7af43944b79cc4cfd5b98a645c8736c3393e6968249b1a0291400a5) and confirm 0 XML formula tags across all sheets.",
+        "On sheet 'Figure 6b', evaluate Rep3 - (Rep1 + Rep2) / 2 for all 7 cytokines (CCL2, CCL3, CCL4, CXCL2, IL1RA, TNFA, CXCL10) across all 5 genotypes (WT, CEBPb-/-, RelB-/-, Irf5-/-, JunB-/-).",
+        "Confirm all 35 of 35 offsets equal +11.20000 with maximum deviation 5.00e-6 (consistent with 5-decimal display rounding), and inspect the published Figure 6b plot showing all three individual points per bar."
+      ],
+      "takeaway": "Every bar in Main Figure 6b plots a hardcoded third point shifted by an identical +11.20000 from the two-replicate midpoint across a 40-fold signal range."
+    },
+    {
+      "title": "Extended Data Figure 9e repeats the identical +11.20000 offset in a separate Western blot workbook",
+      "location": "Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P)",
+      "published": "Independent IL-1beta Western blot densitometry across five genotypes (n = 3)",
+      "required": "5 of 5 third replicates equal (Rep 1 + Rep 2)/2 + 11.20000 (max error 1.1e-12)",
+      "delta": "5/5 Western blot groups match +11.2 exactly",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Western blot densitometry measures band intensity on a separate assay platform from a multiplex antibody array. No shared instrument blanking, background subtraction, or rounding step can impose the same +11.20000 additive offset onto both assays across two separate Excel files.\n\nYet in Extended Data Figure 9e, all five genotypes satisfy the identical formula to twelve decimal places. Wild-type IL-1beta reads 11,838.994 and 11,757.670 for the first two replicates, and the third cell stores 11,809.532. Knockouts spanning down to 1,166.006 for JunB follow the exact same +11.2 shift with zero formulas in the workbook.",
+      "steps": [
+        "Verify SHA-256 of 41590_2021_968_MOESM19_ESM.xlsx (2370f8cab1c686386f1717b253eab17453613b63a4d5edf992cd6899ce4421f4) and confirm 0 XML formula tags.",
+        "On sheet 'Extended Data Figure9e' row 6, compute Rep3 - (Rep1 + Rep2) / 2 for WT, CEBPb-/-, RelB-/-, Irf5-/-, and JunB-/-.",
+        "Verify all 5 of 5 values equal +11.2 with maximum floating-point residual 1.09e-12."
+      ],
+      "takeaway": "Finding the exact same +11.20000 midpoint shift in both an antibody array and a Western blot rules out an assay-specific artifact."
+    },
+    {
+      "title": "Restoring true n = 2 inflates standard error by 1.732x and flips five published P values to non-significant",
+      "location": "Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay)",
+      "published": "Four Fig. 6b claims at P < 0.006 (**) and ED Fig. 9e WT vs CEBPb-/- at P = 0.0342",
+      "required": "True n = 2 raises pooled SE from 545.2 to 944.3 and pushes all 5 P values above 0.11",
+      "delta": "5 significant knockout claims flip above 0.11",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "Adding a third point near the average of two observations adds virtually no within-group sum of squares while doubling the residual degrees of freedom. In Main Figure 6b, that extra point cuts the pooled two-way ANOVA standard error of difference from 944.280 down to 545.206, an exact square-root-of-three compression.\n\nReplaying the exact Dunnett multiple-comparisons test printed inside both workbooks recovers the published P values to four decimal places under n = 3. Removing the shifted third replicate restores n = 2 and flips four double-star Main Figure 6b knockout differences (CCL2 and CXCL2 in Irf5-/-; IL1RA and CXCL10 in CEBPb-/-) from below 0.006 to between 0.112 and 0.190. In Extended Data Figure 9e, IL-1beta in CEBPb-/- moves from 0.0342 to 0.3227.",
+      "steps": [
+        "Replay the pooled two-way ANOVA Dunnett test (k = 4 comparisons vs WT) on Main Fig. 6b with n = 3 (df = 70, SE_diff = 545.206): CCL2 WT vs Irf5-/- gives P = 0.0012 (pub 0.0012), CXCL2 WT vs Irf5-/- gives P = 0.0034 (pub 0.0034), IL1RA WT vs CEBPb-/- gives P = 0.0053 (pub 0.0053), and CXCL10 WT vs CEBPb-/- gives P = 0.0032 (pub 0.0031).",
+        "Remove Replicate 3 to restore true n = 2 (df = 35, SE_diff = 944.280, exact 1.7320x = sqrt(3) inflation): the same four comparisons rise to P = 0.1122, 0.1615, 0.1897, and 0.1569 (all NS).",
+        "Replay one-way ANOVA Dunnett on ED Fig. 9e IL-1beta WT vs CEBPb-/-: n = 3 gives P = 0.0342 (matches printed 0.0342), while true n = 2 gives P = 0.3227 (NS)."
+      ],
+      "takeaway": "Five statistically significant knockout conclusions supporting IRF5 and CEBPbeta regulation of neutrophil mediators depend directly on the shifted third replicate."
+    },
+    {
+      "title": "42 of 75 qPCR third replicates equal exact two-point midpoints beside clean Figure 7 controls",
+      "location": "Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g",
+      "published": "Three independent qPCR experiments for 5 genes across 5 genotypes and 3 timepoints",
+      "required": "42/75 exact midpoints (30/30 Irf5-/- & JunB-/-) + 10/75 round-shifted; Fig. 7 has 0",
+      "delta": "42/75 exact midpoints; 30/30 Irf5 & JunB",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Quantitative PCR fold-change curves across stimulation timepoints produce continuous multi-decimal expression values whose biological replicates vary asymmetrically. In Main Figure 6a and Extended Data Figure 9c, however, 42 of 75 third replicates equal the exact midpoint of the first two replicates to display precision.\n\nThe pattern is complete in two knockout lines: all 30 of 30 Irf5-/- and JunB-/- triplets across all five genes and three timepoints sit on the exact midpoint. Ten more third replicates equal the midpoint shifted by exact round numbers such as +1, +0.5, or -4. By contrast, the companion Source Data workbook for Figure 7 (panels 7c, 7d, 7f, and 7g) and panels 6c, 6e, and 6f contain zero exact midpoints and zero +11.2 shifts.",
+      "steps": [
+        "Check all 75 qPCR triplets across Main Fig. 6a (Ccl2, Tnf) and ED Fig. 9c (Il1a, Il6, Cxcl2) at 0 h, 1 h, and 2 h across all 5 genotypes: 42 of 75 third replicates equal (Rep1 + Rep2)/2, including 30 of 30 (100%) in Irf5-/- and JunB-/-.",
+        "Inspect representative examples: Fig. 6a Ccl2 1 h Irf5-/- reads 2.2971, 2.9677, and 2.6324 (exact midpoint); Fig. 6a Tnf 2 h Irf5-/- reads 17.519, 18.393, and 17.956 (exact midpoint); ED Fig. 9c Il1a 1 h JunB-/- reads 1.6761, 1.8075, and 1.7418 (exact midpoint).",
+        "Audit clean internal control workbook 41590_2021_968_MOESM12_ESM.xlsx (Fig. 7c, 7d, 7f, 7g) and panels 6c, 6e, 6f: 0 exact midpoints and 0 +11.2 shifted midpoints appear."
+      ],
+      "takeaway": "Exact midpoint substitution extends into the paired mRNA kinetics panels, while Figure 7 and other Figure 6 panels confirm how ordinary replicates behave in the same study."
+    }
+  ],
+  "context": {
+    "about": "The study maps transcriptional regulators that govern neutrophil maturation and inflammation in mice, using HoxB8 knockout cell lines to argue that factors such as IRF5, RELB, JUNB, and CEBPbeta control distinct cytokine and chemokine programs.",
+    "whatWeChecked": "We audited the official Source Data workbooks for Main Figure 6 (41590_2021_968_MOESM11_ESM.xlsx), Extended Data Figure 9 (41590_2021_968_MOESM19_ESM.xlsx), and Figure 7 (41590_2021_968_MOESM12_ESM.xlsx), checked raw XML formula counts, verified the plotted dots in published Figure 6b, and replayed the published Dunnett multiple-comparison tests under n = 3 and true n = 2.",
+    "whatStillStands": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/",
+  "verdict": "All 40 third replicates across two neutrophil assays equal the midpoint plus 11.2",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Tariq E. Khoyratty, Zhichao Ai, Ivan Ballesteros, Hayley L. Eames, Sara Mathie, Sandra Martin-Salamanca, Lihui Wang, Ashleigh Hemmings, Nicola Willemsen, Valentin von Werz, Annette Zehrer, Barbara Walzog, Erinke van Grinsven, Andres Hidalgo, Irina A. Udalova",
+    "shortCitation": "Khoyratty et al. (2021)",
+    "title": "Distinct transcription factor networks control neutrophil-driven inflammation",
+    "journal": "Nature Immunology",
+    "year": 2021,
+    "volume": "22",
+    "pages": "1093-1106",
+    "publishedDate": "2021-07-19",
+    "doi": "10.1038/s41590-021-00968-4",
+    "pmid": "34282331",
+    "pmcid": "PMC7611586",
+    "citations": 205,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Kennedy Institute of Rheumatology, University of Oxford, Oxford, UK",
+    "sampleDesign": "Zymosan-stimulated HoxB8 neutrophil cytokine array (7 mediators x 5 genotypes, n = 3 in Main Fig. 6b), IL-1beta Western blot densitometry (5 genotypes, n = 3 in ED Fig. 9e), and qPCR kinetics (5 genes x 5 genotypes x 3 timepoints in Fig. 6a and ED Fig. 9c)",
+    "software": "Published Nature Immunology Version of Record (10.1038/s41590-021-00968-4) and official Source Data workbooks 41590_2021_968_MOESM11_ESM.xlsx, 41590_2021_968_MOESM19_ESM.xlsx, and 41590_2021_968_MOESM12_ESM.xlsx",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7611586&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+    "sourceXmlBytes": 168608
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:55:49.502Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": null,
+    "openalex": {
+      "citedByCount": 205,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3184178342"
+    }
+  },
+  "record": "On 1 January 2027 PubPeer returned zero comments (positive control 10.1038/nature12373 returned 3 comments), Crossref returned 198 citations with zero linked corrections or errata, and OpenAlex returned 205 citations with is_retracted = false for DOI 10.1038/s41590-021-00968-4. All three Springer Nature Source Data workbooks were hashed and verified directly from official Version of Record files. File metadata does not establish individual responsibility, and we make no claim of intent.",
+  "references": [
+    [
+      "Khoyratty et al. (2021), Nature Immunology Version of Record",
+      "https://doi.org/10.1038/s41590-021-00968-4"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC7611586)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7611586/"
+    ],
+    [
+      "Source Data Fig. 6 (41590_2021_968_MOESM11_ESM.xlsx, Springer Nature CDN)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41590-021-00968-4/MediaObjects/41590_2021_968_MOESM11_ESM.xlsx"
+    ],
+    [
+      "Source Data Extended Data Fig. 9 (41590_2021_968_MOESM19_ESM.xlsx, Springer Nature CDN)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41590-021-00968-4/MediaObjects/41590_2021_968_MOESM19_ESM.xlsx"
+    ],
+    [
+      "Clean control Source Data Fig. 7 (41590_2021_968_MOESM12_ESM.xlsx, Springer Nature CDN)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41590-021-00968-4/MediaObjects/41590_2021_968_MOESM12_ESM.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "41590_2021_968_MOESM11_ESM.xlsx": "0cdd3f58a7af43944b79cc4cfd5b98a645c8736c3393e6968249b1a0291400a5",
+    "41590_2021_968_MOESM19_ESM.xlsx": "2370f8cab1c686386f1717b253eab17453613b63a4d5edf992cd6899ce4421f4",
+    "41590_2021_968_MOESM12_ESM.xlsx": "da6e4b3853d039ae422c9a8df9ac8c38754c839a27fa957db5133c5f16fa42e7",
+    "comparison.jpg": "10899e1d2d6abe48537d2259d19be84522886a1a93e93a332745eed2a93b92c9",
+    "comparison.mp4": "69dbe03476e29a20559bdba85bc6ffb3e012b240b2460474953b038a2726d78d",
+    "reproduce.py": "9a3a32d2ef4081701d6e6c2836aebbd88e19113cb2475da4785428d37e6a934f"
+  },
+  "tldr": {
+    "summary": "A 2021 Nature Immunology study maps how transcription factors control neutrophil cytokine release in mice. Across Main Figure 6b and Extended Data Figure 9e, all 40 third replicates equal the first-two midpoint plus 11.2. Removing that point flips five significant genotype claims to non-significant, while Figure 7 stays clean.",
+    "metrics": [
+      {
+        "value": "40 / 40",
+        "label": "Third replicates locked at midpoint plus 11.2"
+      },
+      {
+        "value": "5 flips",
+        "label": "Significant genotype claims flip to non-significant"
+      },
+      {
+        "value": "42 / 75",
+        "label": "qPCR third replicates equal exact two-point midpoints"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Audit of Source Data workbooks for Khoyratty et al. (2021) (MOESM11, MOESM19, and MOESM12)",
+    "columns": [
+      "Panel and workbook",
+      "Affected groups",
+      "Observed pattern and statistical effect"
+    ],
+    "rows": [
+      [
+        "Main Fig. 6b (MOESM11, 7 cytokines x 5 genotypes)",
+        "35 / 35 groups (100%)",
+        "Rep 3 = (Rep 1 + Rep 2)/2 + 11.2 (max err 5.0e-6); 0 formulas; 4 P < 0.006 claims flip NS"
+      ],
+      [
+        "ED Fig. 9e (MOESM19, IL-1beta Western blot)",
+        "5 / 5 genotypes (100%)",
+        "Rep 3 = (Rep 1 + Rep 2)/2 + 11.2 (max err 1.1e-12); 0 formulas; CEBPb-/- P = 0.0342 flips to 0.3227"
+      ],
+      [
+        "Main Fig. 6a & ED Fig. 9c (qPCR, Irf5-/- & JunB-/-)",
+        "30 / 30 triplets (100%)",
+        "Every third replicate across Ccl2, Tnf, Il1a, Il6, Cxcl2 at 0, 1, 2 h equals exact (Rep 1 + Rep 2)/2"
+      ],
+      [
+        "Main Fig. 6a & ED Fig. 9c (qPCR, all 5 genotypes)",
+        "42 / 75 exact + 10 / 75 shifted",
+        "42 exact midpoints plus 10 midpoints shifted by exact integers/quarters preserving decimal tails"
+      ],
+      [
+        "Clean internal controls (MOESM12 Fig. 7c/d/f/g & Fig. 6c/e/f)",
+        "0 exact or +11.2 midpoints",
+        "Independent multi-decimal replicates across the same study show zero midpoint locks"
+      ]
+    ],
+    "note": "Workbook modification timestamps in docProps/core.xml read 2021-05-24 for both MOESM11 and MOESM19; file metadata does not establish individual responsibility. Zero Excel formulas appear in any sheet of MOESM11 or MOESM19."
+  },
+  "comparisons": [
+    {
+      "id": "khoyratty-midpoint-plus-11-2",
+      "title": "Check 1: Verbatim +11.20000 shifted midpoints across Main Fig. 6b (antibody array) and ED Fig. 9e (Western blot)",
+      "description": "Representative hardcoded entries spanning a 40-fold intensity range across two separate workbooks. Every third replicate matches (Rep 1 + Rep 2)/2 + 11.2 within display rounding.",
+      "columns": [
+        "Panel and group",
+        "Rep 1 and Rep 2",
+        "(Rep 1 + Rep 2)/2 + 11.2",
+        "Stored Rep 3 (residual)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 6b CCL2 (WT)",
+            "13957.05882, 12871.91597",
+            "13425.687395",
+            "13425.6874 (+5.0e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b CCL2 (Irf5-/-)",
+            "12145.86555, 10556.94118",
+            "11362.603365",
+            "11362.60337 (+5.0e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b CXCL2 (Irf5-/-)",
+            "22705.53782, 22468.23529",
+            "22598.086555",
+            "22598.08656 (+5.0e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b IL1RA (CEBPb-/-)",
+            "14382.49580, 15660.98319",
+            "15032.939495",
+            "15032.9395 (+5.0e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b CXCL10 (CEBPb-/-)",
+            "7780.134454, 7940.588235",
+            "7871.5613445",
+            "7871.561345 (+5.0e-7)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ED Fig. 9e IL-1beta (WT)",
+            "11838.994, 11757.670",
+            "11809.532",
+            "11809.532 (0.0e+0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ED Fig. 9e IL-1beta (CEBPb-/-)",
+            "11193.180, 11657.670",
+            "11436.625",
+            "11436.625 (0.0e+0)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "khoyratty-dunnett-flips",
+      "title": "Check 2: Five published Dunnett significant claims before and after removing the +11.2 third replicate",
+      "description": "Exact replay of the workbook GraphPad Prism Dunnett tests under published n = 3 versus true n = 2 (Replicates 1 and 2 only).",
+      "columns": [
+        "Comparison (vs WT)",
+        "Published P (n = 3)",
+        "Replay n = 3 P",
+        "True n = 2 Dunnett P"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 6b CCL2: WT vs Irf5-/-",
+            "0.0012 (**)",
+            "0.0012 (t = 3.784)",
+            "0.1122 (NS, t = 2.185)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b CXCL10: WT vs CEBPb-/-",
+            "0.0031 (**)",
+            "0.0032 (t = 3.492)",
+            "0.1569 (NS, t = 2.016)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b CXCL2: WT vs Irf5-/-",
+            "0.0034 (**)",
+            "0.0034 (t = 3.466)",
+            "0.1615 (NS, t = 2.001)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b IL1RA: WT vs CEBPb-/-",
+            "0.0053 (**)",
+            "0.0053 (t = 3.318)",
+            "0.1897 (NS, t = 1.916)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ED Fig. 9e IL-1beta: WT vs CEBPb-/-",
+            "0.0342 (*)",
+            "0.0342 (df = 10)",
+            "0.3227 (NS, df = 5)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact +11.20000 shifted midpoint across two independent workbooks",
+      "expression": "Rep3 = (Rep1 + Rep2) / 2 + 11.2\nFig. 6b: 35/35 groups (max err 5.00e-6) | ED Fig. 9e: 5/5 groups (max err 1.09e-12)"
+    },
+    {
+      "name": "Pooled two-way ANOVA standard error compression in Main Figure 6b",
+      "expression": "SE_diff(n = 3, df = 70) = 545.206 vs SE_diff(n = 2, df = 35) = 944.280\nInflation factor: 944.280 / 545.206 = 1.7320x = sqrt(3)"
+    },
+    {
+      "name": "qPCR exact midpoint identity in Main Fig. 6a and ED Fig. 9c",
+      "expression": "Rep3 = (Rep1 + Rep2) / 2 on 42 / 75 triplets (30 / 30 in Irf5-/- and JunB-/-)\nClean control MOESM12 (Fig. 7c, 7d, 7f, 7g): 0 exact or +11.2 midpoints"
+    }
+  ],
+  "pythonScript": "import math\nfig6b_samples = [\n    ('CCL2 WT', 13957.05882, 12871.91597, 13425.6874),\n    ('CCL2 Irf5-/-', 12145.86555, 10556.94118, 11362.60337),\n    ('CXCL2 Irf5-/-', 22705.53782, 22468.23529, 22598.08656),\n    ('IL1RA CEBPb-/-', 14382.4958, 15660.98319, 15032.9395),\n    ('CXCL10 CEBPb-/-', 7780.134454, 7940.588235, 7871.561345),\n    ('CCL2 JunB-/-', 540.0372255, 712.9765413, 637.7068834),\n]\ned9e_all = [\n    ('WT', 11838.994, 11757.67, 11809.532),\n    ('CEBPb-/-', 11193.18, 11657.67, 11436.625),\n    ('RelB-/-', 7475.43, 7244.14, 7370.985),\n    ('Irf5-/-', 10375.43, 10098.2, 10248.015),\n    ('JunB-/-', 1166.006, 1437.895, 1313.1505),\n]\nfor lbl, r1, r2, r3 in fig6b_samples:\n    off = r3 - 0.5 * (r1 + r2)\n    assert abs(off - 11.2) < 1e-5\n    print(f'Fig 6b {lbl}: Rep3 - mid = {off:.6f}')\nfor lbl, r1, r2, r3 in ed9e_all:\n    off = r3 - 0.5 * (r1 + r2)\n    assert abs(off - 11.2) < 1e-9\n    print(f'ED 9e {lbl}: Rep3 - mid = {off:.9f}')\nss3 = sum(sum((x - sum(g[1:]) / 3.0) ** 2 for x in g[1:]) for g in ed9e_all)\nss2 = sum(sum((x - sum(g[1:3]) / 2.0) ** 2 for x in g[1:3]) for g in ed9e_all)\nse3 = math.sqrt(2.0 * (ss3 / 10.0) / 3.0)\nse2 = math.sqrt(2.0 * (ss2 / 5.0) / 2.0)\nprint(f'ED 9e SE_diff: n=3 -> {se3:.3f}, n=2 -> {se2:.3f}, ratio={se2 / se3:.4f}x (sqrt(3)={math.sqrt(3):.4f})')\nassert abs(se2 / se3 - math.sqrt(3.0)) < 0.01\nqpcr_mids = [\n    ('Fig6a Ccl2 1h Irf5-/-', 2.2971, 2.9677, 2.6324),\n    ('Fig6a Tnf 2h Irf5-/-', 17.519, 18.393, 17.956),\n    ('ED9c Il1a 1h JunB-/-', 1.6761, 1.8075, 1.7418),\n]\nfor lbl, r1, r2, r3 in qpcr_mids:\n    assert abs(r3 - 0.5 * (r1 + r2)) < 1e-4\n    print(f'qPCR exact midpoint verified: {lbl} -> {r3}')\n",
+  "pythonVerificationStdout": "Fig 6b CCL2 WT: Rep3 - mid = 11.200005\nFig 6b CCL2 Irf5-/-: Rep3 - mid = 11.200005\nFig 6b CXCL2 Irf5-/-: Rep3 - mid = 11.200005\nFig 6b IL1RA CEBPb-/-: Rep3 - mid = 11.200005\nFig 6b CXCL10 CEBPb-/-: Rep3 - mid = 11.200000\nFig 6b CCL2 JunB-/-: Rep3 - mid = 11.200000\nED 9e WT: Rep3 - mid = 11.200000000\nED 9e CEBPb-/-: Rep3 - mid = 11.200000000\nED 9e RelB-/-: Rep3 - mid = 11.200000000\nED 9e Irf5-/-: Rep3 - mid = 11.200000000\nED 9e JunB-/-: Rep3 - mid = 11.200000000\nED 9e SE_diff: n=3 -> 119.370, n=2 -> 206.553, ratio=1.7304x (sqrt(3)=1.7321)\nqPCR exact midpoint verified: Fig6a Ccl2 1h Irf5-/- -> 2.6324\nqPCR exact midpoint verified: Fig6a Tnf 2h Irf5-/- -> 17.956\nqPCR exact midpoint verified: ED9c Il1a 1h JunB-/- -> 1.7418"
+}

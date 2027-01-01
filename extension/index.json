@@ -3775,6 +3775,90 @@
     "status": "reproduced"
   },
   {
+    "id": "CHK-brunese-2020-covid-xray-confusion-contradictions",
+    "doi": "10.1016/j.cmpb.2020.105608",
+    "paperTitle": "Explainable Deep Learning for Pulmonary Disease and Coronavirus COVID-19 Detection from X-rays",
+    "keys": [
+      "10.1016/j.cmpb.2020.105608",
+      "pmid:32599338",
+      "pmc7831868"
+    ],
+    "title": "Why a COVID-19 chest X-ray AI paper prints 0.98 accuracy above 0.87 sensitivity, 0.94 specificity, and four confusion matrices",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-khoyratty-2021-neutrophil-shifted-midpoint-replicates",
+    "doi": "10.1038/s41590-021-00968-4",
+    "paperTitle": "Distinct transcription factor networks control neutrophil-driven inflammation",
+    "keys": [
+      "10.1038/s41590-021-00968-4",
+      "pmid:34282331",
+      "pmc7611586"
+    ],
+    "title": "All 40 third replicates across two neutrophil assays in a Nature Immunology study equal the two-point midpoint plus 11.2",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-li-2022-proteomics-even-integer-replicates",
+    "doi": "10.1038/s41467-022-29151-5",
+    "paperTitle": "S100A9-CXCL12 activation in BRCA1-mutant breast cancer promotes an immunosuppressive microenvironment associated with resistance to immunotherapy",
+    "keys": [
+      "10.1038/s41467-022-29151-5",
+      "pmid:35304461",
+      "pmc8933470"
+    ],
+    "title": "All 122,166 proteomics replicate pairs in a Nature Communications breast-cancer study shift one way by exact even integers",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-srinivasu-2021-skin-disease-jsi-mcc-bounds",
+    "doi": "10.3390/s21082852",
+    "paperTitle": "Classification of Skin Disease Using Deep Learning Neural Networks with MobileNet V2 and LSTM",
+    "keys": [
+      "10.3390/s21082852",
+      "pmid:33919583",
+      "pmc8074091"
+    ],
+    "title": "Why every model row in a Sensors skin-disease AI benchmark breaks JSI, accuracy, and MCC bounds",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-wei-2021-macrophage-tumor-volume-shifts",
+    "doi": "10.1038/s41467-020-20723-x",
+    "paperTitle": "Boosting anti-PD-1 therapy with metformin-loaded macrophage-derived microparticles",
+    "keys": [
+      "10.1038/s41467-020-20723-x",
+      "pmid:33469052",
+      "pmc7815730"
+    ],
+    "title": "All 16 mice in a Nature Communications immunotherapy rechallenge figure jump by exact multiples of 100 or +190 mm3 on Day 25",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-zhuang-2024-cardiac-alkbh5-integer-shifts",
+    "doi": "10.1038/s41467-024-46357-x",
+    "paperTitle": "ALKBH5-mediated m6A modification of IL-11 drives macrophage-to-myofibroblast transition and pathological cardiac fibrosis in mice",
+    "keys": [
+      "10.1038/s41467-024-46357-x",
+      "pmid:38443404",
+      "pmc10914760"
+    ],
+    "title": "All 10 control mice in a Nature Communications heart-fibrosis plot shift by exact whole numbers into treatment",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

@@ -1433,5 +1433,35 @@
     "revision": "d64eeef203979adddb10b5cc8fdbd2b5528d10bcff272df998573deaefa9b4f7",
     "title": "Why a Milan long COVID cohort prints odds ratios outside their own 95% confidence intervals and flips oxygen therapy's sign",
     "lead": "In Bai et al. (2022), six Table 4 rows match Table 1 patient counts within 0.01 rounding, yet two BMI odds ratios sit below their own 95% CI lower bounds, univariable oxygen therapy flips across 1.0 while violating the No-O2 variance floor, and adjusted low-high flow oxygen prints p = 0.44 next to [0.19, 0.82]."
+  },
+  "BSN-P-5AA2EDC1": {
+    "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+    "title": "All 40 third replicates across two neutrophil assays in a Nature Immunology study equal the two-point midpoint plus 11.2",
+    "lead": "In the official Source Data workbooks for Khoyratty et al. (2021), every third replicate in Main Figure 6b (35 of 35) and Extended Data Figure 9e (5 of 5) equals (Rep 1 + Rep 2)/2 + 11.20000, removing it flips five published genotype P values to non-significant, and 42 of 75 qPCR triplets in Figures 6a and 9c sit on exact midpoints."
+  },
+  "BSN-P-C904EF5C": {
+    "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+    "title": "All 16 mice in a Nature Communications immunotherapy rechallenge figure jump by exact multiples of 100 or +190 mm3 on Day 25",
+    "lead": "In the official Source Data workbook for Wei et al. (2021), every mouse in Main Figure 8l shifts from Day 22 to Day 25 by exact multiples of 100 or +190 mm3 preserving four decimals, Main Figures 5c and 3j repeat multi-decimal floats across groups, and Supplementary Figure S12c Mrc1 matches S12e Mgl1 across all 28 cells."
+  },
+  "BSN-P-1BAC1321": {
+    "revision": "a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d",
+    "title": "All 122,166 proteomics replicate pairs in a Nature Communications breast-cancer study shift one way by exact even integers",
+    "lead": "In Supplementary Data 2 of Li et al. (2022), every non-zero DIA-MS protein pair across 15 mouse samples has replicate 1 strictly above replicate 2, with 122,165 differing by exact positive even integers capped at 2,328 in all 15 samples."
+  },
+  "BSN-P-4336C511": {
+    "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+    "title": "All 10 control mice in a Nature Communications heart-fibrosis plot shift by exact whole numbers into treatment",
+    "lead": "In the official Source Data workbook for Zhuang et al. (2024), all 10 PBS mice in Main Figure 3D transfer their exact six-decimal fractional tails verbatim into angiotensin II cohorts via whole-number shifts, while three Main Figure 3B heart-weight outliers share 7 to 8 decimal digits with knockout PBS mice."
+  },
+  "BSN-P-FD4EE823": {
+    "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+    "title": "Why every model row in a Sensors skin-disease AI benchmark breaks JSI, accuracy, and MCC bounds",
+    "lead": "In Table 3 of Srinivasu et al. (2021), all seven skin-lesion models print Jaccard similarity above Sensitivity, Accuracy below both Sensitivity and Specificity, and MCC over binary caps by up to 14.39 points, while five prior baselines in Table 4 pass cleanly."
+  },
+  "BSN-P-A1B97B15": {
+    "revision": "a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268",
+    "title": "Why a COVID-19 chest X-ray AI paper prints 0.98 accuracy above 0.87 sensitivity, 0.94 specificity, and four confusion matrices",
+    "lead": "In Table 4 of Brunese et al. (2020), the headline COVID-19 classifier prints 0.98 Accuracy above 0.87 Sensitivity and 0.94 Specificity, Model 1 prints an impossible 0.94 F-Measure, all four same-page confusion matrices disagree, and Table 3 splits 1,150 COVID-19 scans from 250."
   }
 }
