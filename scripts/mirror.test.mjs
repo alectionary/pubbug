@@ -27,10 +27,7 @@ test("unapproved files and altered copies cannot enter the public catalogue", as
     assert.equal((await libraryRequest({})).body.count, 0);
     const missing = await libraryRequest({ id: "10.1056/NEJMoa2034577" });
     assert.equal(missing.status, 404);
-    assert.equal(
-      missing.body.manyCopies,
-      "https://manycopies.org/?view=articles&q=10.1056%2FNEJMoa2034577",
-    );
+    assert.equal("manyCopies" in missing.body, false);
     assert.equal((await libraryRequest({ id: "../data/ledger.json" })).status, 404);
     assert.equal((await libraryRequest({ part: "all" })).status, 400);
   } finally {
@@ -40,7 +37,7 @@ test("unapproved files and altered copies cannot enter the public catalogue", as
   }
 });
 
-test("manyCopiesSearchUrl normalizes DOIs and falls back to the articles view", () => {
+test("manyCopiesSearchUrl normalizes DOIs, PMCIDs and PMIDs and falls back to the articles view", () => {
   const { manyCopiesSearchUrl } = require("../src/lib/mirror.ts");
   assert.equal(manyCopiesSearchUrl(""), "https://manycopies.org/?view=articles");
   assert.equal(
@@ -50,5 +47,9 @@ test("manyCopiesSearchUrl normalizes DOIs and falls back to the articles view", 
   assert.equal(
     manyCopiesSearchUrl("doi: 10.1126/science.abd4585"),
     "https://manycopies.org/?view=articles&q=10.1126%2Fscience.abd4585",
+  );
+  assert.equal(
+    manyCopiesSearchUrl("PMID:33301246"),
+    "https://manycopies.org/?view=articles&q=33301246",
   );
 });

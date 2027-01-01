@@ -5,7 +5,8 @@ import tempfile
 import time
 import unittest
 
-from mirror_rights import BY, PUBLISHERS, allowed_terms, block, confirm, database, digest, record, requeue_reasons, should_abort_retries, validate_article
+from mirror_feed import needs_epmc_supply
+from mirror_rights import BY, PUBLISHERS, allowed_terms, block, confirm, database, digest, process_batch, record, requeue_reasons, should_abort_retries, validate_article
 from mirror_test import SOURCE
 
 NOTICE = ("This is an open access article distributed under the terms of the Creative Commons Attribution License, "
@@ -80,10 +81,8 @@ class AutoRights(unittest.TestCase):
         self.assertTrue(should_abort_retries(1, 25, 120))
 
     def test_expanded_verified_publishers_and_guards(self):
-        def check(doi, notice, extra_perm="", extra_lic=None):
-            src = (ARTICLE.replace("10.1371/example", doi)
-                   .replace(NOTICE, notice)
-                   .replace("<license>", extra_perm + "<license>"))
+        def check(doi, notice):
+            src = ARTICLE.replace("10.1371/example", doi).replace(NOTICE, notice)
             raw = src.encode()
             meta = dict(license_code="CC BY", is_pmc_openaccess=True, is_retracted=False, is_manuscript=False,
                         is_historical_ocr=False, pmcid="PMC12345", version=1, doi=doi, pmid=123,
@@ -91,8 +90,7 @@ class AutoRights(unittest.TestCase):
                         xml_url="s3://pmc-oa-opendata/PMC12345.1/PMC12345.1.xml?md5="+hashlib.md5(raw).hexdigest())
             paper, fp = validate_article(meta, raw, KEY)
             pub, _ = PUBLISHERS[doi.split("/")[0]]
-            lics = [LICENCE] + (extra_lic or [])
-            cr = {"DOI": doi, "title": ["Title"], "publisher": pub, "type": "journal-article", "license": lics}
+            cr = {"DOI": doi, "title": ["Title"], "publisher": pub, "type": "journal-article", "license": [LICENCE]}
             return confirm(paper, cr, fp, int(time.time()))
 
         mdpi = "Licensee MDPI, Basel, Switzerland. This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/)."
@@ -101,17 +99,47 @@ class AutoRights(unittest.TestCase):
         oup = "This is an Open Access article distributed under the terms of the Creative Commons Attribution License (https://creativecommons.org/licenses/by/4.0/), which permits unrestricted reuse, distribution, and reproduction in any medium, provided the original work is properly cited."
         self.assertEqual(check("10.1093/bioinformatics/btad449", oup)["evidence"]["publisher"], "Oxford University Press (OUP)")
 
-        elife = "This article is distributed under the terms of the Creative Commons Attribution License, which permits unrestricted use and redistribution provided that the original author and source are credited."
-        free_tag = '<free_to_read xmlns="http://www.niso.org/schemas/ali/1.0/"/>'
-        self.assertEqual(
-            check("10.7554/eLife.58081", elife, extra_perm=free_tag, extra_lic=[{**LICENCE, "content-version": "am"}])["evidence"]["publisher"],
-            "eLife Sciences Publications, Ltd",
-        )
-
+        self.assertNotIn("10.7554", PUBLISHERS)
         with self.assertRaises(ValueError):
             check("10.1093/bioinformatics/../btad449", oup)
-        with self.assertRaises(ValueError):
-            check("10.7554/eLife.58081", elife, extra_perm='<free_to_read xmlns="http://www.niso.org/schemas/ali/1.0/" start_date="2030-01-01"/>')
+
+    def test_rechecks_continue_when_storage_cap_blocks_fresh_ingestion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = Path(folder)/"library.sqlite"
+            db = database(db_path)
+            now = int(time.time())
+            paper = confirm(validate(ARTICLE)[0], CROSSREF, HASH, now)
+            record(db, KEY, ("approved", paper), now - 20 * 86400)
+            old_expires = db.execute("SELECT expires FROM papers WHERE version=?", (KEY,)).fetchone()[0]
+            fresh_key = "PMC99999.1"
+            with db:
+                db.execute("INSERT INTO decisions VALUES(?,'queued',0,NULL,'')", (fresh_key,))
+            seen = []
+
+            def fake_eval(k):
+                seen.append(k)
+                return ("approved", paper)
+
+            counts, capped = process_batch(db, db_path, [KEY], [fresh_key], evaluate_fn=fake_eval, storage_full_fn=lambda _: True)
+            new_expires = db.execute("SELECT expires FROM papers WHERE version=?", (KEY,)).fetchone()[0]
+            self.assertEqual(seen, [KEY])
+            self.assertTrue(capped)
+            self.assertEqual(counts["approved"], 1)
+            self.assertGreater(new_expires, old_expires)
+            self.assertEqual(db.execute("SELECT reason FROM decisions WHERE version=?", (fresh_key,)).fetchone()[0], "queued")
+            db.close()
+
+    def test_needs_epmc_supply_respects_queue_and_size_caps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = Path(folder)/"library.sqlite"
+            db = database(db_path)
+            self.assertTrue(needs_epmc_supply(db_path, max_db_bytes=10_000_000, min_queued=2))
+            with db:
+                db.execute("INSERT INTO decisions VALUES('PMC10001.1','queued',0,NULL,'')")
+                db.execute("INSERT INTO decisions VALUES('PMC10002.1','queued',0,NULL,'')")
+            self.assertFalse(needs_epmc_supply(db_path, max_db_bytes=10_000_000, min_queued=2))
+            self.assertFalse(needs_epmc_supply(db_path, max_db_bytes=1, min_queued=100))
+            db.close()
 
     def test_requeue_reasons_skips_blocked_and_approved(self):
         with tempfile.TemporaryDirectory() as folder:

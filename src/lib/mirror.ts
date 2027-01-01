@@ -23,7 +23,7 @@ export const MANY_COPIES_ORIGIN = "https://manycopies.org";
 export function manyCopiesSearchUrl(query = ""): string {
   const cleaned = query
     .trim()
-    .replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|(?:doi|pmcid):\s*)/i, "")
+    .replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|(?:doi|pmcid|pmid):\s*)/i, "")
     .slice(0, 180);
   if (!cleaned) return MANY_COPIES_ORIGIN + "/?view=articles";
   return (
@@ -86,6 +86,7 @@ const policyName = "cc-by-text-1";
 const autoChanges = "PubBug extracted prose from JATS and normalised spacing. Tables, illustrations, supplements, bibliography, equations and some passages are omitted. Consult the original for formatting and updates.";
 
 const STAT_TTL_MS = 2_000;
+const COUNT_TTL_MS = 60_000;
 type Prepared = ReturnType<DatabaseSync["prepare"]>;
 type CachedLibraryDb = {
   path: string;
@@ -95,6 +96,12 @@ type CachedLibraryDb = {
   stmts: Map<string, Prepared>;
 };
 const cachedLibraryDbSlot = getProcessSlot<CachedLibraryDb | null>("mirror:libraryDb");
+const cachedLibraryCountSlot = getProcessSlot<{
+  path: string;
+  sig: string;
+  checkedAt: number;
+  count: number;
+} | null>("mirror:libraryCount");
 
 function closeLibraryDb(): void {
   const existing = cachedLibraryDbSlot.value;
@@ -103,6 +110,7 @@ function closeLibraryDb(): void {
     existing.db.close();
   } catch {}
   cachedLibraryDbSlot.value = null;
+  cachedLibraryCountSlot.value = null;
 }
 
 function openLibraryDb(path: string): CachedLibraryDb | null {
@@ -217,16 +225,31 @@ export async function libraryPage(query: string, cursor: string) {
 }
 
 export function libraryCount() {
-  return indexed(
-    entry =>
-      Number(
-        prepareLibraryStmt(
-          entry,
-          "SELECT count(*) AS total FROM papers p WHERE " + active,
-        ).get(policyName)?.total ?? 0,
-      ),
-    0,
-  );
+  return indexed(entry => {
+    const now = Date.now();
+    const cached = cachedLibraryCountSlot.value;
+    if (
+      cached &&
+      cached.path === entry.path &&
+      cached.sig === entry.sig &&
+      now - cached.checkedAt < COUNT_TTL_MS
+    ) {
+      return cached.count;
+    }
+    const count = Number(
+      prepareLibraryStmt(
+        entry,
+        "SELECT count(*) AS total FROM papers p WHERE " + active,
+      ).get(policyName)?.total ?? 0,
+    );
+    cachedLibraryCountSlot.value = {
+      path: entry.path,
+      sig: entry.sig,
+      checkedAt: now,
+      count,
+    };
+    return count;
+  }, 0);
 }
 
 export function sitemapRange() {
@@ -366,16 +389,7 @@ export async function libraryRequest(args: Record<string, unknown>) {
       papers: page.papers.map(p => Object.assign(credit(p), { sections: p.sections.length, tables: p.tables.length, changes: p.changes })) } };
   }
   const p = await lookup(id);
-  if (!p) {
-    return {
-      status: 404,
-      body: {
-        error: "No available copy in PubBug’s mirror. Check the original source; you might find it on Many Copies.",
-        catalogue: SITE_URL + "/api/library",
-        manyCopies: manyCopiesSearchUrl(id),
-      },
-    };
-  }
+  if (!p) return { status: 404, body: { error: "No available copy. Check the original source.", catalogue: SITE_URL + "/api/library" } };
   const info = { ...policy, ...credit(p), changes: p.changes, terms: p.terms };
   if (find) return { status: 200, body: { ...info, ...findPassages(p, find, cursor) } };
   if (part === "all") return { status: 200, body: { ...info, sections: p.sections, tables: p.tables } };

@@ -21,7 +21,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   const q = typeof query === "string" ? query.slice(0, 256) : "";
   const start = typeof cursor === "string" && /^[1-9]\d{0,14}$/.test(cursor) ? cursor : "";
   const { papers, next } = await libraryPage(q, start);
-  const indexedTotal = libraryCount();
+  const indexedTotal = q ? 0 : libraryCount();
   const totalMirrored = indexedTotal > 0 ? indexedTotal : papers.length;
   const apiParams = new URLSearchParams();
   if (q) apiParams.set("q", q);
@@ -73,7 +73,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         {q ? (
           <>
             No preserved papers match “{q}”. PubBug mirrors openly licensed papers we can verify. You might find it on{" "}
-            <a href={manyCopiesSearchUrl(q)} target="_blank" rel="noreferrer">
+            <a href={manyCopiesSearchUrl(q)} target="_blank" rel="nofollow noopener noreferrer">
               Many Copies ↗
             </a>
             , <a href="/library">show all papers</a>, or{" "}
@@ -82,7 +82,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         ) : (
           <>
             No preserved papers on this page. For papers we don’t mirror ourselves, you might find them on{" "}
-            <a href={manyCopiesSearchUrl()} target="_blank" rel="noreferrer">
+            <a href={manyCopiesSearchUrl()} target="_blank" rel="nofollow noopener noreferrer">
               Many Copies ↗
             </a>
             .
@@ -107,7 +107,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
       <p><a href="/library/help">ChatGPT and Codex plugin help, privacy and terms</a></p>
       <p>Query <a href="/api/library?q=soccer">topic</a>, <a href="/api/library?id=PMC6059460">ID</a>, <a href="/api/library?id=PMC6059460&amp;find=injury">phrase</a>, or <a href="/api/library?id=PMC6059460&part=table-2">one table</a>, or use <code>read_library</code> via <a href="/agents">PubBug MCP</a> (no account needed).</p>
       <p>Auto-archived CC BY 4.0 papers verify article, PMC, and Crossref licences (text only; reviewed copies may add tables). Credit authors/source, link the licence, mark changes, and check the publisher for updates.</p>
-      <p>Looking for a paper we don’t mirror ourselves? You might find it on <a href={manyCopiesSearchUrl(q)} target="_blank" rel="noreferrer">Many Copies ↗</a>.</p>
+      <p>Looking for a paper we don’t mirror ourselves? You might find it on <a href={manyCopiesSearchUrl(q)} target="_blank" rel="nofollow noopener noreferrer">Many Copies ↗</a>.</p>
       <p><a href={reportUrl}>Report a rights concern or request removal</a> with the paper ID and passage (no personal info publicly).</p>
     </article>
   </div>;

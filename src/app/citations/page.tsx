@@ -95,7 +95,7 @@ function Results({m}:MapData){
     {m.copy ? (
       <p><a href={m.copy.url}>Read the archived paper</a>{m.copy.tables.map(t=><span key={t.id}> · <a href={m.copy?.url+"#"+t.id}>{t.label || t.id}</a></span>)}</p>
     ) : (
-      <p>We don’t mirror this paper ourselves — you might find it on <a href={manyCopiesSearchUrl(m.doi)} target="_blank" rel="noreferrer">Many Copies ↗</a>.</p>
+      <p>We don’t mirror this paper ourselves — you might find it on <a href={manyCopiesSearchUrl(m.doi)} target="_blank" rel="nofollow noopener noreferrer">Many Copies ↗</a>.</p>
     )}
     {m.rowMatches.length>0 && <section className="map-evidence">
       <h3>Numbers shared by two tables</h3>
@@ -192,7 +192,7 @@ export default async function Page({searchParams}:{searchParams:Params}){
     {!m?<><h1>We couldn’t resolve this paper</h1><p>Check the identifier or try again later. <a href={"/dependencies?id="+encodeURIComponent(id)}>Search the local index</a>. Some sources may be unavailable. <a href="/citations">Explore a worked example</a>.</p></>:<>
     <small>{[m.crossref?.["container-title"]?.[0] || m.graph?.venue?.name || m.catalog?.journal,m.work?.publication_year || m.graph?.work.year || m.catalog?.year,m.graph?.topic?.name].filter(Boolean).join("  ·  ")}</small>
     <h1>{m.title}</h1>
-    <div className="map-links"><a href={doiUrl(m.doi)}>{m.doi}</a><a href={"/paper/"+encodeURIComponent(m.doi)}>Paper record</a>{m.copy ? <a href={m.copy.url}>Read full text</a> : <a href={manyCopiesSearchUrl(m.doi)} target="_blank" rel="noreferrer">Many Copies ↗</a>}<a href={"/api/map?"+new URLSearchParams({...args,id}).toString()}>JSON ↗</a></div>
+    <div className="map-links"><a href={doiUrl(m.doi)}>{m.doi}</a><a href={"/paper/"+encodeURIComponent(m.doi)}>Paper record</a>{m.copy ? <a href={m.copy.url}>Read full text</a> : <a href={manyCopiesSearchUrl(m.doi)} target="_blank" rel="nofollow noopener noreferrer">Many Copies ↗</a>}<a href={"/api/map?"+new URLSearchParams({...args,id}).toString()}>JSON ↗</a></div>
     {m.trace && <p><a href={m.trace.url}>See how the RECOVERY trial changed the pooled result →</a></p>}
     {m.citations && <p><a href={"/dependencies?id=PMID:"+m.citations.pmid}>NIH sample · {number(m.citations.incoming)} citing papers · {number(m.citations.outgoing)} references →</a> <small>Partial coverage. Sources overlap. <a href={m.citations.origin}>iCite</a></small></p>}
     {m.baseline && <p><a href={"/dependencies?id=PMID:"+m.baseline.pmid}>PubMed sample · {number(m.baseline.incoming)} incoming citations · {number(m.baseline.outgoing)} outgoing references →</a><br/><small>{m.baseline.attribution}</small></p>}

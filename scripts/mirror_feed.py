@@ -11,7 +11,30 @@ from mirror_rights import PUBLISHERS
 EPMC_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 EPMC_PAGES = 10
 EPMC_PAGE_SIZE = 1000
+MAX_DB_BYTES = 1_800_000_000
+MIN_QUEUED = 10_000
+RIGHTS_DB = Path("/srv/pubbug-rights/library.sqlite")
 PMCID = re.compile(r"PMC[1-9]\d{3,9}")
+
+
+def needs_epmc_supply(rights_db_path=RIGHTS_DB, max_db_bytes=MAX_DB_BYTES, min_queued=MIN_QUEUED):
+    try:
+        if not rights_db_path.exists():
+            return True
+        if rights_db_path.stat().st_size >= max_db_bytes:
+            return False
+    except OSError:
+        return True
+    try:
+        db = sqlite3.connect(rights_db_path.as_uri() + "?mode=ro", uri=True, timeout=5)
+        try:
+            db.execute("PRAGMA busy_timeout=5000")
+            queued = db.execute("SELECT count(*) FROM decisions WHERE reason='queued'").fetchone()[0]
+            return queued < min_queued
+        finally:
+            db.close()
+    except (OSError, sqlite3.Error):
+        return True
 
 
 def discover_epmc(cursor_path, pages=EPMC_PAGES):
@@ -74,11 +97,12 @@ def main():
             value = line.strip()
             if value:
                 add(value)
-    try:
-        for version in discover_epmc(root / "epmc-cursor.txt"):
-            add(version)
-    except (OSError, ValueError, KeyError):
-        pass
+    if needs_epmc_supply():
+        try:
+            for version in discover_epmc(root / "epmc-cursor.txt"):
+                add(version)
+        except (OSError, ValueError, KeyError):
+            pass
     tmp = target.with_suffix(".next")
     with tmp.open("w") as stream:
         for version in ordered:

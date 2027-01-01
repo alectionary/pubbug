@@ -21,7 +21,6 @@ from paper_mirror import BASE, BY, MANIFEST, MAX, digest, extract, fetch, pack, 
 POLICY = "cc-by-text-1"
 DAY = 86400
 VERSION = re.compile(r"PMC[1-9]\d{3,9}\.[1-9]\d{0,3}")
-FREE_TO_READ = "{http://www.niso.org/schemas/ali/1.0/}free_to_read"
 SPRINGER_TERMS = frozenset({
     "71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7",
     "6adfcf1fd038d47b94a7150af57ce1251145cd352608832199ce8f56866308fc",
@@ -38,7 +37,6 @@ PUBLISHERS = {
     "10.1007": ("Springer Science and Business Media LLC", "71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7"),
     "10.3390": ("MDPI AG", "48cca980bb2548a4bc3d5e6040699de1f926e2e73e478efdf74c631f314fc391"),
     "10.1093": ("Oxford University Press (OUP)", "79c4f5eeb0a230998f4bbf1b0e341e43a1455db6a58a9788c72b3db6913d8956"),
-    "10.7554": ("eLife Sciences Publications, Ltd", "81d850e7b40909b1c17a3b9dd0e374e51901e3f15ad69be9fcf550d21af0e816"),
     "10.1172": ("American Society for Clinical Investigation", "512926f3894592efa5d9afc9289170c285883d17159ae2e6194a7692e92cca92"),
 }
 EXTRA_TERMS = {
@@ -77,8 +75,7 @@ def validate_article(meta, xml, key):
     permission = article.find("permissions")
     require(len(permission.findall("copyright-statement")) == 1 and len(permission.findall("license/license-p")) == 1, "multiple terms")
     require(len(root.findall(".//{*}license_ref")) == 1 and len(root.findall(".//{*}license")) == 1, "additional licence")
-    require(all(n.tag in ("copyright-statement", "copyright-year", "copyright-holder", "license")
-                or (n.tag == FREE_TO_READ and not n.attrib and not text(n)) for n in permission), "extra terms")
+    require(all(n.tag in ("copyright-statement", "copyright-year", "copyright-holder", "license") for n in permission), "extra terms")
     require(len(permission.find("license")) == 2 and permission.find("license").get("license-type") in (None, "OpenAccess", "open-access"), "extra licence")
     normalized = paper["terms"].lower().replace("licence","license").replace("’","'").replace("https://","http://")
     fingerprint = digest("".join(normalized.split()).encode())
@@ -122,7 +119,7 @@ def confirm(paper, record, fingerprint, now):
     require(any(item.get("content-version") == "vor" for item in licences), "no published licence")
     for item in licences:
         require(re.fullmatch(r"https?://creativecommons\.org/licenses/by/4\.0/?", item.get("URL", "")) and
-                item.get("content-version") in ("vor", "am", "tdm") and item.get("delay-in-days") == 0 and
+                item.get("content-version") in ("vor", "tdm") and item.get("delay-in-days") == 0 and
                 0 < item.get("start", {}).get("timestamp", 0) <= now*1000, "Crossref restriction")
     checked = datetime.fromtimestamp(now, timezone.utc).isoformat()
     paper["evidence"] = dict(policy=POLICY, checkedAt=checked, publisher=publisher, termsSha256=fingerprint,
@@ -167,6 +164,7 @@ def database(path):
       id INTEGER PRIMARY KEY AUTOINCREMENT, version TEXT UNIQUE COLLATE NOCASE,
       pmcid TEXT UNIQUE COLLATE NOCASE, doi TEXT UNIQUE COLLATE NOCASE, pmid TEXT UNIQUE,
       sha TEXT NOT NULL, payload BLOB NOT NULL, expires INTEGER NOT NULL, policy TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS papers_active ON papers(policy, expires, pmcid);
     CREATE VIRTUAL TABLE IF NOT EXISTS terms USING fts5(words, detail=none);
     CREATE TABLE IF NOT EXISTS decisions(version TEXT PRIMARY KEY, reason TEXT, due INTEGER, source TEXT, policy TEXT);
     CREATE INDEX IF NOT EXISTS due ON decisions(due);
@@ -239,6 +237,41 @@ def requeue_reasons(db, reasons):
         return cur.rowcount
 
 
+def storage_full(db_path):
+    return shutil.disk_usage(db_path.parent).free < 6*1024**3 or db_path.stat().st_size >= 2*1024**3
+
+
+def process_batch(db, db_path, rechecks, fresh, evaluate_fn=evaluate, storage_full_fn=storage_full):
+    counts = Counter()
+    consecutive_retries = 0
+    total_planned = len(rechecks) + len(fresh)
+    aborted = False
+    storage_capped = False
+
+    def run_keys(keys, respect_storage):
+        nonlocal consecutive_retries, aborted, storage_capped
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            for i in range(0, len(keys), 12):
+                if respect_storage and storage_full_fn(db_path):
+                    storage_capped = True
+                    break
+                group = keys[i:i+12]
+                for key, result in zip(group, pool.map(evaluate_fn, group)):
+                    with db:
+                        status = record(db, key, result, int(time.time()))
+                        counts[status] += 1
+                        consecutive_retries = consecutive_retries + 1 if status == "retry" else 0
+                if should_abort_retries(consecutive_retries, counts["retry"], total_planned):
+                    aborted = True
+                    break
+
+    if rechecks:
+        run_keys(rechecks, respect_storage=False)
+    if fresh and not aborted:
+        run_keys(fresh, respect_storage=True)
+    return counts, storage_capped
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("database", type=Path)
@@ -262,24 +295,11 @@ def main():
             with db:
                 db.execute("INSERT OR REPLACE INTO feeds VALUES(?,?)", (str(args.queue), changed))
     now = int(time.time())
-    keys = [r[0] for r in db.execute("SELECT version FROM decisions WHERE due BETWEEN 1 AND ? ORDER BY due LIMIT ?", (now,args.limit))]
-    keys.extend(r[0] for r in db.execute("SELECT version FROM decisions WHERE due=0 ORDER BY rowid LIMIT ?", (args.limit-len(keys),)))
-    counts = Counter()
-    consecutive_retries = 0
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for i in range(0, len(keys), 12):
-            if shutil.disk_usage(args.database.parent).free < 6*1024**3 or args.database.stat().st_size > 2*1024**3:
-                raise RuntimeError("archive storage limit")
-            group = keys[i:i+12]
-            for key, result in zip(group, pool.map(evaluate, group)):
-                with db:
-                    status = record(db,key,result,int(time.time()))
-                    counts[status] += 1
-                    consecutive_retries = consecutive_retries + 1 if status == "retry" else 0
-            if should_abort_retries(consecutive_retries, counts["retry"], len(keys)):
-                break
-    print(json.dumps(dict(processed=sum(counts.values()), results=counts,
-                          active=db.execute("SELECT count(*) FROM papers WHERE expires>?",(now,)).fetchone()[0])), flush=True)
+    rechecks = [r[0] for r in db.execute("SELECT version FROM decisions WHERE due BETWEEN 1 AND ? ORDER BY due LIMIT ?", (now, args.limit))]
+    fresh = [r[0] for r in db.execute("SELECT version FROM decisions WHERE due=0 ORDER BY rowid LIMIT ?", (args.limit - len(rechecks),))]
+    counts, storage_capped = process_batch(db, args.database, rechecks, fresh)
+    print(json.dumps(dict(processed=sum(counts.values()), results=counts, storageFull=storage_capped,
+                          active=db.execute("SELECT count(*) FROM papers WHERE policy=? AND expires>?", (POLICY, now)).fetchone()[0])), flush=True)
 
 
 if __name__ == "__main__":

@@ -1358,7 +1358,7 @@ export default async function Page({ params, searchParams }: Props) {
             <a
               href={manyCopiesSearchUrl(canonicalDoi)}
               target="_blank"
-              rel="noreferrer"
+              rel="nofollow noopener noreferrer"
               title="We don’t mirror this paper ourselves — you might find it on Many Copies"
             >
               Try Many Copies <ExternalLink size={13} aria-hidden="true" />
@@ -1693,7 +1693,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <p>
           We don’t mirror this paper ourselves — you might find it on{" "}
-          <a href={manyCopiesSearchUrl(canonicalDoi)} target="_blank" rel="noreferrer">
+          <a href={manyCopiesSearchUrl(canonicalDoi)} target="_blank" rel="nofollow noopener noreferrer">
             Many Copies ↗
           </a>
           .

@@ -14,7 +14,7 @@ export default function LibraryNotFound() {
       </p>
       <p>
         You might find it on{" "}
-        <a href={manyCopiesSearchUrl()} target="_blank" rel="noreferrer">
+        <a href={manyCopiesSearchUrl()} target="_blank" rel="nofollow noopener noreferrer">
           Many Copies ↗
         </a>
         , or <a href="/library">search PubBug’s open paper library</a>.

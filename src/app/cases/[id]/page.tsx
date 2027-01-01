@@ -716,7 +716,7 @@ export default async function Page({ params }: Props) {
                 c.doi && (
                   <p>
                     We don’t mirror this paper ourselves — you might find it on{" "}
-                    <a href={manyCopiesSearchUrl(c.doi)} target="_blank" rel="noreferrer">
+                    <a href={manyCopiesSearchUrl(c.doi)} target="_blank" rel="nofollow noopener noreferrer">
                       Many Copies ↗
                     </a>
                     .

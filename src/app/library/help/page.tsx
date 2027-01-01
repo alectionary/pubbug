@@ -22,7 +22,7 @@ export default function Page() {
       <li><code>codex plugin add pubbug@pubbug-tools</code></li>
     </ol>
     <h2>Find a source</h2>
-    <p>Try “What does Table 2, row 5 of PMC6059460.1 report?” Compare the answer with <a href="/library/PMC6059460.1#table-2-r5">the archived row</a>. A copy may have text only. If the library lacks an article, check the DOI at the publisher, or you might find it on <a href="https://manycopies.org/?view=articles" target="_blank" rel="noreferrer">Many Copies ↗</a>.</p>
+    <p>Try “What does Table 2, row 5 of PMC6059460.1 report?” Compare the answer with <a href="/library/PMC6059460.1#table-2-r5">the archived row</a>. A copy may have text only. If the library lacks an article, check the DOI at the publisher, or you might find it on <a href="https://manycopies.org/?view=articles" target="_blank" rel="nofollow noopener noreferrer">Many Copies ↗</a>.</p>
     <p>For help, <a href="https://github.com/dnncha/pubbug/issues/new">open a public support issue</a> with a public paper ID and what went wrong. Leave out personal details. For private concerns, use the <a href="/accountability#private-replies">private reply process</a>.</p>
     <h2 id="privacy">Plugin privacy policy</h2>
     <p>The plugin sends public keywords, paper IDs, phrases, page cursors and section or table references to PubBug when you request a lookup. PubBug’s hosting infrastructure processes network details such as IP addresses to deliver the response. Keep confidential text, patient details and unpublished work out of searches.</p>
