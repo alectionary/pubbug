@@ -1,22 +1,17 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { getProcessMap, setBoundedLru, touchBoundedLru } from "./process-cache";
+import { closeSharedReadOnlyDb, getSharedReadOnlyDb, prepareSharedStmt } from "./sqlite-pool";
 
 const folder="/srv/pubbug-map";
 const origin="https://doi.org/10.35092/yhjc35276431.v1";
 const extra=[32678530,32876694,34325124,33540128,39652367,39652428];
-const STAT_TTL_MS=2_000;
 const MAX_OCC_HANDLES=8;
-const MAX_DB_HANDLES=8;
 const BATCH_SIZE=400;
 
-type Prepared=ReturnType<DatabaseSync["prepare"]>;
 type Coverage={sources:number;targets:number;pairs:number;internal:number;cutoff:number;raw:number;bytes:number};
 type CachedOcc={sig:string;fd:number;blocks:number;coverage:Coverage};
-type CachedDb={sig:string;checkedAt:number;db:DatabaseSync;stmts:Map<string,Prepared>};
 
 const occPool=getProcessMap<string,CachedOcc>("open-citations:occPool");
-const dbPool=getProcessMap<string,CachedDb>("open-citations:dbPool");
 type CachedTitle={title:string;doi?:string;journal?:string;year?:string;expires:number};
 const MAX_TITLE_CACHE=2_000;
 const MAX_DOI_PMID_CACHE=1_000;
@@ -63,48 +58,6 @@ function getCachedOcc(path:string):CachedOcc|null{
     if(existing) closeCachedOcc(path);
     return null;
   }
-}
-
-function closeCachedDb(path:string){
-  const existing=dbPool.get(path);
-  if(!existing) return;
-  dbPool.delete(path);
-  try{existing.db.close();}catch{}
-}
-
-function getCachedDb(path:string):CachedDb|null{
-  const now=Date.now();
-  const existing=dbPool.get(path);
-  if(existing && now-existing.checkedAt<STAT_TTL_MS) return existing;
-  try{
-    const st=statSync(path);
-    const sig=`${st.ino}:${st.mtimeMs}:${st.size}`;
-    if(existing && existing.sig===sig){
-      existing.checkedAt=now;
-      return existing;
-    }
-    if(existing) closeCachedDb(path);
-    if(dbPool.size>=MAX_DB_HANDLES){
-      const oldest=dbPool.keys().next().value;
-      if(oldest!==undefined) closeCachedDb(oldest);
-    }
-    const db=new DatabaseSync(path,{readOnly:true});
-    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
-    const entry:CachedDb={sig,checkedAt:now,db,stmts:new Map()};
-    dbPool.set(path,entry);
-    return entry;
-  }catch{
-    if(existing) closeCachedDb(path);
-    return null;
-  }
-}
-
-function prepareCached(entry:CachedDb,sql:string):Prepared{
-  const existing=entry.stmts.get(sql);
-  if(existing) return existing;
-  const stmt=entry.db.prepare(sql);
-  if(entry.stmts.size<64) entry.stmts.set(sql,stmt);
-  return stmt;
 }
 
 function read(fd:number,start:number,size:number){
@@ -157,14 +110,14 @@ function describe(dir:string,links:Link[]){
     const unresolved=[...new Set(links.filter(row=>!row.title && row.pmid>0).map(row=>row.pmid))];
     if(!unresolved.length) return;
     const dbPath=dir+"/"+dbRel;
-    const entry=getCachedDb(dbPath);
+    const entry=getSharedReadOnlyDb(dbPath,350);
     if(!entry) continue;
     try{
       const matched=new Map<number,{count:number;paper:Record<string,unknown>}>();
       for(let i=0;i<unresolved.length;i+=BATCH_SIZE){
         const chunk=unresolved.slice(i,i+BATCH_SIZE);
         const placeholders=chunk.map(()=>"?").join(",");
-        const stmt=prepareCached(entry,`SELECT pmid,${fields} FROM papers WHERE pmid IN (${placeholders})`);
+        const stmt=prepareSharedStmt(entry,`SELECT pmid,${fields} FROM papers WHERE pmid IN (${placeholders})`);
         const rows=stmt.all(...chunk) as Array<Record<string,unknown>>;
         for(const paper of rows){
           const id=Number(paper.pmid);
@@ -187,7 +140,7 @@ function describe(dir:string,links:Link[]){
         if(hit && hit.count===1) Object.assign(row,hit.paper);
       }
     }catch{
-      closeCachedDb(dbPath);
+      closeSharedReadOnlyDb(dbPath);
     }
   }
 }

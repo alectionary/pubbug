@@ -8,21 +8,37 @@ import {
 import { normalizeIdentifier } from "./proof";
 import { records } from "./challenge";
 import { STATIC_CASES, currentReviewQueue, type UnifiedCase } from "./ledger";
+import { getProcessSingleton, getProcessSlot, getProcessWeakMap } from "./process-cache";
 import type { community } from "./store";
 
 export { leads };
 
-const staticBySlug = new Map<string, UnifiedCase>();
-const staticByDoi = new Map<string, UnifiedCase>();
-for (const item of STATIC_CASES) {
-  staticBySlug.set(item.slug, item);
-  if (item.publicSlug) staticBySlug.set(item.publicSlug, item);
-  for (const alias of item.aliases) staticBySlug.set(alias, item);
-  const doi = item.doi || item.works[0]?.doi;
-  if (doi) {
-    const normalized = normalizeIdentifier(doi).toLowerCase();
-    if (!staticByDoi.has(normalized)) staticByDoi.set(normalized, item);
-  }
+type StaticCheckIndexes = {
+  staticBySlug: Map<string, UnifiedCase>;
+  staticByDoi: Map<string, UnifiedCase>;
+  casesByAlias: Map<string, UnifiedCase>;
+};
+
+function getStaticIndexes(): StaticCheckIndexes {
+  return getProcessSingleton("checks:staticIndexes", () => {
+    const staticBySlug = new Map<string, UnifiedCase>();
+    const staticByDoi = new Map<string, UnifiedCase>();
+    const casesByAlias = new Map<string, UnifiedCase>();
+    for (const item of STATIC_CASES) {
+      staticBySlug.set(item.slug, item);
+      if (item.publicSlug) staticBySlug.set(item.publicSlug, item);
+      for (const alias of item.aliases) {
+        staticBySlug.set(alias, item);
+        casesByAlias.set(alias, item);
+      }
+      const doi = item.doi || item.works[0]?.doi;
+      if (doi) {
+        const normalized = normalizeIdentifier(doi).toLowerCase();
+        if (!staticByDoi.has(normalized)) staticByDoi.set(normalized, item);
+      }
+    }
+    return { staticBySlug, staticByDoi, casesByAlias };
+  });
 }
 
 function impactForCheck(input: {
@@ -34,6 +50,7 @@ function impactForCheck(input: {
   citations?: number | null | undefined;
   group: string;
 }): CaseImpactSummary {
+  const { staticBySlug, staticByDoi } = getStaticIndexes();
   const entry =
     (input.slug ? staticBySlug.get(input.slug) : undefined) ||
     staticByDoi.get(normalizeIdentifier(input.doi).toLowerCase());
@@ -79,11 +96,11 @@ type BoardProofItem = QueueItem & {
 
 export type BoardItem = BoardPaperItem | BoardProofItem;
 
-const casesByAlias = new Map(STATIC_CASES.flatMap((c) => c.aliases.map((alias) => [alias, c] as const)));
-const boardCache = new WeakMap<object, BoardItem[]>();
-let nullBoardCache: BoardItem[] | undefined;
+const boardCache = getProcessWeakMap<object, BoardItem[]>("checks:boardCache");
+const nullBoardSlot = getProcessSlot<BoardItem[]>("checks:nullBoard");
 
 export function unansweredChecks(data: BoardData, topic: string) {
+  const { casesByAlias } = getStaticIndexes();
   const answered = new Set(data ? records(data).map((event) => event.key) : []);
   return board(data).filter((row) => {
     const id = "slug" in row ? row.slug : row.id;
@@ -94,6 +111,7 @@ export function unansweredChecks(data: BoardData, topic: string) {
 }
 
 function buildBoard(data: BoardData): BoardItem[] {
+  const { casesByAlias } = getStaticIndexes();
   const communityById = new Map(
     (data?.queue || []).map((q) => ["C-" + q.number, q]),
   );
@@ -154,8 +172,8 @@ function buildBoard(data: BoardData): BoardItem[] {
 
 export function board(data: BoardData): BoardItem[] {
   if (!data) {
-    nullBoardCache ??= buildBoard(null);
-    return nullBoardCache;
+    nullBoardSlot.value ??= buildBoard(null);
+    return nullBoardSlot.value;
   }
   const cached = boardCache.get(data);
   if (cached) return cached;

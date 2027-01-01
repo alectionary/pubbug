@@ -25,6 +25,7 @@ import { scopeOfFinding } from "./domain/scope";
 import type { CaseImpactSummary } from "./impact";
 import { STATUS_LABELS, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "./ledger";
 import type { ObservedPaper } from "./paper-observations";
+import { getProcessSlot, getProcessWeakMap } from "./process-cache";
 import { searchCatalog, searchMetadata, type SearchCatalog } from "./search-metadata";
 import { normalizeIdentifier } from "./proof";
 import { truncateText } from "./seo";
@@ -45,8 +46,8 @@ type HomeSnapshotBundle = {
   yearBuckets: Array<{ label: string; fullLabel: string; count: number }>;
 };
 
-const snapshotBundleCache = new WeakMap<CommunitySnapshot, HomeSnapshotBundle>();
-let nullSnapshotBundle: HomeSnapshotBundle | undefined;
+const snapshotBundleCache = getProcessWeakMap<CommunitySnapshot, HomeSnapshotBundle>("home-data:snapshotBundle");
+const nullSnapshotBundleSlot = getProcessSlot<HomeSnapshotBundle>("home-data:nullSnapshotBundle");
 
 type ObservedBundle = {
   observations: FindingObservation[];
@@ -56,13 +57,13 @@ type ObservedBundle = {
   observationJournals: string[];
 };
 
-const observedBundleCache = new WeakMap<readonly ObservedPaper[], ObservedBundle>();
+const observedBundleCache = getProcessWeakMap<readonly ObservedPaper[], ObservedBundle>("home-data:observedBundle");
 type CachedRows = { catalog: SearchCatalog; rows: PaperRow[] };
-const rowsCache = new WeakMap<CommunitySnapshot, WeakMap<readonly ObservedPaper[], CachedRows>>();
-const nullSnapshotRowsCache = new WeakMap<readonly ObservedPaper[], CachedRows>();
+const rowsCache = getProcessWeakMap<CommunitySnapshot, WeakMap<readonly ObservedPaper[], CachedRows>>("home-data:rows");
+const nullSnapshotRowsCache = getProcessWeakMap<readonly ObservedPaper[], CachedRows>("home-data:nullSnapshotRows");
 
-const explorerCasesCache = new WeakMap<CommunitySnapshot, ExplorerCase[]>();
-let nullExplorerCasesCache: ExplorerCase[] | undefined;
+const explorerCasesCache = getProcessWeakMap<CommunitySnapshot, ExplorerCase[]>("home-data:explorerCases");
+const nullExplorerCasesSlot = getProcessSlot<ExplorerCase[]>("home-data:nullExplorerCases");
 
 type ExplorerCommentBundle = {
   comments: ExplorerComment[];
@@ -70,7 +71,7 @@ type ExplorerCommentBundle = {
   commentJournals: string[];
 };
 
-const explorerCommentsCache = new WeakMap<CommunitySnapshot, ExplorerCommentBundle>();
+const explorerCommentsCache = getProcessWeakMap<CommunitySnapshot, ExplorerCommentBundle>("home-data:explorerComments");
 const EMPTY_COMMENT_BUNDLE: ExplorerCommentBundle = {
   comments: [],
   commentCount: 0,
@@ -192,8 +193,8 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
 
 export function getHomeSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBundle {
   if (!snapshot) {
-    nullSnapshotBundle ??= buildSnapshotBundle(null);
-    return nullSnapshotBundle;
+    nullSnapshotBundleSlot.value ??= buildSnapshotBundle(null);
+    return nullSnapshotBundleSlot.value;
   }
   const cached = snapshotBundleCache.get(snapshot);
   if (cached) return cached;
@@ -408,8 +409,8 @@ function buildExplorerCases(snapshot: CommunitySnapshot | null): ExplorerCase[] 
 
 export function getExplorerCases(snapshot: CommunitySnapshot | null): ExplorerCase[] {
   if (!snapshot) {
-    nullExplorerCasesCache ??= buildExplorerCases(null);
-    return nullExplorerCasesCache;
+    nullExplorerCasesSlot.value ??= buildExplorerCases(null);
+    return nullExplorerCasesSlot.value;
   }
   const cached = explorerCasesCache.get(snapshot);
   if (cached) return cached;

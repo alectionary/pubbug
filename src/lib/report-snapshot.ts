@@ -4,16 +4,16 @@ import {
   reportDirectory,
   reportSources,
 } from "./external-reports";
+import { getProcessSingleton } from "./process-cache";
 import { replayFor } from "./rechecks";
 
 type OriginalPaper = { doi: string; journal?: string; year?: number | string };
-let originalsCache: Map<string, OriginalPaper> | undefined;
 
 function getOriginals(): Map<string, OriginalPaper> {
-  if (originalsCache) return originalsCache;
-  const papers = getExternalReportsData().papers as OriginalPaper[];
-  originalsCache = new Map(papers.map((p) => [p.doi, p]));
-  return originalsCache;
+  return getProcessSingleton("report-snapshot:originals", () => {
+    const papers = getExternalReportsData().papers as OriginalPaper[];
+    return new Map(papers.map((p) => [p.doi, p]));
+  });
 }
 
 function citation(
@@ -44,10 +44,25 @@ function citation(
   };
 }
 
+type SnapshotData = {
+  sources: string[];
+  papers: ReturnType<typeof citation>[];
+};
+
+function getSnapshotData(): SnapshotData {
+  return getProcessSingleton("report-snapshot:data", () => {
+    const originals = getOriginals();
+    return {
+      sources: [...reportSources],
+      papers: reportDirectory.map((p) => citation(p, originals)),
+    };
+  });
+}
+
 export function reportSnapshot() {
-  const originals = getOriginals();
+  const cached = getSnapshotData();
   return {
-    sources: [...reportSources],
-    papers: reportDirectory.map((p) => citation(p, originals)),
+    sources: [...cached.sources],
+    papers: cached.papers,
   };
 }

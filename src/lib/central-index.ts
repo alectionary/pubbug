@@ -1,6 +1,7 @@
 import { paperLink } from "./community-meta";
 import { externalReports, getCoverage, scanTotals, snapshot as snapshotUrl } from "./external-reports";
 import { STATIC_CASES, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "./ledger";
+import { getProcessSingleton } from "./process-cache";
 import { normalizeIdentifier } from "./proof";
 import {
   CENTRAL_INDEX_TOPICS,
@@ -201,26 +202,24 @@ type SnapshotLookupEntry = {
   year: number;
 };
 
-let snapshotMetaCache: Map<string, SnapshotLookupEntry> | undefined;
-
 function getSnapshotMetaMap(): Map<string, SnapshotLookupEntry> {
-  if (snapshotMetaCache) return snapshotMetaCache;
-  const map = new Map<string, SnapshotLookupEntry>();
-  for (const paper of reportSnapshot().papers) {
-    const entry: SnapshotLookupEntry = {
-      doi: paper.doi,
-      pmid: paper.pmid,
-      pmcid: paper.pmcid,
-      title: paper.title,
-      journal: paper.journal,
-      year: paper.year,
-    };
-    if (paper.doi) map.set(paper.doi.toLowerCase(), entry);
-    if (paper.pmid) map.set("pmid:" + paper.pmid, entry);
-    if (paper.pmcid) map.set(paper.pmcid.toLowerCase(), entry);
-  }
-  snapshotMetaCache = map;
-  return map;
+  return getProcessSingleton("central-index:snapshotMeta", () => {
+    const map = new Map<string, SnapshotLookupEntry>();
+    for (const paper of reportSnapshot().papers) {
+      const entry: SnapshotLookupEntry = {
+        doi: paper.doi,
+        pmid: paper.pmid,
+        pmcid: paper.pmcid,
+        title: paper.title,
+        journal: paper.journal,
+        year: paper.year,
+      };
+      if (paper.doi) map.set(paper.doi.toLowerCase(), entry);
+      if (paper.pmid) map.set("pmid:" + paper.pmid, entry);
+      if (paper.pmcid) map.set(paper.pmcid.toLowerCase(), entry);
+    }
+    return map;
+  });
 }
 
 function normalizeLookupInput(raw: string): string {
@@ -633,14 +632,15 @@ export type CentralIndexSummaryResponse = {
   };
 };
 
-let summaryCache: CentralIndexSummaryResponse | undefined;
-
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
 export function getCentralIndexSummary(): CentralIndexSummaryResponse {
-  if (summaryCache) return summaryCache;
+  return getProcessSingleton("central-index:summary", buildCentralIndexSummary);
+}
+
+function buildCentralIndexSummary(): CentralIndexSummaryResponse {
   const snap = reportSnapshot();
   const totalPapers = snap.papers.length;
   let totalLinks = 0;
@@ -808,7 +808,7 @@ export function getCentralIndexSummary(): CentralIndexSummaryResponse {
   const multiSourcePapers =
     twoSourcePapers + threeSourcePapers + fourPlusSourcePapers;
 
-  summaryCache = {
+  return {
     schema: CENTRAL_INDEX_SCHEMA,
     asOf: CENTRAL_INDEX_AS_OF,
     snapshotUrl,
@@ -854,8 +854,6 @@ export function getCentralIndexSummary(): CentralIndexSummaryResponse {
       greatAiAuditPage: "https://pubbug.org/great-ai-audit",
     },
   };
-
-  return summaryCache;
 }
 
 export type CentralIndexQueueItem = ReportResults["items"][number] & {

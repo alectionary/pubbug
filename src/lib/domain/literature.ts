@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { UnifiedCase } from "../ledger";
+import { getProcessMap, setBoundedLru, touchBoundedLru } from "../process-cache";
 
 const count = z.number().int().nonnegative();
 const work = z.object({
@@ -23,6 +24,13 @@ const snapshot = z.object({
 });
 export type Literature = z.infer<typeof snapshot>;
 
+const SCAN_TTL_MS = 300_000;
+const MAX_SCAN_CACHE = 256;
+const MAX_SCAN_BYTES = 2_000_000;
+
+const scanCache = getProcessMap<string, { value: unknown; expires: number }>("literature:scanCache");
+const scanLoads = getProcessMap<string, Promise<unknown>>("literature:scanLoads");
+
 export function parseLiterature(c: UnifiedCase, payload: unknown) {
   const result = snapshot.safeParse(payload);
   if (!result.success) return null;
@@ -34,13 +42,42 @@ export function parseLiterature(c: UnifiedCase, payload: unknown) {
 
 async function loadScan(name:string):Promise<unknown> {
   if (process.env.PUBBUG_LIVE === "0" || !process.env.PUBBUG_STORE_KEY || !/^[a-zA-Z0-9_-]+$/.test(name)) return null;
+  let url: URL;
   try {
-    const url = new URL("/literature/"+name+".json",process.env.PUBBUG_LITERATURE_URL || "https://store.pubbug.org/");
-    const response = await fetch(url,{next:{revalidate:300},signal:AbortSignal.timeout(1800),redirect:"error"});
-    return response.ok ? await response.json() : null;
+    url = new URL("/literature/"+name+".json",process.env.PUBBUG_LITERATURE_URL || "https://store.pubbug.org/");
   } catch {
     return null;
   }
+  const key = url.toString();
+  const now = Date.now();
+  const cached = touchBoundedLru(scanCache, key);
+  if (cached && cached.expires > now) return cached.value;
+  if (cached) scanCache.delete(key);
+  const pending = scanLoads.get(key);
+  if (pending) return pending;
+  const task = (async () => {
+    try {
+      const response = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(1800),
+        redirect: "error",
+      });
+      const contentLength = Number(response.headers.get("content-length"));
+      if (!response.ok || (Number.isFinite(contentLength) && contentLength > MAX_SCAN_BYTES)) {
+        await response.body?.cancel().catch(() => {});
+        return null;
+      }
+      const value: unknown = await response.json();
+      setBoundedLru(scanCache, key, { value, expires: Date.now() + SCAN_TTL_MS }, MAX_SCAN_CACHE);
+      return value;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    scanLoads.delete(key);
+  });
+  scanLoads.set(key, task);
+  return task;
 }
 
 export async function literatureFor(c: UnifiedCase): Promise<Literature | null> {

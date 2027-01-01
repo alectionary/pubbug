@@ -30,15 +30,27 @@ import {
 import { encodeDraftHandoff, encodeStudioImport } from "./handoff";
 import { hasStoreConfig } from "./ideas-server";
 import { findUnifiedCase, unifiedCases } from "./ledger";
+import { getProcessSingleton, setBoundedLru } from "./process-cache";
 import { DraftSchema, normalizeIdentifier, type Draft } from "./proof";
 import { community, store } from "./store";
 
-const memoryMissions = new Map<string, VerificationMission>();
+const MAX_MEMORY_MISSIONS = 512;
 const MISSIONS_FRESH_TTL_MS = 5_000;
 const MISSIONS_STALE_TTL_MS = 60_000;
-let missionsEpoch = 0;
-let storedMissionsCache: { items: VerificationMission[]; checkedAt: number } | undefined;
-let pendingStoredMissions: { epoch: number; promise: Promise<VerificationMission[]> } | undefined;
+
+type MissionsRuntimeState = {
+  memoryMissions: Map<string, VerificationMission>;
+  missionsEpoch: number;
+  storedMissionsCache: { items: VerificationMission[]; checkedAt: number } | undefined;
+  pendingStoredMissions: { epoch: number; promise: Promise<VerificationMission[]> } | undefined;
+};
+
+const missionsState = getProcessSingleton<MissionsRuntimeState>("missions-server:state", () => ({
+  memoryMissions: new Map<string, VerificationMission>(),
+  missionsEpoch: 0,
+  storedMissionsCache: undefined,
+  pendingStoredMissions: undefined,
+}));
 
 function missionStatePriority(s: MissionState): number {
   if (s === "DISPUTED") return 0;
@@ -50,57 +62,60 @@ function missionStatePriority(s: MissionState): number {
 }
 
 function invalidateStoredMissionsCache(): void {
-  missionsEpoch += 1;
-  storedMissionsCache = undefined;
+  missionsState.missionsEpoch += 1;
+  missionsState.storedMissionsCache = undefined;
 }
 
 export function resetMemoryMissionsForTest(): void {
-  memoryMissions.clear();
+  missionsState.memoryMissions.clear();
   invalidateStoredMissionsCache();
 }
 
 function refreshStoredMissions(): Promise<VerificationMission[]> {
-  if (pendingStoredMissions && pendingStoredMissions.epoch === missionsEpoch) {
-    return pendingStoredMissions.promise;
+  if (
+    missionsState.pendingStoredMissions &&
+    missionsState.pendingStoredMissions.epoch === missionsState.missionsEpoch
+  ) {
+    return missionsState.pendingStoredMissions.promise;
   }
-  const epoch = missionsEpoch;
+  const epoch = missionsState.missionsEpoch;
   const promise = (async () => {
     try {
       const res = await store({ op: "missions_list" });
-      if (!res.ok) return [...memoryMissions.values()];
+      if (!res.ok) return [...missionsState.memoryMissions.values()];
       const data = (await res.json()) as { items?: VerificationMission[] };
       const items = Array.isArray(data.items) ? data.items : [];
-      if (epoch === missionsEpoch) {
+      if (epoch === missionsState.missionsEpoch) {
         for (const m of items) {
           if (m && typeof m.mission_id === "string") {
-            memoryMissions.set(m.mission_id, m);
+            setBoundedLru(missionsState.memoryMissions, m.mission_id, m, MAX_MEMORY_MISSIONS);
           }
         }
-        storedMissionsCache = { items, checkedAt: Date.now() };
+        missionsState.storedMissionsCache = { items, checkedAt: Date.now() };
       }
       return items;
     } catch {
-      return [...memoryMissions.values()];
+      return [...missionsState.memoryMissions.values()];
     }
   })().finally(() => {
-    if (pendingStoredMissions?.promise === promise) {
-      pendingStoredMissions = undefined;
+    if (missionsState.pendingStoredMissions?.promise === promise) {
+      missionsState.pendingStoredMissions = undefined;
     }
   });
-  pendingStoredMissions = { epoch, promise };
+  missionsState.pendingStoredMissions = { epoch, promise };
   return promise;
 }
 
 async function fetchStoredMissions(): Promise<VerificationMission[]> {
-  if (!hasStoreConfig()) return [...memoryMissions.values()];
-  if (storedMissionsCache && storedMissionsCache.checkedAt > 0) {
-    const age = Date.now() - storedMissionsCache.checkedAt;
+  if (!hasStoreConfig()) return [...missionsState.memoryMissions.values()];
+  if (missionsState.storedMissionsCache && missionsState.storedMissionsCache.checkedAt > 0) {
+    const age = Date.now() - missionsState.storedMissionsCache.checkedAt;
     if (age < MISSIONS_FRESH_TTL_MS) {
-      return storedMissionsCache.items;
+      return missionsState.storedMissionsCache.items;
     }
     if (age < MISSIONS_STALE_TTL_MS) {
       void refreshStoredMissions().catch(() => {});
-      return storedMissionsCache.items;
+      return missionsState.storedMissionsCache.items;
     }
   }
   return refreshStoredMissions();
@@ -115,13 +130,18 @@ async function fetchStoredMission(
       if (res.ok) {
         const data = (await res.json()) as { mission?: VerificationMission };
         if (data.mission) {
-          memoryMissions.set(data.mission.mission_id, data.mission);
+          setBoundedLru(
+            missionsState.memoryMissions,
+            data.mission.mission_id,
+            data.mission,
+            MAX_MEMORY_MISSIONS,
+          );
           return data.mission;
         }
       }
     } catch {}
   }
-  return memoryMissions.get(missionId) || null;
+  return missionsState.memoryMissions.get(missionId) || null;
 }
 
 async function persistMission(
@@ -129,7 +149,7 @@ async function persistMission(
   ip = "local",
 ): Promise<VerificationMission> {
   invalidateStoredMissionsCache();
-  memoryMissions.set(mission.mission_id, mission);
+  setBoundedLru(missionsState.memoryMissions, mission.mission_id, mission, MAX_MEMORY_MISSIONS);
   if (hasStoreConfig()) {
     try {
       await store({ op: "mission_put", mission, ip });

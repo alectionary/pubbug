@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { require } from "./load-engine.mjs";
 const { discussionIndex, searchOptions, searchPosts, searchPath, excerpt } = require("../src/lib/domain/discussion-search.ts");
 const { directPaper } = require("../src/lib/domain/paper-directory.ts");
-const { publisherItems, searchRss, threadRss, publisherFeed } = require("../src/lib/domain/discussion-rss.ts");
+const { publisherItems, searchRss, threadRss, publisherFeed, resetPublisherFeedCache } = require("../src/lib/domain/discussion-rss.ts");
 const { records } = require("../src/lib/challenge.ts");
 const { STATIC_CASES } = require("../src/lib/ledger.ts");
 const { buildFindingBrief } = require("../src/lib/domain/finding-brief.ts");
@@ -96,6 +96,8 @@ test("thread feeds include only a visible root and its public descendants on the
 });
 
 test("an upstream outage cannot masquerade as an empty publisher feed, and a retry recovers the notice",async t=>{
+  resetPublisherFeedCache();
+  t.after(() => resetPublisherFeedCache());
   const id = "10.1234/record";
   const update = {DOI:id,"updated-by":[{DOI:"10.1234/notice",label:"Correction",updated:{timestamp:1707868800000}}]};
   let down = true;
@@ -121,6 +123,7 @@ test("an upstream outage cannot masquerade as an empty publisher feed, and a ret
 });
 
 test("failed notice lookups keep available records, never cache a partial result and signal a retry for an empty feed",async t=>{
+  resetPublisherFeedCache();
   const previous = process.env.PUBBUG_LIVE;
   t.after(()=>{
     if (previous === undefined) delete process.env.PUBBUG_LIVE;

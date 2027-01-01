@@ -1,4 +1,5 @@
 import type { STATIC_CASES } from "@/lib/ledger";
+import { getProcessSingleton } from "@/lib/process-cache";
 
 export const BUNSEN_LEDGER_URL = "https://bunsen.science/audits/ledger.json";
 export const SOURCE_STATUS_TTL_MS = 600_000;
@@ -15,12 +16,22 @@ type CacheEntry = {
   byId: Map<string, SourceLedgerRow>;
 };
 
-let cached: CacheEntry | null = null;
-let pending: Promise<Map<string, SourceLedgerRow>> | null = null;
+type SourceStatusState = {
+  cached: CacheEntry | null;
+  pending: Promise<Map<string, SourceLedgerRow>> | null;
+};
+
+function getState(): SourceStatusState {
+  return getProcessSingleton<SourceStatusState>("source-status:state", () => ({
+    cached: null,
+    pending: null,
+  }));
+}
 
 export function resetSourceStatusCache() {
-  cached = null;
-  pending = null;
+  const state = getState();
+  state.cached = null;
+  state.pending = null;
 }
 
 function parseSourceLedger(raw: unknown): Map<string, SourceLedgerRow> {
@@ -58,20 +69,21 @@ async function fetchSourceIndex(now: () => number): Promise<Map<string, SourceLe
   const text = await res.text();
   if (text.length > MAX_SOURCE_LEDGER_BYTES) throw Error("Source ledger too large");
   const byId = parseSourceLedger(JSON.parse(text) as unknown);
-  cached = { at: now(), byId };
+  getState().cached = { at: now(), byId };
   return byId;
 }
 
 export async function loadBunsenSourceIndex(now: () => number = Date.now): Promise<Map<string, SourceLedgerRow>> {
   if (process.env.PUBBUG_LIVE === "0") throw Error("Offline");
-  if (cached && now() - cached.at < SOURCE_STATUS_TTL_MS) return cached.byId;
-  if (!pending) {
+  const state = getState();
+  if (state.cached && now() - state.cached.at < SOURCE_STATUS_TTL_MS) return state.cached.byId;
+  if (!state.pending) {
     const request = fetchSourceIndex(now).finally(() => {
-      if (pending === request) pending = null;
+      if (state.pending === request) state.pending = null;
     });
-    pending = request;
+    state.pending = request;
   }
-  return pending;
+  return state.pending;
 }
 
 const TERMINAL_STATUSES = ["withdrawn", "overturned", "corrected", "retracted"] as const;

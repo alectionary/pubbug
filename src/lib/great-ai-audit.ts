@@ -21,6 +21,7 @@ import type {
 import { STATIC_CASES } from "./ledger";
 import { rechecks as coreRechecks } from "./rechecks";
 import { searchReports } from "./report-search";
+import { getProcessSingleton } from "./process-cache";
 import { reportSnapshot } from "./report-snapshot";
 
 type RecheckMeta = {
@@ -680,11 +681,11 @@ function parseShoulderCorrelations(): ShoulderCorrelationRow[] {
   return rows.toSorted((a, b) => b.gap - a.gap || a.id.localeCompare(b.id));
 }
 
-let cachedAuditData: GreatAiAuditData | undefined;
-
 export function buildGreatAiAuditData(): GreatAiAuditData {
-  if (cachedAuditData) return cachedAuditData;
+  return getProcessSingleton("great-ai-audit:data", computeGreatAiAuditData);
+}
 
+function computeGreatAiAuditData(): GreatAiAuditData {
   const snap = reportSnapshot();
   const search = searchReports({});
   const totalPapers = snap.papers.length;
@@ -958,7 +959,7 @@ export function buildGreatAiAuditData(): GreatAiAuditData {
     shiftedMatches: 0,
   };
 
-  cachedAuditData = {
+  return {
     summary: {
       totalPapers,
       totalLinks,
@@ -992,6 +993,4 @@ export function buildGreatAiAuditData(): GreatAiAuditData {
     seedControls: SEED_CONTROLS,
     artifacts: AUDIT_ARTIFACTS,
   };
-
-  return cachedAuditData;
 }

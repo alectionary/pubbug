@@ -1,8 +1,10 @@
+import { getProcessMap } from "./process-cache";
+
 export const MAX_RUN_STREAM_CHARS = 250_000;
 export const MAX_RUN_STREAMS = 64;
 
-const streams = new Map<string, string>();
-const listeners = new Map<string, Set<() => void>>();
+const streams = getProcessMap<string, string>("run-stream-store:streams");
+const listeners = getProcessMap<string, Set<() => void>>("run-stream-store:listeners");
 
 function clampTail(text: string): string {
   return text.length > MAX_RUN_STREAM_CHARS

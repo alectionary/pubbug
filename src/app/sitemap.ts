@@ -16,6 +16,7 @@ import { seedMissionsFromCases } from "@/lib/domain";
 import { listMissionsServer } from "@/lib/missions-server";
 import { hasStoreConfig, loadIdeasListServer } from "@/lib/ideas-server";
 import { listAgentsServer } from "@/lib/agent-passport-server";
+import { getProcessSlot } from "@/lib/process-cache";
 
 const staticRoutes: readonly {
   path: string;
@@ -128,14 +129,14 @@ function caseLastModified(item: UnifiedCase): Date | undefined {
 
 const SITEMAP_CACHE_TTL_MS = 60_000;
 
-let cachedSitemap:
-  | {
-      live: Awaited<ReturnType<typeof community>> | null;
-      observed: ReturnType<typeof observationCatalog>;
-      at: number;
-      entries: MetadataRoute.Sitemap;
-    }
-  | undefined;
+type CachedSitemap = {
+  live: Awaited<ReturnType<typeof community>> | null;
+  observed: ReturnType<typeof observationCatalog>;
+  at: number;
+  entries: MetadataRoute.Sitemap;
+};
+
+const cachedSitemapSlot = getProcessSlot<CachedSitemap>("sitemap:cached");
 
 export const dynamic = "force-dynamic";
 
@@ -143,6 +144,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const live = await community().catch(() => null);
   const observed = observationCatalog();
   const now = Date.now();
+  const cachedSitemap = cachedSitemapSlot.value;
   if (
     cachedSitemap &&
     cachedSitemap.live === live &&
@@ -328,6 +330,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  cachedSitemap = { live, observed, at: now, entries };
+  cachedSitemapSlot.value = { live, observed, at: now, entries };
   return entries;
 }

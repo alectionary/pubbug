@@ -1,67 +1,13 @@
-import { statSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import signals from "../../data/search-citations.json";
 import { normalizeWords } from "./domain/paper-search";
-import { getProcessSlot } from "./process-cache";
+import { closeSharedReadOnlyDb, getSharedReadOnlyDb, prepareSharedStmt } from "./sqlite-pool";
 
 type Signal = { wid:string; pmc:string; title:string; kind:string; index:number; digest:string };
 const sources: Record<string, Signal[]> = signals;
 export type CitationHit = { doi:string; source:string; title:string; href:string; kind:string; excerpt:string };
 
 export { citationIntent } from "./domain/discovery-rank";
-
-const STAT_TTL_MS = 2_000;
-type Prepared = ReturnType<DatabaseSync["prepare"]>;
-type CachedCitationDb = {
-  path: string;
-  sig: string;
-  checkedAt: number;
-  db: DatabaseSync;
-  verify: Prepared;
-  recent: Prepared;
-};
-
-const cachedDbSlot = getProcessSlot<CachedCitationDb | null>("search-citations:db");
-
-function closeCitationDb() {
-  const existing = cachedDbSlot.value;
-  if (!existing) return;
-  try { existing.db.close(); } catch {}
-  cachedDbSlot.value = null;
-}
-
-function getCitationDb(path: string): CachedCitationDb | null {
-  const now = Date.now();
-  const existing = cachedDbSlot.value;
-  if (existing && existing.path === path && now - existing.checkedAt < STAT_TTL_MS) {
-    return existing;
-  }
-  try {
-    const st = statSync(path);
-    const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
-    if (existing && existing.path === path && existing.sig === sig) {
-      existing.checkedAt = now;
-      return existing;
-    }
-    closeCitationDb();
-    const db = new DatabaseSync(path, { readOnly: true });
-    db.exec("PRAGMA busy_timeout=100; PRAGMA query_only=ON; PRAGMA cache_size=-1000;");
-    const entry: CachedCitationDb = {
-      path,
-      sig,
-      checkedAt: now,
-      db,
-      verify: db.prepare("SELECT contexts,pmc,title FROM links WHERE doi=? AND wid=? AND state='checked'"),
-      recent: db.prepare("SELECT wid,pmc,title FROM links WHERE doi=? ORDER BY year DESC, wid LIMIT 8"),
-    };
-    cachedDbSlot.value = entry;
-    return entry;
-  } catch {
-    closeCitationDb();
-    return null;
-  }
-}
 
 export function citationExcerpt(raw:string, signal:Signal) {
   const values:unknown = JSON.parse(raw);
@@ -80,10 +26,11 @@ export function citationExcerpt(raw:string, signal:Signal) {
 export function searchCitations(seeds: {id:string;title:string}[], terms:string[], intent:string, directory:Map<string,string>) {
   const hits:CitationHit[]=[];
   const path=process.env.PUBBUG_SEARCH_LITERATURE ?? "/srv/pubbug-literature/literature.db";
-  const entry=getCitationDb(path);
+  const entry=getSharedReadOnlyDb(path,100);
   if (!entry) return {hits,available:false};
   try {
-    const { verify, recent: recentStmt } = entry;
+    const verify = prepareSharedStmt(entry, "SELECT contexts,pmc,title FROM links WHERE doi=? AND wid=? AND state='checked'");
+    const recentStmt = prepareSharedStmt(entry, "SELECT wid,pmc,title FROM links WHERE doi=? ORDER BY year DESC, wid LIMIT 8");
     const seedIds = new Set(seeds.map(s=>s.id.toLowerCase()));
     for (const [doi,rows] of Object.entries(sources)) {
       const source=directory.get(doi);
@@ -112,7 +59,7 @@ export function searchCitations(seeds: {id:string;title:string}[], terms:string[
     }
     return {hits,available:true};
   } catch {
-    closeCitationDb();
+    closeSharedReadOnlyDb(path);
     return {hits,available:false};
   }
 }
