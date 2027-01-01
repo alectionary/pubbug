@@ -12,6 +12,8 @@ const {
   refitTwoLevelWithRumplus,
   refitBayesWithRumplus,
   refitMultiGroupInvarianceWithRumplus,
+  refitEfaWithRumplus,
+  runDifftestWithRumplus,
 } = tsReq("../src/lib/forensics/rumplus-bridge.ts");
 
 const SAMPLE_CORR = [
@@ -294,4 +296,54 @@ test("RumPlus bridge refits MODEL INDIRECT, TWOLEVEL, BAYES, and Multi-Group inv
   assert.equal(mg.metric.fit.df, 7);
   assert.equal(mg.scalar.fit.df, 10);
   assert.equal(mg.discrepancies.length, 1);
+});
+
+test("RumPlus bridge refits EFA and runs nested WLSMV/ML difftest", (t) => {
+  if (!findRumplusBinary()) {
+    t.skip("RUMPLUS_BIN not set and `rumplus` not on PATH");
+    return;
+  }
+
+  let seed = 135791;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return (seed + 0.5) / 4294967296;
+  };
+  const randn = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
+
+  const efaRows = [];
+  for (let i = 0; i < 200; i++) {
+    const f1 = randn();
+    const f2 = randn();
+    efaRows.push([
+      0.8 * f1 + 0.5 * randn(),
+      0.75 * f1 + 0.5 * randn(),
+      0.7 * f1 + 0.5 * randn(),
+      0.8 * f2 + 0.5 * randn(),
+      0.75 * f2 + 0.5 * randn(),
+      0.7 * f2 + 0.5 * randn(),
+    ]);
+  }
+  const efa = refitEfaWithRumplus({
+    label: "2-Factor EFA",
+    varNames: ["x1", "x2", "x3", "x4", "x5", "x6"],
+    rows: efaRows,
+    minFactors: 1,
+    maxFactors: 2,
+    rotation: "VARIMAX",
+    reported: { nFactors: 2, df: 9 }, // True 2-factor df on 6 vars is 4
+  });
+  assert.ok(efa);
+  assert.equal(efa.run.solutions.length, 2);
+  assert.equal(efa.run.solutions[1].df, 4);
+  assert.equal(efa.discrepancies.length, 1);
+
+  const dataStr = efaRows.map((r) => r.map((v) => v.toFixed(4)).join(" ")).join("\n");
+  const h0 = "DATA: FILE = data.dat;\nVARIABLE: NAMES = x1-x6;\nMODEL: f1 BY x1-x6;";
+  const h1 = "DATA: FILE = data.dat;\nVARIABLE: NAMES = x1-x6;\nMODEL: f1 BY x1-x3; f2 BY x4-x6;";
+  const diff = runDifftestWithRumplus(h0, h1, dataStr);
+  assert.ok(diff);
+  assert.equal(diff.method, "ML_LRT");
+  assert.equal(diff.df_diff, 1);
+  assert.ok(diff.chi2_diff > 20, `expected strong nested LRT chi2_diff, got ${diff.chi2_diff}`);
 });

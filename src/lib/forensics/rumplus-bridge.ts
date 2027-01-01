@@ -1017,3 +1017,139 @@ export function refitMultiGroupInvarianceWithRumplus(spec: MultiGroupLadderSpec)
 
   return { configural, metric, scalar, discrepancies };
 }
+
+export interface RumplusEfaJson {
+  engine: string;
+  analysis_type: "EFA";
+  n_obs: number;
+  solutions: Array<{
+    n_factors: number;
+    df: number;
+    chi2: number;
+    aic: number;
+    bic: number;
+    rmsea: number;
+    srmr: number;
+  }>;
+}
+
+export interface EfaRefitSpec {
+  label?: string | undefined;
+  varNames: string[];
+  rows: number[][];
+  minFactors: number;
+  maxFactors: number;
+  rotation?: "GEOMIN" | "VARIMAX" | "PROMAX" | "OBLIMIN" | undefined;
+  reported?: {
+    nFactors: number;
+    df?: number | undefined;
+    rmsea?: number | undefined;
+  } | undefined;
+  binPath?: string | undefined;
+}
+
+/**
+ * Refit an Exploratory Factor Analysis (`TYPE = EFA k1 k2`) via `rumplus run-inline --json`
+ * and verify reported factor degrees of freedom and RMSEA.
+ */
+export function refitEfaWithRumplus(
+  spec: EfaRefitSpec,
+): { run: RumplusEfaJson; discrepancies: AdvancedFinding[] } | null {
+  const bin = findRumplusBinary(spec.binPath);
+  if (!bin) return null;
+
+  const inpText = [
+    `TITLE: ${spec.label ?? "PubBug EFA Refit"};`,
+    "DATA: FILE = inline.dat;",
+    "VARIABLE:",
+    `  NAMES = ${spec.varNames.join(" ")};`,
+    `  USEVARIABLES = ${spec.varNames.join(" ")};`,
+    "ANALYSIS:",
+    `  TYPE = EFA ${spec.minFactors} ${spec.maxFactors};`,
+    `  ROTATION = ${spec.rotation ?? "GEOMIN"};`,
+  ].join("\n");
+  const dataText = spec.rows.map((r) => r.join(" ")).join("\n");
+  const stdout = execFileSync(bin, ["run-inline", "--json"], {
+    input: `${inpText}\n---DATA---\n${dataText}\n`,
+    encoding: "utf8",
+    timeout: 20_000,
+  });
+  const run = JSON.parse(stdout) as RumplusEfaJson;
+  const discrepancies: AdvancedFinding[] = [];
+  const labelPrefix = spec.label ?? "EFA";
+
+  if (spec.reported) {
+    const sol = run.solutions.find((s) => s.n_factors === spec.reported?.nFactors);
+    if (sol) {
+      if (spec.reported.df !== undefined && spec.reported.df !== sol.df) {
+        discrepancies.push({
+          id: `rumplus-efa-df-${sol.n_factors}-${spec.reported.df}`,
+          detector: "sem_fit_algebra",
+          label: `${labelPrefix} (${sol.n_factors}-factor): reported df (${spec.reported.df}) contradicts exact EFA df (${sol.df})`,
+          severity: "HIGH",
+          excerpt: `Reported EFA df = ${spec.reported.df} vs exact df = ${sol.df}`,
+          reported: `df = ${spec.reported.df}`,
+          computed: `df = ${sol.df}`,
+          explanation: `Maximum-likelihood ${sol.n_factors}-factor EFA on ${spec.varNames.length} indicators has exact df = ${sol.df}, contradicting reported df = ${spec.reported.df}.`,
+          assumption: "Uses standard ML EFA df = ((v - k)^2 - v - k) / 2.",
+        });
+      }
+      if (spec.reported.rmsea !== undefined && Math.abs(spec.reported.rmsea - sol.rmsea) > 0.04) {
+        discrepancies.push({
+          id: `rumplus-efa-rmsea-${sol.n_factors}-${spec.reported.rmsea.toFixed(3)}`,
+          detector: "sem_fit_algebra",
+          label: `${labelPrefix} (${sol.n_factors}-factor): reported RMSEA (${spec.reported.rmsea}) contradicts refit (${sol.rmsea.toFixed(3)})`,
+          severity: "MEDIUM",
+          excerpt: `Reported RMSEA = ${spec.reported.rmsea} vs refit RMSEA = ${sol.rmsea.toFixed(3)}`,
+          reported: `RMSEA = ${spec.reported.rmsea}`,
+          computed: `RMSEA = ${sol.rmsea.toFixed(3)}`,
+          explanation: `Refitting the ${sol.n_factors}-factor ML EFA yields RMSEA = ${sol.rmsea.toFixed(3)}, differing by >0.04 from reported ${spec.reported.rmsea}.`,
+          assumption: "Uses ML EFA chi-square and sample size.",
+        });
+      }
+    }
+  }
+
+  return { run, discrepancies };
+}
+
+export interface RumplusDifftestJson {
+  method: "WLSMV_DIFFTEST" | "SATORRA_BENTLER_MLR_LRT" | "ML_LRT";
+  df_diff: number;
+  chi2_diff: number;
+  scaling_cd?: number | undefined;
+  scale_a?: number | undefined;
+  shift_b?: number | undefined;
+  p_value: number;
+}
+
+/**
+ * Run a nested model difference test (`rumplus difftest --json <h0.inp> <h1.inp>`)
+ * supporting WLSMV DIFFTEST and ML/MLR Satorra-Bentler scaled LRT.
+ */
+export function runDifftestWithRumplus(
+  h0InpContent: string,
+  h1InpContent: string,
+  dataContent: string,
+  opts?: { dataFileName?: string; binPath?: string },
+): RumplusDifftestJson | null {
+  const bin = findRumplusBinary(opts?.binPath);
+  if (!bin) return null;
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-rumplus-diff-"));
+  const dataName = opts?.dataFileName ?? "data.dat";
+  try {
+    fs.writeFileSync(path.join(tmpDir, dataName), dataContent, "utf8");
+    const h0Path = path.join(tmpDir, "h0.inp");
+    const h1Path = path.join(tmpDir, "h1.inp");
+    fs.writeFileSync(h0Path, h0InpContent, "utf8");
+    fs.writeFileSync(h1Path, h1InpContent, "utf8");
+    const stdout = execFileSync(bin, ["difftest", "--json", h0Path, h1Path], {
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+    return JSON.parse(stdout) as RumplusDifftestJson;
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
