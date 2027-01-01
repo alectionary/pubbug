@@ -16,7 +16,7 @@ type Props = {
 export function QuickPaperLookup({
   idPrefix,
   label = "Check any published paper on PubBug",
-  placeholder = "Paste a DOI, PMID, arXiv ID, or paper title",
+  placeholder = "DOI, PMID, arXiv ID, or title",
 }: Props) {
   const router = useRouter();
   const [value, setValue] = useState("");
