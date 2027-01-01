@@ -25,6 +25,7 @@ export NEXT_TELEMETRY_DISABLED=1 PUBBUG_SHA=${1:?}
   mkdir -p .next/standalone/.next
   cp -R .next/static .next/standalone/.next/
   cp -R public data .next/standalone/
+  rm -f .next/standalone/GOALS.md .next/standalone/PRINCIPLES.md
   printf '%s\n' "$PUBBUG_SHA" > .next/standalone/revision
 } >&2
 (cd .next/standalone && find . -type f -print0 | xargs -0 sha256sum) > release.sha256
