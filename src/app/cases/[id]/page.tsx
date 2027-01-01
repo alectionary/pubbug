@@ -707,22 +707,22 @@ export default async function Page({ params }: Props) {
                     {hint && <p>{hint}</p>}
                   </li>
                 ))}
-                {preserved ? (
-                  <li>
-                    <a href={preserved.url}>Read mirrored copy on PubBug</a>
-                    <p>Preserved CC BY 4.0 text hosted by PubBug.</p>
-                  </li>
-                ) : (
-                  c.doi && (
-                    <li>
-                      <a href={manyCopiesSearchUrl(c.doi)} target="_blank" rel="noreferrer">
-                        Try Many Copies ↗
-                      </a>
-                      <p>We don’t mirror this paper ourselves — you might find it here.</p>
-                    </li>
-                  )
-                )}
               </ul>
+              {preserved ? (
+                <p>
+                  <a href={preserved.url}>Read mirrored copy on PubBug</a> — preserved CC BY 4.0 text.
+                </p>
+              ) : (
+                c.doi && (
+                  <p>
+                    We don’t mirror this paper ourselves — you might find it on{" "}
+                    <a href={manyCopiesSearchUrl(c.doi)} target="_blank" rel="noreferrer">
+                      Many Copies ↗
+                    </a>
+                    .
+                  </p>
+                )
+              )}
               {c.slug === feature && <a href="/start">Inspect the spectra and calculated differences →</a>}
               {trace && <TraceReplay trace={trace} />}
               {recheck && (
