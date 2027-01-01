@@ -1,0 +1,482 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T23:19:26.935Z",
+  "findings": [
+    {
+      "title": "Every simulated newborn receives the blood spread across five organs",
+      "location": "Hartung (2025) Methods pp. 2383 to 2384; dynamic models 018 (lines 135 to 141) and 020 (lines 136 to 142); archived 2026 vaccine file",
+      "printLabel": "Released model code",
+      "checkLabel": "Stated algorithm",
+      "published": "Infant 9 starts +52.1% in all four organs; newborn brain 95th percentile is 0.490 ug/g",
+      "required": "Infant 9 starts +115.6% in brain; fitted brain 95th percentile is 1.116 ug/g (source average 0.801)",
+      "delta": "Brain log variance cut 70.2%",
+      "explanation": "In the vaccine study's public archive, simulated infant 9 begins life 52.1% above the median in blood plasma. Check the brain, bone, and liver for that same infant. Every single organ starts exactly 52.1% above its own median, and all 50 archived infants across all seven scenarios follow that rule to 15 decimal places.\n\nHartung's Methods specify one standard normal draw scaled separately to each organ's fitted mean and variance before exponentiation. Both released dynamic models select option 2 and assign the plasma multiplier directly to liver, spleen, bone, brain, and kidney. That cuts brain log variance by 70.2% and the other four organs by 43.8%. A shared raw multiplier enforces perfect linear correlation if intended, yet it contradicts the published algorithm and drops the newborn brain 95th percentile from 1.12 to 0.49 micrograms per gram, with the source-curve average at 0.80.",
+      "steps": [
+        "Divide infant 9 starting plasma (3.328 ug/L) and brain (0.278 ug/g) by model 020 medians (2.188 and 0.183) to get 1.5207 in every organ.",
+        "Raise 1.5207 to the power 1.1 divided by 0.6 under the stated algorithm to get 2.1564 (+115.6%, or 0.395 ug/g) for infant 9 brain.",
+        "Compute the birth 95th percentile as median times exp(1.64485 times log spread): 0.490 ug/g at 0.6 versus 1.116 ug/g at 1.1 in model 018 (0.491 vs 1.117 in model 020)."
+      ],
+      "takeaway": "Newborn brain and kidney upper percentiles cross adult comparators of 1.0 and 1.6 micrograms per gram at birth before any vaccine dose."
+    },
+    {
+      "title": "Absolute infant brain ceilings double while the routine vaccine contrast survives",
+      "location": "Weisser et al. (2026) Table 2 and Appendix Figs. A1 to A2; matched 10,000 and 50,000-profile reconstructions",
+      "printLabel": "Published vaccine table",
+      "checkLabel": "Zero-outflow floor and rerun",
+      "published": "Infant 0 to 2y brain 95th percentile 0.176 (food) and 0.179 (vaccines); median gap 0.003 ug/g",
+      "required": "Zero-outflow floor 0.4215 ug/g; matched week-104 rerun 0.416 vs 0.417; median gap 0.00268 ug/g",
+      "delta": "Upper tails double, vaccine gap holds",
+      "explanation": "Because the dynamic model sets brain outflow to zero, the aluminium already in a newborn's brain only dilutes as the brain grows. That creates a solver-independent lower bound on the population 95th percentile of 0.4215 micrograms per gram through age two, 0.3481 through age ten, and 0.6386 through six months in the 20-fold blood-brain barrier sensitivity. All three floors sit well above Weisser's printed 0.179, 0.227, and 0.309.\n\nRestoring the fitted spreads in matched 10,000 to 50,000-profile reconstructions raises infant week-104 combined brain 95th percentile from 0.192 to 0.417 micrograms per gram and six-month 20-fold uptake from 0.342 to 0.704, still below 1.0. Because both exposure arms inherit the same birth mass, the paired vaccine-minus-food brain median difference barely moves, from 0.00262 to 0.00268 micrograms per gram. Separately, high-formula week-1 plasma already crosses 10 micrograms per liter before the fix, rising from 11.73 to 13.22.",
+      "steps": [
+        "Divide newborn brain 95th-percentile mass (69.54 times exp(1.64485 times 1.1) = 424.6 ug) by age-2 brain mass (1,007.5 g) to get the 0.4215 ug/g population floor.",
+        "Compare matched week-104 routine reconstructions: food-only 95th percentile rises from 0.190 to 0.416 ug/g while combined rises from 0.192 to 0.417 ug/g.",
+        "Check the paired routine vaccine median contrast: 0.00262 ug/g under released code versus 0.00268 ug/g under fitted spreads (both round to 0.003)."
+      ],
+      "takeaway": "The variance error breaks absolute pediatric brain ceilings but does not overturn the small incremental routine vaccine comparison."
+    },
+    {
+      "title": "Two copy-paste swaps distort the upstream fitting scripts",
+      "location": "Initial-values fitting notebook, lines 65 to 67, 256, 292 to 302, and 716 to 718; ESM Fig. S3",
+      "printLabel": "Fitting script and Fig. S3",
+      "checkLabel": "Primary source values",
+      "published": "Brain summary table uses bone spread 0.8; Sedman newborn plasma curve uses bone SD 1.44",
+      "required": "Brain fit uses spread 1.1; Sedman (1985) reports plasma SD 3.1 ug/L alongside bone SD 1.44",
+      "delta": "Two bone-to-organ copy errors",
+      "explanation": "Even if a user switches the Monolix model from option 2 to option 3, the newborn brain still gets the wrong spread. In the initial-values script, the summary table pairs the fitted brain mean with the bone spread of 0.8 instead of the fitted brain spread of 1.1, and both dynamic model files repeat 0.8 as the brain dispersion parameter.\n\nA second transcription swap sits earlier in the same fitting script. Sedman and colleagues reported newborn term-control plasma aluminium as 5.17 plus or minus 3.1 micrograms per liter and bone as 1.98 plus or minus 1.44 milligrams per kilogram. The plasma block reuses bone's 1.44 instead of 3.1, pinching the plotted Sedman curve in Supplementary Figure S3 to a log spread of 0.273 instead of 0.554.",
+      "steps": [
+        "Inspect lines 716 to 718 of the fitting notebook: brain pulls its mean from brain and its log spread from bone (0.8 instead of 1.1).",
+        "Inspect lines 292 to 302: the Sedman plasma entry combines plasma mean 5.17 with bone standard deviation 1.44 instead of 3.1.",
+        "Measure PDF path 66 on supplement page 40: the plotted curve matches the copied 1.44 input to 0.00004, versus a 0.153 error against 3.1."
+      ],
+      "takeaway": "Switching model branches alone leaves the brain spread wrong, and the printed Sedman plasma source curve reflects bone variance."
+    },
+    {
+      "title": "The sole adult skeletal-muscle benchmark duplicates the spleen row",
+      "location": "Hartung (2025) Table 3, Discussion p. 2393, ESM Fig. S5, and normal-al-levels table lines 34 and 37",
+      "printLabel": "Muscle comparator in Fig. S5",
+      "checkLabel": "Rahil-Khazen (2002) autopsy study",
+      "published": "30 adults (17 women, 13 men), median age 69, median 0.14, range 0.066 to 2.4 ug/g wet",
+      "required": "Study sampled spleen and heart (n = 18, 0.069 to 0.527), with no skeletal muscle series",
+      "delta": "10 matching fields, 0 muscle rows left",
+      "explanation": "In Hartung's adult reference table, the included skeletal-muscle row matches the spleen row across all ten parsed fields after the organ name. Sample size, sex split, age range, median, concentration range, and two blank cells are identical. Removing that duplicated row leaves zero included adult muscle comparators in Supplementary Figure S5.\n\nThe cited autopsy study by Rahil-Khazen and colleagues measured nine human organs, including spleen and heart muscle, with no skeletal muscle series. Its heart measurements span 0.069 to 0.527 micrograms per gram across 18 adults. That sits far below the 2.4 upper bound plotted for muscle and discussed by Hartung as a model underprediction.",
+      "steps": [
+        "Parse semicolon-delimited rows 34 (spleen) and 37 (muscle): all ten fields after the organ label hash identically, unlike spleen control row 35.",
+        "Check ESM Figure S5 on supplement page 42: both spleen and muscle plot the exact range 0.066 to 2.4 ug/g.",
+        "Check Rahil-Khazen (2002) sampling and Table 4: heart muscle covers 18 subjects (0.069 to 0.527), with no skeletal muscle measurements."
+      ],
+      "takeaway": "The adult muscle validation panel rests on an untraceable comparator, though it played no role in fitting newborn brain starts."
+    },
+    {
+      "title": "Related reporting and labelling slips persist across the allergy and vaccine releases",
+      "location": "Weisser (2025) Results 3.2.1, Table 1, and Discussion; Weisser (2026) vaccination script; Hartung ESM Figs. S1 to S2 and Eq. S2",
+      "printLabel": "Published prose and archive",
+      "checkLabel": "Tables, code, and primary equations",
+      "published": "PAI text cites 1.0, 0.9, 0.8 as bone p95 and brain below 1.0; vaccine paper reports 50-year extra-HepB sum",
+      "required": "PAI Table 1 bone p95s are 4.8, 4.5, 5.5 and lifelong brain p95 is 1.11 (1.03 to 1.37); archived extra-HepB ends at 1.5y",
+      "delta": "Five verified QC slips across three papers",
+      "explanation": "Auditing all 242 repository files and both follow-on papers turned up a wider cluster of uncorrected quality-control errors. In Weisser's 2025 allergy study, Results quotes five-year bone medians of 1.0, 0.9, and 0.8 micrograms per gram as 95th percentiles. Table 1 prints 4.8, 4.5, and 5.5, up to 6.9 times higher. The Discussion also says total brain levels stayed below 1.0, even though Table 1 reports 1.11 (90% CI 1.03 to 1.37) after 40 years of treatment.\n\nIn Weisser's 2026 vaccine paper, the text reports a 50-year total body burden with two extra hepatitis B doses. Yet every extra-hepatitis-B scenario in the deposited script ends at 1.5 or 0.5 years. Inside Hartung's supplement, Figures S1 and S2 swap the chloride and citrate intravenous legend keys, and printed Equation S2 flips the sign on gut clearance.",
+      "steps": [
+        "Compare Weisser (2025) Results line 103 against Table 1: quoted bone 95th percentiles (1.0, 0.9, 0.8) are the medians, while printed 95th percentiles are 4.8, 4.5, and 5.5.",
+        "Check Weisser (2025) Table 1 lifelong brain row: 95th percentile is 1.11 (90% CI 1.03 to 1.37), contradicting the Discussion claim that total levels stayed below 1.0; the October 2025 correction fixes only figure captions.",
+        "Inspect Simulation_Vaccinations lines 59 to 69: extra-HepB arms terminate at 1.5 and 0.5 years rather than age 50."
+      ],
+      "takeaway": "Together with the variance collapse, these slips show why the authors need to release the complete 500-person runs and issue targeted corrections."
+    }
+  ],
+  "context": {
+    "about": "Childhood vaccines contain small amounts of aluminium. To test whether those doses keep brain and organ levels within reference bounds, researchers at the University of Potsdam and Germany's Paul-Ehrlich-Institut simulated aluminium in virtual babies from birth to age 50 across three linked studies.",
+    "whatWeChecked": "We audited 242 files across both official Zenodo archives, verified all 1,081,000 saved rows in the 2026 example dataset, checked every figure and table across all three published papers, and ran matched 10,000 to 50,000-profile reconstructions of the released and stated initial spreads.",
+    "whatStillStands": "All starting medians, plasma spreads, and continuous mass balances hold. In matched reconstructions of the 2026 vaccine paper, restoring the fitted organ spreads keeps the routine vaccine brain median gap near 0.003 micrograms per gram (0.00268 vs 0.00262), keeps six-month 20-fold barrier estimates below 1 microgram per gram, and leaves allergy-shot bone percentiles unchanged. These are modeled exposure estimates, not clinical harm measurements. Author-run 500-person outputs, comparison weeks, and the missing 50-year hepatitis B run are needed for exact revised tables."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/hartung-2025-newborn-aluminum-spread/",
+  "verdict": "One blood spread overrides five organs, cutting newborn brain log variance by 70.2%",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Niklas Hartung, Gaby Wangorsch, Wilhelm Huisinga, Karin Weisser",
+    "shortCitation": "Hartung et al. (2025)",
+    "title": "Extension and validation of a physiologically based toxicokinetic model for risk assessment of aluminium exposure in humans",
+    "journal": "Archives of Toxicology",
+    "year": 2025,
+    "volume": "99",
+    "pages": "2379-2395",
+    "publishedDate": "2025-04-19",
+    "doi": "10.1007/s00204-025-04031-1",
+    "pmid": "40251409",
+    "pmcid": "PMC12185619",
+    "citations": 15,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "University of Potsdam and Paul-Ehrlich-Institut",
+    "sampleDesign": "Population simulations of 500 virtual individuals per exposure scenario in Hartung (2025), Weisser (2025), and Weisser (2026), with 50 saved newborns across seven scenarios in the 2026 archive",
+    "software": "Published Archives of Toxicology Version of Record (10.1007/s00204-025-04031-1), Electronic Supplementary Material (204_2025_4031_MOESM1_ESM.pdf), Zenodo 2025 archive (10.5281/zenodo.14710873), Weisser et al. (2025, 10.1111/pai.70181), Weisser et al. (2026, 10.3390/vaccines14040346), and Zenodo 2026 archive (10.5281/zenodo.18442706)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12185619/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "faec9bf96c3195e172e34f46393ac5517219de4c2e58de16855325975ac1b403",
+    "sourceXmlBytes": 350121
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T23:19:26.935Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 14,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 15,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4409578099"
+    }
+  },
+  "record": "On 1 January 2027 at 22:34 UTC, live PubPeer v3 API returned HTTP 200 with 3 comments for positive control 10.1038/nature12373 and 0 entries for Hartung 2025 (10.1007/s00204-025-04031-1), Weisser 2025 (10.1111/pai.70181), and Weisser 2026 (10.3390/vaccines14040346). Crossref listed 14, 6, and 0 citations with 0 linked corrections for Hartung 2025 and Weisser 2026, and one caption-only erratum (10.1111/pai.70206, October 2025) for Weisser 2025. OpenAlex listed 15, 7, and 0 citations with is_retracted false for all three. Steffen Rabe published an October 2026 critique questioning fixed brain uptake, zero outflow, and the single infant observation, which is separate from the starting-distribution code mismatch, muscle-comparator duplication, and table-text errors audited here. We have not contacted the authors and make no claim of intent.",
+  "references": [
+    [
+      "Hartung et al. (2025), Archives of Toxicology (Methods, Figs. 2 and 5A)",
+      "https://doi.org/10.1007/s00204-025-04031-1"
+    ],
+    [
+      "Hartung et al. (2025), Electronic Supplementary Material (Figs. S1 to S5, Eq. S2)",
+      "https://static-content.springer-cdn.net/esm/art%3A10.1007%2Fs00204-025-04031-1/MediaObjects/204_2025_4031_MOESM1_ESM.pdf"
+    ],
+    [
+      "Hartung et al. (2025), Zenodo code and data archive (alpbtk 0.1.0)",
+      "https://doi.org/10.5281/zenodo.14710873"
+    ],
+    [
+      "Weisser et al. (2025), Pediatric Allergy and Immunology (Table 1 and Results)",
+      "https://doi.org/10.1111/pai.70181"
+    ],
+    [
+      "Weisser et al. (2025), Correction to figure captions",
+      "https://doi.org/10.1111/pai.70206"
+    ],
+    [
+      "Weisser et al. (2026), Vaccines (Table 2 and Appendix Figs. A1 to A2)",
+      "https://doi.org/10.3390/vaccines14040346"
+    ],
+    [
+      "Weisser et al. (2026), Zenodo code and saved simulations (alpbtk 0.2.0)",
+      "https://doi.org/10.5281/zenodo.18442706"
+    ],
+    [
+      "Rahil-Khazen et al. (2002), autopsy tissues sampled",
+      "https://pubmed.ncbi.nlm.nih.gov/11878748/"
+    ],
+    [
+      "Sedman et al. (1985), newborn plasma and bone aluminium",
+      "https://pubmed.ncbi.nlm.nih.gov/3921839/"
+    ]
+  ],
+  "sourceHashes": {
+    "springer_hartung2025.pdf": "c7100674bf45a76c5a05f18d6c17a1ac8fec6f1d91b72566ec425c3983b9adc3",
+    "204_2025_4031_MOESM1_ESM.pdf": "38406bc1454ddd00dcf7b466fc9b0b20ff723cc22dbd5db1c070cb13b3690f1a",
+    "hartung-14710873.zip": "224892516d7c6e4240f7812a5366b729636a1cb6d984405c6d3f03d977077b6d",
+    "normal-al-levels.csv": "3fb39e6e388f06128bce736d59ccd5f747ca273a078b10892bdc36790c444501",
+    "Description_Initial-values-distribution-fitting-of-literature-data.Rmd": "a2d51c5602cbd5decd827631069d818d841767af053fb3d3b57975ac38b0f4ad",
+    "new_al_pk_018_dynamic.txt": "7481bc583aeb8134fade913f13c961eb42bd1aaf828d8412f12e7ee5c41e1374",
+    "new_al_pk_020_dynamic.txt": "ee8516d5a6067cf1e49da80a732d09a23cce9e47616100c70be6a1e65a55f1a0",
+    "Simulation_Vaccinations.Rmd": "a25e755804a447c240fdf5ab8bee7506f0cd49553ff3cfaabe142f8fe5d5ef1a",
+    "vaccine-simulation.rds": "3df0ebcd10d605c58bfd513413a09a17bd106a15ac8703e32a40d229e83a7ce4",
+    "comparison.jpg": "aef5b5ab72f2ca47e2f49ab4a606da0926c4406aafac6b24e6a882b729397336",
+    "comparison.mp4": "93bb07df82e6e5184194c91ea30584b9ab322eb9346e9a055ae4ccfc0a8787a9",
+    "reproduce.py": "0ff5cba6475d79a5f50a9c58c31775218c2e78e9fb8c8eced2287a444028946d"
+  },
+  "tldr": {
+    "summary": "In the vaccine archive, simulated infant 9 starts 52% above the median in blood, brain, bone, and liver alike. The paper's brain rule puts that baby at 116% above the median, raising top-5% newborn brain estimates from 0.49 to 1.12 micrograms per gram. The extra aluminium from routine vaccines stays near 0.003.",
+    "metrics": [
+      {
+        "value": "0.49 vs 1.12",
+        "label": "Top 5% newborn brain, code vs fit"
+      },
+      {
+        "value": "52% vs 116%",
+        "label": "Infant 9 brain start above median"
+      },
+      {
+        "value": "+0.003 ug/g",
+        "label": "Extra from routine vaccines still holds"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Starting organ log spreads from Figure S3 to both Monolix models",
+    "note": "Values are standard deviations on the natural log scale. Figure S3 fits five organs and assigns spleen the 0.8 spread of liver and kidney. Both released dynamic models select option 2 and assign the 0.6 plasma spread to all five organs.",
+    "columns": [
+      "Organ",
+      "Figure S3 fit",
+      "Summary table and Bra0iiv",
+      "Option 2 (live code)",
+      "Log variance lost"
+    ],
+    "rows": [
+      [
+        "Blood plasma",
+        "0.6",
+        "0.6",
+        "0.6",
+        "0.0%"
+      ],
+      [
+        "Brain",
+        "1.1",
+        "0.8 (bone copy)",
+        "0.6 (plasma copy)",
+        "70.2%"
+      ],
+      [
+        "Bone",
+        "0.8",
+        "0.8",
+        "0.6 (plasma copy)",
+        "43.8%"
+      ],
+      [
+        "Liver",
+        "0.8",
+        "0.8",
+        "0.6 (plasma copy)",
+        "43.8%"
+      ],
+      [
+        "Kidney",
+        "0.8",
+        "0.8",
+        "0.6 (plasma copy)",
+        "43.8%"
+      ],
+      [
+        "Spleen",
+        "0.8 assumed",
+        "0.8",
+        "0.6 (plasma copy)",
+        "43.8%"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "birth-quantiles",
+      "title": "Newborn 95th percentiles at birth (model 018 and model 020)",
+      "description": "Analytical population 95th percentiles at birth. Plasma is in ug/L and tissues are in ug/g wet weight. Brain crosses the 1.0 ug/g adult comparator and kidney crosses 1.6 ug/g under the fitted curves before any postnatal vaccine.",
+      "columns": [
+        "Organ",
+        "018 code (0.6)",
+        "018 fitted",
+        "020 code (0.6)",
+        "020 fitted"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Plasma (control)",
+            "14.678",
+            "14.678",
+            "5.871",
+            "5.871"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Brain",
+            "0.490",
+            "1.116",
+            "0.491",
+            "1.117"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Bone",
+            "2.683",
+            "3.728",
+            "2.683",
+            "3.728"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Liver",
+            "1.332",
+            "1.851",
+            "1.333",
+            "1.853"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Kidney",
+            "1.205",
+            "1.675",
+            "1.205",
+            "1.675"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Spleen",
+            "1.267",
+            "1.761",
+            "1.266",
+            "1.760"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "overturn-matrix",
+      "title": "What falls versus what survives across Weisser (2025) and Weisser (2026)",
+      "description": "Matched 10,000 to 50,000-profile reconstructions comparing released equations against fitted organ-specific scaling (shared normal draw) and independent organ draws. All tissue values are ug/g wet weight; plasma is ug/L.",
+      "columns": [
+        "Scenario and endpoint",
+        "Released rerun",
+        "Fitted shared",
+        "Fitted indep.",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Routine 0 to 2y brain p95 (wk 104)",
+            "0.192",
+            "0.417",
+            "0.435",
+            "Overturned (pub 0.179; floor 0.422)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Routine 0 to 2y brain median gap",
+            "0.00262",
+            "0.00268",
+            "0.00238",
+            "Survives (rounds to 0.003)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "20x BBB 6-month brain p95 (wk 26)",
+            "0.342",
+            "0.704",
+            "0.684",
+            "p95 doubles (pub 0.309; stays < 1.0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "High-formula week-1 plasma p95",
+            "11.725",
+            "13.219",
+            "12.402",
+            "Exceeds 10 even before fix"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "High-formula bone max p95",
+            "3.381",
+            "3.713",
+            "3.752",
+            "Survives (below 4 and 5)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Single child SCIT bone p95 (age 10)",
+            "5.402",
+            "5.402",
+            "5.401",
+            "Survives unchanged"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Parallel / lifelong SCIT bone p95",
+            "7.650 / 8.226",
+            "7.650 / 8.226",
+            "7.649 / 8.226",
+            "Survives unchanged"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "sensitivity-mixture",
+      "title": "Newborn curve sensitivity: code, averaged source densities, and final fit",
+      "description": "Hartung's fitting script averages source densities from published summaries before choosing a final lognormal curve. Neither curve is a direct empirical newborn sample.",
+      "columns": [
+        "Newborn organ (ug/g)",
+        "Released code (0.6)",
+        "Averaged source curves",
+        "Paper fitted curve"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Brain 95th percentile",
+            "0.490",
+            "0.801",
+            "1.116"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Bone 95th percentile",
+            "2.683",
+            "2.790",
+            "3.728"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Liver 95th percentile",
+            "1.332",
+            "1.898",
+            "1.851"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Kidney 95th percentile",
+            "1.205",
+            "1.934",
+            "1.675"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Population 95th percentile at birth",
+      "expression": "p95 = median * exp(1.644853627 * log_sd)"
+    },
+    {
+      "name": "Shared standard-normal scaling across organs",
+      "expression": "organ_multiplier = plasma_multiplier ^ (organ_log_sd / 0.6)\ninfant_9_brain = 1.520672 ^ (1.1 / 0.6) = 2.156412 (+115.6%)"
+    },
+    {
+      "name": "Solver-independent zero-outflow brain floor (model 020)",
+      "expression": "age_2_floor = 69.54 * exp(1.644853627 * 1.1) / 1007.5 = 0.42148 ug/g\nmonth_6_floor = 69.54 * exp(1.644853627 * 1.1) / 665.0 = 0.63856 ug/g"
+    }
+  ],
+  "pythonScript": "import csv\nimport hashlib\nimport math\nimport sys\nfrom statistics import NormalDist\n\nz = NormalDist().inv_cdf(0.95)\nnames = [\"plasma\", \"bone\", \"brain\", \"liver\", \"kidney\", \"spleen\"]\ndiv = [0.27 * (1.0 - 0.3846), 0.1777778 * 1.35 * 1000.0, 380.0, 130.0, 25.0, 9.5]\nfitted_sd = [0.6, 0.8, 1.1, 0.8, 0.8, 0.8]\n\nfor release, amounts in [\n    (\"model_018_2025\", [0.909, 240.0, 69.42, 64.56, 11.23, 4.487]),\n    (\"model_020_2026\", [0.4 * 0.909, 240.0, 69.54, 64.61, 11.23, 4.484]),\n]:\n    print(release, \"birth: median, code_p95, branch3_p95, fitted_p95\")\n    for name, amt, denom, width in zip(names, amounts, div, fitted_sd):\n        med = amt / denom\n        vals = [med * math.exp(z * s) for s in (0.0, 0.6, 0.6 if name == \"plasma\" else 0.8, width)]\n        print(f\"  {name:7s} \" + \" \".join(f\"{v:.4f}\" for v in vals))\n\nr9 = 3.327654 / (0.4 * 0.909 / div[0])\nr9_brain_fit = r9 ** (1.1 / 0.6)\nprint(f\"infant_9_ratio_code={r9:.6f} (+{(r9 - 1.0) * 100:.1f}%) brain_fit={r9_brain_fit:.6f} (+{(r9_brain_fit - 1.0) * 100:.1f}%)\")\nprint(f\"brain_log_variance_reduction={(1.0 - (0.6 ** 2) / (1.1 ** 2)) * 100:.1f}%\")\n\ng2 = 950.0 + (1180.0 - 950.0) * (2.0 - 1.0) / (5.0 - 1.0)\nfor label, published, mass, grams in [\n    (\"vaccines_0_2y\", 0.179, 69.54, g2),\n    (\"vaccines_9_10y\", 0.227, 69.54, 1220.0),\n    (\"vaccines_20x_6m\", 0.309, 69.54, 665.0),\n    (\"scit_age_10\", 0.230, 69.42, 1220.0),\n]:\n    floor_code = mass * math.exp(z * 0.6) / grams\n    floor_fit = mass * math.exp(z * 1.1) / grams\n    p = NormalDist().cdf(math.log((published + 0.0005) * grams / mass) / 1.1)\n    tail_prob = sum(math.comb(500, j) * (p ** j) * ((1.0 - p) ** (500 - j)) for j in range(475, 501))\n    print(f\"  {label:16s} published={published:.3f} code_floor={floor_code:.4f} fit_floor={floor_fit:.4f} binom_upper={tail_prob:.3e}\")\n\nrows = [\n    \"spleen;Rahil-Khazen et al. 2002;Rahil-K. '02;30 (17f, 13m);Median 69 (17-96) y;;0,14;;0,066-2,4;yes;keine Umrechnung (Angabe in ww)\",\n    'spleen;Roider and Drasch 1999;Roider \\'99;\"140 (De; Bayern)\";21 bis >81;;0,29;;0,05-2,47;yes;keine Umrechnung (Angabe in ww)',\n    'muscle;Rahil-Khazen et al. 2002;Rahil-K. \\'02;30 (17f, 13m);Median 69 (17-96) y;;0,14;;0,066-2,4;yes;\"keine Umrechnung (Angabe in ww)\"',\n]\nif len(sys.argv) > 1:\n    with open(sys.argv[1], encoding=\"latin1\") as fh:\n        rows = [line for idx, line in enumerate(fh, 1) if idx in (34, 35, 37)]\nspleen_row, control_row, muscle_row = csv.reader(rows, delimiter=\";\")\nsig = lambda row: hashlib.sha256(chr(31).join(row[1:]).encode()).hexdigest()\nassert [spleen_row[0], control_row[0], muscle_row[0]] == [\"spleen\", \"spleen\", \"muscle\"]\nassert spleen_row[1:] == muscle_row[1:] and sig(spleen_row) == sig(muscle_row) != sig(control_row)\nprint(\"csv_rows_34_37_fields_2_11_sha256=\" + sig(spleen_row))\n",
+  "pythonVerificationStdout": "model_018_2025 birth: median, code_p95, branch3_p95, fitted_p95\n  plasma  5.4707 14.6775 14.6775 14.6775\n  bone    1.0000 2.6829 3.7280 3.7280\n  brain   0.1827 0.4901 0.6811 1.1155\n  liver   0.4966 1.3324 1.8514 1.8514\n  kidney  0.4492 1.2052 1.6746 1.6746\n  spleen  0.4723 1.2672 1.7608 1.7608\nmodel_020_2026 birth: median, code_p95, branch3_p95, fitted_p95\n  plasma  2.1883 5.8710 5.8710 5.8710\n  bone    1.0000 2.6829 3.7280 3.7280\n  brain   0.1830 0.4910 0.6822 1.1175\n  liver   0.4970 1.3334 1.8528 1.8528\n  kidney  0.4492 1.2052 1.6746 1.6746\n  spleen  0.4720 1.2663 1.7596 1.7596\ninfant_9_ratio_code=1.520672 (+52.1%) brain_fit=2.156412 (+115.6%)\nbrain_log_variance_reduction=70.2%\n  vaccines_0_2y    published=0.179 code_floor=0.1852 fit_floor=0.4215 binom_upper=1.369e-20\n  vaccines_9_10y   published=0.227 code_floor=0.1529 fit_floor=0.3481 binom_upper=1.053e-05\n  vaccines_20x_6m  published=0.309 code_floor=0.2806 fit_floor=0.6386 binom_upper=8.716e-15\n  scit_age_10      published=0.230 code_floor=0.1527 fit_floor=0.3475 binom_upper=2.147e-05\ncsv_rows_34_37_fields_2_11_sha256=ca0badc268b11ceb9692e6624d212c123618a21857cbdb75dced5507d6aa33f0"
+}

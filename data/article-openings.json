@@ -1503,5 +1503,10 @@
     "revision": "12a601116fbef142e11bfac72c1c9b0c95c3348be055b421608121f3cb28d854",
     "title": "Pure coin-flip noise scores 0.998 AUROC in an ISME Journal farm-resistome pipeline, while 11 printed R-squared values are negative",
     "lead": "In Maciel-Guerra et al. (2022), both the published Figure 6A workflow and the official GitHub code run SMOTE oversampling and unadjusted chi-square selection on 100% of samples before cross-validation, while Framework Figure 6C.py writes signed Pearson r into the r2 value column across all 40 rows of Supplementary Table 11."
+  },
+  "BSN-P-32A34D87": {
+    "revision": "1466f635df27bb3bffa27de2c7fa5847e7d45baf7ca896dc5beebaafbde6ec0e",
+    "title": "A German vaccine-safety model gave newborn brains blood's narrow range before the first dose",
+    "lead": "To test whether aluminium in childhood vaccines keeps infant brain levels within reference bounds, researchers at the University of Potsdam and Germany's Paul-Ehrlich-Institut described scaling each baby's organs to separate fitted ranges. In both released models, the code instead applies blood plasma's narrower spread to brain, bone, liver, kidney, and spleen alike, cutting high-end newborn brain estimates from 1.12 to 0.49 micrograms per gram."
   }
 }
