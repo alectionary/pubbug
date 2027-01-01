@@ -2,6 +2,7 @@ import { DurabilityComparison } from "./DurabilityComparison";
 import currentReadings from "../../../../data/figure6e.json";
 import { RocketComparison } from "./RocketComparison";
 import { currentRocket, readingSources, sourceFile, sourceLocations } from "@/lib/domain/reading-sources";
+import { lookup, manyCopiesSearchUrl } from "@/lib/mirror";
 import { cache } from "react";
 import { onMap, reviewReference } from "@/lib/research-map";
 import { Correspondence } from "@/components/Correspondence";
@@ -260,6 +261,7 @@ export default async function Page({ params }: Props) {
   const status = journal || (c.status === "open" || c.status === "reproduced" ? "" : STATUS_LABELS[c.status]);
   const rocket = currentRocket(c);
   const sources = readingSources(c);
+  const preserved = c.doi ? await lookup(c.doi).catch(() => null) : null;
   const guidedSource = sources[0].href;
   const locations = sourceLocations(c);
   const citation = resultNote(
@@ -705,6 +707,21 @@ export default async function Page({ params }: Props) {
                     {hint && <p>{hint}</p>}
                   </li>
                 ))}
+                {preserved ? (
+                  <li>
+                    <a href={preserved.url}>Read mirrored copy on PubBug</a>
+                    <p>Preserved CC BY 4.0 text hosted by PubBug.</p>
+                  </li>
+                ) : (
+                  c.doi && (
+                    <li>
+                      <a href={manyCopiesSearchUrl(c.doi)} target="_blank" rel="noreferrer">
+                        Try Many Copies ↗
+                      </a>
+                      <p>We don’t mirror this paper ourselves — you might find it here.</p>
+                    </li>
+                  )
+                )}
               </ul>
               {c.slug === feature && <a href="/start">Inspect the spectra and calculated differences →</a>}
               {trace && <TraceReplay trace={trace} />}

@@ -49,7 +49,7 @@ def extract(meta, xml, review):
     license_node = permissions.find("license")
     require(license_node is not None and [text(n) for n in license_node.findall("{*}license_ref")] == [BY], "license URL")
     statement = text(license_node.find("license-p"))
-    require(re.search(r"Creative Commons Attribution (?:4\.0 International )?Licen[cs]e", statement)
+    require(re.search(r"Creative Commons Attribution (?:(?:4\.0 International|\(CC BY\)) )?[Ll]icen[cs]e", statement)
             and not re.search(r"non[- ]?commercial|no derivatives|share[- ]?alike|rights reserved|CC BY-", statement, re.I),
             "conflicting terms")
     for node in license_node.iter():

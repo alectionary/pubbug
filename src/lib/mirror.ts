@@ -18,6 +18,20 @@ type Paper = {
 };
 
 export const reportUrl = "https://github.com/dnncha/pubbug/issues/new?title=Library%20rights%20review%20";
+export const MANY_COPIES_ORIGIN = "https://manycopies.org";
+
+export function manyCopiesSearchUrl(query = ""): string {
+  const cleaned = query
+    .trim()
+    .replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|(?:doi|pmcid):\s*)/i, "")
+    .slice(0, 180);
+  if (!cleaned) return MANY_COPIES_ORIGIN + "/?view=articles";
+  return (
+    MANY_COPIES_ORIGIN +
+    "/?" +
+    new URLSearchParams({ view: "articles", q: cleaned }).toString()
+  );
+}
 const changes = "PubBug extracted prose and tables from JATS, normalised spacing and marked omissions. Some quotations, equations and other elements are omitted. No figures, supplements or bibliography. Check the original for formatting and updates.";
 
 export const MAX_PAPER_CACHE = 64;
@@ -202,6 +216,19 @@ export async function libraryPage(query: string, cursor: string) {
   return { papers: manual.concat(result.papers), next: result.hasNext ? String(result.lastId) : null };
 }
 
+export function libraryCount() {
+  return indexed(
+    entry =>
+      Number(
+        prepareLibraryStmt(
+          entry,
+          "SELECT count(*) AS total FROM papers p WHERE " + active,
+        ).get(policyName)?.total ?? 0,
+      ),
+    0,
+  );
+}
+
 export function sitemapRange() {
   return indexed(entry => Number(prepareLibraryStmt(entry, "SELECT max(id) AS last FROM papers").get()?.last ?? 0), 0);
 }
@@ -339,7 +366,16 @@ export async function libraryRequest(args: Record<string, unknown>) {
       papers: page.papers.map(p => Object.assign(credit(p), { sections: p.sections.length, tables: p.tables.length, changes: p.changes })) } };
   }
   const p = await lookup(id);
-  if (!p) return { status: 404, body: { error: "No available copy. Check the original source.", catalogue: SITE_URL + "/api/library" } };
+  if (!p) {
+    return {
+      status: 404,
+      body: {
+        error: "No available copy in PubBug’s mirror. Check the original source; you might find it on Many Copies.",
+        catalogue: SITE_URL + "/api/library",
+        manyCopies: manyCopiesSearchUrl(id),
+      },
+    };
+  }
   const info = { ...policy, ...credit(p), changes: p.changes, terms: p.terms };
   if (find) return { status: 200, body: { ...info, ...findPassages(p, find, cursor) } };
   if (part === "all") return { status: 200, body: { ...info, sections: p.sections, tables: p.tables } };

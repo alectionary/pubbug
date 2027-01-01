@@ -11,7 +11,7 @@ test("article and publisher evidence, removal and changed bytes", () => {
 });
 
 test("indexed retrieval requires matching bytes, active rights and unblocked identity", async () => {
-  const { lookup, libraryPage, sitemapVersions } = require("../src/lib/mirror.ts");
+  const { lookup, libraryCount, libraryPage, sitemapVersions } = require("../src/lib/mirror.ts");
   const dir = await mkdtemp(join(tmpdir(), "pubbug-index-"));
   const old = process.env.PUBBUG_LIBRARY_DB;
   const path = join(dir, "index.sqlite");
@@ -40,6 +40,7 @@ with db:
     const last = await libraryPage("Title Journal", page.next);
     assert.equal(last.papers.length, 1);
     assert.equal(last.next, null);
+    assert.equal(libraryCount(), 14);
     assert.equal(sitemapVersions(0).includes("PMC77772.1"), false);
   } finally {
     if (old === undefined) delete process.env.PUBBUG_LIBRARY_DB;

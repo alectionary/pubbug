@@ -8,7 +8,7 @@ import {
   observationsFor,
   type ObservedPaper,
 } from "@/lib/paper-observations";
-import { lookup } from "@/lib/mirror";
+import { lookup, manyCopiesSearchUrl } from "@/lib/mirror";
 import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { reviewSummary, reviewStanding } from "@/lib/domain/result-check";
@@ -1362,6 +1362,18 @@ export default async function Page({ params, searchParams }: Props) {
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             Read original <ExternalLink size={13} aria-hidden="true" />
           </a>
+          {preserved ? (
+            <a href={preserved.url}>Read mirrored copy</a>
+          ) : (
+            <a
+              href={manyCopiesSearchUrl(canonicalDoi)}
+              target="_blank"
+              rel="noreferrer"
+              title="We don’t mirror this paper ourselves — you might find it on Many Copies"
+            >
+              Try Many Copies <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          )}
           <a href="#instant-check">Run instant check</a>
           <a href="#authors">Authors and paper IDs</a>
         </div>
@@ -1679,12 +1691,22 @@ export default async function Page({ params, searchParams }: Props) {
                 </a>
               )}
             </div>
-      {preserved && (
+      {preserved ? (
         <p>
           <a href={preserved.url}>
-            Read preserved text and {preserved.tables.length} tables
+            {preserved.tables.length > 0
+              ? `Read preserved text and ${preserved.tables.length} ${preserved.tables.length === 1 ? "table" : "tables"}`
+              : "Read preserved text"}
           </a>{" "}
           · <a href={preserved.api}>JSON index</a>
+        </p>
+      ) : (
+        <p>
+          We don’t mirror this paper ourselves — you might find it on{" "}
+          <a href={manyCopiesSearchUrl(canonicalDoi)} target="_blank" rel="noreferrer">
+            Many Copies ↗
+          </a>
+          .
         </p>
       )}
             <div className="meta">

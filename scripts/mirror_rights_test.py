@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 
-from mirror_rights import BY, PUBLISHERS, allowed_terms, block, confirm, database, digest, record, should_abort_retries, validate_article
+from mirror_rights import BY, PUBLISHERS, allowed_terms, block, confirm, database, digest, record, requeue_reasons, should_abort_retries, validate_article
 from mirror_test import SOURCE
 
 NOTICE = ("This is an open access article distributed under the terms of the Creative Commons Attribution License, "
@@ -73,10 +73,64 @@ class AutoRights(unittest.TestCase):
     def test_bmc_allows_springer_nature_terms_and_retry_breaker(self):
         self.assertIn(PUBLISHERS["10.1038"][1], allowed_terms("10.1186"))
         self.assertIn(PUBLISHERS["10.1186"][1], allowed_terms("10.1186"))
+        self.assertIn(PUBLISHERS["10.1038"][1], allowed_terms("10.1007"))
         self.assertFalse(should_abort_retries(1, 10, 5000))
         self.assertTrue(should_abort_retries(12, 12, 5000))
         self.assertTrue(should_abort_retries(1, 250, 5000))
         self.assertTrue(should_abort_retries(1, 25, 120))
+
+    def test_expanded_verified_publishers_and_guards(self):
+        def check(doi, notice, extra_perm="", extra_lic=None):
+            src = (ARTICLE.replace("10.1371/example", doi)
+                   .replace(NOTICE, notice)
+                   .replace("<license>", extra_perm + "<license>"))
+            raw = src.encode()
+            meta = dict(license_code="CC BY", is_pmc_openaccess=True, is_retracted=False, is_manuscript=False,
+                        is_historical_ocr=False, pmcid="PMC12345", version=1, doi=doi, pmid=123,
+                        citation="Journal", title="Title",
+                        xml_url="s3://pmc-oa-opendata/PMC12345.1/PMC12345.1.xml?md5="+hashlib.md5(raw).hexdigest())
+            paper, fp = validate_article(meta, raw, KEY)
+            pub, _ = PUBLISHERS[doi.split("/")[0]]
+            lics = [LICENCE] + (extra_lic or [])
+            cr = {"DOI": doi, "title": ["Title"], "publisher": pub, "type": "journal-article", "license": lics}
+            return confirm(paper, cr, fp, int(time.time()))
+
+        mdpi = "Licensee MDPI, Basel, Switzerland. This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/)."
+        self.assertEqual(check("10.3390/jcm9113494", mdpi)["evidence"]["publisher"], "MDPI AG")
+
+        oup = "This is an Open Access article distributed under the terms of the Creative Commons Attribution License (https://creativecommons.org/licenses/by/4.0/), which permits unrestricted reuse, distribution, and reproduction in any medium, provided the original work is properly cited."
+        self.assertEqual(check("10.1093/bioinformatics/btad449", oup)["evidence"]["publisher"], "Oxford University Press (OUP)")
+
+        elife = "This article is distributed under the terms of the Creative Commons Attribution License, which permits unrestricted use and redistribution provided that the original author and source are credited."
+        free_tag = '<free_to_read xmlns="http://www.niso.org/schemas/ali/1.0/"/>'
+        self.assertEqual(
+            check("10.7554/eLife.58081", elife, extra_perm=free_tag, extra_lic=[{**LICENCE, "content-version": "am"}])["evidence"]["publisher"],
+            "eLife Sciences Publications, Ltd",
+        )
+
+        with self.assertRaises(ValueError):
+            check("10.1093/bioinformatics/../btad449", oup)
+        with self.assertRaises(ValueError):
+            check("10.7554/eLife.58081", elife, extra_perm='<free_to_read xmlns="http://www.niso.org/schemas/ali/1.0/" start_date="2030-01-01"/>')
+
+    def test_requeue_reasons_skips_blocked_and_approved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = database(Path(folder)/"library.sqlite")
+            now = int(time.time())
+            with db:
+                db.execute("INSERT INTO decisions VALUES('PMC10001.1','publisher',9999999,NULL,'cc-by-text-1')")
+                db.execute("INSERT INTO decisions VALUES('PMC10002.1','unknown terms',9999999,NULL,'cc-by-text-1')")
+                db.execute("INSERT INTO decisions VALUES('PMC10003.1','approved',9999999,'abc','cc-by-text-1')")
+                db.execute("INSERT INTO decisions VALUES('PMC10004.1','publisher',9999999,NULL,'cc-by-text-1')")
+                db.execute("INSERT INTO blocked VALUES('PMC10004')")
+            changed = requeue_reasons(db, ["publisher", "unknown terms"])
+            self.assertEqual(changed, 2)
+            rows = dict(db.execute("SELECT version, reason FROM decisions").fetchall())
+            self.assertEqual(rows["PMC10001.1"], "queued")
+            self.assertEqual(rows["PMC10002.1"], "queued")
+            self.assertEqual(rows["PMC10003.1"], "approved")
+            self.assertEqual(rows["PMC10004.1"], "publisher")
+            db.close()
 
 
 if __name__ == "__main__":

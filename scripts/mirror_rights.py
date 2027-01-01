@@ -21,14 +21,33 @@ from paper_mirror import BASE, BY, MANIFEST, MAX, digest, extract, fetch, pack, 
 POLICY = "cc-by-text-1"
 DAY = 86400
 VERSION = re.compile(r"PMC[1-9]\d{3,9}\.[1-9]\d{0,3}")
+FREE_TO_READ = "{http://www.niso.org/schemas/ali/1.0/}free_to_read"
+SPRINGER_TERMS = frozenset({
+    "71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7",
+    "6adfcf1fd038d47b94a7150af57ce1251145cd352608832199ce8f56866308fc",
+    "c26591b69bf17226569c55858b453901fb99c4a8cdebbaf7f4fb07feca4ec7d3",
+    "c7f739aed0014dec062cd1f6a27f5f53611ceef32170f89d1789964d03713472",
+    "51a19e95bee95250a25e3dc918e49a9d51208eadc67630f7e0dda3e7ee3e1340",
+    "8678bd93e2778ddf302ea2b6ae151ebf16827e65442723595a73a9123e2040aa",
+})
 PUBLISHERS = {
     "10.1371": ("Public Library of Science (PLoS)", "34eaacbf4438fc67cafd16fefc87e203d628edcd84e05ce8b20b38b09de685f6"),
     "10.3389": ("Frontiers Media SA", "008c670968edc02593f543d2ceb8355ec947d671f9d84b779a3bf7624154084d"),
     "10.1038": ("Springer Science and Business Media LLC", "71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7"),
     "10.1186": ("Springer Science and Business Media LLC", "6adfcf1fd038d47b94a7150af57ce1251145cd352608832199ce8f56866308fc"),
+    "10.1007": ("Springer Science and Business Media LLC", "71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7"),
+    "10.3390": ("MDPI AG", "48cca980bb2548a4bc3d5e6040699de1f926e2e73e478efdf74c631f314fc391"),
+    "10.1093": ("Oxford University Press (OUP)", "79c4f5eeb0a230998f4bbf1b0e341e43a1455db6a58a9788c72b3db6913d8956"),
+    "10.7554": ("eLife Sciences Publications, Ltd", "81d850e7b40909b1c17a3b9dd0e374e51901e3f15ad69be9fcf550d21af0e816"),
+    "10.1172": ("American Society for Clinical Investigation", "512926f3894592efa5d9afc9289170c285883d17159ae2e6194a7692e92cca92"),
 }
 EXTRA_TERMS = {
-    "10.1186": frozenset({"71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7"}),
+    "10.1371": frozenset({"5accccd268795a0f85954171c01c0729ec64d2a37846a902ce65026cd19ba239"}),
+    "10.3389": frozenset({"58774bea36c3cafd8418a6940c3916b7a5826f0b1cba0d474bb202eb0a9698ac"}),
+    "10.1038": SPRINGER_TERMS,
+    "10.1186": SPRINGER_TERMS,
+    "10.1007": SPRINGER_TERMS,
+    "10.3390": frozenset({"64e38dd79ccc3bc1015905aa42bbe861fae06e356b7808ac7c10d8f1afb233a1"}),
 }
 
 
@@ -49,7 +68,7 @@ def clean_title(value):
 def validate_article(meta, xml, key):
     doi = meta.get("doi") or ""
     prefix = doi.split("/")[0]
-    require(prefix in PUBLISHERS and re.fullmatch(r"10\.\d{4}/[A-Za-z0-9._-]+", doi), "publisher")
+    require(prefix in PUBLISHERS and ".." not in doi and re.fullmatch(r"10\.\d{4,9}/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)?", doi), "publisher")
     paper = extract(meta, xml, dict(version=key, doi=doi, sourceSha256=digest(xml)))
     root = ET.fromstring(xml)
     require(root.get("article-type") == "research-article" and root.get("{http://www.w3.org/XML/1998/namespace}lang") == "en", "article type")
@@ -58,7 +77,8 @@ def validate_article(meta, xml, key):
     permission = article.find("permissions")
     require(len(permission.findall("copyright-statement")) == 1 and len(permission.findall("license/license-p")) == 1, "multiple terms")
     require(len(root.findall(".//{*}license_ref")) == 1 and len(root.findall(".//{*}license")) == 1, "additional licence")
-    require(all(n.tag in ("copyright-statement", "copyright-year", "copyright-holder", "license") for n in permission), "extra terms")
+    require(all(n.tag in ("copyright-statement", "copyright-year", "copyright-holder", "license")
+                or (n.tag == FREE_TO_READ and not n.attrib and not text(n)) for n in permission), "extra terms")
     require(len(permission.find("license")) == 2 and permission.find("license").get("license-type") in (None, "OpenAccess", "open-access"), "extra licence")
     normalized = paper["terms"].lower().replace("licence","license").replace("’","'").replace("https://","http://")
     fingerprint = digest("".join(normalized.split()).encode())
@@ -102,7 +122,7 @@ def confirm(paper, record, fingerprint, now):
     require(any(item.get("content-version") == "vor" for item in licences), "no published licence")
     for item in licences:
         require(re.fullmatch(r"https?://creativecommons\.org/licenses/by/4\.0/?", item.get("URL", "")) and
-                item.get("content-version") in ("vor", "tdm") and item.get("delay-in-days") == 0 and
+                item.get("content-version") in ("vor", "am", "tdm") and item.get("delay-in-days") == 0 and
                 0 < item.get("start", {}).get("timestamp", 0) <= now*1000, "Crossref restriction")
     checked = datetime.fromtimestamp(now, timezone.utc).isoformat()
     paper["evidence"] = dict(policy=POLICY, checkedAt=checked, publisher=publisher, termsSha256=fingerprint,
@@ -205,17 +225,34 @@ def enqueue(db, keys):
                        ((key,) for key in keys if VERSION.fullmatch(key) and key.split(".")[0] not in skip))
 
 
+def requeue_reasons(db, reasons):
+    clean = [r for r in reasons if r]
+    if not clean:
+        return 0
+    placeholders = ",".join("?" for _ in clean)
+    with db:
+        cur = db.execute(
+            f"UPDATE decisions SET reason='queued', due=0 WHERE reason IN ({placeholders}) "
+            "AND substr(version, 1, instr(version, '.') - 1) NOT IN (SELECT pmcid FROM blocked)",
+            clean,
+        )
+        return cur.rowcount
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("database", type=Path)
     parser.add_argument("--queue", type=Path)
     parser.add_argument("--block")
+    parser.add_argument("--requeue-reason", action="append", default=[])
     parser.add_argument("--limit", type=int, default=120)
     args = parser.parse_args()
     db = database(args.database)
     if args.block:
         block(db, args.block)
         return
+    if args.requeue_reason:
+        requeue_reasons(db, args.requeue_reason)
     if args.queue:
         db.execute("CREATE TABLE IF NOT EXISTS feeds(path TEXT PRIMARY KEY, changed INTEGER)")
         changed = args.queue.stat().st_mtime_ns

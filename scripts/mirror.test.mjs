@@ -25,6 +25,12 @@ test("unapproved files and altered copies cannot enter the public catalogue", as
       assert.equal((await libraryRequest({ id: r.doi })).status, 404);
     }
     assert.equal((await libraryRequest({})).body.count, 0);
+    const missing = await libraryRequest({ id: "10.1056/NEJMoa2034577" });
+    assert.equal(missing.status, 404);
+    assert.equal(
+      missing.body.manyCopies,
+      "https://manycopies.org/?view=articles&q=10.1056%2FNEJMoa2034577",
+    );
     assert.equal((await libraryRequest({ id: "../data/ledger.json" })).status, 404);
     assert.equal((await libraryRequest({ part: "all" })).status, 400);
   } finally {
@@ -32,4 +38,17 @@ test("unapproved files and altered copies cannot enter the public catalogue", as
     else process.env.PUBBUG_MIRROR_DIR = old;
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("manyCopiesSearchUrl normalizes DOIs and falls back to the articles view", () => {
+  const { manyCopiesSearchUrl } = require("../src/lib/mirror.ts");
+  assert.equal(manyCopiesSearchUrl(""), "https://manycopies.org/?view=articles");
+  assert.equal(
+    manyCopiesSearchUrl("https://doi.org/10.1038/nature12373"),
+    "https://manycopies.org/?view=articles&q=10.1038%2Fnature12373",
+  );
+  assert.equal(
+    manyCopiesSearchUrl("doi: 10.1126/science.abd4585"),
+    "https://manycopies.org/?view=articles&q=10.1126%2Fscience.abd4585",
+  );
 });
