@@ -742,11 +742,11 @@ test("swarm security hardening: legacy REST/MCP cannot hijack swarm leases, acco
 
   assert.equal(
     sameClaimTarget(
-      { location: "Table 1", claim_target: "IL-1α" },
-      { location: "Table 1", claim_target: "IL-1β" },
+      { location: "Table 1", claim_target: "IL-1α", claim_key: "table-1::il-1" },
+      { location: "Table 1", claim_target: "IL-1β", claim_key: "table-1::il-1" },
     ),
     false,
-    "Unicode scientific symbols IL-1α vs IL-1β must not collapse to the same claim target",
+    "Unicode scientific symbols IL-1α vs IL-1β must not collapse even when legacy ASCII claim_key is present",
   );
 
   const { computeCommitHash, reviseBlockedLeaseToClean } = require("@/lib/domain");

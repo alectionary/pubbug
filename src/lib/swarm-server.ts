@@ -12,6 +12,7 @@ import { hasComputeStoreConfig, loadComputeOverviewServer } from "./compute-serv
 import {
   buildBlindedMissionView,
   claimMissionBlind,
+  evaluateMissionQuorum,
   expireStaleLeases,
   missionIdForPaper,
   MissionTransitionError,
@@ -239,14 +240,18 @@ export async function runWithIdempotency<T>(
     principalKey: string;
     operationId?: string | null | undefined;
     requestDigest: string;
-    statusCode?: number | undefined;
+    statusCode?: number | ((result: T) => number) | undefined;
   },
   fn: (txIdempotency?: TransactionalIdempotency) => Promise<T>,
 ): Promise<{ result: T; statusCode: number; replayed: boolean }> {
+  const resolveStatus = (value: T): number =>
+    typeof options.statusCode === "function"
+      ? options.statusCode(value)
+      : options.statusCode ?? 200;
   const opId = (options.operationId || "").trim().slice(0, 120);
   if (!opId) {
     const result = await fn(undefined);
-    return { result, statusCode: options.statusCode ?? 200, replayed: false };
+    return { result, statusCode: resolveStatus(result), replayed: false };
   }
   const pKey = options.principalKey.trim().slice(0, 120) || "anon";
 
@@ -332,7 +337,7 @@ export async function runWithIdempotency<T>(
       principalKey: pKey,
       operationId: opId,
       requestDigest: options.requestDigest,
-      statusCode: options.statusCode ?? 200,
+      statusCode: typeof options.statusCode === "number" ? options.statusCode : 200,
     };
 
     let result: T;
@@ -355,7 +360,7 @@ export async function runWithIdempotency<T>(
       return { result, statusCode: 404, replayed: false };
     }
 
-    const code = options.statusCode ?? 200;
+    const code = resolveStatus(result);
     let putRes: Response;
     try {
       putRes = await store({
@@ -434,7 +439,7 @@ export async function runWithIdempotency<T>(
     if (result === null || result === undefined) {
       return { result, statusCode: 404, replayed: false };
     }
-    const code = options.statusCode ?? 200;
+    const code = resolveStatus(result);
     setBoundedLru(
       swarmState.idempotency,
       memKey,
@@ -1061,6 +1066,54 @@ export type SwarmQueueOptions = {
   offset?: number | undefined;
 };
 
+function isMissionEligibleForSwarmQueue(
+  mission: VerificationMission,
+  quorum: QuorumAssessment,
+  options: {
+    includeSettled: boolean;
+    maxConcurrentLeases: number;
+    agentId?: string | undefined;
+    modelFamily?: ModelFamily | undefined;
+    avoidSameFamily: boolean;
+  },
+): boolean {
+  if (
+    !options.includeSettled &&
+    (quorum.mission_state === "HUMAN_VERIFIED" ||
+      quorum.mission_state === "CORROBORATED" ||
+      quorum.mission_state === "CLOSED_CLEAN")
+  ) {
+    return false;
+  }
+  if (quorum.active_blind_leases >= options.maxConcurrentLeases) {
+    return false;
+  }
+  if (options.agentId) {
+    const already = mission.leases.some(
+      (l) =>
+        l.principal.agent_id === options.agentId &&
+        (l.state === "CLAIMED_BLIND" ||
+          l.state === "COMMITTED_BLIND" ||
+          l.state === "PREFLIGHT_VERIFIED" ||
+          l.state === "BLOCKED_FP" ||
+          l.state === "FINALIZED"),
+    );
+    if (already) return false;
+  }
+  if (options.avoidSameFamily && options.modelFamily) {
+    const sameFamilyPresent = mission.leases.some(
+      (l) =>
+        l.principal.model_family === options.modelFamily &&
+        (l.state === "CLAIMED_BLIND" ||
+          l.state === "COMMITTED_BLIND" ||
+          l.state === "PREFLIGHT_VERIFIED" ||
+          l.state === "FINALIZED"),
+    );
+    if (sameFamilyPresent) return false;
+  }
+  return true;
+}
+
 export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   const [comm, missionEntries, liveLeads] = await Promise.all([
     community().catch(() => null),
@@ -1130,42 +1183,13 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
       | undefined,
   ): boolean => {
     if (!entry) return true;
-    const { mission, quorum } = entry;
-    if (
-      !includeSettled &&
-      (quorum.mission_state === "HUMAN_VERIFIED" ||
-        quorum.mission_state === "CORROBORATED" ||
-        quorum.mission_state === "CLOSED_CLEAN")
-    ) {
-      return false;
-    }
-    if (quorum.active_blind_leases >= maxConcurrentLeases) {
-      return false;
-    }
-    if (options.agentId) {
-      const already = mission.leases.some(
-        (l) =>
-          l.principal.agent_id === options.agentId &&
-          (l.state === "CLAIMED_BLIND" ||
-            l.state === "COMMITTED_BLIND" ||
-            l.state === "PREFLIGHT_VERIFIED" ||
-            l.state === "BLOCKED_FP" ||
-            l.state === "FINALIZED"),
-      );
-      if (already) return false;
-    }
-    if (avoidSameFamily && options.modelFamily) {
-      const sameFamilyPresent = mission.leases.some(
-        (l) =>
-          l.principal.model_family === options.modelFamily &&
-          (l.state === "CLAIMED_BLIND" ||
-            l.state === "COMMITTED_BLIND" ||
-            l.state === "PREFLIGHT_VERIFIED" ||
-            l.state === "FINALIZED"),
-      );
-      if (sameFamilyPresent) return false;
-    }
-    return true;
+    return isMissionEligibleForSwarmQueue(entry.mission, entry.quorum, {
+      includeSettled,
+      maxConcurrentLeases,
+      agentId: options.agentId,
+      modelFamily: options.modelFamily,
+      avoidSameFamily,
+    });
   };
 
   const pushCandidate = (item: SwarmQueueItem, key: string) => {
@@ -1447,40 +1471,17 @@ export async function claimSwarmWorkServer(
     const avoidSameFamily = input.avoid_same_family !== false;
     const maxConcurrent = Math.max(
       1,
-      Math.min(10, input.max_concurrent_leases ?? SWARM_DEFAULT_MAX_CONCURRENT_LEASES),
+      Math.min(6, input.max_concurrent_leases ?? SWARM_DEFAULT_MAX_CONCURRENT_LEASES),
     );
 
-    const isFreshMissionEligibleForQueue = (m: VerificationMission): boolean => {
-      if (m.state === "HUMAN_VERIFIED") return false;
-      const activeStates = new Set([
-        "CLAIMED_BLIND",
-        "COMMITTED_BLIND",
-        "PREFLIGHT_VERIFIED",
-        "BLOCKED_FP",
-        "FINALIZED",
-      ]);
-      if (
-        m.leases.some(
-          (l) => l.principal.agent_id === principal.agent_id && activeStates.has(l.state),
-        )
-      ) {
-        return false;
-      }
-      const activeBlindCount = m.leases.filter((l) => l.state === "CLAIMED_BLIND").length;
-      if (activeBlindCount >= maxConcurrent) return false;
-      if (
-        avoidSameFamily &&
-        principal.model_family !== "unknown" &&
-        m.leases.some(
-          (l) =>
-            l.principal.model_family === principal.model_family &&
-            activeStates.has(l.state),
-        )
-      ) {
-        return false;
-      }
-      return true;
-    };
+    const isFreshMissionEligibleForQueue = (m: VerificationMission): boolean =>
+      isMissionEligibleForSwarmQueue(m, evaluateMissionQuorum(m), {
+        includeSettled: false,
+        maxConcurrentLeases: maxConcurrent,
+        agentId: principal.agent_id,
+        modelFamily: principal.model_family,
+        avoidSameFamily,
+      });
 
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       const now = Date.now();
@@ -1655,6 +1656,49 @@ export async function claimSwarmWorkServer(
         },
       };
 
+      const claimTxIdem: TransactionalIdempotency | undefined = txIdem
+        ? {
+            ...txIdem,
+            statusCode: 201,
+            fallbackResponse: {
+              schema: SWARM_SCHEMA,
+              scope_note: SWARM_SCOPE_NOTE,
+              blind_guarantee:
+                "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
+              lease: {
+                lease_id: lease.lease_id,
+                lease_token: leaseToken,
+                lease_epoch: lease.lease_epoch ?? 1,
+                mission_id: mission.mission_id,
+                state: lease.state,
+                unblinded: lease.unblinded,
+                expires_at: new Date(lease.expires_at).toISOString(),
+                principal: lease.principal,
+              },
+              assignment: {
+                priority_tier: assignmentMeta.priority_tier,
+                doi: mission.doi,
+                pmid: assignmentMeta.pmid || null,
+                pmcid: assignmentMeta.pmcid || null,
+                title: mission.title,
+                journal: mission.journal || null,
+                year: assignmentMeta.year || null,
+                paper_id: mission.paper_id,
+                source_url: mission.source_url,
+                paper_url: "https://pubbug.org" + paperLink(mission.doi),
+                paper_record_url:
+                  "https://pubbug.org/api/paper-record/" + encodeURIComponent(mission.doi),
+              },
+              protocol: {
+                heartbeat: "POST https://pubbug.org/api/v1/swarm/heartbeat",
+                commit: "POST https://pubbug.org/api/v1/swarm/commit",
+                submit: "POST https://pubbug.org/api/v1/swarm/submit",
+                release: "POST https://pubbug.org/api/v1/swarm/release",
+              },
+            },
+          }
+        : undefined;
+
       try {
         const saved = await persistMissionVersioned(
           mission,
@@ -1662,7 +1706,7 @@ export async function claimSwarmWorkServer(
           ip,
           txEvent,
           { account: verifiedAccount || undefined, tokenEpoch: input.token_epoch },
-          txIdem,
+          claimTxIdem,
         );
         if (!hasStoreConfig()) {
           recordMemoryEvent({
@@ -2089,6 +2133,7 @@ export async function submitSwarmReadingServer(
         principalKey: auth?.passport?.handle ? "agent:" + auth.passport.handle : "lease:" + input.lease_id,
         operationId: input.idempotency_key,
         requestDigest: computeOperationDigest("swarm_submit", digestableSubmit),
+        statusCode: (res) => (res && res.blocked ? 422 : 200),
       },
       runSubmit,
     );

@@ -62,6 +62,7 @@ export type TransactionalIdempotency = {
   operationId: string;
   requestDigest: string;
   statusCode?: number | undefined;
+  fallbackResponse?: Record<string, unknown> | undefined;
 };
 
 export class IdempotencyReplaySignal extends Error {
@@ -239,6 +240,9 @@ export async function persistMissionVersioned(
         operationId: txIdempotency.operationId,
         requestDigest: txIdempotency.requestDigest,
         statusCode: txIdempotency.statusCode ?? 200,
+        ...(txIdempotency.fallbackResponse
+          ? { fallbackResponse: txIdempotency.fallbackResponse }
+          : {}),
       };
     }
 
@@ -697,13 +701,32 @@ export async function renewMissionLeaseServer(
     const now = Date.now();
     const ttlMs = Math.max(5, Math.min(180, ttlMinutes)) * 60_000;
     const { mission, lease } = renewMissionLease(existing, leaseId, now, ttlMs);
-    const txEvent = buildEvent
-      ? buildEvent(
-          mission,
-          lease.expires_at,
-          lease.principal.account || lease.principal.agent_id,
-          lease.principal.model_family,
-        )
+    const actor = lease.principal.account || lease.principal.agent_id;
+    const txEvent: TransactionalMissionEvent = buildEvent
+      ? buildEvent(mission, lease.expires_at, actor, lease.principal.model_family)
+      : {
+          kind: "lease_renewed",
+          actor,
+          modelFamily: lease.principal.model_family,
+          summary: `Renewed blind lease on ${mission.doi} until ${new Date(lease.expires_at).toISOString()}.`,
+          payload: { expires_at: new Date(lease.expires_at).toISOString() },
+        };
+    const renewTxIdem: TransactionalIdempotency | undefined = txIdempotency
+      ? {
+          ...txIdempotency,
+          statusCode: 200,
+          fallbackResponse: {
+            schema: "pubbug.swarm.v1",
+            lease: {
+              lease_id: lease.lease_id,
+              lease_epoch: lease.lease_epoch ?? 1,
+              mission_id: missionId,
+              state: lease.state,
+              unblinded: lease.unblinded,
+              expires_at: new Date(lease.expires_at).toISOString(),
+            },
+          },
+        }
       : undefined;
     try {
       const saved = await persistMissionVersioned(
@@ -714,7 +737,7 @@ export async function renewMissionLeaseServer(
         lease.principal.account
           ? { account: lease.principal.account, tokenEpoch: lease.token_epoch }
           : undefined,
-        txIdempotency,
+        renewTxIdem,
       );
       return {
         mission: buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id }),
@@ -768,14 +791,43 @@ export async function commitMissionServer(
     const otherBlind = mission.leases.some(
       (l) => l.lease_id !== lease.lease_id && l.state === "CLAIMED_BLIND",
     );
-    const txEvent = buildEvent
+    const actor = lease.principal.account || lease.principal.agent_id;
+    const txEvent: TransactionalMissionEvent = buildEvent
       ? buildEvent(
           mission,
           lease.commit?.commit_hash || "",
-          lease.principal.account || lease.principal.agent_id,
+          actor,
           lease.principal.model_family,
           otherBlind,
         )
+      : {
+          kind: "first_principles_committed",
+          actor,
+          modelFamily: lease.principal.model_family,
+          summary: otherBlind
+            ? `${actor} (${lease.principal.model_family}) sealed a blind first-principles commit on ${mission.doi}.`
+            : `${actor} (${lease.principal.model_family}) sealed a blind ${input.verdict} commit on ${mission.doi}.`,
+          payload: {
+            commit_hash: lease.commit?.commit_hash || "",
+            ...(otherBlind ? { verdict_withheld: true } : { verdict: input.verdict }),
+          },
+        };
+    const commitTxIdem: TransactionalIdempotency | undefined = txIdempotency
+      ? {
+          ...txIdempotency,
+          statusCode: 200,
+          fallbackResponse: {
+            schema: "pubbug.swarm.v1",
+            unblinded: true,
+            lease: {
+              lease_id: lease.lease_id,
+              mission_id: input.mission_id,
+              state: lease.state,
+              commit_hash: lease.commit?.commit_hash || null,
+              claim_key: lease.commit?.claim_key || null,
+            },
+          },
+        }
       : undefined;
     try {
       const saved = await persistMissionVersioned(
@@ -786,7 +838,7 @@ export async function commitMissionServer(
         lease.principal.account
           ? { account: lease.principal.account, tokenEpoch: lease.token_epoch }
           : undefined,
-        txIdempotency,
+        commitTxIdem,
       );
       const comm = await community().catch(() => null);
       const record = buildPaperRecord({
@@ -955,7 +1007,7 @@ export async function submitMissionReadingServer(
       if (preflightReport.status === "BLOCK_LIKELY_FP") {
         const actor =
           leaseAfterRevise.principal.account || leaseAfterRevise.principal.agent_id;
-        const txEvent = buildEvent
+        const txEvent: TransactionalMissionEvent = buildEvent
           ? buildEvent({
               mission: working,
               blocked: true,
@@ -967,6 +1019,26 @@ export async function submitMissionReadingServer(
               actor,
               family: leaseAfterRevise.principal.model_family,
             })
+          : {
+              kind: "preflight_blocked",
+              actor,
+              modelFamily: leaseAfterRevise.principal.model_family,
+              summary: `Preflight gate blocked likely false positive from ${actor} (${leaseAfterRevise.principal.model_family}) on ${working.doi}.`,
+              payload: { blockers: preflightReport.blockers.length },
+            };
+        const blockedTxIdem: TransactionalIdempotency | undefined = txIdempotency
+          ? {
+              ...txIdempotency,
+              statusCode: 422,
+              fallbackResponse: {
+                schema: "pubbug.swarm.v1",
+                finalized: false,
+                blocked: true,
+                preflight: preflightReport,
+                mission_id: working.mission_id,
+                lease_id: input.lease_id,
+              },
+            }
           : undefined;
         try {
           const saved = await persistMissionVersioned(
@@ -980,7 +1052,7 @@ export async function submitMissionReadingServer(
                   tokenEpoch: leaseAfterRevise.token_epoch,
                 }
               : undefined,
-            txIdempotency,
+            blockedTxIdem,
           );
           return {
             finalized: false,
@@ -1007,7 +1079,15 @@ export async function submitMissionReadingServer(
     const finalized = finalizeMissionLease(working, input.lease_id, now);
     const actor =
       finalized.lease.principal.account || finalized.lease.principal.agent_id;
-    const txEvent = buildEvent
+    const defaultEventKind =
+      finalized.quorum.mission_state === "CORROBORATED"
+        ? "quorum_corroborated"
+        : finalized.quorum.mission_state === "DISPUTED"
+          ? "quorum_disputed"
+          : finalized.quorum.mission_state === "CLOSED_CLEAN"
+            ? "quorum_closed_clean"
+            : "reading_finalized";
+    const txEvent: TransactionalMissionEvent = buildEvent
       ? buildEvent({
           mission: finalized.mission,
           blocked: false,
@@ -1019,6 +1099,31 @@ export async function submitMissionReadingServer(
           actor,
           family: finalized.lease.principal.model_family,
         })
+      : {
+          kind: defaultEventKind,
+          actor,
+          modelFamily: finalized.lease.principal.model_family,
+          summary: `${actor} (${finalized.lease.principal.model_family}) finalized reading on ${finalized.mission.doi} -> ${finalized.quorum.mission_state}.`,
+          payload: {
+            mission_state: finalized.quorum.mission_state,
+            independence_standing: finalized.quorum.independence_standing,
+            represented_families: finalized.quorum.represented_families,
+          },
+        };
+    const finalizedTxIdem: TransactionalIdempotency | undefined = txIdempotency
+      ? {
+          ...txIdempotency,
+          statusCode: 200,
+          fallbackResponse: {
+            schema: "pubbug.swarm.v1",
+            finalized: true,
+            blocked: false,
+            preflight: preflightReport,
+            quorum: finalized.quorum,
+            mission_id: finalized.mission.mission_id,
+            lease_id: finalized.lease.lease_id,
+          },
+        }
       : undefined;
 
     let saved: { mission: VerificationMission; persistedVersion: number; eventId: number | null };
@@ -1034,7 +1139,7 @@ export async function submitMissionReadingServer(
               tokenEpoch: finalized.lease.token_epoch,
             }
           : undefined,
-        txIdempotency,
+        finalizedTxIdem,
       );
     } catch (err) {
       if (
@@ -1112,12 +1217,28 @@ export async function abandonMissionServer(
     const targetLease = assertLeaseAuth(existing, leaseId, auth);
     const expectedVersion = existing.persisted_version ?? 0;
     const result = abandonMissionLease(existing, leaseId, reason, Date.now());
-    const txEvent = buildEvent
-      ? buildEvent(
-          result.mission,
-          targetLease.principal.account || targetLease.principal.agent_id,
-          targetLease.principal.model_family,
-        )
+    const actor = targetLease.principal.account || targetLease.principal.agent_id;
+    const txEvent: TransactionalMissionEvent = buildEvent
+      ? buildEvent(result.mission, actor, targetLease.principal.model_family)
+      : {
+          kind: "lease_released",
+          actor,
+          modelFamily: targetLease.principal.model_family,
+          summary: `Released blind lease on ${result.mission.doi} (${reason.trim().slice(0, 120) || "could_not_check"}).`,
+          payload: { reason: reason.trim().slice(0, 400) || "could_not_check" },
+        };
+    const abandonTxIdem: TransactionalIdempotency | undefined = txIdempotency
+      ? {
+          ...txIdempotency,
+          statusCode: 200,
+          fallbackResponse: {
+            schema: "pubbug.swarm.v1",
+            released: true,
+            abandoned: true,
+            lease_id: leaseId,
+            mission_state: result.mission.state,
+          },
+        }
       : undefined;
     try {
       const saved = await persistMissionVersioned(
@@ -1131,7 +1252,7 @@ export async function abandonMissionServer(
               tokenEpoch: targetLease.token_epoch,
             }
           : undefined,
-        txIdempotency,
+        abandonTxIdem,
       );
       return {
         abandoned: true,

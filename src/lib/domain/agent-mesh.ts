@@ -258,8 +258,8 @@ export function sameClaimTarget(
   b?: FirstPrinciplesCommit,
 ): boolean {
   if (!a || !b) return false;
-  const keyA = a.claim_key || normalizeClaimKey(a.location, a.claim_target);
-  const keyB = b.claim_key || normalizeClaimKey(b.location, b.claim_target);
+  const keyA = normalizeClaimKey(a.location, a.claim_target);
+  const keyB = normalizeClaimKey(b.location, b.claim_target);
   if (!keyA || !keyB) return false;
   return keyA === keyB;
 }

@@ -98,11 +98,15 @@ async function runTlc(javaBin, jarPath, moduleName, mutateFn) {
       const stdout = typeof err.stdout === "string" ? err.stdout : "";
       const stderr = typeof err.stderr === "string" ? err.stderr : "";
       const combined = stdout + "\n" + stderr;
-      const violated = combined.match(/Invariant\s+([A-Za-z0-9_]+)\s+is violated/);
+      const violated =
+        combined.match(/Invariant\s+([A-Za-z0-9_]+)\s+is violated/) ||
+        combined.match(/Action property\s+([A-Za-z0-9_]+)\s+is violated/) ||
+        combined.match(/Property\s+([A-Za-z0-9_]+)\s+is violated/);
       return {
         ok: false,
         durationMs: Date.now() - started,
         violatedInvariant: violated ? violated[1] : null,
+        temporalPropertyViolated: /Temporal properties were violated\./.test(combined),
         output: combined,
       };
     }
@@ -443,13 +447,18 @@ async function main() {
           "        /\\ hasDraft' = [hasDraft EXCEPT ![a] = FALSE]\n        /\\ originalVerdict' = [originalVerdict EXCEPT ![a] = \"CLEAN\"]\n        /\\ missionState' = ComputeState(nextLs, nextCv, claimTarget)\n        /\\ durableEvents' = durableEvents + 1\n        /\\ staleVersionRead' = [staleVersionRead EXCEPT ![a] = persistedVersion + 1]\n        /\\ UNCHANGED <<leaseEpoch, heldEpoch, revoked, unblinded, claimTarget, ackedCommits, publicLedgerPublished>>",
         ),
       );
-      const origVerdictCaught = !mutOriginalVerdict.ok;
+      const origVerdictCaught =
+        !mutOriginalVerdict.ok &&
+        (mutOriginalVerdict.violatedInvariant === "PropOriginalVerdictImmutable" ||
+          mutOriginalVerdict.temporalPropertyViolated === true);
       results.push({
         model: "SwarmBackbone:mutation(overwrite-original-verdict)",
         engine: "TLC",
         ok: origVerdictCaught,
         durationMs: mutOriginalVerdict.durationMs,
-        violatedInvariant: mutOriginalVerdict.violatedInvariant || "PropOriginalVerdictImmutable",
+        violatedInvariant:
+          mutOriginalVerdict.violatedInvariant ||
+          (mutOriginalVerdict.temporalPropertyViolated ? "PropOriginalVerdictImmutable" : null),
       });
       if (!origVerdictCaught) allPassed = false;
     }

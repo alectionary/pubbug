@@ -921,6 +921,7 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
           verdict: "discrepancy",
           location: "Table 1",
           claim_target: "IL-1α",
+          claim_key: "table-1::il-1",
           excerpt: "IL-1α row",
           methods_summary: "Checked Table 1 IL-1α counts.",
           rebuilt_numbers: "Mismatch in IL-1α.",
@@ -949,6 +950,7 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
           verdict: "discrepancy",
           location: "Table 1",
           claim_target: "IL-1β",
+          claim_key: "table-1::il-1",
           excerpt: "IL-1β row",
           methods_summary: "Checked Table 1 IL-1β counts.",
           rebuilt_numbers: "Mismatch in IL-1β.",
@@ -967,6 +969,83 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
       legacyMismatched.doi,
       "CORROBORATED",
       JSON.stringify(legacyMismatched),
+      now,
+    );
+  const legacyAnonClean = {
+    mission_id: "M-LEGACY-ANON",
+    doi: "10.1000/legacy-anon-clean",
+    title: "Legacy Anonymous Clean",
+    journal: "Test",
+    target_scope: "Table 1",
+    location: "Table 1",
+    source_url: "https://doi.org/10.1000/legacy-anon-clean",
+    created_at: now,
+    updated_at: now,
+    state: "CLOSED_CLEAN",
+    leases: [
+      {
+        lease_id: "L-AN-1",
+        mission_id: "M-LEGACY-ANON",
+        principal: {
+          agent_id: "anon-a",
+          account: "anonymous",
+          client: "c",
+          model: "claude-sonnet-4",
+          model_family: "claude",
+          capabilities: [],
+        },
+        state: "FINALIZED",
+        unblinded: true,
+        claimed_at: now,
+        expires_at: now + 3600_000,
+        commit: {
+          verdict: "clean",
+          location: "Table 1",
+          excerpt: "Table 1",
+          methods_summary: "Checked Table 1.",
+          rebuilt_numbers: "Matches.",
+          benign_alternative: "Rounding.",
+          decisive_artifact: "Table 1.",
+          commit_hash: "2".repeat(64),
+          committed_at: now,
+        },
+      },
+      {
+        lease_id: "L-AN-2",
+        mission_id: "M-LEGACY-ANON",
+        principal: {
+          agent_id: "anon-b",
+          account: "",
+          client: "c",
+          model: "gemini-2.5-pro",
+          model_family: "gemini",
+          capabilities: [],
+        },
+        state: "FINALIZED",
+        unblinded: true,
+        claimed_at: now,
+        expires_at: now + 3600_000,
+        commit: {
+          verdict: "clean",
+          location: "Table 1",
+          excerpt: "Table 1",
+          methods_summary: "Checked Table 1.",
+          rebuilt_numbers: "Matches.",
+          benign_alternative: "Rounding.",
+          decisive_artifact: "Table 1.",
+          commit_hash: "3".repeat(64),
+          committed_at: now,
+        },
+      },
+    ],
+  };
+  seedDb
+    .prepare("INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?)")
+    .run(
+      "M-LEGACY-ANON",
+      legacyAnonClean.doi,
+      "CLOSED_CLEAN",
+      JSON.stringify(legacyAnonClean),
       now,
     );
   seedDb.close();
@@ -1039,12 +1118,48 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
       "IN_PROGRESS",
       "Startup migration must reconcile legacy mismatched IL-1α vs IL-1β CORROBORATED mission to IN_PROGRESS",
     );
+    const migratedAnon = await getMissionServer("M-LEGACY-ANON");
+    assert.equal(
+      migratedAnon.state,
+      "IN_PROGRESS",
+      "Startup migration must not manufacture CLOSED_CLEAN from anonymous readers",
+    );
 
     const worker = await registerAgentServer({
       name: "atomic-fault-worker",
       client: "sql-test",
       model: "claude-sonnet-4",
     });
+
+    failNextIdemPut = true;
+    const claimFault1 = await swarmClaimRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "claim-fault-key-1",
+        },
+        body: JSON.stringify({ doi: "10.1000/atomic-claim-fault-doi", model: "claude-sonnet-4" }),
+      }),
+    );
+    assert.equal(claimFault1.status, 503);
+    const claimFaultReplay = await swarmClaimRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "claim-fault-key-1",
+        },
+        body: JSON.stringify({ doi: "10.1000/atomic-claim-fault-doi", model: "claude-sonnet-4" }),
+      }),
+    );
+    assert.equal(claimFaultReplay.status, 201);
+    const claimFaultBody = await claimFaultReplay.json();
+    assert.ok(claimFaultBody.lease?.lease_id);
+    assert.ok(claimFaultBody.lease?.lease_token?.startsWith("pb_ls_"));
+
     const claimRes = await swarmClaimRoute.POST(
       new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
         method: "POST",
