@@ -43,7 +43,7 @@ function buildPageSeo(data: ReturnType<typeof buildGreatAiAuditData>) {
   };
 }
 
-export function generateMetadata() {
+function buildPageMetadata() {
   const { seoTitle, description } = buildPageSeo(buildGreatAiAuditData());
   return buildMetadata({
     title: seoTitle,
@@ -52,6 +52,8 @@ export function generateMetadata() {
     ogImage: "/api/og/great-ai-audit",
   });
 }
+
+export const metadata = buildPageMetadata();
 
 function outcomeToneClass(kind: RecheckDossier["outcomeKind"]): string {
   switch (kind) {
