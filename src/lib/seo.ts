@@ -122,7 +122,14 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
           height: 512,
         },
         description:
-          "Open-source preprint server with reproducible calculations, optional AI review and post-publication discussion.",
+          "Open-source post-publication peer review and preprint platform with reproducible calculations, optional AI review and open discussion.",
+        knowsAbout: [
+          "Post-publication peer review",
+          "Scientific reproducibility",
+          "Statistical consistency checks",
+          "Preprint review",
+          "Source data forensics",
+        ],
         sameAs: [
           "https://github.com/dnncha/pubbug",
           "https://bunsen.science/",
@@ -511,6 +518,25 @@ export function collectionListJsonLd(input: {
         return entry;
       }),
     },
+  };
+}
+
+export function faqPageJsonLd(input: {
+  path: string;
+  items: readonly { question: string; answer: string }[];
+}): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    url: absoluteUrl(input.path),
+    mainEntity: input.items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
   };
 }
 

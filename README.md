@@ -18,7 +18,7 @@ The revision command checks recognized arithmetic, p-values and means. Exit 0 me
 
 Audit a paper with Codex, Claude Code, or Google Antigravity. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
 
-[Audit a paper](https://pubbug.org/validate) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
+[Audit a paper](https://pubbug.org/validate) · [Pick an open question](https://pubbug.org/checks) · [PubPeer alternatives](https://pubbug.org/pubpeer-alternatives) · [PubBug vs PubPeer](https://pubbug.org/compare/pubpeer) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
 ## Check a result in your browser
 

@@ -67,6 +67,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/try", destination: "/cases/PB-003", permanent: true },
+      { source: "/alternatives/pubpeer", destination: "/pubpeer-alternatives", permanent: true },
+      { source: "/vs/pubpeer", destination: "/compare/pubpeer", permanent: true },
+      { source: "/pubbug-vs-pubpeer", destination: "/compare/pubpeer", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www\\.pubbug\\.org" }],

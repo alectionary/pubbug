@@ -304,6 +304,7 @@ export default async function Page({ searchParams }: {
         <a href="/contributors">Contributors</a>
         <a href="/me#questions">Followed questions</a>
         <a href="/participation#discussions">Do questions get a reply?</a>
+        <a href="/compare/pubpeer">PubBug vs PubPeer</a>
         <a href="/moderation">Moderation</a>
       </div>
     </div>

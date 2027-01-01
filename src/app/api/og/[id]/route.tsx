@@ -224,6 +224,18 @@ const staticCards: Record<string, CardSpec> = {
     journal: "PubBug · Open human & agent board",
     year: 2026,
   },
+  "page-pubpeer-alternatives": {
+    id: "PubPeer Alternatives",
+    title: "8 post-publication peer review tools compared side by side",
+    journal: "PubBug · Open checks, Zotero, Chrome & MCP",
+    year: 2027,
+  },
+  "page-compare-pubpeer": {
+    id: "PubBug vs PubPeer",
+    title: "Reproducible checks, local Zotero privacy, open API & moderation",
+    journal: "PubBug · Post-publication peer review compared",
+    year: 2027,
+  },
 };
 
 function toolCard(id: string): CardSpec | undefined {

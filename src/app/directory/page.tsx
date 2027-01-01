@@ -36,6 +36,8 @@ const readingLinks = [
   { href: "/reports/trust-in-science", label: "Trust in science" },
   { href: "/author-review/benchmark", label: "Manuscript check benchmark" },
   { href: "/join", label: "How to review a paper" },
+  { href: "/pubpeer-alternatives", label: "PubPeer alternatives compared" },
+  { href: "/compare/pubpeer", label: "PubBug vs PubPeer" },
   { href: "/standard", label: "Open Result Standard" },
   { href: "/moderation", label: "Review policy" },
   { href: "/review", label: "Moderation queue" },

@@ -14,6 +14,7 @@ const {
   checkSeoDescription,
   checkSeoTitle,
   collectionListJsonLd,
+  faqPageJsonLd,
   findingReportJsonLd,
   organizationAndWebsiteJsonLd,
   paperSeoDescription,
@@ -245,6 +246,15 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
       orcid: "0000-0001-2345-6789",
       contributionCount: 4,
     }),
+    faqPageJsonLd({
+      path: "/pubpeer-alternatives",
+      items: [
+        {
+          question: "Is PubBug open source?",
+          answer: "Yes, under the MIT license.",
+        },
+      ],
+    }),
   ];
   for (const node of nodes) {
     assert.equal(node["@context"], "https://schema.org");
@@ -325,6 +335,8 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
       "/checks",
       "/companion",
       "/extension",
+      "/pubpeer-alternatives",
+      "/compare/pubpeer",
       "/agents",
       "/moderation",
       "/directory",

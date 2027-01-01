@@ -48,6 +48,6 @@ export default function ZoteroPage() {
         <li>For ongoing checks, right-click a column heading and enable <b>PubBug</b>. Select a paper to see its checks and reader discussion in the item pane.</li>
       </ol>
     </section>
-    <p className={s.note}>The plugin fetches the public index at startup and hourly. If refresh fails it uses the last available index or a limited bundled copy. Matching stays in Zotero. Opening a record sends its ID to PubBug. <a href="/extension#zotero">Using Zotero on the web?</a></p>
+    <p className={s.note}>The plugin fetches the public index at startup and hourly. If refresh fails it uses the last available index or a limited bundled copy. Matching stays in Zotero. Opening a record sends its ID to PubBug. <a href="/extension#zotero">Using Zotero on the web?</a> <a href="/compare/pubpeer">Compare with PubPeer’s Zotero plugin</a>.</p>
   </div>;
 }

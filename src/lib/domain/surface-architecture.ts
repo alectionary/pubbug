@@ -216,6 +216,8 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/me", label: "My papers", hint: "Watchlist and replies" },
       { href: "/campaigns", label: "Audit campaigns", hint: "Paper selection and results" },
       { href: "/methodology", label: "How checks work", hint: "Methods and evidence limits" },
+      { href: "/pubpeer-alternatives", label: "PubPeer alternatives", hint: "Compare post-publication review tools" },
+      { href: "/compare/pubpeer", label: "PubBug vs PubPeer", hint: "Checks, privacy, Zotero and API" },
       { href: "/accountability", label: "Who checks PubBug?", hint: "Challenges, appeals, conflicts" },
     ],
   },

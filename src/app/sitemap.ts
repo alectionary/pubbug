@@ -87,6 +87,8 @@ const staticRoutes: readonly {
   { path: "/preflight", changeFrequency: "monthly", priority: 0.7 },
   { path: "/zotero", changeFrequency: "monthly", priority: 0.85 },
   { path: "/extension", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/pubpeer-alternatives", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/compare/pubpeer", changeFrequency: "weekly", priority: 0.85 },
   { path: "/companion", changeFrequency: "monthly", priority: 0.8 },
   { path: "/agents", changeFrequency: "weekly", priority: 0.8 },
   { path: "/swarm", changeFrequency: "daily", priority: 0.9 },

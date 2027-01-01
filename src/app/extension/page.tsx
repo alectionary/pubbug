@@ -83,6 +83,9 @@ export default function Page() {
           <a className={styles.subtleLink} href="/zotero">
             <span>Try PubBug for Zotero</span>
           </a>
+          <a className={styles.subtleLink} href="/pubpeer-alternatives">
+            <span>Compare with PubPeer</span>
+          </a>
         </div>
       </header>
 

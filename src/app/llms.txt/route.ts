@@ -140,6 +140,8 @@ The record returns a copy-ready for_citation sentence, official notices with tim
 - Donate Google Colab Compute Pool: https://pubbug.org/compute (API: GET https://pubbug.org/api/compute, Notebook: GET https://pubbug.org/api/compute/notebook, Worker: GET https://pubbug.org/api/compute/worker.py, MCP: compute_pool_status)
 - Chrome Extension (PubMed, Google Scholar, 35+ journals): https://pubbug.org/extension
 - Desktop Companion App (Mac & Windows): https://pubbug.org/companion
+- PubPeer Alternatives Compared (8 post-publication review tools): https://pubbug.org/pubpeer-alternatives
+- PubBug vs PubPeer Comparison (checks, Zotero/Chrome privacy, open API/MCP): https://pubbug.org/compare/pubpeer
 - All Tools & Statistical Calculators: https://pubbug.org/tools
 - Complete Directory of Pages & Tools: https://pubbug.org/directory
 
