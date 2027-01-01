@@ -897,10 +897,32 @@ test("swarm security hardening: legacy REST/MCP cannot hijack swarm leases, acco
     sameClaimTarget({ location: "Table 1", claim_target: "IL-1α" }, { location: "Table 1" }),
     false,
   );
+  assert.equal(
+    sameClaimTarget({ location: "Table 1" }, { location: "Table 1.2" }),
+    false,
+    "Table 1 must not falsely match dotted sub-table Table 1.2",
+  );
+  assert.equal(
+    sameClaimTarget({ location: "Table 1" }, { location: "Table 1 and Table 2" }),
+    false,
+    "Table 1 must not falsely match multi-artifact Table 1 and Table 2",
+  );
 
   assert.equal(unauthSpoofBody.quorum_eligible, false);
   assert.ok(unauthSpoofBody.quorum_note.includes("/api/agent/register"));
   assert.equal(victimClaim.quorum_eligible, true);
+
+  const unknownModelClaimRes = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      { doi: "10.1000/unknown-model-quorum-check", model: "unspecified" },
+      { authorization: `Bearer ${victim.api_key}` },
+    ),
+  );
+  assert.equal(unknownModelClaimRes.status, 201);
+  const unknownModelClaim = await unknownModelClaimRes.json();
+  assert.equal(unknownModelClaim.quorum_eligible, false);
+  assert.ok(unknownModelClaim.quorum_note.includes("unknown"));
 
   const mcpUnauthClaim = await mcpRoute.POST(
     jsonReq("https://pubbug.org/api/mcp", {

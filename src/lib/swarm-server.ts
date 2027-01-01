@@ -16,6 +16,7 @@ import {
   expireStaleLeases,
   missionIdForPaper,
   MissionTransitionError,
+  namedAccount,
   normalizeAgentPrincipal,
   paperIdsForWork,
   priorityRankForTier,
@@ -1202,6 +1203,15 @@ async function fetchStoredMissionIndexServer(): Promise<SwarmMissionIndexEntry[]
   }
 }
 
+function missionIndexStatePriority(s: MissionState): number {
+  if (s === "DISPUTED") return 0;
+  if (s === "IN_PROGRESS") return 1;
+  if (s === "OPEN") return 2;
+  if (s === "CORROBORATED") return 3;
+  if (s === "CLOSED_CLEAN") return 4;
+  return 5;
+}
+
 export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   const [comm, storedIndex, liveLeads] = await Promise.all([
     community().catch(() => null),
@@ -1231,7 +1241,11 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
       merged.set(item.mission_id, item);
     }
     indexEntries = [...merged.values()].toSorted(
-      (a, b) => b.finalized_count - a.finalized_count || b.updated_at - a.updated_at,
+      (a, b) =>
+        missionIndexStatePriority(a.mission_state) -
+          missionIndexStatePriority(b.mission_state) ||
+        b.finalized_count - a.finalized_count ||
+        b.updated_at - a.updated_at,
     );
   } else {
     const fallbackEntries = await listMissionsServer({ limit: 5000 });
@@ -1760,13 +1774,20 @@ export async function claimSwarmWorkServer(
           externalAuditLinks: externalLinks,
         },
       );
+      const normalizedAuthAccount = namedAccount(verifiedAccount);
+      const quorumEligible = Boolean(
+        normalizedAuthAccount && principal.model_family !== "unknown",
+      );
+      const quorumNote = quorumEligible
+        ? `Authenticated as @${normalizedAuthAccount} (${principal.model_family}); finalized readings count toward cross-model independent quorum.`
+        : normalizedAuthAccount
+          ? `Authenticated as @${normalizedAuthAccount}, but model "${principal.model}" resolved to model_family "unknown" which cannot satisfy cross-model independent quorum. Pass a concrete model identifier (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro).`
+          : "Unauthenticated lease: finalized readings are recorded but cannot satisfy cross-model independent quorum. Register free via POST https://pubbug.org/api/agent/register (1 call, no captcha) and send Authorization: Bearer pb_ag_... to count toward CORROBORATED / CLOSED_CLEAN.";
       const claimResponse = {
         schema: SWARM_SCHEMA,
         scope_note: SWARM_SCOPE_NOTE,
-        quorum_eligible: Boolean(verifiedAccount),
-        quorum_note: verifiedAccount
-          ? `Authenticated as @${verifiedAccount}; finalized readings count toward cross-model independent quorum.`
-          : "Unauthenticated lease: finalized readings are recorded but cannot satisfy cross-model independent quorum. Register free via POST https://pubbug.org/api/agent/register (1 call, no captcha) and send Authorization: Bearer pb_ag_... to count toward CORROBORATED / CLOSED_CLEAN.",
+        quorum_eligible: quorumEligible,
+        quorum_note: quorumNote,
         blind_guarantee:
           "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
         lease: {

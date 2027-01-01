@@ -109,11 +109,25 @@ function cleanClaimSegSql(val) {
     .replace(/\btable-s(\d+[a-z]?)\b/g, "supplement-table-$1")
     .replace(/\bfigure-s(\d+[a-z]?)\b/g, "supplement-figure-$1");
 }
+const SUBORDINATE_LOCATOR_PREFIX_SQL =
+  /^(?:row|rows|col|cols|column|columns|cell|cells|panel|panels|line|lines|entry|entries|section|sec|part|sheet|tab|page|pages|p|pp|note|notes|footnote|footnotes|baseline|total|totals|summary|subgroup|subgroups|arm|arms|cohort|cohorts|group|groups|outcome|outcomes|model|models|header|headers|footer|legend|caption|axis|bar|bars|curve|curves|lane|lanes|band|bands|blot|blots)(?:-|$)/;
+const SECOND_ARTIFACT_RE_SQL =
+  /(?:^|-)(?:supplement-)?(?:table|figure|equation|box|appendix)-s?\d+[a-z]?(?:-|$)/;
+const DOTTED_SUBNUMBER_RE_SQL =
+  /\b(?:table|tab\.?|figure|fig\.?|equation|eq\.?|box|appendix)\s*s?\d+\.\d+/i;
 function splitClaimAnchorSql(loc) {
-  const norm = cleanClaimSegSql(loc);
+  const raw = String(loc || "");
+  const norm = cleanClaimSegSql(raw);
+  if (DOTTED_SUBNUMBER_RE_SQL.test(raw)) return { anchor: "", detail: norm };
   const m = norm.match(/^((?:supplement-)?(?:table|figure|equation|box|appendix)-\d+[a-z]?)(?:-(.+))?$/);
   if (!m) return { anchor: "", detail: norm };
-  return { anchor: m[1] || "", detail: m[2] || "" };
+  const anchor = m[1] || "";
+  const detail = m[2] || "";
+  if (!detail) return { anchor, detail: "" };
+  if (SECOND_ARTIFACT_RE_SQL.test(detail) || !SUBORDINATE_LOCATOR_PREFIX_SQL.test(detail)) {
+    return { anchor: "", detail: norm };
+  }
+  return { anchor, detail };
 }
 function normClaimKeySql(loc, target) {
   const locN = cleanClaimSegSql(loc);
@@ -421,6 +435,11 @@ function limitWindow(bucket, max, windowMs) {
   ).get(bucket, now + windowMs);
   if (attempts > max) fail("Too many requests. Retry shortly.", 429);
 }
+function pruneSwarmEvents(latestId) {
+  if (latestId > 100000 && latestId % 500 === 0) {
+    sql("DELETE FROM swarm_events WHERE id <= ?").run(latestId - 100000);
+  }
+}
 function abandonAccountLeasesTx(targetHandle, reason, now) {
   const revocableStates = new Set([
     "CLAIMED_BLIND",
@@ -472,7 +491,7 @@ function abandonAccountLeasesTx(targetHandle, reason, now) {
         nextVer,
         ar.mission_id,
       );
-      sql(
+      const evRes = sql(
         "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
       ).run(
         "lease_released",
@@ -484,11 +503,8 @@ function abandonAccountLeasesTx(targetHandle, reason, now) {
         JSON.stringify({ reason }),
         now,
       );
+      pruneSwarmEvents(Number(evRes.lastInsertRowid));
     }
-  }
-  const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
-  if (cutoff && cutoff.id) {
-    sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
   }
 }
 function qualified(handle) {
@@ -1450,7 +1466,7 @@ async function run({
   }
   if (op === "swarm_mission_index") {
     const now = Date.now();
-    const coreFamilies = ["claude", "openai", "gemini", "grok", "deepseek", "llama", "mistral", "human"];
+    const coreFamilies = ["claude", "openai", "gemini", "deepseek", "human"];
     const missionRows = sql(
       "SELECT mission_id,doi,state,updated_at,json_extract(payload,'$.title') AS title,json_extract(payload,'$.journal') AS journal,json_extract(payload,'$.case_slug') AS case_slug,json_extract(payload,'$.human_verified_by') AS human_verified_by FROM missions ORDER BY updated_at DESC",
     ).all();
@@ -1649,10 +1665,7 @@ async function run({
           now,
         );
         savedEventId = Number(evRes.lastInsertRowid);
-        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
-        if (cutoff && cutoff.id) {
-          sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
-        }
+        pruneSwarmEvents(savedEventId);
       }
       let idempotencyCommitted = false;
       if (idempotency && typeof idempotency === "object" && idempotency.principalKey && idempotency.operationId) {
@@ -1985,7 +1998,7 @@ async function run({
       const totalForFeed = prevCount + inserted;
       sql("UPDATE swarm_feeds SET lead_count=?, updated_at=? WHERE slug=?").run(totalForFeed, now, effectiveSlug);
       if (inserted > 0) {
-        sql(
+        const evRes = sql(
           "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
         ).run(
           "lead_batch_ingested",
@@ -1997,10 +2010,7 @@ async function run({
           JSON.stringify({ source: cleanSource, feedSlug: effectiveSlug, inserted, duplicates, totalForFeed }),
           now,
         );
-        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
-        if (cutoff && cutoff.id) {
-          sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
-        }
+        pruneSwarmEvents(Number(evRes.lastInsertRowid));
       }
       const feed = sql(
         "SELECT slug,source_name,homepage,license,feed_url,agent_handle,status,lead_count,created_at,updated_at FROM swarm_feeds WHERE slug=?",
@@ -2034,11 +2044,9 @@ async function run({
       serialized,
       now,
     );
-    const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
-    if (cutoff && cutoff.id) {
-      sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
-    }
-    return { id: Number(res.lastInsertRowid), created_at: now };
+    const insertedId = Number(res.lastInsertRowid);
+    pruneSwarmEvents(insertedId);
+    return { id: insertedId, created_at: now };
   }
   if (op === "swarm_events_list") {
     const maxRows = Math.max(1, Math.min(200, Number(queryLimit) || 50));

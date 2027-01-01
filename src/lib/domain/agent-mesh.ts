@@ -245,13 +245,31 @@ function cleanClaimSegment(value: string): string {
     .replace(/\bfigure-s(\d+[a-z]?)\b/g, "supplement-figure-$1");
 }
 
+const SUBORDINATE_LOCATOR_PREFIX =
+  /^(?:row|rows|col|cols|column|columns|cell|cells|panel|panels|line|lines|entry|entries|section|sec|part|sheet|tab|page|pages|p|pp|note|notes|footnote|footnotes|baseline|total|totals|summary|subgroup|subgroups|arm|arms|cohort|cohorts|group|groups|outcome|outcomes|model|models|header|headers|footer|legend|caption|axis|bar|bars|curve|curves|lane|lanes|band|bands|blot|blots)(?:-|$)/;
+
+const SECOND_ARTIFACT_RE =
+  /(?:^|-)(?:supplement-)?(?:table|figure|equation|box|appendix)-s?\d+[a-z]?(?:-|$)/;
+
+const DOTTED_SUBNUMBER_RE =
+  /\b(?:table|tab\.?|figure|fig\.?|equation|eq\.?|box|appendix)\s*s?\d+\.\d+/i;
+
 function splitClaimAnchor(location: string): { anchor: string; detail: string } {
   const norm = cleanClaimSegment(location);
+  if (DOTTED_SUBNUMBER_RE.test(location)) {
+    return { anchor: "", detail: norm };
+  }
   const m = norm.match(
     /^((?:supplement-)?(?:table|figure|equation|box|appendix)-\d+[a-z]?)(?:-(.+))?$/,
   );
   if (!m) return { anchor: "", detail: norm };
-  return { anchor: m[1] || "", detail: m[2] || "" };
+  const anchor = m[1] || "";
+  const detail = m[2] || "";
+  if (!detail) return { anchor, detail: "" };
+  if (SECOND_ARTIFACT_RE.test(detail) || !SUBORDINATE_LOCATOR_PREFIX.test(detail)) {
+    return { anchor: "", detail: norm };
+  }
+  return { anchor, detail };
 }
 
 export function normalizeClaimKey(location: string, claimTarget?: string): string {
@@ -1067,12 +1085,7 @@ export function buildBlindedMissionView(
   );
   const quorum = evaluateMissionQuorum(mission);
   const restrictPublicToFinalized = Boolean(
-    options.publicReveal &&
-      !viewerLease &&
-      quorum.active_blind_leases > 0 &&
-      quorum.mission_state !== "CORROBORATED" &&
-      quorum.mission_state !== "CLOSED_CLEAN" &&
-      quorum.mission_state !== "HUMAN_VERIFIED",
+    options.publicReveal && !viewerLease && quorum.active_blind_leases > 0,
   );
 
   return {
