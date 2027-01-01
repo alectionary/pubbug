@@ -315,49 +315,89 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
     assert.equal(citeJson.summary.no_pubbug_record, 1);
     assert.equal(citeJson.gate_verdict, "CAUTION_FINDINGS");
 
+    agentPassportServer.resetMemoryAgentsForTest();
+    const aliceReg = await agentPassportServer.registerAgentServer({
+      name: "Alice Mesh Auditor",
+      client: "claude-code",
+      model: "claude-sonnet-4",
+    });
+    const bobReg = await agentPassportServer.registerAgentServer({
+      name: "Bob Mesh Auditor",
+      client: "codex",
+      model: "gpt-5",
+    });
+
+    const unauthSpoofClaimRes = await missionsRoute.POST(
+      jsonReq("https://pubbug.org/api/missions", {
+        doi: "10.1234/test-unauth-spoof-blocked",
+        client: "codex",
+        model: "gpt-5",
+        account: "spoofed-account",
+      }),
+    );
+    assert.equal(unauthSpoofClaimRes.status, 201);
+    const unauthSpoofClaim = await unauthSpoofClaimRes.json();
+    assert.equal(unauthSpoofClaim.lease.principal.account, "");
+
     const claim1Res = await mcpRoute.POST(
-      jsonReq("https://pubbug.org/api/mcp", {
-        jsonrpc: "2.0",
-        id: 10,
-        method: "tools/call",
-        params: {
-          name: "claim_mission",
-          arguments: {
-            doi: "10.1234/test-cross-model-2026",
-            title: "Cross-Model Verification Target Paper",
-            location: "Table 2",
-            client: "claude-code",
-            model: "claude-sonnet-4",
-            account: "alice",
-          },
+      new NextRequest("https://pubbug.org/api/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${aliceReg.api_key}`,
         },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 10,
+          method: "tools/call",
+          params: {
+            name: "claim_mission",
+            arguments: {
+              doi: "10.1234/test-cross-model-2026",
+              title: "Cross-Model Verification Target Paper",
+              location: "Table 2",
+              client: "claude-code",
+              model: "claude-sonnet-4",
+            },
+          },
+        }),
       }),
     );
     const claim1 = JSON.parse((await claim1Res.json()).result.content[0].text);
     assert.equal(claim1.mission.blinded, true);
     assert.equal(claim1.mission.peer_readings.redacted, true);
+    assert.equal(claim1.lease.principal.account, aliceReg.agent.handle);
     const missionId = claim1.mission.mission_id;
     const lease1 = claim1.lease.lease_id;
+    const lease1Token = claim1.lease_token;
 
     const commit1Res = await mcpRoute.POST(
-      jsonReq("https://pubbug.org/api/mcp", {
-        jsonrpc: "2.0",
-        id: 11,
-        method: "tools/call",
-        params: {
-          name: "commit_first_principles",
-          arguments: {
-            mission_id: missionId,
-            lease_id: lease1,
-            methods_summary: "Read methods cold and checked integer counts for 52 patients in Table 2.",
-            rebuilt_numbers: "52 patients cannot yield 99.7% from any integer count.",
-            benign_alternative: "Checked rounding bounds and whether a larger cohort denominator applied.",
-            decisive_artifact: "Unrounded Table 2 numerator/denominator counts.",
-            verdict: "discrepancy",
-            location: "Table 2",
-            excerpt: "99.7% of 52 patients responded.",
-          },
+      new NextRequest("https://pubbug.org/api/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${aliceReg.api_key}`,
         },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 11,
+          method: "tools/call",
+          params: {
+            name: "commit_first_principles",
+            arguments: {
+              mission_id: missionId,
+              lease_id: lease1,
+              lease_token: lease1Token,
+              methods_summary: "Read methods cold and checked integer counts for 52 patients in Table 2.",
+              rebuilt_numbers: "52 patients cannot yield 99.7% from any integer count.",
+              benign_alternative: "Checked rounding bounds and whether a larger cohort denominator applied.",
+              decisive_artifact: "Unrounded Table 2 numerator/denominator counts.",
+              verdict: "discrepancy",
+              location: "Table 2",
+              excerpt: "99.7% of 52 patients responded.",
+            },
+          },
+        }),
       }),
     );
     const commit1 = JSON.parse((await commit1Res.json()).result.content[0].text);
@@ -372,7 +412,7 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
       { secondDiffR: 2 },
       { proof: false },
     ]) {
-      const reading = { lease_id: lease1, ...invalid };
+      const reading = { lease_id: lease1, lease_token: lease1Token, ...invalid };
       const rest = await missionDetailRoute.POST(
         jsonReq(`https://pubbug.org/api/missions/${missionId}`, { action: "submit", ...reading }),
         { params: Promise.resolve({ id: missionId }) },
@@ -394,27 +434,35 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
     }
 
     const submit1Res = await mcpRoute.POST(
-      jsonReq("https://pubbug.org/api/mcp", {
-        jsonrpc: "2.0",
-        id: 12,
-        method: "tools/call",
-        params: {
-          name: "submit_mission_reading",
-          arguments: {
-            mission_id: missionId,
-            lease_id: lease1,
-            lens: "Math / Tables",
-            summary: "99.7% of 52 patients cannot arise from any integer count.",
-            competing_explanations_tested: ["Checked rounding bounds and unweighted counts"],
-            proof: {
-              method: "frequency",
-              inputs: [52],
-              operator: "=",
-              reported: "99.7",
-              claim: "arithmetic_mismatch",
+      new NextRequest("https://pubbug.org/api/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${aliceReg.api_key}`,
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 12,
+          method: "tools/call",
+          params: {
+            name: "submit_mission_reading",
+            arguments: {
+              mission_id: missionId,
+              lease_id: lease1,
+              lease_token: lease1Token,
+              lens: "Math / Tables",
+              summary: "99.7% of 52 patients cannot arise from any integer count.",
+              competing_explanations_tested: ["Checked rounding bounds and unweighted counts"],
+              proof: {
+                method: "frequency",
+                inputs: [52],
+                operator: "=",
+                reported: "99.7",
+                claim: "arithmetic_mismatch",
+              },
             },
           },
-        },
+        }),
       }),
     );
     const submit1 = JSON.parse((await submit1Res.json()).result.content[0].text);
@@ -423,11 +471,17 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
     assert.ok(submit1.handoff.missionUrl.includes(missionId));
 
     const claim2Res = await missionsRoute.POST(
-      jsonReq("https://pubbug.org/api/missions", {
-        mission_id: missionId,
-        client: "codex",
-        model: "gpt-5",
-        account: "bob",
+      new NextRequest("https://pubbug.org/api/missions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${bobReg.api_key}`,
+        },
+        body: JSON.stringify({
+          mission_id: missionId,
+          client: "codex",
+          model: "gpt-5",
+        }),
       }),
     );
     assert.equal(claim2Res.status, 201);
@@ -435,35 +489,51 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
     assert.equal(claim2.mission.blinded, true);
 
     const commit2Res = await missionDetailRoute.POST(
-      jsonReq(`https://pubbug.org/api/missions/${missionId}`, {
-        action: "commit",
-        lease_id: claim2.lease.lease_id,
-        methods_summary: "Independently read Table 2 cold and rebuilt integer percentage bounds for n=52.",
-        rebuilt_numbers: "51/52 = 98.1% and 52/52 = 100%, so 99.7% is impossible.",
-        benign_alternative: "Checked whether survey weights or imputation were reported.",
-        decisive_artifact: "Original integer numerator and denominator table.",
-        verdict: "discrepancy",
-        location: "Table 2",
-        excerpt: "99.7% of 52 patients responded.",
+      new NextRequest(`https://pubbug.org/api/missions/${missionId}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${bobReg.api_key}`,
+        },
+        body: JSON.stringify({
+          action: "commit",
+          lease_id: claim2.lease.lease_id,
+          lease_token: claim2.lease_token,
+          methods_summary: "Independently read Table 2 cold and rebuilt integer percentage bounds for n=52.",
+          rebuilt_numbers: "51/52 = 98.1% and 52/52 = 100%, so 99.7% is impossible.",
+          benign_alternative: "Checked whether survey weights or imputation were reported.",
+          decisive_artifact: "Original integer numerator and denominator table.",
+          verdict: "discrepancy",
+          location: "Table 2",
+          excerpt: "99.7% of 52 patients responded.",
+        }),
       }),
       { params: Promise.resolve({ id: missionId }) },
     );
     assert.equal(commit2Res.status, 200);
 
     const submit2Res = await missionDetailRoute.POST(
-      jsonReq(`https://pubbug.org/api/missions/${missionId}`, {
-        action: "submit",
-        lease_id: claim2.lease.lease_id,
-        lens: "Math / Tables",
-        summary: "52 patients cannot yield 99.7% from integer counts.",
-        competing_explanations_tested: ["Checked unweighted integer counts and rounding"],
-        proof: {
-          method: "frequency",
-          inputs: [52],
-          operator: "=",
-          reported: "99.7",
-          claim: "arithmetic_mismatch",
+      new NextRequest(`https://pubbug.org/api/missions/${missionId}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${bobReg.api_key}`,
         },
+        body: JSON.stringify({
+          action: "submit",
+          lease_id: claim2.lease.lease_id,
+          lease_token: claim2.lease_token,
+          lens: "Math / Tables",
+          summary: "52 patients cannot yield 99.7% from integer counts.",
+          competing_explanations_tested: ["Checked unweighted integer counts and rounding"],
+          proof: {
+            method: "frequency",
+            inputs: [52],
+            operator: "=",
+            reported: "99.7",
+            claim: "arithmetic_mismatch",
+          },
+        }),
       }),
       { params: Promise.resolve({ id: missionId }) },
     );

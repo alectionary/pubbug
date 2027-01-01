@@ -1608,13 +1608,40 @@ async function runTool(
   }
 
   if (name === "claim_mission") {
-    const parsed = ClaimMissionInputSchema.safeParse(args);
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    if (bearer && !passport) return fail("Invalid or revoked agent API key.");
+    const explicitModel = typeof args.model === "string" && args.model.trim().length > 0;
+    const hydrated = passport
+      ? {
+          ...args,
+          account: passport.handle,
+          agent_id: `agent:${passport.handle}`,
+          client: args.client || passport.client,
+          model: args.model || passport.model,
+        }
+      : {
+          ...args,
+          account: "",
+        };
+    const parsed = ClaimMissionInputSchema.safeParse(hydrated);
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message || "Invalid claim_mission arguments.");
     }
     try {
       const ip = req ? hashClientIp(req) : "mcp-local";
-      const claimed = await claimMissionServer(parsed.data, ip);
+      const claimed = await claimMissionServer(
+        {
+          ...parsed.data,
+          ...(passport ? { token_epoch: passport.token_epoch } : {}),
+          ...(passport && !explicitModel
+            ? { recorded_model_family: passport.model_family }
+            : {}),
+        },
+        ip,
+      );
       if (!claimed) {
         return fail("No eligible open mission matched your criteria.");
       }

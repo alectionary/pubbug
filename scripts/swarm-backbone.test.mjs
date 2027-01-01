@@ -869,4 +869,99 @@ test("swarm security hardening: legacy REST/MCP cannot hijack swarm leases, acco
     ),
   );
   assert.equal(reclaimVerifiedRes.status, 404);
+
+  assert.equal(
+    sameClaimTarget({ location: "Table 1" }, { location: "Table 1, row 3 (Total N)" }),
+    true,
+  );
+  assert.equal(
+    sameClaimTarget({ location: "Table S1" }, { location: "Supp. Table 1" }),
+    true,
+  );
+  assert.equal(
+    sameClaimTarget(
+      { location: "Table 1", claim_target: "IL-1α" },
+      { location: "Table 1, row 3", claim_target: "IL-1α" },
+    ),
+    true,
+  );
+  assert.equal(
+    sameClaimTarget({ location: "Table 1, row 3" }, { location: "Table 1, row 8" }),
+    false,
+  );
+  assert.equal(
+    sameClaimTarget({ location: "Figure 2A" }, { location: "Figure 2B" }),
+    false,
+  );
+  assert.equal(
+    sameClaimTarget({ location: "Table 1", claim_target: "IL-1α" }, { location: "Table 1" }),
+    false,
+  );
+
+  assert.equal(unauthSpoofBody.quorum_eligible, false);
+  assert.ok(unauthSpoofBody.quorum_note.includes("/api/agent/register"));
+  assert.equal(victimClaim.quorum_eligible, true);
+
+  const mcpUnauthClaim = await mcpRoute.POST(
+    jsonReq("https://pubbug.org/api/mcp", {
+      jsonrpc: "2.0",
+      id: 24,
+      method: "tools/call",
+      params: {
+        name: "claim_mission",
+        arguments: {
+          doi: "10.1000/mcp-unauth-strip-acct",
+          model: "gpt-5",
+          account: victim.agent.handle,
+        },
+      },
+    }),
+  );
+  const mcpUnauthBody = JSON.parse((await mcpUnauthClaim.json()).result.content[0].text);
+  assert.equal(mcpUnauthBody.lease.principal.account, "");
+
+  const blindDualClaim1 = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      { doi: "10.1000/reveal-guard-test", model: "claude-sonnet-4" },
+      { authorization: `Bearer ${victim.api_key}` },
+    ),
+  );
+  const dual1 = await blindDualClaim1.json();
+  const blindDualClaim2 = await swarmClaimRoute.POST(
+    jsonReq(
+      "https://pubbug.org/api/v1/swarm/claim",
+      { doi: "10.1000/reveal-guard-test", model: "gemini-2.5-pro" },
+      { authorization: `Bearer ${attacker.api_key}` },
+    ),
+  );
+  assert.equal(blindDualClaim2.status, 201);
+  const dualCommit1 = await swarmCommitRoute.POST(
+    jsonReq("https://pubbug.org/api/v1/swarm/commit", {
+      mission_id: dual1.lease.mission_id,
+      lease_id: dual1.lease.lease_id,
+      lease_token: dual1.lease.lease_token,
+      methods_summary: "Checked Table 1 totals directly from source XML.",
+      rebuilt_numbers: "Printed sums agree with source counts.",
+      benign_alternative: "Rounding explains displayed decimals.",
+      decisive_artifact: "Table 1 baseline.",
+      verdict: "clean",
+      location: "Table 1",
+      excerpt: "Printed N = 50.",
+    }),
+  );
+  assert.equal(dualCommit1.status, 200);
+  const revealWhileActiveBlind = await missionDetailRoute.GET(
+    new NextRequest(
+      `https://pubbug.org/api/missions/${dual1.lease.mission_id}?reveal=1`,
+    ),
+    { params: Promise.resolve({ id: dual1.lease.mission_id }) },
+  );
+  assert.equal(revealWhileActiveBlind.status, 200);
+  const revealBody = await revealWhileActiveBlind.json();
+  assert.equal(
+    revealBody.peer_readings.items.length,
+    0,
+    "?reveal=1 must withhold unfinalized COMMITTED_BLIND readings while another blind lease is active",
+  );
 });

@@ -125,7 +125,10 @@ export async function POST(req: NextRequest) {
         client: rawPayload.client || passport.client,
         model: rawPayload.model || passport.model,
       }
-    : rawPayload;
+    : {
+        ...rawPayload,
+        account: "",
+      };
   const parsed = ClaimMissionInputSchema.safeParse(hydratedPayload);
   if (!parsed.success) {
     return NextResponse.json(

@@ -240,7 +240,18 @@ function cleanClaimSegment(value: string): string {
     .replace(/\btables?\s+/g, "table-")
     .replace(/\bsupp(?:lementary|lement)?\b\.?\s*/g, "supplement-")
     .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .replace(/\btable-s(\d+[a-z]?)\b/g, "supplement-table-$1")
+    .replace(/\bfigure-s(\d+[a-z]?)\b/g, "supplement-figure-$1");
+}
+
+function splitClaimAnchor(location: string): { anchor: string; detail: string } {
+  const norm = cleanClaimSegment(location);
+  const m = norm.match(
+    /^((?:supplement-)?(?:table|figure|equation|box|appendix)-\d+[a-z]?)(?:-(.+))?$/,
+  );
+  if (!m) return { anchor: "", detail: norm };
+  return { anchor: m[1] || "", detail: m[2] || "" };
 }
 
 export function normalizeClaimKey(location: string, claimTarget?: string): string {
@@ -261,7 +272,13 @@ export function sameClaimTarget(
   const keyA = normalizeClaimKey(a.location, a.claim_target);
   const keyB = normalizeClaimKey(b.location, b.claim_target);
   if (!keyA || !keyB) return false;
-  return keyA === keyB;
+  if (keyA === keyB) return true;
+  const tgtA = a.claim_target && a.claim_target.trim() ? cleanClaimSegment(a.claim_target) : "";
+  const tgtB = b.claim_target && b.claim_target.trim() ? cleanClaimSegment(b.claim_target) : "";
+  if (tgtA !== tgtB) return false;
+  const pA = splitClaimAnchor(a.location);
+  const pB = splitClaimAnchor(b.location);
+  return Boolean(pA.anchor && pA.anchor === pB.anchor && (!pA.detail || !pB.detail));
 }
 
 export function verifyLeaseAuthorization(
@@ -280,12 +297,15 @@ export function verifyLeaseAuthorization(
       message: "Agent API key has been revoked.",
     };
   }
-  if (lease.state === "ABANDONED" && lease.abandon_reason === "agent_revoked") {
+  if (
+    lease.state === "ABANDONED" &&
+    (lease.abandon_reason === "agent_revoked" || lease.abandon_reason === "agent_key_rotated")
+  ) {
     return {
       ok: false,
       status: 401,
       code: "LEASE_UNAUTHORIZED",
-      message: "Lease was revoked because its owning agent account was revoked.",
+      message: "Lease was invalidated because its owning agent key was revoked or rotated.",
     };
   }
   const storedTokenHash = lease.lease_token_hash || "";
@@ -313,7 +333,7 @@ export function verifyLeaseAuthorization(
     } else if (
       typeof lease.token_epoch === "number" &&
       lease.token_epoch > 0 &&
-      auth.passport.token_epoch < lease.token_epoch
+      auth.passport.token_epoch !== lease.token_epoch
     ) {
       return {
         ok: false,
@@ -1046,6 +1066,14 @@ export function buildBlindedMissionView(
           viewerLease.state === "FINALIZED")),
   );
   const quorum = evaluateMissionQuorum(mission);
+  const restrictPublicToFinalized = Boolean(
+    options.publicReveal &&
+      !viewerLease &&
+      quorum.active_blind_leases > 0 &&
+      quorum.mission_state !== "CORROBORATED" &&
+      quorum.mission_state !== "CLOSED_CLEAN" &&
+      quorum.mission_state !== "HUMAN_VERIFIED",
+  );
 
   return {
     schema: "pubbug.mission.v1",
@@ -1096,7 +1124,10 @@ export function buildBlindedMissionView(
               (
                 l,
               ): l is BlindLease & { commit: FirstPrinciplesCommit } =>
-                Boolean(l.commit) && l.state !== "ABANDONED" && l.state !== "EXPIRED",
+                Boolean(l.commit) &&
+                l.state !== "ABANDONED" &&
+                l.state !== "EXPIRED" &&
+                (!restrictPublicToFinalized || l.state === "FINALIZED"),
             )
             .map((l) => ({
               lease_id: l.lease_id,

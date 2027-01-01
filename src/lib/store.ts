@@ -153,37 +153,23 @@ export interface CommunityStoreResponse {
   viaInvite30d?: number | null;
 }
 
-const READ_ONLY_STORE_OPS = new Set([
-  "public",
-  "me",
-  "ballot",
-  "monitor_report",
-  "participation",
-  "ideas_list",
-  "idea_get",
-  "missions_list",
-  "mission_get",
-  "swarm_feeds_list",
-  "swarm_leads_list",
-  "swarm_events_list",
-  "swarm_store_summary",
-  "swarm_idempotency_get",
-  "agent_list",
-  "agent_get",
-  "agent_auth",
-  "compute_overview",
-  "compute_node_status",
-  "credits_balance",
-  "desk",
-  "comment_image_get",
+const PUBLIC_MUTATING_OPS = new Set([
+  "register",
+  "agent_submit",
+  "rate",
+  "profile",
+  "withdraw",
+  "decide",
+  "submit",
+  "submitAnonymous",
 ]);
 
 export async function store(data: StorePayload): Promise<Response> {
   const key = process.env.PUBBUG_STORE_KEY;
   if (!key) throw new Error("Missing store configuration");
   const opName = String(data.op || "");
-  const isWrite = !READ_ONLY_STORE_OPS.has(opName) && !opName.startsWith("preprint_");
-  if (isWrite) {
+  const invalidatesPublic = PUBLIC_MUTATING_OPS.has(opName);
+  if (invalidatesPublic) {
     state.writeEpoch += 1;
     if (state.cachedCommunity) state.cachedCommunity.checkedAt = 0;
   }
@@ -204,7 +190,7 @@ export async function store(data: StorePayload): Promise<Response> {
       signal: AbortSignal.timeout(8000),
     });
   } finally {
-    if (isWrite) {
+    if (invalidatesPublic) {
       state.writeEpoch += 1;
       if (state.cachedCommunity) state.cachedCommunity.checkedAt = 0;
     }

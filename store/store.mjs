@@ -105,7 +105,15 @@ function cleanClaimSegSql(val) {
     .replace(/\btables?\s+/g, "table-")
     .replace(/\bsupp(?:lementary|lement)?\b\.?\s*/g, "supplement-")
     .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .replace(/\btable-s(\d+[a-z]?)\b/g, "supplement-table-$1")
+    .replace(/\bfigure-s(\d+[a-z]?)\b/g, "supplement-figure-$1");
+}
+function splitClaimAnchorSql(loc) {
+  const norm = cleanClaimSegSql(loc);
+  const m = norm.match(/^((?:supplement-)?(?:table|figure|equation|box|appendix)-\d+[a-z]?)(?:-(.+))?$/);
+  if (!m) return { anchor: "", detail: norm };
+  return { anchor: m[1] || "", detail: m[2] || "" };
 }
 function normClaimKeySql(loc, target) {
   const locN = cleanClaimSegSql(loc);
@@ -113,6 +121,19 @@ function normClaimKeySql(loc, target) {
   const combined = tgtN && tgtN !== locN ? `${locN}::${tgtN}` : locN;
   if (combined.length <= 120) return combined;
   return `${combined.slice(0, 96)}:${createHash("sha256").update(combined).digest("hex").slice(0, 16)}`;
+}
+function sameClaimTargetSql(aCommit, bCommit) {
+  if (!aCommit || !bCommit) return false;
+  const keyA = normClaimKeySql(aCommit.location, aCommit.claim_target);
+  const keyB = normClaimKeySql(bCommit.location, bCommit.claim_target);
+  if (!keyA || !keyB) return false;
+  if (keyA === keyB) return true;
+  const tgtA = aCommit.claim_target && String(aCommit.claim_target).trim() ? cleanClaimSegSql(aCommit.claim_target) : "";
+  const tgtB = bCommit.claim_target && String(bCommit.claim_target).trim() ? cleanClaimSegSql(bCommit.claim_target) : "";
+  if (tgtA !== tgtB) return false;
+  const pA = splitClaimAnchorSql(aCommit.location);
+  const pB = splitClaimAnchorSql(bCommit.location);
+  return Boolean(pA.anchor && pA.anchor === pB.anchor && (!pA.detail || !pB.detail));
 }
 function namedAccountSql(value) {
   const account = String(value || "").trim().toLowerCase().replace(/^@/, "");
@@ -142,10 +163,8 @@ function hasCrossModelPairSql(leases, requireMatchingClaim) {
       const b = leases[j];
       if (!b) continue;
       if (!isIndependentPairSql(a.principal, b.principal)) continue;
-      if (requireMatchingClaim) {
-        const keyA = normClaimKeySql(a.commit?.location, a.commit?.claim_target);
-        const keyB = normClaimKeySql(b.commit?.location, b.commit?.claim_target);
-        if (!keyA || !keyB || keyA !== keyB) continue;
+      if (requireMatchingClaim && !sameClaimTargetSql(a.commit, b.commit)) {
+        continue;
       }
       return true;
     }
@@ -393,6 +412,84 @@ function limit(bucket, max) {
     "INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count",
   ).get(bucket, now + 900000);
   if (attempts > max) fail("Too many attempts. Try again in 15 minutes.", 429);
+}
+function limitWindow(bucket, max, windowMs) {
+  const now = Date.now();
+  sql("DELETE FROM attempts WHERE expires<?").run(now);
+  const { count: attempts } = sql(
+    "INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count",
+  ).get(bucket, now + windowMs);
+  if (attempts > max) fail("Too many requests. Retry shortly.", 429);
+}
+function abandonAccountLeasesTx(targetHandle, reason, now) {
+  const revocableStates = new Set([
+    "CLAIMED_BLIND",
+    "COMMITTED_BLIND",
+    "PREFLIGHT_VERIFIED",
+    "BLOCKED_FP",
+  ]);
+  const activeRows = sql(
+    "SELECT DISTINCT mission_id FROM swarm_leases WHERE account=? AND state IN ('CLAIMED_BLIND','COMMITTED_BLIND','PREFLIGHT_VERIFIED','BLOCKED_FP')",
+  ).all(targetHandle);
+  sql(
+    "UPDATE swarm_leases SET state='ABANDONED', lease_epoch=lease_epoch+1, updated_at=? WHERE account=? AND state IN ('CLAIMED_BLIND','COMMITTED_BLIND','PREFLIGHT_VERIFIED','BLOCKED_FP')",
+  ).run(now, targetHandle);
+  for (const ar of activeRows) {
+    const mRow = sql("SELECT version,doi,payload FROM missions WHERE mission_id=?").get(ar.mission_id);
+    if (!mRow) continue;
+    const m = JSON.parse(mRow.payload);
+    let touched = false;
+    if (Array.isArray(m.leases)) {
+      for (const l of m.leases) {
+        if (l?.principal?.account === targetHandle && revocableStates.has(l.state)) {
+          l.state = "ABANDONED";
+          l.unblinded = false;
+          l.abandon_reason = reason;
+          l.lease_epoch = (Number(l.lease_epoch) || 1) + 1;
+          delete l.draft;
+          touched = true;
+        }
+      }
+    }
+    if (touched) {
+      const nextVer = (Number(mRow.version) || 1) + 1;
+      const hasAnyActiveOrFinal =
+        Array.isArray(m.leases) &&
+        m.leases.some((l) =>
+          ["CLAIMED_BLIND", "COMMITTED_BLIND", "PREFLIGHT_VERIFIED", "BLOCKED_FP", "FINALIZED"].includes(
+            l.state,
+          ),
+        );
+      if (!m.human_verified_by && !hasAnyActiveOrFinal) {
+        m.state = "OPEN";
+      }
+      m.persisted_version = nextVer;
+      m.updated_at = now;
+      sql("UPDATE missions SET state=?, payload=?, updated_at=?, version=? WHERE mission_id=?").run(
+        String(m.state || "OPEN"),
+        JSON.stringify(m),
+        now,
+        nextVer,
+        ar.mission_id,
+      );
+      sql(
+        "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
+      ).run(
+        "lease_released",
+        ar.mission_id,
+        String(mRow.doi || m.doi || ""),
+        targetHandle,
+        "",
+        `Abandoned active lease(s) on ${String(mRow.doi || m.doi || "")} because @${targetHandle} (${reason}).`,
+        JSON.stringify({ reason }),
+        now,
+      );
+    }
+  }
+  const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
+  if (cutoff && cutoff.id) {
+    sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
+  }
 }
 function qualified(handle) {
   return Boolean(sql("SELECT 1 FROM reviewer_terms WHERE handle=?").get(handle));
@@ -1351,6 +1448,73 @@ async function run({
     if (!res.changes) fail("Idea not found.", 404);
     return { idea: formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(id)) };
   }
+  if (op === "swarm_mission_index") {
+    const now = Date.now();
+    const coreFamilies = ["claude", "openai", "gemini", "grok", "deepseek", "llama", "mistral", "human"];
+    const missionRows = sql(
+      "SELECT mission_id,doi,state,updated_at,json_extract(payload,'$.title') AS title,json_extract(payload,'$.journal') AS journal,json_extract(payload,'$.case_slug') AS case_slug,json_extract(payload,'$.human_verified_by') AS human_verified_by FROM missions ORDER BY updated_at DESC",
+    ).all();
+    const leaseRows = sql(
+      "SELECT mission_id,agent_id,model_family,state,expires_at FROM swarm_leases WHERE state IN ('CLAIMED_BLIND','COMMITTED_BLIND','PREFLIGHT_VERIFIED','BLOCKED_FP','FINALIZED')",
+    ).all();
+    const leasesByMission = new Map();
+    for (const lr of leaseRows) {
+      const bucket = leasesByMission.get(lr.mission_id);
+      if (bucket) bucket.push(lr);
+      else leasesByMission.set(lr.mission_id, [lr]);
+    }
+    const items = [];
+    for (const m of missionRows) {
+      const ml = leasesByMission.get(m.mission_id) || [];
+      let activeBlind = 0;
+      let finalizedCount = 0;
+      const repSet = new Set();
+      const activeAgents = new Set();
+      const activeFamilies = new Set();
+      let hasAnyLive = false;
+      for (const l of ml) {
+        if (l.state === "CLAIMED_BLIND" && Number(l.expires_at || 0) <= now) {
+          continue;
+        }
+        hasAnyLive = true;
+        if (l.agent_id) activeAgents.add(String(l.agent_id));
+        if (l.state === "CLAIMED_BLIND") {
+          activeBlind += 1;
+          if (l.model_family) activeFamilies.add(String(l.model_family));
+        } else if (l.state === "FINALIZED") {
+          finalizedCount += 1;
+          if (l.model_family) {
+            repSet.add(String(l.model_family));
+            activeFamilies.add(String(l.model_family));
+          }
+        } else if (l.state === "COMMITTED_BLIND" || l.state === "PREFLIGHT_VERIFIED") {
+          if (l.model_family) activeFamilies.add(String(l.model_family));
+        }
+      }
+      let effectiveState = String(m.state || "OPEN");
+      if (!m.human_verified_by && effectiveState === "IN_PROGRESS" && !hasAnyLive) {
+        effectiveState = "OPEN";
+      }
+      const represented = [...repSet];
+      items.push({
+        mission_id: m.mission_id,
+        doi: m.doi,
+        title: m.title || m.doi,
+        journal: m.journal || "",
+        case_slug: m.case_slug || null,
+        mission_state: effectiveState,
+        active_blind_leases: activeBlind,
+        finalized_count: finalizedCount,
+        represented_families: represented,
+        seeking_families: coreFamilies.filter((f) => !repSet.has(f)),
+        needs_tie_breaker: effectiveState === "DISPUTED",
+        active_agents: [...activeAgents],
+        active_families: [...activeFamilies],
+        updated_at: Number(m.updated_at) || 0,
+      });
+    }
+    return { items };
+  }
   if (op === "missions_list") {
     const maxRows = Math.max(1, Math.min(2000, Number(queryLimit) || 500));
     const rowsList = sql(
@@ -1378,7 +1542,14 @@ async function run({
     return { mission: parsedMission, persistedVersion: ver };
   }
   if (op === "mission_put") {
-    limit("mission-write:" + (ip || "anon"), 240);
+    const cleanActorAccount = String(actorAccount || "").trim().toLowerCase();
+    limitWindow(
+      cleanActorAccount
+        ? "mission-write:agent:" + cleanActorAccount
+        : "mission-write:ip:" + (ip || "anon"),
+      cleanActorAccount ? 600 : 1200,
+      60_000,
+    );
     if (!mission || typeof mission !== "object" || typeof mission.mission_id !== "string") {
       fail("Invalid mission payload.");
     }
@@ -1390,7 +1561,6 @@ async function run({
     const cleanState = String(mission.state || "OPEN").trim().slice(0, 32);
     const now = Number(mission.updated_at) || Date.now();
     const paperKey = cleanDoi.toLowerCase();
-    const cleanActorAccount = String(actorAccount || "").trim().toLowerCase();
     const minTokenEpoch = Number(actorTokenEpoch) || 0;
     let savedVersion = 1;
     let savedEventId = null;
@@ -1404,7 +1574,7 @@ async function run({
           acctRow &&
           (acctRow.status === "REVOKED" ||
             Number(acctRow.token_epoch || 0) < 1 ||
-            (minTokenEpoch > 0 && Number(acctRow.token_epoch || 0) < minTokenEpoch))
+            (minTokenEpoch > 0 && Number(acctRow.token_epoch || 0) !== minTokenEpoch))
         ) {
           db.exec("ROLLBACK");
           fail("Agent account is revoked or credential epoch is stale.", 401);
@@ -1479,7 +1649,7 @@ async function run({
           now,
         );
         savedEventId = Number(evRes.lastInsertRowid);
-        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 5000").get();
+        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
         if (cutoff && cutoff.id) {
           sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
         }
@@ -1739,12 +1909,16 @@ async function run({
     return { items };
   }
   if (op === "swarm_leads_ingest") {
-    limit("swarm-ingest:" + (ip || "anon"), 40);
+    const cleanAgent = String(agentHandle || "").trim().toLowerCase().slice(0, 60);
+    limitWindow(
+      cleanAgent ? "swarm-ingest:agent:" + cleanAgent : "swarm-ingest:ip:" + (ip || "anon"),
+      120,
+      60_000,
+    );
     const cleanSource = String(sourceName || "").trim().slice(0, 120);
     const cleanHomepage = String(homepage || "").trim().slice(0, 300);
     const cleanLicense = String(license || "CC0-1.0").trim().slice(0, 60) || "CC0-1.0";
     const cleanFeedUrl = String(feedUrl || "").trim().slice(0, 300);
-    const cleanAgent = String(agentHandle || "").trim().toLowerCase().slice(0, 60);
     if (!cleanSource) fail("Source name is required.");
     if (!cleanHomepage || !cleanHomepage.startsWith("https://")) fail("HTTPS homepage is required.");
     if (!Array.isArray(leads) || leads.length === 0) fail("At least one lead is required.");
@@ -1823,7 +1997,7 @@ async function run({
           JSON.stringify({ source: cleanSource, feedSlug: effectiveSlug, inserted, duplicates, totalForFeed }),
           now,
         );
-        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 5000").get();
+        const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
         if (cutoff && cutoff.id) {
           sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
         }
@@ -1841,7 +2015,7 @@ async function run({
     }
   }
   if (op === "swarm_event_append") {
-    limit("swarm-event:" + (ip || "anon"), 240);
+    limitWindow("swarm-event:" + (ip || "anon"), 600, 60_000);
     const cleanKind = String(eventKind || "event").trim().slice(0, 64);
     const cleanActor = String(actor || "swarm-worker").trim().slice(0, 80);
     const cleanSummary = String(summary || "").trim().slice(0, 400);
@@ -1860,7 +2034,7 @@ async function run({
       serialized,
       now,
     );
-    const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 5000").get();
+    const cutoff = sql("SELECT id FROM swarm_events ORDER BY id DESC LIMIT 1 OFFSET 100000").get();
     if (cutoff && cutoff.id) {
       sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
     }
@@ -2073,66 +2247,7 @@ async function run({
       sql(
         "UPDATE agent_accounts SET status='REVOKED', claim_code_hash=NULL, token_epoch=0, last_seen_at=? WHERE handle=?",
       ).run(now, targetHandle);
-      const revocableStates = new Set([
-        "CLAIMED_BLIND",
-        "COMMITTED_BLIND",
-        "PREFLIGHT_VERIFIED",
-        "BLOCKED_FP",
-      ]);
-      const activeRows = sql(
-        "SELECT DISTINCT mission_id FROM swarm_leases WHERE account=? AND state IN ('CLAIMED_BLIND','COMMITTED_BLIND','PREFLIGHT_VERIFIED','BLOCKED_FP')",
-      ).all(targetHandle);
-      sql(
-        "UPDATE swarm_leases SET state='ABANDONED', lease_epoch=lease_epoch+1, updated_at=? WHERE account=? AND state IN ('CLAIMED_BLIND','COMMITTED_BLIND','PREFLIGHT_VERIFIED','BLOCKED_FP')",
-      ).run(now, targetHandle);
-      for (const ar of activeRows) {
-        const mRow = sql("SELECT version,doi,payload FROM missions WHERE mission_id=?").get(ar.mission_id);
-        if (!mRow) continue;
-        const m = JSON.parse(mRow.payload);
-        let touched = false;
-        if (Array.isArray(m.leases)) {
-          for (const l of m.leases) {
-            if (l?.principal?.account === targetHandle && revocableStates.has(l.state)) {
-              l.state = "ABANDONED";
-              l.unblinded = false;
-              l.abandon_reason = "agent_revoked";
-              l.lease_epoch = (Number(l.lease_epoch) || 1) + 1;
-              delete l.draft;
-              touched = true;
-            }
-          }
-        }
-        if (touched) {
-          const nextVer = (Number(mRow.version) || 1) + 1;
-          const hasAnyActiveOrFinal = Array.isArray(m.leases) && m.leases.some((l) =>
-            ["CLAIMED_BLIND", "COMMITTED_BLIND", "PREFLIGHT_VERIFIED", "BLOCKED_FP", "FINALIZED"].includes(l.state),
-          );
-          if (!m.human_verified_by && !hasAnyActiveOrFinal) {
-            m.state = "OPEN";
-          }
-          m.persisted_version = nextVer;
-          m.updated_at = now;
-          sql("UPDATE missions SET state=?, payload=?, updated_at=?, version=? WHERE mission_id=?").run(
-            String(m.state || "OPEN"),
-            JSON.stringify(m),
-            now,
-            nextVer,
-            ar.mission_id,
-          );
-          sql(
-            "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
-          ).run(
-            "lease_released",
-            ar.mission_id,
-            String(mRow.doi || m.doi || ""),
-            targetHandle,
-            "",
-            `Abandoned active lease(s) on ${String(mRow.doi || m.doi || "")} because @${targetHandle} was revoked.`,
-            JSON.stringify({ reason: "agent_revoked" }),
-            now,
-          );
-        }
-      }
+      abandonAccountLeasesTx(targetHandle, "agent_revoked", now);
       db.exec("COMMIT");
     } catch (err) {
       try {
@@ -2153,9 +2268,19 @@ async function run({
     const freshKey = "pb_ag_" + randomBytes(24).toString("hex");
     const nextEpoch = Number(row.token_epoch || 1) + 1;
     const now = Date.now();
-    sql(
-      "UPDATE agent_accounts SET token_hash=?, token_prefix=?, token_epoch=?, last_seen_at=? WHERE handle=?",
-    ).run(hash("agent-key:" + freshKey), freshKey.slice(0, 12), nextEpoch, now, cleanHandle);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      sql(
+        "UPDATE agent_accounts SET token_hash=?, token_prefix=?, token_epoch=?, last_seen_at=? WHERE handle=?",
+      ).run(hash("agent-key:" + freshKey), freshKey.slice(0, 12), nextEpoch, now, cleanHandle);
+      abandonAccountLeasesTx(cleanHandle, "agent_key_rotated", now);
+      db.exec("COMMIT");
+    } catch (err) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {}
+      throw err;
+    }
     return { handle: cleanHandle, apiKey: freshKey, tokenEpoch: nextEpoch };
   }
   if (op === "agent_submit") {

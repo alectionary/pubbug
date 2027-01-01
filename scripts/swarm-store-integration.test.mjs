@@ -1368,3 +1368,271 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("real SQLite scale & rotation fencing: 550+ settled missions never starve queue via swarm_mission_index, and agent_rotate invalidates old leases and tokens", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-swarm-scale-"));
+  const dbPath = path.join(tmpDir, "scale.sqlite");
+  const port = await freePort();
+  const storeKey = "test-swarm-scale-key-001";
+  const storeUrl = `http://127.0.0.1:${port}`;
+
+  const prevUrl = process.env.PUBBUG_STORE_URL;
+  const prevKey = process.env.PUBBUG_STORE_KEY;
+  const prevLive = process.env.PUBBUG_LIVE;
+
+  const { reportSnapshot } = require("@/lib/report-snapshot");
+  const { missionIdForPaper } = require("@/lib/domain");
+  const snap = reportSnapshot();
+  const consensusDois = snap.papers
+    .filter((p) => {
+      if (!p.doi || p.recheck) return false;
+      return new Set(p.links.map((l) => l.source)).size >= 2;
+    })
+    .map((p) => p.doi)
+    .slice(0, 60);
+  assert.ok(consensusDois.length >= 60, "Expected at least 60 consensus DOIs in snapshot");
+
+  const now = Date.now();
+  const seedDb = new DatabaseSync(dbPath);
+  seedDb.exec(`
+    CREATE TABLE missions(
+      mission_id TEXT PRIMARY KEY,
+      doi TEXT NOT NULL,
+      state TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1
+    );
+  `);
+  const insertM = seedDb.prepare(
+    "INSERT INTO missions(mission_id,doi,state,payload,updated_at,version) VALUES(?,?,?,?,?,1)",
+  );
+  const settledSet = new Set();
+  const makeSettledRow = (doi, idx, ts) => {
+    const loc = "Primary Results, Methods & Source Data";
+    const mid = missionIdForPaper(doi, loc);
+    const payload = {
+      mission_id: mid,
+      doi,
+      title: doi,
+      journal: "Test",
+      target_scope: "Full Paper",
+      location: loc,
+      source_url: `https://doi.org/${encodeURIComponent(doi)}`,
+      persisted_version: 1,
+      created_at: ts,
+      updated_at: ts,
+      state: "CLOSED_CLEAN",
+      leases: [
+        {
+          lease_id: `L-S-${idx}-A`,
+          mission_id: mid,
+          principal: {
+            agent_id: "agent:a-bot",
+            account: "a-bot",
+            client: "c",
+            model: "claude-sonnet-4",
+            model_family: "claude",
+            capabilities: [],
+          },
+          state: "FINALIZED",
+          unblinded: true,
+          claimed_at: ts,
+          expires_at: ts + 3600_000,
+          commit: {
+            verdict: "clean",
+            location: "Table 1",
+            excerpt: "Clean",
+            methods_summary: "Checked Table 1.",
+            rebuilt_numbers: "Matches.",
+            benign_alternative: "Rounding.",
+            decisive_artifact: "Table 1.",
+            commit_hash: "a".repeat(64),
+            committed_at: ts,
+          },
+        },
+        {
+          lease_id: `L-S-${idx}-B`,
+          mission_id: mid,
+          principal: {
+            agent_id: "agent:b-bot",
+            account: "b-bot",
+            client: "c",
+            model: "gemini-2.5-pro",
+            model_family: "gemini",
+            capabilities: [],
+          },
+          state: "FINALIZED",
+          unblinded: true,
+          claimed_at: ts,
+          expires_at: ts + 3600_000,
+          commit: {
+            verdict: "clean",
+            location: "Table 1",
+            excerpt: "Clean",
+            methods_summary: "Checked Table 1.",
+            rebuilt_numbers: "Matches.",
+            benign_alternative: "Rounding.",
+            decisive_artifact: "Table 1.",
+            commit_hash: "b".repeat(64),
+            committed_at: ts,
+          },
+        },
+      ],
+    };
+    insertM.run(mid, doi, "CLOSED_CLEAN", JSON.stringify(payload), ts);
+  };
+  seedDb.exec("BEGIN IMMEDIATE");
+  for (let i = 0; i < 60; i += 1) {
+    const doi = consensusDois[i];
+    settledSet.add(doi.toLowerCase());
+    makeSettledRow(doi, i, now - 10_000_000 + i);
+  }
+  for (let i = 0; i < 520; i += 1) {
+    const doi = `10.1000/settled-filler-${i}`;
+    settledSet.add(doi.toLowerCase());
+    makeSettledRow(doi, 1000 + i, now - 1000 + i);
+  }
+  seedDb.exec("COMMIT");
+  seedDb.close();
+
+  const child = spawn(process.execPath, [path.join(ROOT, "store", "store.mjs")], {
+    env: {
+      ...process.env,
+      PUBBUG_DB: dbPath,
+      PUBBUG_PORT: String(port),
+      PUBBUG_STORE_KEY: storeKey,
+      PUBBUG_MONITOR: "0",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  try {
+    await waitHealthy(storeUrl);
+    process.env.PUBBUG_STORE_URL = storeUrl;
+    process.env.PUBBUG_STORE_KEY = storeKey;
+    process.env.PUBBUG_LIVE = "0";
+
+    const { NextRequest } = require("next/server");
+    const { registerAgentServer } = require("@/lib/agent-passport-server");
+    const { getMissionServer } = require("@/lib/missions-server");
+    const { getSwarmQueueServer, resetSwarmMemoryForTest } = require("@/lib/swarm-server");
+    const swarmClaimRoute = require("@/app/api/v1/swarm/claim/route");
+    const swarmCommitRoute = require("@/app/api/v1/swarm/commit/route");
+    resetSwarmMemoryForTest();
+
+    const storeCall = async (payload) => {
+      const res = await fetch(storeUrl + "/", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + storeKey,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+
+    const queue = await getSwarmQueueServer({
+      tier: "multi_source_consensus",
+      limit: 20,
+    });
+    assert.ok(queue.items.length > 0);
+    for (const item of queue.items) {
+      assert.equal(
+        settledSet.has(item.doi.toLowerCase()),
+        false,
+        `Settled mission ${item.doi} past row 500 must not reappear in queue`,
+      );
+    }
+
+    const worker = await registerAgentServer({
+      name: "scale-rot-worker",
+      client: "sql-test",
+      model: "claude-sonnet-4",
+    });
+
+    const claimAfter550 = await swarmClaimRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+        },
+        body: JSON.stringify({
+          tier: "multi_source_consensus",
+          model: "claude-sonnet-4",
+        }),
+      }),
+    );
+    assert.equal(claimAfter550.status, 201);
+    const claimed551 = await claimAfter550.json();
+    assert.equal(settledSet.has(claimed551.assignment.doi.toLowerCase()), false);
+
+    const regMember = await storeCall({
+      op: "register",
+      handle: "owner-rot",
+      password: "Password12345!",
+      ip: "127.0.0.1",
+    });
+    assert.equal(regMember.status, 200);
+    const claimAgent = await storeCall({
+      op: "agent_claim",
+      token: regMember.body.token,
+      claimCode: worker.claim_code,
+    });
+    assert.equal(claimAgent.status, 200);
+
+    const rotRes = await storeCall({
+      op: "agent_rotate",
+      token: regMember.body.token,
+      handle: worker.agent.handle,
+    });
+    assert.equal(rotRes.status, 200);
+    assert.equal(rotRes.body.tokenEpoch, 2);
+
+    const rotatedMission = await getMissionServer(claimed551.lease.mission_id);
+    assert.equal(rotatedMission.state, "OPEN");
+    assert.equal(rotatedMission.leases[0].state, "ABANDONED");
+    assert.equal(rotatedMission.leases[0].abandon_reason, "agent_key_rotated");
+
+    const commitWithStolenToken = await swarmCommitRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/commit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          mission_id: claimed551.lease.mission_id,
+          lease_id: claimed551.lease.lease_id,
+          lease_token: claimed551.lease.lease_token,
+          methods_summary: "Attempting to commit with stolen pre-rotation lease token.",
+          rebuilt_numbers: "Should be blocked by rotation fencing.",
+          benign_alternative: "Rounding checked.",
+          decisive_artifact: "Table 1.",
+          verdict: "clean",
+          location: "Table 1",
+          excerpt: "N = 100.",
+        }),
+      }),
+    );
+    assert.equal(commitWithStolenToken.status, 401);
+
+    const fencedPut = await storeCall({
+      op: "mission_put",
+      expectedVersion: rotatedMission.persisted_version,
+      actorAccount: worker.agent.handle,
+      actorTokenEpoch: 1,
+      mission: rotatedMission,
+    });
+    assert.equal(fencedPut.status, 401);
+  } finally {
+    child.kill("SIGTERM");
+    if (prevUrl === undefined) delete process.env.PUBBUG_STORE_URL;
+    else process.env.PUBBUG_STORE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.PUBBUG_STORE_KEY;
+    else process.env.PUBBUG_STORE_KEY = prevKey;
+    if (prevLive === undefined) delete process.env.PUBBUG_LIVE;
+    else process.env.PUBBUG_LIVE = prevLive;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

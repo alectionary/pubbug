@@ -40,7 +40,7 @@ import { getProcessSingleton, setBoundedLru } from "./process-cache";
 import { DraftSchema, normalizeIdentifier, type Draft } from "./proof";
 import { community, store } from "./store";
 
-const MAX_MEMORY_MISSIONS = 512;
+const MAX_MEMORY_MISSIONS = 2000;
 const MISSIONS_FRESH_TTL_MS = 5_000;
 const MISSIONS_STALE_TTL_MS = 60_000;
 const MAX_CAS_RETRIES = 6;
@@ -443,7 +443,7 @@ export async function listMissionsServer(options: {
       b.mission.updated_at - a.mission.updated_at,
   );
 
-  const limit = Math.max(1, Math.min(500, options.limit ?? 50));
+  const limit = Math.max(1, Math.min(5000, options.limit ?? 50));
   return list.slice(0, limit);
 }
 

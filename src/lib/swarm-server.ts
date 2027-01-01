@@ -19,6 +19,7 @@ import {
   normalizeAgentPrincipal,
   paperIdsForWork,
   priorityRankForTier,
+  seedMissionsFromCases,
   SWARM_DEFAULT_MAX_CONCURRENT_LEASES,
   SWARM_MAX_LEADS_PER_PUSH,
   SWARM_SCHEMA,
@@ -152,6 +153,23 @@ type StoreSummaryResponse = {
   registeredAgents: number;
 };
 
+type SwarmMissionIndexEntry = {
+  mission_id: string;
+  doi: string;
+  title: string;
+  journal: string;
+  case_slug: string | null;
+  mission_state: MissionState;
+  active_blind_leases: number;
+  finalized_count: number;
+  represented_families: ModelFamily[];
+  seeking_families: ModelFamily[];
+  needs_tie_breaker: boolean;
+  active_agents: string[];
+  active_families: ModelFamily[];
+  updated_at: number;
+};
+
 type SwarmMemoryState = {
   feeds: Map<string, SwarmFeedRecord>;
   leads: SwarmLeadRecord[];
@@ -164,6 +182,7 @@ type SwarmMemoryState = {
   feedsCache: { items: SwarmFeedRecord[]; checkedAt: number } | undefined;
   leadsCache: { items: SwarmLeadRecord[]; limit: number; checkedAt: number } | undefined;
   summaryCache: { value: StoreSummaryResponse; checkedAt: number } | undefined;
+  missionIndexCache: { items: SwarmMissionIndexEntry[]; checkedAt: number } | undefined;
 };
 
 const swarmState = getProcessSingleton<SwarmMemoryState>("swarm-server:state", () => ({
@@ -178,16 +197,19 @@ const swarmState = getProcessSingleton<SwarmMemoryState>("swarm-server:state", (
   feedsCache: undefined,
   leadsCache: undefined,
   summaryCache: undefined,
+  missionIndexCache: undefined,
 }));
 
 function invalidateFeedCaches(): void {
   swarmState.feedsCache = undefined;
   swarmState.leadsCache = undefined;
   swarmState.summaryCache = undefined;
+  swarmState.missionIndexCache = undefined;
 }
 
 function invalidateSummaryCache(): void {
   swarmState.summaryCache = undefined;
+  swarmState.missionIndexCache = undefined;
 }
 
 export function resetSwarmMemoryForTest(): void {
@@ -1069,6 +1091,83 @@ export type SwarmQueueOptions = {
   offset?: number | undefined;
 };
 
+function missionEntryToIndex(
+  mission: VerificationMission,
+  quorum: QuorumAssessment,
+): SwarmMissionIndexEntry {
+  const activeAgents = new Set<string>();
+  const activeFamilies = new Set<ModelFamily>();
+  for (const l of mission.leases) {
+    if (
+      l.state === "CLAIMED_BLIND" ||
+      l.state === "COMMITTED_BLIND" ||
+      l.state === "PREFLIGHT_VERIFIED" ||
+      l.state === "BLOCKED_FP" ||
+      l.state === "FINALIZED"
+    ) {
+      activeAgents.add(l.principal.agent_id);
+    }
+    if (
+      l.state === "CLAIMED_BLIND" ||
+      l.state === "COMMITTED_BLIND" ||
+      l.state === "PREFLIGHT_VERIFIED" ||
+      l.state === "FINALIZED"
+    ) {
+      activeFamilies.add(l.principal.model_family);
+    }
+  }
+  return {
+    mission_id: mission.mission_id,
+    doi: mission.doi,
+    title: mission.title,
+    journal: mission.journal,
+    case_slug: mission.case_slug || null,
+    mission_state: quorum.mission_state,
+    active_blind_leases: quorum.active_blind_leases,
+    finalized_count: quorum.finalized_count,
+    represented_families: quorum.represented_families,
+    seeking_families: quorum.seeking_families,
+    needs_tie_breaker: quorum.needs_tie_breaker,
+    active_agents: [...activeAgents],
+    active_families: [...activeFamilies],
+    updated_at: mission.updated_at,
+  };
+}
+
+function isMissionIndexEligibleForSwarmQueue(
+  entry: SwarmMissionIndexEntry,
+  options: {
+    includeSettled: boolean;
+    maxConcurrentLeases: number;
+    agentId?: string | undefined;
+    modelFamily?: ModelFamily | undefined;
+    avoidSameFamily: boolean;
+  },
+): boolean {
+  if (
+    !options.includeSettled &&
+    (entry.mission_state === "HUMAN_VERIFIED" ||
+      entry.mission_state === "CORROBORATED" ||
+      entry.mission_state === "CLOSED_CLEAN")
+  ) {
+    return false;
+  }
+  if (entry.active_blind_leases >= options.maxConcurrentLeases) {
+    return false;
+  }
+  if (options.agentId && entry.active_agents.includes(options.agentId)) {
+    return false;
+  }
+  if (
+    options.avoidSameFamily &&
+    options.modelFamily &&
+    entry.active_families.includes(options.modelFamily)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function isMissionEligibleForSwarmQueue(
   mission: VerificationMission,
   quorum: QuorumAssessment,
@@ -1080,47 +1179,33 @@ function isMissionEligibleForSwarmQueue(
     avoidSameFamily: boolean;
   },
 ): boolean {
+  return isMissionIndexEligibleForSwarmQueue(missionEntryToIndex(mission, quorum), options);
+}
+
+async function fetchStoredMissionIndexServer(): Promise<SwarmMissionIndexEntry[] | null> {
+  if (!hasStoreConfig()) return null;
   if (
-    !options.includeSettled &&
-    (quorum.mission_state === "HUMAN_VERIFIED" ||
-      quorum.mission_state === "CORROBORATED" ||
-      quorum.mission_state === "CLOSED_CLEAN")
+    swarmState.missionIndexCache &&
+    Date.now() - swarmState.missionIndexCache.checkedAt < SWARM_CACHE_TTL_MS
   ) {
-    return false;
+    return swarmState.missionIndexCache.items;
   }
-  if (quorum.active_blind_leases >= options.maxConcurrentLeases) {
-    return false;
+  try {
+    const res = await store({ op: "swarm_mission_index" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { items?: SwarmMissionIndexEntry[] };
+    const items = Array.isArray(data.items) ? data.items : [];
+    swarmState.missionIndexCache = { items, checkedAt: Date.now() };
+    return items;
+  } catch {
+    return null;
   }
-  if (options.agentId) {
-    const already = mission.leases.some(
-      (l) =>
-        l.principal.agent_id === options.agentId &&
-        (l.state === "CLAIMED_BLIND" ||
-          l.state === "COMMITTED_BLIND" ||
-          l.state === "PREFLIGHT_VERIFIED" ||
-          l.state === "BLOCKED_FP" ||
-          l.state === "FINALIZED"),
-    );
-    if (already) return false;
-  }
-  if (options.avoidSameFamily && options.modelFamily) {
-    const sameFamilyPresent = mission.leases.some(
-      (l) =>
-        l.principal.model_family === options.modelFamily &&
-        (l.state === "CLAIMED_BLIND" ||
-          l.state === "COMMITTED_BLIND" ||
-          l.state === "PREFLIGHT_VERIFIED" ||
-          l.state === "FINALIZED"),
-    );
-    if (sameFamilyPresent) return false;
-  }
-  return true;
 }
 
 export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
-  const [comm, missionEntries, liveLeads] = await Promise.all([
+  const [comm, storedIndex, liveLeads] = await Promise.all([
     community().catch(() => null),
-    listMissionsServer({ limit: 500 }),
+    fetchStoredMissionIndexServer(),
     listSwarmLeadsServer({ limit: 5000 }),
   ]);
 
@@ -1132,15 +1217,32 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
     if (c.pmcid) caseKeys.add(c.pmcid.toLowerCase());
   }
 
-  const missionByKey = new Map<
-    string,
-    {
-      mission: VerificationMission;
-      quorum: QuorumAssessment;
+  let indexEntries: SwarmMissionIndexEntry[];
+  if (storedIndex) {
+    const now = Date.now();
+    const seeded = seedMissionsFromCases(cases, comm);
+    const merged = new Map<string, SwarmMissionIndexEntry>();
+    for (const s of seeded) {
+      const fresh = expireStaleLeases(s, now);
+      merged.set(fresh.mission_id, missionEntryToIndex(fresh, evaluateMissionQuorum(fresh)));
     }
-  >();
-  for (const entry of missionEntries) {
-    const key = normalizeIdentifier(entry.mission.doi).toLowerCase();
+    for (const item of storedIndex) {
+      if (item.case_slug && !merged.has(item.mission_id)) continue;
+      merged.set(item.mission_id, item);
+    }
+    indexEntries = [...merged.values()].toSorted(
+      (a, b) => b.finalized_count - a.finalized_count || b.updated_at - a.updated_at,
+    );
+  } else {
+    const fallbackEntries = await listMissionsServer({ limit: 5000 });
+    indexEntries = fallbackEntries.map(({ mission, quorum }) =>
+      missionEntryToIndex(mission, quorum),
+    );
+  }
+
+  const missionByKey = new Map<string, SwarmMissionIndexEntry>();
+  for (const entry of indexEntries) {
+    const key = normalizeIdentifier(entry.doi).toLowerCase();
     if (!missionByKey.has(key)) {
       missionByKey.set(key, entry);
     }
@@ -1177,16 +1279,9 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   const filterQuery = (options.q || "").trim().toLowerCase();
   const minSources = options.minSources ?? 1;
 
-  const isLeaseEligible = (
-    entry:
-      | {
-          mission: VerificationMission;
-          quorum: QuorumAssessment;
-        }
-      | undefined,
-  ): boolean => {
+  const isLeaseEligible = (entry: SwarmMissionIndexEntry | undefined): boolean => {
     if (!entry) return true;
-    return isMissionEligibleForSwarmQueue(entry.mission, entry.quorum, {
+    return isMissionIndexEligibleForSwarmQueue(entry, {
       includeSettled,
       maxConcurrentLeases,
       agentId: options.agentId,
@@ -1236,15 +1331,12 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
   const buildItemForKey = (
     primaryKey: string,
     tier: SwarmPriorityTier,
-    missionEntry?: {
-      mission: VerificationMission;
-      quorum: QuorumAssessment;
-    },
+    missionEntry?: SwarmMissionIndexEntry,
     snapPaper?: SnapshotPaper,
     paperLiveLeads: SwarmLeadRecord[] = [],
   ): SwarmQueueItem => {
     const doi =
-      missionEntry?.mission.doi ||
+      missionEntry?.doi ||
       snapPaper?.doi ||
       paperLiveLeads.find((l) => l.doi)?.doi ||
       primaryKey;
@@ -1252,8 +1344,8 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
       snapPaper?.pmid || paperLiveLeads.find((l) => l.pmid)?.pmid || "";
     const pmcid =
       snapPaper?.pmcid || paperLiveLeads.find((l) => l.pmcid)?.pmcid || "";
-    const title = missionEntry?.mission.title || snapPaper?.title || doi;
-    const journal = missionEntry?.mission.journal || snapPaper?.journal || "";
+    const title = missionEntry?.title || snapPaper?.title || doi;
+    const journal = missionEntry?.journal || snapPaper?.journal || "";
     const year = snapPaper?.year || 0;
 
     const staticSources = new Set(
@@ -1275,7 +1367,6 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
         (pmcid && caseKeys.has(pmcid.toLowerCase())),
     );
 
-    const q = missionEntry?.quorum;
     return {
       priority_tier: tier,
       priority_rank: priorityRankForTier(tier),
@@ -1290,43 +1381,45 @@ export async function getSwarmQueueServer(options: SwarmQueueOptions = {}) {
       live_source_count: liveSources.size,
       sources: allSources,
       topics,
-      mission_id: missionEntry?.mission.mission_id ?? null,
-      mission_state: (q?.mission_state ?? "UNCLAIMED") as MissionState | "UNCLAIMED",
-      active_blind_leases: q?.active_blind_leases ?? 0,
-      finalized_count: q?.finalized_count ?? 0,
-      represented_families: q?.represented_families ?? [],
-      seeking_families: q?.seeking_families ?? [
+      mission_id: missionEntry?.mission_id ?? null,
+      mission_state: (missionEntry?.mission_state ?? "UNCLAIMED") as
+        | MissionState
+        | "UNCLAIMED",
+      active_blind_leases: missionEntry?.active_blind_leases ?? 0,
+      finalized_count: missionEntry?.finalized_count ?? 0,
+      represented_families: missionEntry?.represented_families ?? [],
+      seeking_families: missionEntry?.seeking_families ?? [
         "claude",
         "openai",
         "gemini",
         "deepseek",
         "human",
       ],
-      needs_tie_breaker: q?.needs_tie_breaker ?? false,
+      needs_tie_breaker: missionEntry?.needs_tie_breaker ?? false,
       has_pubbug_case: hasCase,
       paper_url: "https://pubbug.org" + paperLink(recordId),
       paper_record_url:
         "https://pubbug.org/api/paper-record/" + encodeURIComponent(recordId),
       mission_url: missionEntry
         ? "https://pubbug.org/missions/" +
-          encodeURIComponent(missionEntry.mission.mission_id)
+          encodeURIComponent(missionEntry.mission_id)
         : null,
     };
   };
 
-  for (const entry of missionEntries) {
+  for (const entry of indexEntries) {
     if (!isLeaseEligible(entry)) continue;
-    const key = normalizeIdentifier(entry.mission.doi).toLowerCase();
+    const key = normalizeIdentifier(entry.doi).toLowerCase();
     const snapPaper = snapIdx.byKey.get(key);
     const paperLive = liveByKey.get(key) ?? [];
-    if (entry.quorum.mission_state === "DISPUTED") {
+    if (entry.mission_state === "DISPUTED") {
       pushCandidate(
         buildItemForKey(key, "disputed_tiebreaker", entry, snapPaper, paperLive),
         key,
       );
     } else if (
-      entry.quorum.mission_state === "IN_PROGRESS" &&
-      entry.quorum.finalized_count >= 1
+      entry.mission_state === "IN_PROGRESS" &&
+      entry.finalized_count >= 1
     ) {
       pushCandidate(
         buildItemForKey(key, "second_family_needed", entry, snapPaper, paperLive),
@@ -1586,7 +1679,7 @@ export async function claimSwarmWorkServer(
           modelFamily: principal.model_family,
           avoidSameFamily: input.avoid_same_family,
           maxConcurrentLeases: input.max_concurrent_leases,
-          limit: 25,
+          limit: 50,
         });
         for (const candidate of queue.items) {
           let freshMission: VerificationMission | null = null;
@@ -1670,6 +1763,10 @@ export async function claimSwarmWorkServer(
       const claimResponse = {
         schema: SWARM_SCHEMA,
         scope_note: SWARM_SCOPE_NOTE,
+        quorum_eligible: Boolean(verifiedAccount),
+        quorum_note: verifiedAccount
+          ? `Authenticated as @${verifiedAccount}; finalized readings count toward cross-model independent quorum.`
+          : "Unauthenticated lease: finalized readings are recorded but cannot satisfy cross-model independent quorum. Register free via POST https://pubbug.org/api/agent/register (1 call, no captcha) and send Authorization: Bearer pb_ag_... to count toward CORROBORATED / CLOSED_CLEAN.",
         blind_guarantee:
           "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
         lease: {
