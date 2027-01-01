@@ -1,5 +1,6 @@
-import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
+import { QuickPaperLookup } from "@/components/QuickPaperLookup";
+import { getCentralIndexSummary } from "@/lib/central-index";
 import { DETECTOR_CALIBRATIONS, STATIC_CASES } from "@/lib/ledger";
 import { getScanIndexStats } from "@/lib/scan-index";
 import {
@@ -14,7 +15,7 @@ import s from "../../pubpeer-alternatives/alternatives.module.css";
 
 const pageTitle = "PubBug vs PubPeer: Post-Publication Review Compared";
 const pageDescription =
-  "Compare PubBug and PubPeer on reproducible math checks, Chrome and Zotero privacy, anonymous posting, moderation, open APIs and pre-submission checks.";
+  "Compare PubBug and PubPeer on reproducible math checks, free MIT open source, Chrome and Zotero privacy, anonymous posting, moderation, APIs and draft checks.";
 
 export const metadata = buildMetadata({
   title: pageTitle,
@@ -39,84 +40,16 @@ export const metadata = buildMetadata({
   ],
 });
 
-function buildComparisonAxes(scannedPaperCount: number) {
-  return [
-    {
-      dimension: "Core record format",
-      pubbug:
-        "Structured calculation checks, rounding bounds, SHA-256 archived source files, revision histories, and public reader discussions.",
-      pubpeer:
-        "Chronological free-text comment threads indexed by DOI, PMID or arXiv ID, with inline figures and author notifications.",
-    },
-    {
-      dimension: "Before publication",
-      pubbug:
-        "Private browser-local manuscript review, submission preflight (.xlsx, .csv, JATS XML), CI workflows, and versioned preprints.",
-      pubpeer:
-        "Post-publication only; papers need a published identifier (DOI, PMID or preprint ID) before a thread starts.",
-    },
-    {
-      dimension: "Automated checks",
-      pubbug:
-        `${DETECTOR_CALIBRATIONS.length} calibrated detectors plus browser-local GRIM, statcheck, 2×2 Fisher, source-data workbook, image and ML code checks.`,
-      pubpeer:
-        "No built-in statistical or workbook calculator; users paste findings from external tools or manual inspection.",
-    },
-    {
-      dimension: "Chrome extension privacy",
-      pubbug:
-        `Chrome v${extensionManifest.version} syncs the public index every 12 hours and matches DOIs locally in Chrome storage. Zero browsing history or passive ID uploads.`,
-      pubpeer:
-        "Browser extensions for Chrome, Firefox and Edge query PubPeer for pages you browse to display inline comment banners.",
-    },
-    {
-      dimension: "Zotero integration",
-      pubbug:
-        `PubBug for Zotero 11 (v${zoteroManifest.version}) refreshes the public index at startup and hourly and matches references inside Zotero.`,
-      pubpeer:
-        "Official Zotero plugin flags library items that have PubPeer comments or updates.",
-    },
-    {
-      dimension: "Anonymity & posting",
-      pubbug:
-        "Pseudonymous accounts require no email; Publish anonymously hides your handle publicly while retaining an account link for moderation.",
-      pubpeer:
-        "Supports both anonymous and named commenting, with moderated publication and author email alerts.",
-    },
-    {
-      dimension: "Moderation & appeals",
-      pubbug:
-        "Posts publish immediately as Open · Unverified. Human-reviewed standing requires +2 net blind human votes; challenges, appeals and withdrawals are logged publicly.",
-      pubpeer:
-        "Moderated comment threads reviewed against PubPeer guidelines before or after posting.",
-    },
-    {
-      dimension: "Open source & API",
-      pubbug:
-        "MIT-licensed codebase and curated numerical dataset, unauthenticated JSON per paper (/paper/<id>.json), OpenAPI 3.1, CLI replay and Streamable HTTP MCP (/api/mcp).",
-      pubpeer:
-        "Closed platform codebase; web interface, RSS/email alerts and extension endpoints without a public bulk comment dump or MCP server.",
-    },
-    {
-      dimension: "Historical archive size",
-      pubbug:
-        `Growing open ledger (${STATIC_CASES.length.toLocaleString()} curated cases, ${scannedPaperCount.toLocaleString()} scanned papers, plus 17,546 external AI-audit index leads).`,
-      pubpeer:
-        "Operating since 2012 with the largest historical archive of post-publication comments across biomedical and scientific journals.",
-    },
-  ] as const;
-}
-
 const FAQ_ITEMS = [
   {
     question: "Can PubBug replace PubPeer completely?",
     answer:
-      "Not for historical comments. PubPeer has over a decade of community threads that live only on PubPeer. PubBug replaces the need for manual math checking, closed APIs and post-publication-only workflows, and works best alongside PubPeer when you want to check both prior comments and reproducible calculations.",
+      "Not for historical comments. PubPeer holds over a decade of community threads that live only on PubPeer. PubBug replaces manual math checking, closed APIs and post-publication-only workflows, and works alongside PubPeer when you want both prior comments and reproducible calculations.",
   },
   {
     question: "Does PubBug send my browsing history or Zotero library to a server?",
     answer:
-      "No. Both the Chrome extension and the Zotero 11 plugin download PubBug’s public index and match DOIs locally on your device. A paper ID is sent only when you deliberately click to open a record, ask about a paper, or run a server-side lookup.",
+      "No. Both the Chrome extension and the Zotero 11 plugin download PubBug’s public index and match DOIs locally on your device. A paper ID is sent only when you click to open a record, ask about a paper, or run a server-side lookup.",
   },
   {
     question: "Can I copy a PubBug check into a PubPeer comment?",
@@ -126,12 +59,118 @@ const FAQ_ITEMS = [
   {
     question: "Is PubBug free for researchers and AI agents?",
     answer:
-      "Yes. Reading records, running browser-local calculators, using the Chrome extension and Zotero plugin, posting comments, and querying the JSON API or MCP server are free with no paywall.",
+      "Yes. Reading records, running browser-local calculators, using the Chrome extension and Zotero plugin, posting comments, and querying the JSON API or MCP server are free under the MIT license with no paywall.",
   },
 ] as const;
 
 export default function ComparePubPeerPage() {
-  const comparisonAxes = buildComparisonAxes(getScanIndexStats().totalPapers);
+  const scannedPaperCount = getScanIndexStats().totalPapers;
+  const centralPapers = getCentralIndexSummary().totals.papers;
+
+  const comparisonAxes = [
+    {
+      dimension: "Record format",
+      pubbug: (
+        <>
+          Structured calculation proofs, rounding bounds, SHA-256 archived
+          sources, revision logs, and{" "}
+          <a href="/discussions">public paper discussions</a>.
+        </>
+      ),
+      pubpeer:
+        "Chronological free-text comment threads indexed by DOI, PMID or arXiv ID, with inline figures and author notifications.",
+    },
+    {
+      dimension: "Before publication",
+      pubbug: (
+        <>
+          Browser-local <a href="/author-review">manuscript check</a>,{" "}
+          <a href="/preflight">submission preflight</a> (.xlsx, .csv, JATS XML),{" "}
+          <a href="/ci">CI workflows</a>, and versioned preprints.
+        </>
+      ),
+      pubpeer:
+        "Post-publication only; papers need a published DOI, PMID or preprint ID before a thread starts.",
+    },
+    {
+      dimension: "Automated checks",
+      pubbug: (
+        <>
+          {DETECTOR_CALIBRATIONS.length}{" "}
+          <a href="/methodology">calibrated detectors</a> plus browser-local
+          GRIM, statcheck, 2×2 Fisher, source-data workbook, image and ML code
+          checks.
+        </>
+      ),
+      pubpeer:
+        "No built-in statistical or workbook calculator; users paste findings from external tools or manual inspection.",
+    },
+    {
+      dimension: "Chrome extension privacy",
+      pubbug: (
+        <>
+          <a href="/extension">Chrome v{extensionManifest.version}</a> syncs
+          the public index every 12 hours and matches DOIs locally in Chrome
+          storage with zero browsing history upload.
+        </>
+      ),
+      pubpeer:
+        "Browser extensions for Chrome, Firefox and Edge query PubPeer for pages you browse to show inline comment banners.",
+    },
+    {
+      dimension: "Zotero integration",
+      pubbug: (
+        <>
+          <a href="/zotero">PubBug for Zotero 11</a> (v{zoteroManifest.version})
+          refreshes the public index at startup and hourly and matches references
+          inside Zotero.
+        </>
+      ),
+      pubpeer:
+        "Official Zotero plugin flags library items that have PubPeer comments or updates.",
+    },
+    {
+      dimension: "Anonymity & moderation",
+      pubbug: (
+        <>
+          No email needed for pseudonymous accounts;{" "}
+          <a href="/privacy">Publish anonymously</a> hides your handle publicly.
+          Posts publish immediately as Open · Unverified; blind human votes set
+          review standing (<a href="/moderation">moderation</a>,{" "}
+          <a href="/accountability">appeals</a>).
+        </>
+      ),
+      pubpeer:
+        "Supports anonymous and named commenting, with moderated publication and automated author email alerts.",
+    },
+    {
+      dimension: "Open source, API & cost",
+      pubbug: (
+        <>
+          Free and MIT open source. Unauthenticated JSON per paper (
+          <code>/paper/&lt;id&gt;.json</code>),{" "}
+          <a href="/openapi.json">OpenAPI 3.1</a>, CLI replay, and{" "}
+          <a href="/agents">Streamable HTTP MCP</a>.
+        </>
+      ),
+      pubpeer:
+        "Free nonprofit web service; closed codebase with RSS/email alerts and extension endpoints, no public bulk comment dump or MCP server.",
+    },
+    {
+      dimension: "Archive coverage",
+      pubbug: (
+        <>
+          {STATIC_CASES.length.toLocaleString()} replayable cases,{" "}
+          {scannedPaperCount.toLocaleString()} scanned papers, and{" "}
+          <a href="/great-ai-audit">{centralPapers.toLocaleString()} papers</a>{" "}
+          indexed across 11 external AI audits.
+        </>
+      ),
+      pubpeer:
+        "Operating since 2012 with the largest historical archive of post-publication comments across scientific journals.",
+    },
+  ];
+
   return (
     <div className={s.page}>
       <JsonLd
@@ -165,34 +204,34 @@ export default function ComparePubPeerPage() {
       </nav>
 
       <header className={s.hero}>
-        <div className="eyebrow-row">
-          <span className="pill">Head-to-head comparison</span>
-        </div>
         <h1>PubBug vs PubPeer</h1>
         <p className={s.lead}>
-          PubPeer is built around crowdsourced post-publication comments on
-          published papers. PubBug is built around reproducible calculation
-          checks, local-first browser and Zotero tools, private pre-submission
-          review, and open machine-readable records. Both are free for readers
-          and can be used together.
+          PubPeer is a crowdsourced forum for post-publication comments on
+          published papers. PubBug is a free, MIT open-source paper verification
+          ledger with replayable math checks, local-matching Zotero and Chrome
+          tools, private draft checks, and open JSON and MCP APIs.
         </p>
+
+        <QuickPaperLookup idPrefix="cmp" />
+
         <div className={s.actionRow}>
-          <a className="cta" href="/validate">
-            Try PubBug on any paper
-            <ArrowRight size={15} aria-hidden="true" />
+          <a className="run" href="/zotero">
+            PubBug for Zotero 11
           </a>
-          <a className="run" href="/pubpeer-alternatives">
-            See all 8 PubPeer alternatives
+          <a className="run" href="/extension">
+            Chrome extension
+          </a>
+          <a className="run" href="/screen">
+            Screen up to 100 DOIs
+          </a>
+          <a className={s.subtleLink} href="/pubpeer-alternatives">
+            Compare all 8 PubPeer alternatives
           </a>
         </div>
       </header>
 
       <section className={s.section} id="matrix">
         <h2>Feature-by-feature comparison</h2>
-        <p className={s.sub}>
-          Where PubBug and PubPeer overlap, and where their architecture
-          diverges.
-        </p>
         <div className={s.tableWrap}>
           <table className="reading-table">
             <thead>
@@ -221,82 +260,54 @@ export default function ComparePubPeerPage() {
         <h2>When to use each platform</h2>
         <div className={s.splitGrid}>
           <article className={`${s.card} ${s.cardFeatured}`}>
-            <span className={s.cardKicker}>Choose PubBug when you want to</span>
-            <h3>Verify the numbers, protect draft privacy, or automate checks</h3>
+            <h3>Use PubBug for</h3>
             <ul className={s.cardList}>
               <li>
-                Test whether a reported mean, percentage, p-value, 2×2 table or
-                Excel workbook fits the sample size and rounding bounds.
+                Testing whether reported means, percentages, p-values, 2×2
+                tables or Excel workbooks fit the sample size and rounding
+                bounds.
               </li>
               <li>
-                Screen an unpublished manuscript or supplement locally before
-                submitting to a journal (<a href="/author-review">manuscript check</a>,{" "}
-                <a href="/preflight">preflight</a>, <a href="/ci">CI for science</a>).
+                Checking an unpublished draft or supplement locally before
+                submission (<a href="/author-review">manuscript check</a>,{" "}
+                <a href="/preflight">preflight</a>, <a href="/ci">CI</a>).
               </li>
               <li>
-                Match references in Chrome or Zotero 11 against a locally synced
-                index without uploading browsing history.
+                Screening Chrome pages or Zotero 11 libraries locally without
+                uploading browsing history.
               </li>
               <li>
-                Query paper checks programmatically from Python, CLI, GitHub
-                Actions or an AI coding agent via <a href="/agents">MCP</a> and{" "}
+                Connecting Python scripts, CLI tools or AI agents through{" "}
+                <a href="/agents">MCP</a> and{" "}
                 <a href="/openapi.json">OpenAPI</a>.
               </li>
-              <li>
-                Inspect false-positive calibrations (<a href="/methodology">methodology</a>)
-                and public challenge/appeal logs (<a href="/accountability">accountability</a>).
-              </li>
             </ul>
+            <div className={s.cardLinks}>
+              <a href="/workbench#PB-003">Try a live calculation (PB-003)</a>
+              <a href="/methodology">Detector calibrations</a>
+            </div>
           </article>
 
           <article className={s.card}>
-            <span className={s.cardKicker}>Check PubPeer when you want to</span>
-            <h3>Search a decade of community comments and image threads</h3>
+            <h3>Check PubPeer for</h3>
             <ul className={s.cardList}>
               <li>
-                Look up whether a paper published years ago already has
-                anonymous reader comments or author replies on PubPeer.
+                Historical community comments and author replies accumulated
+                since 2012.
               </li>
               <li>
-                Follow established biomedical image-sleuth discussions across
-                thousands of journals.
+                Biomedical image-sleuth comment threads across older journals.
               </li>
               <li>
-                Send PubPeer’s automated author notification email on a newly
+                PubPeer’s automated author notification email on a newly
                 commented DOI.
               </li>
             </ul>
             <p>
-              PubBug does not try to wall off PubPeer: every verified finding
-              in PubBug can link to PubPeer’s DOI search and generate a neutral
-              draft you can review before posting.
+              PubBug links directly to PubPeer’s DOI search and formats verified
+              findings as neutral PubPeer drafts so both tools work together.
             </p>
           </article>
-        </div>
-      </section>
-
-      <section className={s.section} id="try-in-60-seconds">
-        <div className={s.callout}>
-          <h2>Try PubBug in 60 seconds</h2>
-          <p>
-            Open a worked case to edit denominators live, screen up to 100
-            DOIs from a BibTeX or RIS export, or install the local-matching
-            Zotero 11 plugin and Chrome extension.
-          </p>
-          <div className={s.actionRow}>
-            <a className="cta" href="/workbench#PB-003">
-              Edit a live calculation (PB-003)
-            </a>
-            <a className="run" href="/screen">
-              Screen a BibTeX or DOI list
-            </a>
-            <a className="run" href="/zotero">
-              PubBug for Zotero 11
-            </a>
-            <a className="run" href="/extension">
-              Chrome extension
-            </a>
-          </div>
         </div>
       </section>
 
