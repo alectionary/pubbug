@@ -9,6 +9,35 @@ import { replayFor } from "./rechecks";
 
 type OriginalPaper = { doi: string; journal?: string; year?: number | string };
 
+const JOURNAL_ALIASES: Record<string, string> = {
+  "nat commun": "Nature Communications",
+  "plos one": "PLOS ONE",
+  "sci rep": "Scientific Reports",
+  elife: "eLife",
+  "commun biol": "Communications Biology",
+  "cell death dis": "Cell Death & Disease",
+  "plos biol": "PLOS Biology",
+  "front oncol": "Frontiers in Oncology",
+  "sci adv": "Science Advances",
+  "proc natl acad sci u s a": "PNAS",
+  "int j mol sci": "International Journal of Molecular Sciences",
+  "nat med": "Nature Medicine",
+  "nat genet": "Nature Genetics",
+  "nat cell biol": "Nature Cell Biology",
+  "nat methods": "Nature Methods",
+  "nat biotech": "Nature Biotechnology",
+  "nat biotechnol": "Nature Biotechnology",
+  "nat neurosci": "Nature Neuroscience",
+  "nat immunol": "Nature Immunology",
+  "nat struct mol biol": "Nature Structural & Molecular Biology",
+};
+
+function normalizeJournalName(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  return JOURNAL_ALIASES[trimmed.toLowerCase()] ?? trimmed;
+}
+
 function getOriginals(): Map<string, OriginalPaper> {
   return getProcessSingleton("report-snapshot:originals", () => {
     const papers = getExternalReportsData().papers as OriginalPaper[];
@@ -24,7 +53,7 @@ function citation(
   const [name, publication, date, authors, pubmed, pmc] =
     reportCitation(p) ?? (["", "", 0, "", "", ""] as const);
   const title = p.title || name || "";
-  const journal = original?.journal || publication || "";
+  const journal = normalizeJournalName(original?.journal || publication || "");
   const year = Number(original?.year || date || 0);
   const pmid = p.pmid || pubmed || "";
   const pmcid = p.pmcid || pmc || "";

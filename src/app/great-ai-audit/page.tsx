@@ -19,23 +19,39 @@ import { AuditShowcase } from "./AuditShowcase";
 import { CopyCommand } from "./CopyCommand";
 import { HeroSearch } from "./HeroSearch";
 import { ScriptShowcase } from "./ScriptShowcase";
+import { SwarmPulse } from "./SwarmPulse";
 import styles from "./audit.module.css";
 
 const path = "/great-ai-audit";
 const directory = "/investigations/rechecks";
 const title = "The Great AI Audit of Science";
-const seoTitle = "The Great AI Audit of Science · Search 17,546 Papers";
-const description =
-  "Search the Great AI Audit list of 17,546 flagged papers across 11 audits by title, author or DOI, plus 25 independent PubBug source-file rechecks.";
-
-export const metadata = buildMetadata({
-  title: seoTitle,
-  description,
-  path,
-  ogImage: "/api/og/great-ai-audit",
-});
-
 const format = (count: number) => count.toLocaleString("en");
+
+function buildPageSeo(data: ReturnType<typeof buildGreatAiAuditData>) {
+  const { summary } = data;
+  return {
+    seoTitle:
+      title + " · Search " + format(summary.totalPapers) + " Papers",
+    description:
+      "Search the Great AI Audit list of " +
+      format(summary.totalPapers) +
+      " flagged papers across " +
+      summary.totalSources +
+      " audits by title, author, journal or DOI, plus " +
+      summary.recheckedCount +
+      " PubBug source-file rechecks and live Swarm status.",
+  };
+}
+
+export function generateMetadata() {
+  const { seoTitle, description } = buildPageSeo(buildGreatAiAuditData());
+  return buildMetadata({
+    title: seoTitle,
+    description,
+    path,
+    ogImage: "/api/og/great-ai-audit",
+  });
+}
 
 function outcomeToneClass(kind: RecheckDossier["outcomeKind"]): string {
   switch (kind) {
@@ -53,7 +69,7 @@ function outcomeToneClass(kind: RecheckDossier["outcomeKind"]): string {
 const readingRules = [
   {
     heading: "A listing is a lead",
-    body: "Every entry links to a published external report. A flag marks a pattern to check against the source file, never proof of error or misconduct.",
+    body: "Every entry links to a published external report. A flag marks a pattern to check against the source file, never proof of error or intent.",
   },
   {
     heading: "Random draws have legitimate uses",
@@ -69,6 +85,61 @@ const readingRules = [
   },
 ];
 
+const timelineEvents = [
+  {
+    date: "Dec 10, 2026",
+    title: "Blacklight RNG screen & multi-project wave",
+    body: "Blacklight Science published 500 papers whose supplementary tables match standard pseudorandom number generators, alongside large-scale automated screens from Metascience Observatory, Promontory Labs, and Audit Science.",
+  },
+  {
+    date: "Dec 12–14, 2026",
+    title: "High-profile author response & manual remeasurement",
+    body: "After Blacklight and Metascience Observatory flagged a May 2026 Nature protein-cage study co-authored by David Baker, the lab publicly responded, released 67 remeasured micrographs, and started an internal review of prior papers.",
+    href: "/paper/10.1038/s41586-026-10464-0#external-reports",
+    linkLabel: "Inspect 10.1038/s41586-026-10464-0 dossier",
+  },
+  {
+    date: "Dec 21–31, 2026",
+    title: "Press debate & repository outages clarified",
+    body: "STAT News highlighted how unverified flags were fueling broad skepticism. Harvard Dataverse went offline Dec 22 for winter-break security precautions (returning read-only Dec 31) and Springer Nature reported a Dec 24 cyber incident; archive checks did not substantiate claims of mass record deletion.",
+  },
+  {
+    date: "Dec 28, 2026 – Jan 1, 2027",
+    title: "NIH referral stakes & verified source-file triage",
+    body: "NIH Director Jay Bhattacharya pointed to an avalanche of data-integrity leads for ORI referral, raising the stakes of separating raw flags from reproducible math. PubBug expanded its open-script ledger to 300 cases and launched its blind cross-model Swarm.",
+    href: "/swarm",
+    linkLabel: "View live Swarm queue",
+  },
+];
+
+const audienceGuides = [
+  {
+    role: "If your paper is listed",
+    title: "Inspect the source link & post a primary-file reply",
+    body: "Search your DOI or name above to see which external project listed the paper and what exact column, table, or panel it pointed to. Open the paper dossier to attach raw exports, analysis scripts, or journal correction notices.",
+    href: "#audit-query",
+    cta: "Look up a paper or author",
+  },
+  {
+    role: "Pre-check a draft privately",
+    title: "Screen manuscripts & workbooks in your browser",
+    body: "Run deterministic table, p-value, percentage, and RNG workbook checks locally before submission or during a lab self-audit. Files stay on your machine with zero upload to PubBug and zero write path into the public ledger.",
+    href: "/author-review",
+    cta: "Open browser-local manuscript check",
+    secondaryHref: "/tools/source-data-checker",
+    secondaryCta: "Check a workbook locally",
+  },
+  {
+    role: "Editors, reviewers & journalists",
+    title: "Separate automated leads from verified math",
+    body: "Before quoting totals or opening an inquiry, check whether a paper has multi-source overlap, a reproducible PubBug source-file check, or a logged correction on our outcomes page — and account for open-data journal bias.",
+    href: "/outcomes",
+    cta: "See corrections & replies",
+    secondaryHref: "/cases",
+    secondaryCta: "Browse 300 open-script cases",
+  },
+];
+
 function formatFunnelPct(count: number, total: number): string {
   const pct = (count / Math.max(1, total)) * 100;
   if (pct >= 10 || pct === 0) return Math.round(pct) + "%";
@@ -77,10 +148,59 @@ function formatFunnelPct(count: number, total: number): string {
 
 export default function GreatAiAudit() {
   const data = buildGreatAiAuditData();
+  const { description } = buildPageSeo(data);
   const indexSummary = getCentralIndexSummary();
-  const { summary, funnel, topics, sources, years, overlaps, rechecks } = data;
+  const { summary, ledger, funnel, topics, sources, journals, years, overlaps, rechecks } = data;
   const featured = rechecks.filter((item) => item.featured);
   const version = process.env.PUBBUG_SHA || "dev";
+  const topJournal = journals.top[0];
+
+  const headlineRealityCards = [
+    {
+      claim: "Headlines equate 17,546 flags with proven errors",
+      record:
+        "Every entry in this index is an external lead, not a journal verdict. Formal retractions and corrections remain a small fraction of total flags, and rechecks range from exact RNG reproductions to copied rows that leave a plotted median unchanged.",
+      href: "#three-outcomes",
+      linkLabel: "Compare three recheck outcomes",
+    },
+    {
+      claim: "Open-access journals appear most often in viral lists",
+      record:
+        (topJournal
+          ? topJournal.name +
+            " alone accounts for " +
+            format(topJournal.papers) +
+            " listings (" +
+            topJournal.sharePct.toFixed(1) +
+            "%), and the top 10 journals make up " +
+            journals.topTenSharePct.toFixed(1) +
+            "% of the index. "
+          : "") +
+        "Automated tools scan journals that require downloadable XML and figure spreadsheets; paywalled papers without public workbooks are rarely screened.",
+      href: "#audit-landscape",
+      linkLabel: "Inspect the journal breakdown",
+    },
+    {
+      claim: "Repository outages sparked record-deletion rumors",
+      record:
+        "Harvard Dataverse went offline Dec 22 for winter-break cybersecurity hardening and returned read-only Dec 31; Springer Nature reported a Dec 24 cyber incident. External archive checks did not substantiate claims of mass record scrubbing.",
+      href: "#for-authors",
+      linkLabel: "How to verify a paper's status",
+    },
+    {
+      claim: "Scripts flag thousands faster than humans can verify",
+      record:
+        "That verification bottleneck is why automated dumps overwhelm editors and authors. PubBug pairs " +
+        format(summary.recheckedCount) +
+        " direct source-file rechecks and " +
+        format(ledger.totalCases) +
+        " open-script ledger cases with a blind cross-model Swarm triaging the " +
+        format(indexSummary.totals.unrecheckedMultiSourcePapers) +
+        " un-rechecked multi-source leads.",
+      href: "/swarm",
+      linkLabel: "Explore the Swarm Backbone",
+    },
+  ];
 
   const auditorCards = [
     {
@@ -179,6 +299,7 @@ export default function GreatAiAudit() {
             path,
             imageUrl: "/api/og/great-ai-audit",
             datePublished: summary.asOf,
+            dateModified: summary.briefUpdated,
             section: "Investigations",
           }),
           datasetJsonLd({
@@ -208,22 +329,27 @@ export default function GreatAiAudit() {
       <header className={styles.hero}>
         <div className={styles.eyebrow}>
           <a href="/investigations">Investigations</a>
-          <span className={styles.eyebrowDate}>Snapshot {summary.asOf}</span>
+          <span className={styles.eyebrowDate}>
+            Index snapshot {summary.asOf} · Brief updated {summary.briefUpdated}
+          </span>
         </div>
 
         <div className={styles.heroGrid}>
           <div className={styles.heroIntro}>
             <h1 className={styles.heroTitle}>{title}</h1>
             <p className={styles.heroLead}>
-              In December 2026, {summary.totalSources} independent projects used
-              AI tools and statistical screens to flag{" "}
-              {format(summary.totalPapers)} published papers. PubBug links those
-              reports by DOI and rechecks the original spreadsheets, tables, and
-              formulas.
+              Since December 2026, {summary.totalSources} independent projects
+              used AI tools and statistical screens to flag{" "}
+              {format(summary.totalPapers)} published papers — sparking media
+              debate, author remeasurements, and NIH scrutiny. PubBug links
+              those reports by DOI and verifies the original spreadsheets,
+              tables, and formulas.
             </p>
             <p className={styles.heroScope}>
-              A listing is a lead, never a verdict. Only linked PubBug rechecks
-              are verified against source files.
+              A listing is a lead, never a verdict. Counts reflect open-data
+              scan visibility rather than field-wide error rates; only linked
+              PubBug rechecks and open-script cases are verified against primary
+              files.
             </p>
           </div>
 
@@ -293,6 +419,7 @@ export default function GreatAiAudit() {
         </div>
 
         <nav className={styles.jumpNav} aria-label="On this page">
+          <a href="#what-is-happening">Where it stands</a>
           <a href="#three-outcomes">Three outcomes</a>
           <a href="#visual-proof">Visual proof</a>
           <a href="#recheck-ledger">All {summary.recheckedCount} rechecks</a>
@@ -300,10 +427,65 @@ export default function GreatAiAudit() {
           <a href="#audit-landscape">
             Explore {format(summary.totalPapers)} papers
           </a>
+          <a href="#for-authors">Authors &amp; press</a>
           <a href="#for-auditors">For AI auditors</a>
           <a href="#reproduce">Scripts and tools</a>
         </nav>
       </header>
+
+      <section id="what-is-happening" className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h2>Where the audit stands: headlines vs. primary record</h2>
+          <p className={styles.sectionLead}>
+            Coverage in STAT, BMJ, The Scientist, and social media has moved
+            fast since December 10, 2026. Here is the dated timeline alongside
+            what the underlying files and institutional statements actually
+            show as of {summary.briefUpdated}.
+          </p>
+        </div>
+
+        <div className={styles.briefGrid}>
+          <div className={styles.timelineCard}>
+            <h3 className={styles.subHeading}>Key milestones</h3>
+            <ol className={styles.timelineList}>
+              {timelineEvents.map((event) => (
+                <li key={event.date} className={styles.timelineItem}>
+                  <span className={styles.timelineDate}>{event.date}</span>
+                  <div className={styles.timelineBody}>
+                    <strong>{event.title}</strong>
+                    <p>{event.body}</p>
+                    {event.href && event.linkLabel && (
+                      <a className={styles.cardLink} href={event.href}>
+                        {event.linkLabel}
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className={styles.claimsGrid}>
+            {headlineRealityCards.map((item) => (
+              <article key={item.claim} className={styles.claimCard}>
+                <span className={styles.claimKicker}>What the record shows</span>
+                <h3 className={styles.claimTitle}>{item.claim}</h3>
+                <p className={styles.claimText}>{item.record}</p>
+                <a className={styles.cardLink} href={item.href}>
+                  {item.linkLabel}
+                </a>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <SwarmPulse
+          unrecheckedConsensus={indexSummary.totals.unrecheckedMultiSourcePapers}
+          ledgerCases={ledger.totalCases}
+          correctedCases={ledger.correctedCases}
+          retractedCases={ledger.retractedCases}
+        />
+      </section>
 
       <section id="three-outcomes" className={styles.section}>
         <div className={styles.sectionHead}>
@@ -478,6 +660,7 @@ export default function GreatAiAudit() {
         <AuditLandscape
           topics={topics}
           sources={sources}
+          journals={journals}
           years={years}
           overlaps={overlaps}
           totalPapers={summary.totalPapers}
@@ -491,12 +674,37 @@ export default function GreatAiAudit() {
         />
       </section>
 
-      <section id="how-to-read" className={styles.section}>
+      <section id="for-authors" className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2>Reading an audit flag</h2>
+          <h2>For authors, editors, and journalists</h2>
+          <p className={styles.sectionLead}>
+            Whether you are checking your own paper, pre-screening a draft
+            before submission, or reporting on the audit, start from the
+            primary file and keep private drafts local.
+          </p>
         </div>
 
-        <div className={styles.rulesGrid}>
+        <div className={styles.audienceGrid}>
+          {audienceGuides.map((guide) => (
+            <article key={guide.role} className={styles.audienceCard}>
+              <span className={styles.ledgerDomain}>{guide.role}</span>
+              <h3 className={styles.audienceTitle}>{guide.title}</h3>
+              <p className={styles.audienceBody}>{guide.body}</p>
+              <div className={styles.cardLinks}>
+                <a className={styles.cardLink} href={guide.href}>
+                  {guide.cta}
+                </a>
+                {guide.secondaryHref && guide.secondaryCta && (
+                  <a className={styles.cardLink} href={guide.secondaryHref}>
+                    {guide.secondaryCta}
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div id="how-to-read" className={styles.rulesGrid}>
           {readingRules.map((rule) => (
             <div key={rule.heading} className={styles.ruleCard}>
               <h3>{rule.heading}</h3>

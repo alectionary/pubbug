@@ -918,6 +918,7 @@ export function RecheckLedger({ rechecks }: RecheckLedgerProps) {
 export type AuditLandscapeProps = {
   topics: TopicSummary[];
   sources: SourceSummary[];
+  journals: GreatAiAuditData["journals"];
   years: GreatAiAuditData["years"];
   overlaps: GreatAiAuditData["overlaps"];
   totalPapers: number;
@@ -930,12 +931,13 @@ export type AuditLandscapeProps = {
   pairwiseOverlaps?: PairwiseOverlapEntry[] | undefined;
 };
 
-const landscapeTabs = ["topics", "sources", "years", "overlaps"] as const;
+const landscapeTabs = ["topics", "sources", "journals", "years", "overlaps"] as const;
 type LandscapeTab = (typeof landscapeTabs)[number];
 
 export function AuditLandscape({
   topics,
   sources,
+  journals,
   years,
   overlaps,
   totalPapers,
@@ -952,6 +954,7 @@ export function AuditLandscape({
   const tabRefs = useRef<Record<LandscapeTab, HTMLButtonElement | null>>({
     topics: null,
     sources: null,
+    journals: null,
     years: null,
     overlaps: null,
   });
@@ -972,6 +975,7 @@ export function AuditLandscape({
 
   const maxTopic = Math.max(1, ...topics.map((topic) => topic.papers));
   const maxSource = Math.max(1, ...sources.map((source) => source.papers));
+  const maxJournal = Math.max(1, ...journals.top.map((journal) => journal.papers));
 
   const fourCount = fourSourceCount ?? overlaps.fourSourcePapers.length;
   const threeCount = threeSourceCount ?? 0;
@@ -1008,6 +1012,11 @@ export function AuditLandscape({
   }> = [
     { id: "topics", label: "Issue types", detail: String(topics.length) },
     { id: "sources", label: "Audit sources", detail: String(sources.length) },
+    {
+      id: "journals",
+      label: "By journal",
+      detail: "Top " + String(journals.top.length),
+    },
     { id: "years", label: "By year", detail: yearRangeLabel },
     {
       id: "overlaps",
@@ -1172,6 +1181,70 @@ export function AuditLandscape({
                         {source.links !== source.papers
                           ? formatNumber(source.links) + " report links"
                           : source.sharePct.toFixed(1) + "%"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.barTrack} aria-hidden="true">
+                    <div
+                      className={styles.barFill}
+                      style={{ width: widthPct.toFixed(1) + "%" }}
+                    />
+                  </div>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div
+        id="landscape-panel-journals"
+        role="tabpanel"
+        aria-labelledby="landscape-tab-journals"
+        hidden={activeTab !== "journals"}
+        className={styles.landscapePanel}
+      >
+        <div className={styles.journalCallout}>
+          <strong>Why open-data journals lead the list:</strong> The top{" "}
+          {journals.top.length} journals account for{" "}
+          <strong>{journals.topTenSharePct.toFixed(1)}%</strong> of all{" "}
+          {formatNumber(totalPapers)} indexed papers (out of{" "}
+          {formatNumber(journals.totalUnique)} unique journals). High counts
+          reflect <em>scan visibility</em>, not comparative error rates:
+          open-access journals that deposit XML and figure source spreadsheets
+          can be inspected automatically, whereas paywalled journals without
+          public workbooks rarely enter automated scans.
+        </div>
+        <ul className={styles.barList}>
+          {journals.top.map((journal) => {
+            const widthPct = clampPct((journal.papers / maxJournal) * 100, 2);
+            return (
+              <li key={journal.name} className={styles.barItem}>
+                <a
+                  className={styles.barRow}
+                  href={journal.href}
+                  aria-label={
+                    journal.name +
+                    ": " +
+                    formatNumber(journal.papers) +
+                    " papers (" +
+                    journal.sharePct.toFixed(1) +
+                    "%)"
+                  }
+                >
+                  <div className={styles.barHead}>
+                    <div className={styles.barTitleWrap}>
+                      <span className={styles.barTitle}>{journal.name}</span>
+                      <span className={styles.barBlurb}>
+                        {journal.openDataNote}
+                      </span>
+                    </div>
+                    <div className={styles.barMeta}>
+                      <strong className={styles.barCount}>
+                        {formatNumber(journal.papers)} papers
+                      </strong>
+                      <span className={styles.barShare}>
+                        {journal.sharePct.toFixed(1)}%
                       </span>
                     </div>
                   </div>

@@ -8,6 +8,8 @@ import type {
   AuditArtifact,
   ConsensusPaper,
   GreatAiAuditData,
+  JournalSummary,
+  LedgerOverview,
   RecheckDossier,
   RecheckOutcomeKind,
   ScreeningFunnel,
@@ -72,6 +74,31 @@ const TOPIC_BLURBS: Record<string, string> = {
   records: "Data deposits, metadata mismatches, and retracted references.",
   materials: "Misidentified cell lines or reagent target mismatches.",
   other: "Reports without a finer issue category in the source list.",
+};
+
+const JOURNAL_OPEN_DATA_NOTES: Record<string, string> = {
+  "Nature Communications":
+    "Open-access journal with mandatory source-data spreadsheets for figures, making it highly parseable by automated scanners.",
+  "PLOS ONE":
+    "High-volume open-access journal with full XML and public supporting datasets indexed in PubMed Central.",
+  "Scientific Reports":
+    "High-volume open-access journal with downloadable XML and supplementary tables in PMC.",
+  eLife:
+    "Open-access life-sciences journal requiring source-data files linked directly to figure panels.",
+  Nature:
+    "Requires source-data workbooks for many experimental figures, exposing numerical supplements to automated screens.",
+  Oncotarget:
+    "Open-access cancer journal heavily represented in historical image-overlap and figure-reuse datasets.",
+  "Cell Death & Disease":
+    "Open-access Springer Nature journal with public PMC full text and figure panels.",
+  "Communications Biology":
+    "Open-access Nature Portfolio journal depositing figure source workbooks alongside PMC XML.",
+  "PLOS Biology":
+    "Open-access journal requiring underlying numerical data for figures and tables.",
+  "Frontiers in Oncology":
+    "Open-access journal with public PMC full text and supplementary workbooks.",
+  "Science Advances":
+    "Open-access AAAS journal with public PMC full text and downloadable supplementary spreadsheets.",
 };
 
 const SOURCE_FOCUS: Record<string, string> = {
@@ -702,6 +729,8 @@ function computeGreatAiAuditData(): GreatAiAuditData {
   let ledgerOverlapCount = 0;
 
   const sourceStats = new Map<string, { papers: number; links: number }>();
+  const journalCounts = new Map<string, number>();
+  let withJournalCount = 0;
   const pairCounts = new Map<string, number>();
   const yearCounts = new Map<number, number>();
   let earlierCount = 0;
@@ -767,6 +796,14 @@ function computeGreatAiAuditData(): GreatAiAuditData {
       sourceStats.set(item.source, bucket);
     }
 
+    if (paper.journal) {
+      withJournalCount += 1;
+      journalCounts.set(
+        paper.journal,
+        (journalCounts.get(paper.journal) ?? 0) + 1,
+      );
+    }
+
     if (!paper.year || paper.year <= 0) {
       unknownCount += 1;
     } else if (paper.year < 2010) {
@@ -805,6 +842,35 @@ function computeGreatAiAuditData(): GreatAiAuditData {
       href: "/investigations/rechecks?source=" + encodeURIComponent(name),
     }))
     .toSorted((a, b) => b.papers - a.papers || a.name.localeCompare(b.name));
+
+  const topJournals: JournalSummary[] = [...journalCounts.entries()]
+    .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 10)
+    .map(([name, papers]) => ({
+      name,
+      papers,
+      sharePct: roundShare(papers, totalPapers),
+      openDataNote:
+        JOURNAL_OPEN_DATA_NOTES[name] ??
+        "Open full text or deposited supplementary files indexed by automated screens.",
+      href: "/investigations/rechecks?journal=" + encodeURIComponent(name),
+    }));
+
+  const topTenJournalPapers = topJournals.reduce(
+    (sum, entry) => sum + entry.papers,
+    0,
+  );
+  const topTenSharePct = roundShare(topTenJournalPapers, totalPapers);
+
+  const ledger: LedgerOverview = {
+    totalCases: STATIC_CASES.length,
+    openScriptCases: STATIC_CASES.filter(
+      (c) => Boolean(c.proofStandard?.openScript?.present),
+    ).length,
+    correctedCases: STATIC_CASES.filter((c) => c.status === "corrected").length,
+    retractedCases: STATIC_CASES.filter((c) => c.status === "retracted").length,
+    overlapWithDirectory: ledgerOverlapCount,
+  };
 
   const recent: YearBucket[] = [];
   let peakYear = 2010;
@@ -972,11 +1038,19 @@ function computeGreatAiAuditData(): GreatAiAuditData {
       fourSourceCount,
       ledgerOverlapCount,
       asOf: "2026-12-27",
+      briefUpdated: "2027-01-01",
       snapshotUrl,
     },
+    ledger,
     funnel,
     topics,
     sources,
+    journals: {
+      top: topJournals,
+      totalUnique: journalCounts.size,
+      topTenSharePct,
+      withJournalCount,
+    },
     years: {
       recent,
       earlierCount,

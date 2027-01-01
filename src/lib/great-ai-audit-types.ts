@@ -42,6 +42,22 @@ export type SourceSummary = {
   href: string;
 };
 
+export type JournalSummary = {
+  name: string;
+  papers: number;
+  sharePct: number;
+  openDataNote: string;
+  href: string;
+};
+
+export type LedgerOverview = {
+  totalCases: number;
+  openScriptCases: number;
+  correctedCases: number;
+  retractedCases: number;
+  overlapWithDirectory: number;
+};
+
 export type YearBucket = {
   year: number;
   papers: number;
@@ -122,11 +138,19 @@ export type GreatAiAuditData = {
     fourSourceCount: number;
     ledgerOverlapCount: number;
     asOf: string;
+    briefUpdated: string;
     snapshotUrl: string;
   };
+  ledger: LedgerOverview;
   funnel: ScreeningFunnel;
   topics: TopicSummary[];
   sources: SourceSummary[];
+  journals: {
+    top: JournalSummary[];
+    totalUnique: number;
+    topTenSharePct: number;
+    withJournalCount: number;
+  };
   years: {
     recent: YearBucket[];
     earlierCount: number;

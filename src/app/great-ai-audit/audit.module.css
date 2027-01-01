@@ -2283,7 +2283,204 @@
   margin-bottom: 8px;
 }
 
+.briefGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.24fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.timelineCard {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: grid;
+  gap: 14px;
+}
+
+.timelineList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.timelineItem {
+  display: grid;
+  gap: 5px;
+  padding-left: 14px;
+  border-left: 2px solid var(--control);
+}
+
+.timelineDate {
+  font: 600 12px/1.3 var(--mono);
+  color: var(--green-dark);
+}
+
+.timelineBody {
+  display: grid;
+  gap: 4px;
+}
+
+.timelineBody strong {
+  font: 600 15px/1.32 var(--sans);
+  color: var(--ink);
+}
+
+.timelineBody p {
+  margin: 0;
+  font: 400 13.8px/1.52 var(--sans);
+  color: var(--dim);
+}
+
+.claimsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.page article.claimCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+  min-width: 0;
+}
+
+.claimKicker {
+  font: 600 11.5px/1.25 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.claimTitle {
+  margin: 0;
+  font: 600 16px/1.3 var(--sans);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.claimText {
+  margin: 0 0 auto;
+  font: 400 13.8px/1.52 var(--sans);
+  color: var(--dim);
+}
+
+.pulseBar {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--green) 32%, var(--line));
+  background: color-mix(in srgb, var(--wash) 34%, var(--surface));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.pulseMain {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.pulseKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--green-dark);
+}
+
+.pulseDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.pulseText {
+  margin: 0;
+  font: 420 14px/1.52 var(--sans);
+  color: var(--dim);
+}
+
+.pulseText strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pulseActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.journalCallout {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font: 420 14px/1.54 var(--sans);
+  color: var(--dim);
+}
+
+.journalCallout strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.audienceGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.page article.audienceCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.audienceTitle {
+  margin: 0;
+  font: 600 17px/1.3 var(--sans);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.audienceBody {
+  margin: 0 0 auto;
+  font: 400 14px/1.54 var(--sans);
+  color: var(--dim);
+}
+
 @media (max-width: 960px) {
+  .briefGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .audienceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .heroGrid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -2314,6 +2511,8 @@
   .ledgerGrid,
   .seedGrid,
   .rulesGrid,
+  .claimsGrid,
+  .audienceGrid,
   .artifactGrid,
   .pairList,
   .auditorGrid {

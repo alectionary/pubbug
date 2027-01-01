@@ -27,7 +27,13 @@ test("summary and 25 independent rechecks match live dataset with unique DOIs", 
   assert.ok(data.summary.totalSources > 0);
   assert.ok(data.summary.ledgerOverlapCount >= 0);
   assert.equal(data.summary.asOf, "2026-12-27");
+  assert.equal(data.summary.briefUpdated, "2027-01-01");
   assert.match(data.summary.snapshotUrl, /^https:\/\/github\.com\//);
+  assert.ok(data.ledger.totalCases >= 300);
+  assert.ok(data.ledger.openScriptCases >= 300);
+  assert.ok(data.ledger.correctedCases >= 1);
+  assert.ok(data.ledger.retractedCases >= 1);
+  assert.equal(data.ledger.overlapWithDirectory, data.summary.ledgerOverlapCount);
 
   for (const dossier of data.rechecks) {
     assert.ok(dossier.id.length > 0);
@@ -155,4 +161,30 @@ test("years span 2010–2026 with peak matching max bucket and seed controls/art
 
   assert.equal(artifacts.length, 9);
   assert.strictEqual(buildGreatAiAuditData(), data);
+});
+
+test("top journals aggregate canonical names, capture open-data share, and match directory filter", () => {
+  const { searchReports } = require("@/lib/report-search");
+  const { journals, summary } = buildGreatAiAuditData();
+  assert.equal(journals.top.length, 10);
+  assert.ok(journals.totalUnique > 100);
+  assert.ok(journals.withJournalCount > 0 && journals.withJournalCount <= summary.totalPapers);
+  assert.ok(journals.topTenSharePct > 20 && journals.topTenSharePct < 100);
+  assert.equal(journals.top[0].name, "Nature Communications");
+  assert.ok(journals.top[0].papers > 2000);
+
+  for (let i = 0; i < journals.top.length; i += 1) {
+    const entry = journals.top[i];
+    assert.ok(entry.papers > 0, entry.name);
+    assert.ok(entry.openDataNote.length > 0, entry.name);
+    assert.equal(
+      entry.href,
+      "/investigations/rechecks?journal=" + encodeURIComponent(entry.name),
+    );
+    if (i > 0) {
+      assert.ok(journals.top[i - 1].papers >= entry.papers);
+    }
+    const found = searchReports({ journal: entry.name, limit: "5" });
+    assert.ok(found.total >= entry.papers, entry.name);
+  }
 });
