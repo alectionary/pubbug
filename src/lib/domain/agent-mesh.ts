@@ -246,10 +246,10 @@ function cleanClaimSegment(value: string): string {
 }
 
 const SUBORDINATE_LOCATOR_PREFIX =
-  /^(?:row|rows|col|cols|column|columns|cell|cells|panel|panels|line|lines|entry|entries|section|sec|part|sheet|tab|page|pages|p|pp|note|notes|footnote|footnotes|baseline|total|totals|summary|subgroup|subgroups|arm|arms|cohort|cohorts|group|groups|outcome|outcomes|model|models|header|headers|footer|legend|caption|axis|bar|bars|curve|curves|lane|lanes|band|bands|blot|blots)(?:-|$)/;
+  /^(?:row|rows|col|cols|column|columns|cell|cells|panel|panels|line|lines|entry|entries|section|sec|part|sheet|page|pages|p|pp|note|notes|footnote|footnotes|baseline|total|totals|summary|subgroup|subgroups|arm|arms|cohort|cohorts|group|groups|outcome|outcomes|model|models|header|headers|footer|legend|caption|axis|bar|bars|curve|curves|lane|lanes|band|bands|blot|blots)(?:-|$)/;
 
 const SECOND_ARTIFACT_RE =
-  /(?:^|-)(?:supplement-)?(?:table|figure|equation|box|appendix)-s?\d+[a-z]?(?:-|$)/;
+  /(?:^|-)(?:supplement-|supp-)?(?:table|tables|tab|tabs|figure|figures|fig|figs|equation|equations|eq|eqs|eqn|eqns|box|boxes|appendix|appendices|app|supplement|supplementary)-(?:s?\d+[a-z]?|[a-z]|(?:ix|iv|vi{0,3}|i{2,3}|x{1,2}(?:ix|iv|vi{0,3}|i{1,3})?))(?:-|$)/;
 
 const DOTTED_SUBNUMBER_RE =
   /\b(?:table|tab\.?|figure|fig\.?|equation|eq\.?|box|appendix)\s*s?\d+\.\d+/i;

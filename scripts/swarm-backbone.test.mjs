@@ -907,6 +907,18 @@ test("swarm security hardening: legacy REST/MCP cannot hijack swarm leases, acco
     false,
     "Table 1 must not falsely match multi-artifact Table 1 and Table 2",
   );
+  for (const multiArtifactLoc of [
+    "Table 1, row 3 and Fig 2",
+    "Table 1, row 3 and Eq. 2",
+    "Table 1, row 3 and Appendix A",
+    "Table 1, row 3 and Table II",
+  ]) {
+    assert.equal(
+      sameClaimTarget({ location: "Table 1" }, { location: multiArtifactLoc }),
+      false,
+      `Table 1 must not falsely match multi-artifact location: ${multiArtifactLoc}`,
+    );
+  }
 
   assert.equal(unauthSpoofBody.quorum_eligible, false);
   assert.ok(unauthSpoofBody.quorum_note.includes("/api/agent/register"));
