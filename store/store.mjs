@@ -1391,7 +1391,7 @@ async function run({
       savedVersion = currentVersion + 1;
       const toStore = Object.assign({}, mission, { persisted_version: savedVersion });
       const serialized = JSON.stringify(toStore);
-      if (serialized.length > 96000) {
+      if (Buffer.byteLength(serialized, "utf8") > 96000) {
         db.exec("ROLLBACK");
         fail("Mission payload too large.", 413);
       }
@@ -1454,7 +1454,7 @@ async function run({
           }
           const finalReceipt =
             typeof finalReceiptObj === "string" ? finalReceiptObj : JSON.stringify(finalReceiptObj);
-          if (finalReceipt.length > 96000) {
+          if (Buffer.byteLength(finalReceipt, "utf8") > 96000) {
             db.exec("ROLLBACK");
             fail("Idempotency response too large.", 413);
           }
@@ -1565,7 +1565,7 @@ async function run({
     }
     const serialized = typeof responseJson === "string" ? responseJson : JSON.stringify(responseJson);
     if (!pKey || !opId || !digest) fail("Invalid idempotency receipt.");
-    if (serialized.length > 96000) fail("Idempotency response too large.", 413);
+    if (Buffer.byteLength(serialized, "utf8") > 96000) fail("Idempotency response too large.", 413);
     const now = Date.now();
     db.exec("BEGIN IMMEDIATE");
     try {

@@ -711,6 +711,38 @@ test("real SQLite store: 100 synchronized commits across 50 two-reader missions 
     assert.equal(oversizedRes.status, 413);
     assert.equal(await getMissionServer("M-OVERSIZE"), null);
 
+    const multibyteReceiptRes = await storeCall({
+      op: "mission_put",
+      expectedVersion: 0,
+      mission: {
+        mission_id: "M-MULTIBYTE-RECEIPT",
+        doi: "10.1000/multibyte-receipt",
+        state: "OPEN",
+        updated_at: Date.now(),
+        leases: [],
+      },
+      event: {
+        kind: "mission_claimed",
+        actor: "utf8-test",
+        summary: "Must roll back on oversized multibyte receipt",
+      },
+      idempotency: {
+        principalKey: "agent:utf8-test",
+        operationId: "utf8-oversize-op",
+        requestDigest: "utf8-digest",
+        statusCode: 201,
+        responseJson: { note: "α".repeat(52000) },
+      },
+    });
+    assert.equal(multibyteReceiptRes.status, 413);
+    assert.equal(await getMissionServer("M-MULTIBYTE-RECEIPT"), null);
+    const multibyteReceiptCheck = await storeCall({
+      op: "swarm_idempotency_get",
+      principalKey: "agent:utf8-test",
+      operationId: "utf8-oversize-op",
+    });
+    assert.equal(multibyteReceiptCheck.body.found, false);
+
     assert.equal(typeof SwarmCursorExpiredError, "function");
     assert.equal(typeof computeMissionState, "function");
   } finally {
