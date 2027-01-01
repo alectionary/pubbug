@@ -18,6 +18,8 @@ import {
   renewMissionLease,
   reviseBlockedLeaseToClean,
   seedMissionsFromCases,
+  SWARM_SCHEMA,
+  SWARM_SCOPE_NOTE,
   verifyLeaseAuthorization,
   type AgentCapability,
   type AgentPassport,
@@ -62,7 +64,8 @@ export type TransactionalIdempotency = {
   operationId: string;
   requestDigest: string;
   statusCode?: number | undefined;
-  fallbackResponse?: Record<string, unknown> | undefined;
+  responseJson?: Record<string, unknown> | undefined;
+  committed?: boolean | undefined;
 };
 
 export class IdempotencyReplaySignal extends Error {
@@ -240,8 +243,8 @@ export async function persistMissionVersioned(
         operationId: txIdempotency.operationId,
         requestDigest: txIdempotency.requestDigest,
         statusCode: txIdempotency.statusCode ?? 200,
-        ...(txIdempotency.fallbackResponse
-          ? { fallbackResponse: txIdempotency.fallbackResponse }
+        ...(txIdempotency.responseJson !== undefined
+          ? { responseJson: txIdempotency.responseJson }
           : {}),
       };
     }
@@ -260,6 +263,7 @@ export async function persistMissionVersioned(
       mission?: VerificationMission;
       persistedVersion?: number;
       eventId?: number | null;
+      idempotencyCommitted?: boolean;
       replayed?: boolean;
       statusCode?: number;
       response?: unknown;
@@ -324,6 +328,9 @@ export async function persistMissionVersioned(
       ...body.mission,
       persisted_version: savedVersion,
     };
+    if (txIdempotency && body.idempotencyCommitted) {
+      txIdempotency.committed = true;
+    }
     invalidateStoredMissionsCache();
     setBoundedLru(
       missionsState.memoryMissions,
@@ -711,12 +718,19 @@ export async function renewMissionLeaseServer(
           summary: `Renewed blind lease on ${mission.doi} until ${new Date(lease.expires_at).toISOString()}.`,
           payload: { expires_at: new Date(lease.expires_at).toISOString() },
         };
+    const previewMission: VerificationMission = {
+      ...mission,
+      persisted_version: expectedVersion + 1,
+    };
+    const previewView = buildBlindedMissionView(previewMission, {
+      viewerLeaseId: lease.lease_id,
+    });
     const renewTxIdem: TransactionalIdempotency | undefined = txIdempotency
       ? {
           ...txIdempotency,
           statusCode: 200,
-          fallbackResponse: {
-            schema: "pubbug.swarm.v1",
+          responseJson: {
+            schema: SWARM_SCHEMA,
             lease: {
               lease_id: lease.lease_id,
               lease_epoch: lease.lease_epoch ?? 1,
@@ -725,6 +739,7 @@ export async function renewMissionLeaseServer(
               unblinded: lease.unblinded,
               expires_at: new Date(lease.expires_at).toISOString(),
             },
+            mission: previewView,
           },
         }
       : undefined;
@@ -739,6 +754,9 @@ export async function renewMissionLeaseServer(
           : undefined,
         renewTxIdem,
       );
+      if (txIdempotency && renewTxIdem?.committed) {
+        txIdempotency.committed = true;
+      }
       return {
         mission: buildBlindedMissionView(saved.mission, { viewerLeaseId: lease.lease_id }),
         lease,
@@ -812,12 +830,33 @@ export async function commitMissionServer(
             ...(otherBlind ? { verdict_withheld: true } : { verdict: input.verdict }),
           },
         };
+    const comm = await community().catch(() => null);
+    const record = buildPaperRecord({
+      queryId: mission.doi,
+      cases: unifiedCases(comm),
+      comm,
+    });
+    const priorPoints = (record?.points_of_interest.items || []).map((p) => ({
+      case_id: p.case_id,
+      look_at: p.look_at,
+      point: p.point,
+      page: p.page,
+    }));
+    const previewCommitView = buildBlindedMissionView(
+      { ...mission, persisted_version: expectedVersion + 1 },
+      {
+        viewerLeaseId: lease.lease_id,
+        priorPointsOfInterest: priorPoints,
+        externalAuditLinks,
+      },
+    );
     const commitTxIdem: TransactionalIdempotency | undefined = txIdempotency
       ? {
           ...txIdempotency,
           statusCode: 200,
-          fallbackResponse: {
-            schema: "pubbug.swarm.v1",
+          responseJson: {
+            schema: SWARM_SCHEMA,
+            scope_note: SWARM_SCOPE_NOTE,
             unblinded: true,
             lease: {
               lease_id: lease.lease_id,
@@ -826,6 +865,7 @@ export async function commitMissionServer(
               commit_hash: lease.commit?.commit_hash || null,
               claim_key: lease.commit?.claim_key || null,
             },
+            mission: previewCommitView,
           },
         }
       : undefined;
@@ -840,18 +880,9 @@ export async function commitMissionServer(
           : undefined,
         commitTxIdem,
       );
-      const comm = await community().catch(() => null);
-      const record = buildPaperRecord({
-        queryId: saved.mission.doi,
-        cases: unifiedCases(comm),
-        comm,
-      });
-      const priorPoints = (record?.points_of_interest.items || []).map((p) => ({
-        case_id: p.case_id,
-        look_at: p.look_at,
-        point: p.point,
-        page: p.page,
-      }));
+      if (txIdempotency && commitTxIdem?.committed) {
+        txIdempotency.committed = true;
+      }
       return {
         mission: buildBlindedMissionView(saved.mission, {
           viewerLeaseId: lease.lease_id,
@@ -1026,17 +1057,22 @@ export async function submitMissionReadingServer(
               summary: `Preflight gate blocked likely false positive from ${actor} (${leaseAfterRevise.principal.model_family}) on ${working.doi}.`,
               payload: { blockers: preflightReport.blockers.length },
             };
+        const blockedView = buildBlindedMissionView(
+          { ...working, persisted_version: expectedVersion + 1 },
+          { viewerLeaseId: input.lease_id },
+        );
         const blockedTxIdem: TransactionalIdempotency | undefined = txIdempotency
           ? {
               ...txIdempotency,
               statusCode: 422,
-              fallbackResponse: {
-                schema: "pubbug.swarm.v1",
+              responseJson: {
+                schema: SWARM_SCHEMA,
+                scope_note: SWARM_SCOPE_NOTE,
                 finalized: false,
                 blocked: true,
                 preflight: preflightReport,
-                mission_id: working.mission_id,
-                lease_id: input.lease_id,
+                eventId: null,
+                mission: blockedView,
               },
             }
           : undefined;
@@ -1054,6 +1090,9 @@ export async function submitMissionReadingServer(
               : undefined,
             blockedTxIdem,
           );
+          if (txIdempotency && blockedTxIdem?.committed) {
+            txIdempotency.committed = true;
+          }
           return {
             finalized: false,
             blocked: true,
@@ -1110,18 +1149,58 @@ export async function submitMissionReadingServer(
             represented_families: finalized.quorum.represented_families,
           },
         };
+    const commit = finalized.lease.commit;
+    if (!commit) return null;
+    const studioUrl = encodeStudioImport({
+      doi: finalized.mission.doi,
+      title: finalized.mission.title,
+      text: commit.excerpt,
+      summary: `[${finalized.quorum.mission_state}] ${commit.rebuilt_numbers}`,
+      evidence: [
+        `Mission: ${finalized.mission.mission_id} | Lease: ${finalized.lease.lease_id}`,
+        `Model family: ${finalized.lease.principal.model_family} (${finalized.lease.principal.model})`,
+        `Commit SHA-256: ${commit.commit_hash}`,
+        `Location: ${commit.location}`,
+        `Methods pass: ${commit.methods_summary}`,
+        `Decisive artifact: ${commit.decisive_artifact}`,
+      ].join("\n"),
+      limitations: `Competing benign explanation tested: ${commit.benign_alternative}`,
+      verdict: commit.verdict === "discrepancy" ? "discrepancy" : "clean",
+      agent: `${finalized.lease.principal.client} (${finalized.lease.principal.model})`,
+      ...(finalized.lease.draft ? { draft: finalized.lease.draft } : {}),
+    });
+
+    const contributeUrl = finalized.lease.draft
+      ? encodeDraftHandoff(finalized.lease.draft)
+      : `https://pubbug.org/contribute?doi=${encodeURIComponent(finalized.mission.doi)}`;
+
+    const handoff = {
+      missionUrl: `https://pubbug.org/missions/${encodeURIComponent(finalized.mission.mission_id)}`,
+      studioUrl,
+      contributeUrl,
+      note: "Human-in-the-loop invariant: nothing is published automatically until a human reviews and approves.",
+    };
+
+    const previewFinalizedView = buildBlindedMissionView(
+      { ...finalized.mission, persisted_version: expectedVersion + 1 },
+      { viewerLeaseId: finalized.lease.lease_id },
+    );
+
     const finalizedTxIdem: TransactionalIdempotency | undefined = txIdempotency
       ? {
           ...txIdempotency,
           statusCode: 200,
-          fallbackResponse: {
-            schema: "pubbug.swarm.v1",
+          responseJson: {
+            schema: SWARM_SCHEMA,
+            scope_note: SWARM_SCOPE_NOTE,
             finalized: true,
             blocked: false,
             preflight: preflightReport,
             quorum: finalized.quorum,
-            mission_id: finalized.mission.mission_id,
-            lease_id: finalized.lease.lease_id,
+            eventId: null,
+            mission: previewFinalizedView,
+            handoff,
+            next_claim_endpoint: "POST https://pubbug.org/api/v1/swarm/claim",
           },
         }
       : undefined;
@@ -1141,6 +1220,9 @@ export async function submitMissionReadingServer(
           : undefined,
         finalizedTxIdem,
       );
+      if (txIdempotency && finalizedTxIdem?.committed) {
+        txIdempotency.committed = true;
+      }
     } catch (err) {
       if (
         err instanceof MissionTransitionError &&
@@ -1152,31 +1234,6 @@ export async function submitMissionReadingServer(
       throw err;
     }
 
-    const commit = finalized.lease.commit;
-    if (!commit) return null;
-    const studioUrl = encodeStudioImport({
-      doi: saved.mission.doi,
-      title: saved.mission.title,
-      text: commit.excerpt,
-      summary: `[${finalized.quorum.mission_state}] ${commit.rebuilt_numbers}`,
-      evidence: [
-        `Mission: ${saved.mission.mission_id} | Lease: ${finalized.lease.lease_id}`,
-        `Model family: ${finalized.lease.principal.model_family} (${finalized.lease.principal.model})`,
-        `Commit SHA-256: ${commit.commit_hash}`,
-        `Location: ${commit.location}`,
-        `Methods pass: ${commit.methods_summary}`,
-        `Decisive artifact: ${commit.decisive_artifact}`,
-      ].join("\n"),
-      limitations: `Competing benign explanation tested: ${commit.benign_alternative}`,
-      verdict: commit.verdict === "discrepancy" ? "discrepancy" : "clean",
-      agent: `${finalized.lease.principal.client} (${finalized.lease.principal.model})`,
-      ...(finalized.lease.draft ? { draft: finalized.lease.draft } : {}),
-    });
-
-    const contributeUrl = finalized.lease.draft
-      ? encodeDraftHandoff(finalized.lease.draft)
-      : `https://pubbug.org/contribute?doi=${encodeURIComponent(saved.mission.doi)}`;
-
     return {
       finalized: true,
       blocked: false,
@@ -1186,12 +1243,7 @@ export async function submitMissionReadingServer(
       mission: buildBlindedMissionView(saved.mission, {
         viewerLeaseId: finalized.lease.lease_id,
       }),
-      handoff: {
-        missionUrl: `https://pubbug.org/missions/${encodeURIComponent(saved.mission.mission_id)}`,
-        studioUrl,
-        contributeUrl,
-        note: "Human-in-the-loop invariant: nothing is published automatically until a human reviews and approves.",
-      },
+      handoff,
     };
   }
 
@@ -1231,12 +1283,13 @@ export async function abandonMissionServer(
       ? {
           ...txIdempotency,
           statusCode: 200,
-          fallbackResponse: {
-            schema: "pubbug.swarm.v1",
+          responseJson: {
+            schema: SWARM_SCHEMA,
             released: true,
             abandoned: true,
             lease_id: leaseId,
             mission_state: result.mission.state,
+            eventId: null,
           },
         }
       : undefined;
@@ -1254,6 +1307,9 @@ export async function abandonMissionServer(
           : undefined,
         abandonTxIdem,
       );
+      if (txIdempotency && abandonTxIdem?.committed) {
+        txIdempotency.committed = true;
+      }
       return {
         abandoned: true,
         lease_id: leaseId,

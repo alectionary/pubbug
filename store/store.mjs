@@ -1440,35 +1440,33 @@ async function run({
           sql("DELETE FROM swarm_events WHERE id <= ?").run(cutoff.id);
         }
       }
+      let idempotencyCommitted = false;
       if (idempotency && typeof idempotency === "object" && idempotency.principalKey && idempotency.operationId) {
         const idemPKey = String(idempotency.principalKey).trim().slice(0, 120);
         const idemOpId = String(idempotency.operationId).trim().slice(0, 120);
         const idemDigest = String(idempotency.requestDigest || "").trim().slice(0, 128);
         const idemCode = Math.max(100, Math.min(599, Number(idempotency.statusCode) || 200));
-        if (idemPKey && idemOpId && idemDigest) {
+        if (idemPKey && idemOpId && idemDigest && idempotency.responseJson !== undefined && idempotency.responseJson !== null) {
           const commitNow = Date.now();
-          const baseFallback =
-            idempotency.fallbackResponse && typeof idempotency.fallbackResponse === "object"
-              ? idempotency.fallbackResponse
-              : {
-                  schema: "pubbug.swarm.v1",
-                  mission_id: cleanId,
-                  mission_state: cleanState,
-                  persisted_version: savedVersion,
-                  event_id: savedEventId,
-                };
-          const fallbackReceipt = JSON.stringify(
-            Object.assign({ __committed_fallback: true }, baseFallback),
-          );
-          if (fallbackReceipt.length <= 96000) {
-            sql(
-              "INSERT INTO swarm_idempotency(principal_key,operation_id,request_digest,status_code,response_json,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(principal_key,operation_id) DO UPDATE SET status_code=excluded.status_code, response_json=excluded.response_json, created_at=excluded.created_at WHERE swarm_idempotency.response_json='__IN_FLIGHT__'",
-            ).run(idemPKey, idemOpId, idemDigest, idemCode, fallbackReceipt, commitNow);
+          let finalReceiptObj = idempotency.responseJson;
+          if (finalReceiptObj && typeof finalReceiptObj === "object" && !Array.isArray(finalReceiptObj) && "eventId" in finalReceiptObj) {
+            finalReceiptObj = Object.assign({}, finalReceiptObj, { eventId: savedEventId });
           }
+          const finalReceipt =
+            typeof finalReceiptObj === "string" ? finalReceiptObj : JSON.stringify(finalReceiptObj);
+          if (finalReceipt.length > 96000) {
+            db.exec("ROLLBACK");
+            fail("Idempotency response too large.", 413);
+          }
+          sql(
+            "INSERT INTO swarm_idempotency(principal_key,operation_id,request_digest,status_code,response_json,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(principal_key,operation_id) DO UPDATE SET status_code=excluded.status_code, response_json=excluded.response_json, created_at=excluded.created_at WHERE swarm_idempotency.response_json='__IN_FLIGHT__'",
+          ).run(idemPKey, idemOpId, idemDigest, idemCode, finalReceipt, commitNow);
+          sql("DELETE FROM swarm_idempotency WHERE created_at < ?").run(commitNow - 24 * 3600 * 1000);
+          idempotencyCommitted = true;
         }
       }
       db.exec("COMMIT");
-      return { mission: toStore, persistedVersion: savedVersion, eventId: savedEventId };
+      return { mission: toStore, persistedVersion: savedVersion, eventId: savedEventId, idempotencyCommitted };
     } catch (err) {
       try {
         db.exec("ROLLBACK");
@@ -1528,22 +1526,11 @@ async function run({
           db.exec("COMMIT");
           return { status: "acquired" };
         }
-        if (
-          existing.response_json.includes('"__committed_fallback":true') &&
-          now - (Number(existing.created_at) || 0) < 150
-        ) {
-          db.exec("ROLLBACK");
-          return { status: "in_flight" };
-        }
         db.exec("ROLLBACK");
-        const parsedReplay = JSON.parse(existing.response_json);
-        if (parsedReplay && typeof parsedReplay === "object" && "__committed_fallback" in parsedReplay) {
-          delete parsedReplay.__committed_fallback;
-        }
         return {
           status: "replayed",
           statusCode: Number(existing.status_code) || 200,
-          response: parsedReplay,
+          response: JSON.parse(existing.response_json),
         };
       }
       sql(
@@ -1590,10 +1577,7 @@ async function run({
           db.exec("ROLLBACK");
           fail("Idempotency key reused with a different request payload.", 409);
         }
-        if (
-          existing.response_json === "__IN_FLIGHT__" ||
-          existing.response_json.includes('"__committed_fallback":true')
-        ) {
+        if (existing.response_json === "__IN_FLIGHT__") {
           sql(
             "UPDATE swarm_idempotency SET status_code=?, response_json=?, created_at=? WHERE principal_key=? AND operation_id=?",
           ).run(code, serialized, now, pKey, opId);

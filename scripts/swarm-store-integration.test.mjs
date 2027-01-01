@@ -1061,7 +1061,7 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-  let failNextIdemPut = false;
+  let dropNextMissionPutResponse = false;
   const proxy = createServer((req, res) => {
     void (async () => {
       const chunks = [];
@@ -1071,12 +1071,6 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
       try {
         parsed = JSON.parse(rawBody);
       } catch {}
-      if (failNextIdemPut && parsed?.op === "swarm_idempotency_put") {
-        failNextIdemPut = false;
-        res.writeHead(503, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "Injected receipt upgrade 503" }));
-        return;
-      }
       const upstream = await fetch(storeUrl + (req.url || "/"), {
         method: req.method,
         headers: {
@@ -1086,6 +1080,12 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
         body: req.method === "POST" ? rawBody : undefined,
       });
       const text = await upstream.text();
+      if (dropNextMissionPutResponse && parsed?.op === "mission_put" && upstream.ok) {
+        dropNextMissionPutResponse = false;
+        res.writeHead(503, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "Injected post-commit transport 503" }));
+        return;
+      }
       res.writeHead(upstream.status, { "content-type": "application/json" });
       res.end(text);
     })().catch((err) => {
@@ -1131,7 +1131,10 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
       model: "claude-sonnet-4",
     });
 
-    failNextIdemPut = true;
+    const swarmCommitRoute = require("@/app/api/v1/swarm/commit/route");
+    const swarmSubmitRoute = require("@/app/api/v1/swarm/submit/route");
+
+    dropNextMissionPutResponse = true;
     const claimFault1 = await swarmClaimRoute.POST(
       new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
         method: "POST",
@@ -1159,6 +1162,99 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
     const claimFaultBody = await claimFaultReplay.json();
     assert.ok(claimFaultBody.lease?.lease_id);
     assert.ok(claimFaultBody.lease?.lease_token?.startsWith("pb_ls_"));
+    assert.equal(claimFaultBody.mission?.blinded, true);
+    assert.equal("__committed_fallback" in claimFaultBody, false);
+
+    dropNextMissionPutResponse = true;
+    const commitFault1 = await swarmCommitRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/commit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "commit-fault-key-1",
+        },
+        body: JSON.stringify({
+          mission_id: claimFaultBody.lease.mission_id,
+          lease_id: claimFaultBody.lease.lease_id,
+          lease_token: claimFaultBody.lease.lease_token,
+          methods_summary: "Checked Table 1 baseline totals directly from source.",
+          rebuilt_numbers: "Sums match printed values within rounding.",
+          benign_alternative: "One-decimal rounding explains displayed values.",
+          decisive_artifact: "Table 1 primary source.",
+          verdict: "clean",
+          location: "Table 1",
+          excerpt: "Printed baseline N = 100.",
+        }),
+      }),
+    );
+    assert.equal(commitFault1.status, 503);
+    const commitFaultReplay = await swarmCommitRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/commit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "commit-fault-key-1",
+        },
+        body: JSON.stringify({
+          mission_id: claimFaultBody.lease.mission_id,
+          lease_id: claimFaultBody.lease.lease_id,
+          lease_token: claimFaultBody.lease.lease_token,
+          methods_summary: "Checked Table 1 baseline totals directly from source.",
+          rebuilt_numbers: "Sums match printed values within rounding.",
+          benign_alternative: "One-decimal rounding explains displayed values.",
+          decisive_artifact: "Table 1 primary source.",
+          verdict: "clean",
+          location: "Table 1",
+          excerpt: "Printed baseline N = 100.",
+        }),
+      }),
+    );
+    assert.equal(commitFaultReplay.status, 200);
+    const commitFaultBody = await commitFaultReplay.json();
+    assert.equal(commitFaultBody.unblinded, true);
+    assert.equal(commitFaultBody.mission?.blinded, false);
+    assert.ok(Array.isArray(commitFaultBody.mission?.external_audit_leads?.items));
+
+    dropNextMissionPutResponse = true;
+    const submitFault1 = await swarmSubmitRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "submit-fault-key-1",
+        },
+        body: JSON.stringify({
+          mission_id: claimFaultBody.lease.mission_id,
+          lease_id: claimFaultBody.lease.lease_id,
+          lease_token: claimFaultBody.lease.lease_token,
+        }),
+      }),
+    );
+    assert.equal(submitFault1.status, 503);
+    const submitFaultReplay = await swarmSubmitRoute.POST(
+      new NextRequest("https://pubbug.org/api/v1/swarm/submit", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${worker.api_key}`,
+          "idempotency-key": "submit-fault-key-1",
+        },
+        body: JSON.stringify({
+          mission_id: claimFaultBody.lease.mission_id,
+          lease_id: claimFaultBody.lease.lease_id,
+          lease_token: claimFaultBody.lease.lease_token,
+        }),
+      }),
+    );
+    assert.equal(submitFaultReplay.status, 200);
+    const submitFaultBody = await submitFaultReplay.json();
+    assert.equal(submitFaultBody.finalized, true);
+    assert.ok(submitFaultBody.handoff?.studioUrl);
+    assert.ok(submitFaultBody.mission?.mission_id);
+    assert.ok(typeof submitFaultBody.eventId === "number");
 
     const claimRes = await swarmClaimRoute.POST(
       new NextRequest("https://pubbug.org/api/v1/swarm/claim", {
@@ -1173,7 +1269,7 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
     assert.equal(claimRes.status, 201);
     const claimed = await claimRes.json();
 
-    failNextIdemPut = true;
+    dropNextMissionPutResponse = true;
     const hb1 = await swarmHeartbeatRoute.POST(
       new NextRequest("https://pubbug.org/api/v1/swarm/heartbeat", {
         method: "POST",
@@ -1213,6 +1309,9 @@ test("real SQLite atomic idempotency prevents duplicate mutation when post-commi
       }),
     );
     assert.equal(hb2.status, 200);
+    const hb2Body = await hb2.json();
+    assert.ok(hb2Body.mission?.mission_id);
+    assert.ok(hb2Body.lease?.expires_at);
     const afterRetryMission = await getMissionServer(claimed.lease.mission_id);
     const afterRetryEvent = (await listSwarmEventsPageServer({ limit: 1 })).high_watermark;
     assert.equal(

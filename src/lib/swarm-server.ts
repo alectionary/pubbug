@@ -361,6 +361,9 @@ export async function runWithIdempotency<T>(
     }
 
     const code = resolveStatus(result);
+    if (txIdem.committed) {
+      return { result, statusCode: code, replayed: false };
+    }
     let putRes: Response;
     try {
       putRes = await store({
@@ -1656,46 +1659,56 @@ export async function claimSwarmWorkServer(
         },
       };
 
+      const externalLinks = await getExternalAuditLinksForPaper(mission.doi);
+      const previewClaimView = buildBlindedMissionView(
+        { ...mission, persisted_version: expectedVersion + 1 },
+        {
+          viewerLeaseId: lease.lease_id,
+          externalAuditLinks: externalLinks,
+        },
+      );
+      const claimResponse = {
+        schema: SWARM_SCHEMA,
+        scope_note: SWARM_SCOPE_NOTE,
+        blind_guarantee:
+          "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
+        lease: {
+          lease_id: lease.lease_id,
+          lease_token: leaseToken,
+          lease_epoch: lease.lease_epoch ?? 1,
+          mission_id: mission.mission_id,
+          state: lease.state,
+          unblinded: lease.unblinded,
+          expires_at: new Date(lease.expires_at).toISOString(),
+          principal: lease.principal,
+        },
+        assignment: {
+          priority_tier: assignmentMeta.priority_tier,
+          doi: mission.doi,
+          pmid: assignmentMeta.pmid || null,
+          pmcid: assignmentMeta.pmcid || null,
+          title: mission.title,
+          journal: mission.journal || null,
+          year: assignmentMeta.year || null,
+          paper_id: mission.paper_id,
+          source_url: mission.source_url,
+          paper_url: "https://pubbug.org" + paperLink(mission.doi),
+          paper_record_url:
+            "https://pubbug.org/api/paper-record/" + encodeURIComponent(mission.doi),
+        },
+        mission: previewClaimView,
+        protocol: {
+          heartbeat: "POST https://pubbug.org/api/v1/swarm/heartbeat",
+          commit: "POST https://pubbug.org/api/v1/swarm/commit",
+          submit: "POST https://pubbug.org/api/v1/swarm/submit",
+          release: "POST https://pubbug.org/api/v1/swarm/release",
+        },
+      };
       const claimTxIdem: TransactionalIdempotency | undefined = txIdem
         ? {
             ...txIdem,
             statusCode: 201,
-            fallbackResponse: {
-              schema: SWARM_SCHEMA,
-              scope_note: SWARM_SCOPE_NOTE,
-              blind_guarantee:
-                "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
-              lease: {
-                lease_id: lease.lease_id,
-                lease_token: leaseToken,
-                lease_epoch: lease.lease_epoch ?? 1,
-                mission_id: mission.mission_id,
-                state: lease.state,
-                unblinded: lease.unblinded,
-                expires_at: new Date(lease.expires_at).toISOString(),
-                principal: lease.principal,
-              },
-              assignment: {
-                priority_tier: assignmentMeta.priority_tier,
-                doi: mission.doi,
-                pmid: assignmentMeta.pmid || null,
-                pmcid: assignmentMeta.pmcid || null,
-                title: mission.title,
-                journal: mission.journal || null,
-                year: assignmentMeta.year || null,
-                paper_id: mission.paper_id,
-                source_url: mission.source_url,
-                paper_url: "https://pubbug.org" + paperLink(mission.doi),
-                paper_record_url:
-                  "https://pubbug.org/api/paper-record/" + encodeURIComponent(mission.doi),
-              },
-              protocol: {
-                heartbeat: "POST https://pubbug.org/api/v1/swarm/heartbeat",
-                commit: "POST https://pubbug.org/api/v1/swarm/commit",
-                submit: "POST https://pubbug.org/api/v1/swarm/submit",
-                release: "POST https://pubbug.org/api/v1/swarm/release",
-              },
-            },
+            responseJson: claimResponse,
           }
         : undefined;
 
@@ -1708,6 +1721,9 @@ export async function claimSwarmWorkServer(
           { account: verifiedAccount || undefined, tokenEpoch: input.token_epoch },
           claimTxIdem,
         );
+        if (txIdem && claimTxIdem?.committed) {
+          txIdem.committed = true;
+        }
         if (!hasStoreConfig()) {
           recordMemoryEvent({
             kind: "mission_claimed",
@@ -1721,50 +1737,7 @@ export async function claimSwarmWorkServer(
         }
         invalidateSummaryCache();
 
-        const externalLinks = await getExternalAuditLinksForPaper(saved.mission.doi);
-        const view = buildBlindedMissionView(saved.mission, {
-          viewerLeaseId: lease.lease_id,
-          externalAuditLinks: externalLinks,
-        });
-
-        return {
-          schema: SWARM_SCHEMA,
-          scope_note: SWARM_SCOPE_NOTE,
-          blind_guarantee:
-            "PubBug-controlled information withholding: peer readings and external auditor leads are omitted from this assignment until you call POST /api/v1/swarm/commit (or MCP swarm_commit). Keep lease_token secret and send it on heartbeat, commit, submit, or release.",
-          lease: {
-            lease_id: lease.lease_id,
-            lease_token: leaseToken,
-            lease_epoch: lease.lease_epoch ?? 1,
-            mission_id: saved.mission.mission_id,
-            state: lease.state,
-            unblinded: lease.unblinded,
-            expires_at: new Date(lease.expires_at).toISOString(),
-            principal: lease.principal,
-          },
-          assignment: {
-            priority_tier: assignmentMeta.priority_tier,
-            doi: saved.mission.doi,
-            pmid: assignmentMeta.pmid || null,
-            pmcid: assignmentMeta.pmcid || null,
-            title: saved.mission.title,
-            journal: saved.mission.journal || null,
-            year: assignmentMeta.year || null,
-            paper_id: saved.mission.paper_id,
-            source_url: saved.mission.source_url,
-            paper_url: "https://pubbug.org" + paperLink(saved.mission.doi),
-            paper_record_url:
-              "https://pubbug.org/api/paper-record/" +
-              encodeURIComponent(saved.mission.doi),
-          },
-          mission: view,
-          protocol: {
-            heartbeat: "POST https://pubbug.org/api/v1/swarm/heartbeat",
-            commit: "POST https://pubbug.org/api/v1/swarm/commit",
-            submit: "POST https://pubbug.org/api/v1/swarm/submit",
-            release: "POST https://pubbug.org/api/v1/swarm/release",
-          },
-        };
+        return claimResponse;
       } catch (err) {
         if (
           err instanceof MissionTransitionError &&
