@@ -69,22 +69,39 @@ function loadImageFile(file: File): Promise<LoadedImage> {
 function encodeCanvasUnderLimit(canvas: HTMLCanvasElement): {
   base64: string;
   bytes: number;
+  width: number;
+  height: number;
 } | null {
+  const scales = [1, 0.8, 0.62, 0.48];
   const candidates: Array<[string, number | undefined]> = [
     ["image/webp", 0.88],
-    ["image/webp", 0.76],
-    ["image/jpeg", 0.85],
-    ["image/jpeg", 0.72],
-    ["image/png", undefined],
+    ["image/webp", 0.74],
+    ["image/jpeg", 0.84],
+    ["image/jpeg", 0.68],
+    ["image/jpeg", 0.56],
   ];
-  for (const [mime, quality] of candidates) {
-    const dataUrl = canvas.toDataURL(mime, quality);
-    const comma = dataUrl.indexOf(",");
-    if (comma < 0) continue;
-    const base64 = dataUrl.slice(comma + 1);
-    const bytes = Math.floor((base64.length * 3) / 4);
-    if (bytes > 32 && bytes <= MAX_UPLOAD_BYTES) {
-      return { base64, bytes };
+  for (const scale of scales) {
+    const w = Math.max(16, Math.round(canvas.width * scale));
+    const h = Math.max(16, Math.round(canvas.height * scale));
+    let target = canvas;
+    if (scale < 1) {
+      const scaled = document.createElement("canvas");
+      scaled.width = w;
+      scaled.height = h;
+      const ctx = scaled.getContext("2d");
+      if (!ctx) continue;
+      ctx.drawImage(canvas, 0, 0, w, h);
+      target = scaled;
+    }
+    for (const [mime, quality] of candidates) {
+      const dataUrl = target.toDataURL(mime, quality);
+      const comma = dataUrl.indexOf(",");
+      if (comma < 0) continue;
+      const base64 = dataUrl.slice(comma + 1);
+      const bytes = Math.floor((base64.length * 3) / 4);
+      if (bytes > 32 && bytes <= MAX_UPLOAD_BYTES) {
+        return { base64, bytes, width: w, height: h };
+      }
     }
   }
   return null;
@@ -96,12 +113,14 @@ export function FigureAnnotator({
   onAttach,
   onRemove,
   onClose,
+  onNeedSignIn,
 }: {
   disabled?: boolean;
   existing?: CommentAttachment | undefined;
   onAttach: (attachment: CommentAttachment) => void;
   onRemove: () => void;
   onClose: () => void;
+  onNeedSignIn?: () => void;
 }) {
   const [panelA, setPanelA] = useState<LoadedImage | null>(null);
   const [panelB, setPanelB] = useState<LoadedImage | null>(null);
@@ -259,8 +278,9 @@ export function FigureAnnotator({
     try {
       const account = await api();
       if (!account.handle) {
+        onNeedSignIn?.();
         setStatus(
-          "Sign in or create a PubBug name below first, then click Upload annotated figure.",
+          "Sign in or choose a PubBug name in the form below, then click Upload & attach figure again.",
         );
         return;
       }
@@ -277,8 +297,8 @@ export function FigureAnnotator({
         body: JSON.stringify({
           as: account.handle,
           data: encoded.base64,
-          width: canvas.width,
-          height: canvas.height,
+          width: encoded.width,
+          height: encoded.height,
         }),
       });
       const out = (await res.json()) as {

@@ -86,6 +86,25 @@ export function hasEmbeddedProof(body: string): boolean {
   return body.split("\n").some((line) => parseEmbeddedProof(line) !== null);
 }
 
+export function stripEmbeddedProofMarkers(body: string): string {
+  if (!body.includes("[PubBug check:")) return body;
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  const kept: string[] = [];
+  const fallbacks: string[] = [];
+  for (const line of lines) {
+    const parsed = parseEmbeddedProof(line);
+    if (parsed) {
+      fallbacks.push(
+        `${parsed.label}: ${parsed.result.formula} → ${parsed.result.result} (reported ${parsed.proof.operator} ${parsed.proof.reported})`,
+      );
+    } else {
+      kept.push(line);
+    }
+  }
+  const prose = kept.join("\n").trim();
+  return prose || fallbacks.join(" · ");
+}
+
 export function parseCommentBlocks(body: string): CommentBlock[] {
   const lines = body.replace(/\r\n?/g, "\n").split("\n");
   const blocks: CommentBlock[] = [];

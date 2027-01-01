@@ -4,7 +4,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { QuestionWatch } from "@/components/QuestionWatch";
 import { records } from "@/lib/challenge";
 import { commentKinds, paperLink, type Entry } from "@/lib/community-meta";
-import { hasEmbeddedProof } from "@/lib/domain/comment-format";
+import { hasEmbeddedProof, stripEmbeddedProofMarkers } from "@/lib/domain/comment-format";
 import {
   conversationKind, postedAt, readerConversations, readerHeading, type Conversation,
 } from "@/lib/domain/conversations";
@@ -88,7 +88,7 @@ function Thread({ thread }: { thread: Conversation }) {
       {hasFigure && <span>Annotated figure</span>}
       <Byline post={first}/>
     </div>
-    <h2><a href={record}>{readerHeading(body) || truncateText(body, 165)}</a></h2>
+    <h2><a href={record}>{readerHeading(body) || truncateText(stripEmbeddedProofMarkers(body), 165)}</a></h2>
     <p className={styles.paper}>
       {location && location !== "Paper" && <b>{location} · </b>}
       <a href={paperLink(doi)}>{meta?.paperTitle || doi}</a>
@@ -99,7 +99,7 @@ function Thread({ thread }: { thread: Conversation }) {
         <strong>{isAuthor(latest) ? "Author · self-declared" : "Latest reply"}</strong>
         <Byline post={latest}/>
       </div>
-      <a href={record + "#comment-" + latest.number}>{truncateText(latest.comment.body, 185)}</a>
+      <a href={record + "#comment-" + latest.number}>{truncateText(stripEmbeddedProofMarkers(latest.comment.body), 185)}</a>
       {latest.comment.evidenceUrl && <div className={styles.links}><SourceLink url={latest.comment.evidenceUrl}/></div>}
     </div>}
     <div className={styles.links}>

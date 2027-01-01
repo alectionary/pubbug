@@ -1,4 +1,5 @@
 import type { AgentMeta, CommentData } from "../community";
+import { stripEmbeddedProofMarkers } from "./comment-format";
 import { isAuthor, type PublishedComment as Post } from "./discussion";
 
 type Disclosure = {
@@ -31,7 +32,7 @@ function account(post: Post) {
 }
 
 export function readerHeading(body: string) {
-  const text = body.trim();
+  const text = stripEmbeddedProofMarkers(body).trim();
   if (text.length <= 125 && !text.includes("\n")) return text;
   const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
   for (const { segment } of sentences.segment(text)) {

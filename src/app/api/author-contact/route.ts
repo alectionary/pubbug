@@ -1,6 +1,30 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { getProcessMap, setBoundedLru } from "@/lib/process-cache";
 import { normalizeIdentifier } from "@/lib/proof";
+
+const MAX_RATE_BUCKETS = 2_000;
+const contactBuckets = getProcessMap<string, { count: number; reset: number }>(
+  "api:author-contact:buckets",
+);
+
+function allowContactLookup(req: NextRequest): boolean {
+  const key =
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local";
+  if (key === "local") return true;
+  const now = Date.now();
+  const current = contactBuckets.get(key);
+  if (!current || current.reset <= now) {
+    setBoundedLru(contactBuckets, key, { count: 1, reset: now + 300_000 }, MAX_RATE_BUCKETS);
+    return true;
+  }
+  if (current.count >= 40) return false;
+  current.count += 1;
+  return true;
+}
 
 type AuthorContact = {
   name: string;
@@ -33,6 +57,12 @@ async function fetchJson(url: string, timeoutMs = 4500): Promise<Record<string, 
 }
 
 export async function GET(req: NextRequest) {
+  if (!allowContactLookup(req)) {
+    return NextResponse.json(
+      { error: "Too many author lookups from this network. Try again shortly." },
+      { status: 429 },
+    );
+  }
   const raw = req.nextUrl.searchParams.get("doi")?.trim() || "";
   if (!raw || raw.length > 180) {
     return NextResponse.json({ error: "Provide a DOI or PMID." }, { status: 400 });

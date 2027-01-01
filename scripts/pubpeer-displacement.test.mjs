@@ -12,9 +12,11 @@ const {
   formatEmbeddedProof,
   parseEmbeddedProof,
   hasEmbeddedProof,
+  stripEmbeddedProofMarkers,
   parseCommentBlocks,
   tokenizeInline,
 } = require("../src/lib/domain/comment-format.ts");
+const { readerHeading } = require("../src/lib/domain/conversations.ts");
 const { discussionTree } = require("../src/lib/domain/discussion.ts");
 
 function baseStanding(overrides = {}) {
@@ -103,6 +105,15 @@ test("embedded proof blocks format, parse, recompute deterministically, and link
   assert.equal(parseEmbeddedProof("[PubBug check: percent | 3, 0 | = | 10]"), null);
   assert.equal(hasEmbeddedProof(`Note:\n${line}`), true);
   assert.equal(hasEmbeddedProof("Plain text comment"), false);
+  assert.equal(
+    stripEmbeddedProofMarkers(`${line}\nCount gives 37.5%.`),
+    "Count gives 37.5%.",
+  );
+  assert.match(stripEmbeddedProofMarkers(line), /^Percentage: .*37\.5/);
+  assert.equal(
+    readerHeading(`${line}\nCould exclusions explain 75.0%?`),
+    "Could exclusions explain 75.0%?",
+  );
 });
 
 test("comment block parser and inline tokenizer preserve plain text and link scholarly IDs safely", () => {

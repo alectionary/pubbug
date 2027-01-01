@@ -13,6 +13,9 @@ import { caseParticipation } from "@/lib/review-scope";
 import { creditedChallenge, discussion } from "@/lib/domain/disputes";
 import { methods, calculate } from "@/lib/proof";
 import { RecordText } from "./RecordText";
+import { AuthorNotify } from "@/components/AuthorNotify";
+import { CommentBody, CommentFigure } from "@/components/CommentContent";
+import { stripEmbeddedProofMarkers } from "@/lib/domain/comment-format";
 import s from "./record.module.css";
 import { describe } from "@/lib/positions";
 import { QuestionShare } from "@/components/QuestionShare";
@@ -67,11 +70,12 @@ export async function generateMetadata({ params }: Props) {
     item?.paperTitle ||
     e.comment?.meta?.paperTitle ||
     e.draft?.meta?.paperTitle;
-  const title = e.comment && conversationKind(e) === "reader" ? readerHeading(e.comment.body) || truncateText(e.comment.body, 92) : paper
+  const cleanCommentBody = e.comment ? stripEmbeddedProofMarkers(e.comment.body) : "";
+  const title = e.comment && conversationKind(e) === "reader" ? readerHeading(e.comment.body) || truncateText(cleanCommentBody, 92) : paper
     ? `${truncateText(paper, 46)} · ${r.label}`
     : `${r.label} by ${byline(handle)} · ${r.doi}`;
   const snippet = e.comment
-    ? `${e.comment.location}: ${e.comment.body}`
+    ? `${e.comment.location}: ${cleanCommentBody}`
     : e.draft
       ? `${e.draft.location}: ${e.draft.excerpt} ${e.draft.assumption}`
       : `${e.independentCalculation} ${e.evidence}`;
@@ -150,7 +154,7 @@ export default async function Page({ params }: Props) {
     r.label;
   const excerpt = e.comment?.excerpt || e.draft?.excerpt;
   const authorResponse = e.comment?.kind === "author-response" || e.comment?.authorDeclared;
-  const shortPost = reader && reader.body.trim() === headline;
+  const shortPost = reader && reader.body.trim() === headline && !reader.attachment;
   const parent = e.comment?.replyTo && (
     <a href={"/records/" + e.comment.replyTo}>In reply to record #{e.comment.replyTo}</a>
   );
@@ -247,11 +251,20 @@ export default async function Page({ params }: Props) {
           {reader && <div className={s.post}>
             {authorship}
             {quote}
-            {!shortPost && <div data-quotable><RecordText text={reader.body} /></div>}
+            {!shortPost && <div data-quotable><CommentBody text={reader.body} /></div>}
+            {reader.attachment && <CommentFigure attachment={reader.attachment} doi={r.doi} />}
             {evidence}
           </div>}
           {e.comment && <div className="thread-actions">
             <a href="#compose-comment">Reply to this post</a>
+            {!authorResponse && (
+              <AuthorNotify
+                doi={r.doi}
+                recordNumber={e.number}
+                location={e.comment.location}
+                summary={e.comment.body}
+              />
+            )}
             <QuestionWatch number={e.number} showFeed={false}/>
             <QuestionShare note={e.comment} published={e.number}/>
             <a href={"/records/" + e.number + "/feed.xml"}>Thread RSS</a>
@@ -367,7 +380,8 @@ export default async function Page({ params }: Props) {
             {e.comment ? (
               <section>
                 <h2>{authorResponse ? "Author response · self-declared" : e.comment.outcome ? "Reasoning" : "Comment"}</h2>
-                <div data-quotable><RecordText text={e.comment.body} /></div>
+                <div data-quotable><CommentBody text={e.comment.body} /></div>
+                {e.comment.attachment && <CommentFigure attachment={e.comment.attachment} doi={r.doi} />}
                 {authorship}
                 {evidence}
               </section>

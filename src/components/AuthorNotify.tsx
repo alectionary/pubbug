@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Mail } from "lucide-react";
+import { stripEmbeddedProofMarkers } from "@/lib/domain/comment-format";
 import { Copy } from "./CopyButton";
 import s from "./AuthorNotify.module.css";
 
@@ -55,21 +56,22 @@ export function AuthorNotify({
     }
   }
 
-  const recordUrl = `https://pubbug.org/records/${recordNumber}`;
+  const recordUrl = `https://pubbug.org/records/${recordNumber}?author=1#compose-comment`;
   const paperTitle = info?.title || doi;
-  const excerpt = summary.replace(/\s+/g, " ").trim().slice(0, 280);
+  const cleanSummary = stripEmbeddedProofMarkers(summary).replace(/\s+/g, " ").trim();
+  const excerpt = cleanSummary.slice(0, 260);
   const subject = `Post-publication question on ${paperTitle.slice(0, 90)} (${doi})`;
   const body = [
     "Dear authors,",
     "",
     `A reader posted a public question or check on PubBug regarding "${paperTitle}" (DOI: ${doi})${location && location !== "Paper" ? `, specifically ${location}` : ""}.`,
     "",
-    `Summary: "${excerpt}${summary.length > 280 ? "…" : ""}"`,
+    `Summary: "${excerpt}${cleanSummary.length > 260 ? "…" : ""}"`,
     "",
-    `You can read the full record and post an author response directly here:`,
+    `Read the record and post an author response directly here:`,
     recordUrl,
     "",
-    "You may reply publicly as a self-declared author (and optionally confirm authorship with your ORCID profile) or share clarifying source data. No PubBug account email is required.",
+    "You can reply publicly as a self-declared author (and optionally confirm authorship via your ORCID profile) or share clarifying source data. No PubBug account email is required.",
   ].join("\n");
 
   const mailtoHref = `mailto:${encodeURIComponent(recipient.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
