@@ -15,12 +15,14 @@
 .item figure,.diagram,.viewer {margin:0 0 18px}
 .item figure .split,.item .regions {height:clamp(162px,20vw,226px)}
 .item figure img {height:100%;object-fit:contain;min-height:0}
+.item figure picture {height:100%;min-height:0}
 .item figcaption,.report figcaption,.report footer {font-size:.875rem;line-height:1.5;color:var(--dim);margin-top:8px;overflow-wrap:anywhere}
 .method {background:var(--well);padding:clamp(18px,4vw,36px);border-inline-start:4px solid var(--green)}
 .method h2 {font-size:30px}
 .split,.labels,.regions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .split,.stack,.regions {background:#162322;align-items:center}
 .split img,.stack img {display:block;height:auto;width:100%;min-width:0}
+.split picture {display:block;min-width:0}
 .stack {display:grid;justify-items:center}
 .stack img {grid-area:1/1;max-height:420px;object-fit:contain}
 .labels span {background:var(--wash);padding:9px;color:var(--green-dark);font-weight:650;font-size:.94rem;overflow-wrap:anywhere}

@@ -56,6 +56,7 @@ const cachedAssetRoutes = [
   "/proof/:path*",
   "/og.jpg",
   "/standard/:path*",
+  "/image-audits/:path*",
 ];
 
 const nextConfig: NextConfig = {

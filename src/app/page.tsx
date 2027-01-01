@@ -36,6 +36,7 @@ export default async function Page({ searchParams }: {
   const { initialHomeObservations, observationCounts } = getObservedBundle(observed);
   const initialQuery = filters.get("q") || "";
   const needsRowsOnSsr = params.papers === "1" || params.claim === "1" || Boolean(initialQuery);
+  const needsFullFindingsOnSsr = params.following === "1" || needsRowsOnSsr;
   const rows = needsRowsOnSsr ? getHomeRows(snapshot, observed) : undefined;
   const scanStats = getScanIndexStats();
   return (
@@ -55,7 +56,8 @@ export default async function Page({ searchParams }: {
       }
       weekly={weekly ? { slug: weekly.slug, question: weekly.question } : null}
       following={params.following === "1"}
-      findings={bundle.findings}
+      findings={needsFullFindingsOnSsr ? bundle.findings : bundle.initialFindings}
+      findingsSummary={needsFullFindingsOnSsr ? undefined : bundle.findingsSummary}
       observations={initialHomeObservations}
       observationCounts={observationCounts}
       rows={rows}

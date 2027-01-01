@@ -4,13 +4,12 @@ import dynamic from "next/dynamic";
 import { PreprintHero } from "./PreprintHero";
 import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
-import { HomeChecker } from "./HomeChecker";
 import { FollowNavigation } from "./FollowNavigation";
-import { SearchDiscovery, useDiscovery } from "./SearchDiscovery";
-import { TitleLookup } from "./TitleLookup";
+import { useDiscovery } from "./useSearchDiscovery";
 import { publicSource } from "@/lib/domain/audit-desk";
-import { Following, Investigation } from "./Investigation";
+import { Investigation } from "./Investigation";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
+import type { HomeFindingsSummary } from "@/lib/domain/home-findings";
 import { useHomeFeed } from "./useHomeFeed";
 import { Findings, type Finding } from "./Findings";
 import { reviewSummary } from "@/lib/domain/review-summary-pure";
@@ -36,6 +35,18 @@ const AuthorReview = dynamic(() => import("@/app/author-review/AuthorReview"), {
   loading: () => <p role="status">Opening manuscript checker…</p>,
 });
 
+const HomeChecker = dynamic(() => import("./HomeChecker").then(m=>m.HomeChecker), {
+  loading: () => <p role="status">Opening results checker…</p>,
+});
+
+const Following = dynamic(() => import("./Following").then(m=>m.Following), {
+  loading: () => <p role="status">Loading followed research…</p>,
+});
+
+const SearchDiscovery = dynamic(() => import("./SearchDiscovery").then(m=>m.SearchDiscovery));
+
+const TitleLookup = dynamic(() => import("./TitleLookup").then(m=>m.TitleLookup));
+
 const EMPTY_OBSERVATIONS: FindingObservation[] = [];
 const EMPTY_ROWS: PaperRow[] = [];
 
@@ -47,6 +58,7 @@ export function PaperDirectory({
   weekly,
   following,
   findings,
+  findingsSummary,
   observations,
   observationCounts,
   rows,
@@ -60,6 +72,7 @@ export function PaperDirectory({
   weekly: { slug: string; question: string } | null;
   following: boolean;
   findings: Finding[];
+  findingsSummary?: HomeFindingsSummary | undefined;
   observations?: FindingObservation[] | undefined;
   observationCounts?: Partial<Record<FindingTypeId, number>> | undefined;
   rows?: PaperRow[] | undefined;
@@ -73,7 +86,13 @@ export function PaperDirectory({
   const [blind,hideFindings] = useState(false);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
-  const feed = useHomeFeed(findings);
+  const [loadedFindings, setLoadedFindings] = useState<Finding[]>(findings);
+  const [findingsLoaded, setFindingsLoaded] = useState(!findingsSummary);
+  const [findingsLoading, setFindingsLoading] = useState(false);
+  const findingsLoadedRef = useRef(!findingsSummary);
+  const findingsRef = useRef<Finding[]>(findings);
+  const findingsFetchRef = useRef<Promise<Finding[]> | null>(null);
+  const feed = useHomeFeed(loadedFindings);
   const [browse, setBrowse] = useState(browsePapers || Boolean(initial.trim()));
   const [scanHits, setScanHits] = useState<{ query: string; total: number; corrections?: string[]; failed?: boolean; papers: ScannedPaperRecord[] } | null>(null);
   const [loadedRows, setLoadedRows] = useState<PaperRow[] | undefined>(rows);
@@ -87,7 +106,34 @@ export function PaperDirectory({
   const obsFetchRef = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const byCase = useMemo(() => new Map(findings.map(item=>[item.caseId,item])), [findings]);
+  const ensureFindings = useCallback((): Promise<Finding[]> => {
+    if (findingsLoadedRef.current) return Promise.resolve(findingsRef.current);
+    if (findingsFetchRef.current) return findingsFetchRef.current;
+    setFindingsLoading(true);
+    findingsFetchRef.current = (async () => {
+      try {
+        const res = await fetch("/api/home-data?part=findings");
+        if (!res.ok) return findingsRef.current;
+        const data = (await res.json()) as { findings?: Finding[] };
+        if (Array.isArray(data.findings)) {
+          findingsLoadedRef.current = true;
+          findingsRef.current = data.findings;
+          setLoadedFindings(data.findings);
+          setFindingsLoaded(true);
+          return data.findings;
+        }
+        return findingsRef.current;
+      } catch {
+        return findingsRef.current;
+      } finally {
+        findingsFetchRef.current = null;
+        setFindingsLoading(false);
+      }
+    })();
+    return findingsFetchRef.current;
+  }, []);
+
+  const byCase = useMemo(() => new Map(loadedFindings.map(item=>[item.caseId,item])), [loadedFindings]);
   const matches = useCallback((row:PaperRow) => row.caseIds.flatMap(key=>{
     const item = byCase.get(key);
     return item ? [item] : [];
@@ -125,10 +171,17 @@ export function PaperDirectory({
     return rowsFetchRef.current;
   }, [matches]);
 
-  useEffect(()=>{
-    const connection = (navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
-    if (!rows && !following && !checkClaim && !connection?.saveData) void ensureRows();
-  },[rows,following,checkClaim,ensureRows]);
+  useEffect(() => {
+    if (findingsLoadedRef.current) return;
+    try {
+      const raw = localStorage.getItem("pubbug:following:v1");
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+        void ensureFindings();
+      }
+    } catch {}
+  }, [ensureFindings]);
 
   const ensureObservations = useCallback(() => {
     if (obsLoadedRef.current || obsFetchRef.current) return;
@@ -149,10 +202,11 @@ export function PaperDirectory({
   }, []);
 
   useEffect(() => {
-    if (!loadedRows && !rowsError && (browse || audit || Boolean(query.trim()))) {
-      void ensureRows();
+    if (browse || audit || Boolean(query.trim())) {
+      void ensureFindings();
+      if (!loadedRows && !rowsError) void ensureRows();
     }
-  }, [loadedRows, rowsError, browse, audit, query, ensureRows]);
+  }, [loadedRows, rowsError, browse, audit, query, ensureRows, ensureFindings]);
 
   useEffect(() => {
     if (audit || start) return;
@@ -165,7 +219,7 @@ export function PaperDirectory({
     }
   }, [query, audit, start]);
 
-  const activeRows = useMemo(()=>loadedRows ?? findingRows(findings),[loadedRows,findings]);
+  const activeRows = useMemo(()=>loadedRows ?? findingRows(loadedFindings),[loadedRows,loadedFindings]);
   const directoryIndex = useMemo(()=>prepared ?? instantSearch(activeRows,matches),[prepared,activeRows,matches]);
   const searchRows = directoryIndex.search;
   const rowsLoading = !loadedRows && !rowsError && (browse || Boolean(query.trim()));
@@ -215,6 +269,7 @@ export function PaperDirectory({
     input.current?.focus();
   }
   function browseResults(skipFetch = false) {
+    void ensureFindings();
     if (!skipFetch) void ensureRows();
     setBrowse(true);
     if (!query.trim()) {
@@ -230,6 +285,7 @@ export function PaperDirectory({
   const [unsaved,protect] = useState(false);
   function review(value:string) {
     if (unsaved && draft!==value && !window.confirm("Replace your current review? Unsaved notes will be lost.")) return;
+    void ensureFindings();
     void ensureRows();
     setDraft(value);
     show(true);
@@ -347,7 +403,7 @@ export function PaperDirectory({
     <>
     {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
     <div hidden={!!start} className={styles.directory}>
-      {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} rows={activeRows} items={findings} close={back}/></div>}
+      {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} rows={activeRows} items={loadedFindings} close={back}/></div>}
       <div hidden={audit}>
       {!following && !searching && <PreprintHero/>}
       <div className={styles.introGrid} data-home={!searching && !following}>
@@ -355,7 +411,7 @@ export function PaperDirectory({
         {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : searching ? <h1>Find a paper</h1> : <h2>Explore published research</h2>}
         {following && !browse && <p>New findings and corrections for your topics in this browser.</p>}
         {!following && !browse && <p>Search by author, describe a study or paste a DOI. Find checked calculations, figures and corrections.</p>}
-        <form role="search" onPointerEnter={() => { void ensureRows(); }} onSubmit={async event => {
+        <form role="search" onPointerEnter={() => { void ensureRows(); void ensureFindings(); }} onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
           const term = query.trim();
@@ -375,7 +431,7 @@ export function PaperDirectory({
               event.preventDefault();
               first.focus();
             }
-          }} onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, author, finding or DOI" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
+          }} onFocus={() => { void ensureRows(); void ensureFindings(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, author, finding or DOI" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); void ensureFindings(); } setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
@@ -385,8 +441,8 @@ export function PaperDirectory({
         {!searching && !following && <div className={styles.tools}>
           <a href="/great-ai-audit" className={styles.talk}>Great AI Audit findings</a>
           <a href="/discussions" className={styles.talk}>Join a discussion</a>
-          <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
-          <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={() => browseResults()}>All papers</button>
+          <button type="button" onMouseEnter={() => { void ensureRows(); void ensureFindings(); }} onFocus={() => { void ensureRows(); void ensureFindings(); }} onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
+          <button type="button" onMouseEnter={() => { void ensureRows(); void ensureFindings(); }} onFocus={() => { void ensureRows(); void ensureFindings(); }} onClick={() => browseResults()}>All papers</button>
           <a href="/tools">More tools</a>
         </div>}
       </section>
@@ -406,15 +462,19 @@ export function PaperDirectory({
           </div>
         </section>
       </div>}
-      {!searching ? following ? <><FollowNavigation active="topics"/><Following items={findings} live={live}/></> : <>
+      {!searching ? following ? <><FollowNavigation active="topics"/><Following items={loadedFindings} live={live}/></> : <>
         <LungFeature home/>
         <Findings
           feed={feed}
           weekly={weekly}
-          items={findings}
+          items={loadedFindings}
           observations={loadedObservations}
           observationCounts={observationCounts}
           loadObservations={ensureObservations}
+          findingsSummary={findingsSummary}
+          loadFindings={ensureFindings}
+          findingsLoaded={findingsLoaded}
+          findingsLoading={findingsLoading}
           live={live}
         />
         {scanStats && scanStats.totalPapers > 0 && (
@@ -445,7 +505,7 @@ export function PaperDirectory({
           </section>
         )}
         {coverage}
-        <Investigation items={findings} live={live}/>
+        <Investigation items={loadedFindings} live={live} loadFindings={ensureFindings} findingsLoading={findingsLoading}/>
       </> : <section id="papers" tabIndex={-1} aria-label="Paper records">
         <button className={styles.back} type="button" onClick={returnToFeed}>
           <ArrowLeft size={16} aria-hidden="true"/>{following ? "Back to Following" : "Back to findings"}

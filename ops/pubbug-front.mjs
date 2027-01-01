@@ -95,9 +95,6 @@ export function front(read=publicCache()) {
       const value=await read(path);
       if (!value) throw Error("No snapshot");
       const headers={...value.headers,"X-PubBug-Release":value.sha,"X-PubBug-Snapshot-Age":String(Math.floor((Date.now()-value.at)/1000))};
-      if (path===home && req.headers["save-data"]!=="on") {
-        headers.link=[...(headers.link ? [headers.link] : []),'</api/home-data?part=rows>; rel=preload; as=fetch; crossorigin; fetchpriority=low'];
-      }
       if (headers.etag && req.headers["if-none-match"]===headers.etag) {
         res.writeHead(304,headers).end();
         return;

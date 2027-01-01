@@ -17,6 +17,11 @@ import { journalLabel, revisionLabel, sourceLinks } from "./domain/finding-conte
 import { buildFindingObservations } from "./domain/finding-observations";
 import { FINDING_TYPES, type FindingObservation, type FindingTypeId } from "./domain/finding-types";
 import { findingVisual } from "./domain/finding-visual";
+import {
+  HOME_INITIAL_FINDINGS_LIMIT,
+  summarizeHomeFindings,
+  type HomeFindingsSummary,
+} from "./domain/home-findings";
 import { rankHome } from "./domain/home-ranking";
 import { subscription } from "./domain/investigations";
 import { paperDirectory, type PaperRow } from "./domain/paper-directory";
@@ -34,6 +39,8 @@ import { traceFor } from "./trace-index";
 type HomeSnapshotBundle = {
   cases: UnifiedCase[];
   findings: Finding[];
+  initialFindings: Finding[];
+  findingsSummary: HomeFindingsSummary;
   assessments: AssessmentItem[];
   homeAssessments: {
     initialItems: AssessmentItem[];
@@ -152,6 +159,8 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
       return item;
     });
   const findings = rankHome(mapped,Date.now()).map(entry=>entry.item);
+  const initialFindings = findings.slice(0, HOME_INITIAL_FINDINGS_LIMIT);
+  const findingsSummary = summarizeHomeFindings(findings);
 
   const groups = cases.reduce<Partial<Record<UnifiedCase["group"], number>>>((acc, c) => {
     acc[c.group] = (acc[c.group] ?? 0) + 1;
@@ -178,6 +187,8 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
   return {
     cases,
     findings,
+    initialFindings,
+    findingsSummary,
     assessments,
     homeAssessments: {
       initialItems: defaultFiltered.slice(0, ASSESSMENT_HOME_PAGE_SIZE),

@@ -1,5 +1,6 @@
 "use client";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
+import type { HomeFindingsSummary } from "@/lib/domain/home-findings";
 import type { reviewStanding } from "@/lib/domain/result-check";
 import { reviewSummary } from "@/lib/domain/review-summary-pure";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
@@ -149,6 +150,10 @@ export function Findings({
   observations = EMPTY_OBSERVATIONS,
   observationCounts,
   loadObservations,
+  findingsSummary,
+  loadFindings,
+  findingsLoaded = true,
+  findingsLoading = false,
   live,
   weekly,
 }: {
@@ -158,14 +163,21 @@ export function Findings({
   observations?: FindingObservation[] | undefined;
   observationCounts?: Partial<Record<FindingTypeId, number>> | undefined;
   loadObservations?: (() => void) | undefined;
+  findingsSummary?: HomeFindingsSummary | undefined;
+  loadFindings?: (() => Promise<Finding[]>) | undefined;
+  findingsLoaded?: boolean | undefined;
+  findingsLoading?: boolean | undefined;
   live: boolean;
 }) {
-  const { view, controls, history, visible, visibleObservations, limit, setLimit, opened } = useDiscovery(
+  const { view, controls, history, visible, visibleObservations, totalCount, limit, setLimit, opened } = useDiscovery(
     items,
     feed,
     observations,
     observationCounts,
     loadObservations,
+    findingsSummary,
+    loadFindings,
+    findingsLoaded,
   );
   const following = useList();
   useEffect(() => { count("feed"); }, []);
@@ -175,11 +187,17 @@ export function Findings({
   const remaining = Math.max(0, limit - shownCases.length);
   const shownObservations = visibleObservations.slice(0, remaining);
   const totalVisible = visible.length + visibleObservations.length;
+  const independentCount = !findingsLoaded && findingsSummary
+    ? findingsSummary.independent
+    : items.filter(i=>i.standing?.independent).length;
+  const totalFindingsCount = !findingsLoaded && findingsSummary
+    ? findingsSummary.total
+    : items.length;
   return <section className={styles.stream} aria-label="Findings">
     {controls}
     {!live && <p role="status">Saved findings only. Live reviews offline.</p>}
     {following.failed && <p role="alert">Browser storage is unavailable.</p>}
-    {!totalVisible && <p>No findings match these filters.</p>}
+    {!totalVisible && (findingsLoading ? <p role="status">Loading findings…</p> : <p>No findings match these filters.</p>)}
     <div className={styles.reading}>
     <div>
     {shownCases.map(item => {
@@ -231,7 +249,7 @@ export function Findings({
         </div>
       </article>
     ))}
-    {totalVisible > limit && <button className="run" onClick={() => setLimit(limit + 10)}>More findings</button>}
+    {totalCount > limit && <button className="run" onMouseEnter={() => { void loadFindings?.(); }} onFocus={() => { void loadFindings?.(); }} onClick={() => { void loadFindings?.(); setLimit(limit + 10); }}>More findings</button>}
     </div>
     <aside className={styles.investigate} aria-label="More from PubBug">
       {weekly && <div>
@@ -256,7 +274,7 @@ export function Findings({
       </div>
       <div>
         <h3>Who checked this?</h3>
-        <p>Bunsen and PubBug share an editor. {live && <>Independent readers reproduced {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>}</p>
+        <p>Bunsen and PubBug share an editor. {live && <>Independent readers reproduced {independentCount} of {totalFindingsCount} findings.</>}</p>
         <a href="/participation">Review activity</a>
       </div>
     </aside>
