@@ -18,8 +18,8 @@ export function ManuscriptStart({ launch, openParagraph }: { launch: (input: Sta
       else warn(true);
     }}>
     <div>
-      <h2>Working on a draft?</h2>
-      <p className={s.private}><LockKeyhole size={15} aria-hidden="true"/> Check percentages, p-values and wording before you submit. Your file stays on this device.</p>
+      <h2>Check your draft privately</h2>
+      <p className={s.private}><LockKeyhole size={15} aria-hidden="true"/> Catch percentage, p-value, spreadsheet, and wording errors before you submit. Your file stays on this device.</p>
       <div className={s.actions}>
         <input hidden ref={picker} type="file" aria-label="Choose manuscript" accept=".docx,.pdf,.txt,.md,.tex,.rmd,.qmd"
           onChange={event => {

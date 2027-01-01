@@ -56,7 +56,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await fit();
       assert.equal(await page.locator('a[href^="/try"],[aria-label="Try a paper check"],[aria-label="Choose a count"]').count(),0);
       assert.ok(await search.isVisible());
-      await page.getByRole("heading",{name:/Publish a preprint with open checks/}).waitFor();
+      await page.getByRole("heading",{name:/Verify any paper’s math, published or in draft/}).waitFor();
       if (local) {
         await instantHome(page,width);
         const doi = "10.1234/isolated-test-unlisted";

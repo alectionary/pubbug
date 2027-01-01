@@ -5,6 +5,7 @@ import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
 import { Coverage } from "@/components/Coverage";
 import { PaperDirectory } from "@/components/PaperDirectory";
+import { getCentralIndexSummary } from "@/lib/central-index";
 import { getHomeRows, getHomeSnapshotBundle, getObservedBundle } from "@/lib/home-data";
 import { getScanIndexStats } from "@/lib/scan-index";
 import { buildMetadata } from "@/lib/seo";
@@ -12,10 +13,10 @@ import { buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Publish a preprint with open checks",
+  title: "PubBug · Open paper verification ledger & local checker",
   absoluteTitle: true,
   description:
-    "Check your manuscript privately and publish a versioned preprint with open calculations and optional AI review. Browse findings and corrections.",
+    "Verify published math across 17,546 audited papers, replayable proofs, and clean scans, or check your own draft privately in this browser.",
   path: "/",
 });
 
@@ -39,11 +40,17 @@ export default async function Page({ searchParams }: {
   const needsFullFindingsOnSsr = params.following === "1" || needsRowsOnSsr;
   const rows = needsRowsOnSsr ? getHomeRows(snapshot, observed) : undefined;
   const scanStats = getScanIndexStats();
+  const centralIndex = getCentralIndexSummary();
   return (
     <PaperDirectory
       checkClaim={params.claim === "1"}
       browsePapers={params.papers === "1"}
       scanStats={scanStats}
+      proofCounts={{
+        cases: bundle.cases.length,
+        auditedPapers: centralIndex.totals.papers,
+        auditSources: centralIndex.totals.sources,
+      }}
       coverage={
         <Coverage
           published={bundle.cases.length}

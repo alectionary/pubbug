@@ -1,7 +1,6 @@
 "use client";
 import { checkNames } from "@/lib/domain/scan-check-names";
 import dynamic from "next/dynamic";
-import { PreprintHero } from "./PreprintHero";
 import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
 import { FollowNavigation } from "./FollowNavigation";
@@ -54,6 +53,7 @@ export function PaperDirectory({
   checkClaim,
   browsePapers,
   scanStats,
+  proofCounts,
   coverage,
   weekly,
   following,
@@ -68,6 +68,7 @@ export function PaperDirectory({
   checkClaim: boolean;
   browsePapers: boolean;
   scanStats?: ScanIndexStats | undefined;
+  proofCounts?: { cases: number; auditedPapers: number; auditSources: number } | undefined;
   coverage: React.ReactNode;
   weekly: { slug: string; question: string } | null;
   following: boolean;
@@ -405,12 +406,27 @@ export function PaperDirectory({
     <div hidden={!!start} className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} rows={activeRows} items={loadedFindings} close={back}/></div>}
       <div hidden={audit}>
-      {!following && !searching && <PreprintHero/>}
       <div className={styles.introGrid} data-home={!searching && !following}>
       <section className={styles.finder}>
-        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : searching ? <h1>Find a paper</h1> : <h2>Explore published research</h2>}
+        {!following && !searching && (
+          <p className={styles.eyebrow}>
+            Open paper verification
+            {proofCounts && (
+              <>
+                {" · "}
+                {proofCounts.cases.toLocaleString("en-US")} replayable proofs
+                {" · "}
+                {proofCounts.auditedPapers.toLocaleString("en-US")} AI-audited papers
+                {scanStats && scanStats.totalPapers > 0
+                  ? ` · ${scanStats.totalPapers.toLocaleString("en-US")} clean scans`
+                  : ""}
+              </>
+            )}
+          </p>
+        )}
+        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : searching ? <h1>Find a paper</h1> : <h1>Verify any paper’s math, published or in draft</h1>}
         {following && !browse && <p>New findings and corrections for your topics in this browser.</p>}
-        {!following && !browse && <p>Search by author, describe a study or paste a DOI. Find checked calculations, figures and corrections.</p>}
+        {!following && !browse && <p>Look up a DOI, author, or title across replayable proofs, {proofCounts ? `${proofCounts.auditSources} external AI audits` : "external AI audits"}, and passed scans. Or check your own manuscript privately on this device.</p>}
         <form role="search" onPointerEnter={() => { void ensureRows(); void ensureFindings(); }} onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -439,8 +455,9 @@ export function PaperDirectory({
           <a className={styles.talk} href={paperLink(id)+"?ask=1#compose-comment"}>Ask about this paper</a>
         </div>}
         {!searching && !following && <div className={styles.tools}>
-          <a href="/great-ai-audit" className={styles.talk}>Great AI Audit findings</a>
-          <a href="/discussions" className={styles.talk}>Join a discussion</a>
+          <a href="/great-ai-audit" className={styles.talk}>Great AI Audit index</a>
+          <a href="/swarm" className={styles.talk}>AI audit swarm</a>
+          <a href="/discussions">Discussions</a>
           <button type="button" onMouseEnter={() => { void ensureRows(); void ensureFindings(); }} onFocus={() => { void ensureRows(); void ensureFindings(); }} onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onMouseEnter={() => { void ensureRows(); void ensureFindings(); }} onFocus={() => { void ensureRows(); void ensureFindings(); }} onClick={() => browseResults()}>All papers</button>
           <a href="/tools">More tools</a>

@@ -1,12 +1,20 @@
 # PubBug
 
-[Publish a preprint](https://pubbug.org/publish) with a version history, public calculation checks and optional AI review. [Inspect a worked example](https://pubbug.org/preprints/example?v=2) or [browse preprints](https://pubbug.org/preprints).
+**Open paper verification ledger and local manuscript checker.**
 
-Drafts stay in the form until publication. Import requests use the public identifier. Each publication stores a text snapshot and optionally a PDF. Checks run on the text at publication and again when readers open the page. A match concerns only the displayed calculation. The optional review worker checks the public abstract against up to 32,000 manuscript characters. The publishing account controls revisions and withdrawal.
+Look up any DOI across [266 replayable cases](https://pubbug.org/cases), [17,546 flagged papers across 11 external AI audits](https://pubbug.org/great-ai-audit), and [4,868 passed automated scans](https://pubbug.org/scans), or [check your own draft privately in the browser](https://pubbug.org/author-review) before submission. Coordinate multi-model verification over [MCP and the AI audit swarm](https://pubbug.org/swarm).
+
+[Browse findings](https://pubbug.org/cases) · [Great AI Audit index](https://pubbug.org/great-ai-audit) · [Check a draft privately](https://pubbug.org/author-review) · [AI audit swarm](https://pubbug.org/swarm) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md)
+
+## Deployment
 
 Deploy the store and worker using `bash scripts/deploy-store.sh` before the Atlas web release when their code changes. Production uses the loopback store URL. The external store proxy also permits the larger preprint upload envelope for marked requests.
 
 Run `fleet ship pubbug` from the Mac for web releases. The worker builds the exact public commit. The deployer restores `public` and `data` from that commit, checks the complete file manifest locally and on Atlas, and stops if main has advanced before upload. For a focused release check, run `python3 scripts/test-activate-atlas.py` on a Linux worker.
+
+## Preprints (beta)
+
+Experimental versioned drafts with open calculation checks and optional AI review live at [pubbug.org/preprints](https://pubbug.org/preprints) and [pubbug.org/publish](https://pubbug.org/publish). [Inspect a worked example](https://pubbug.org/preprints/example?v=2). Drafts stay in the form until publication. Import requests use the public identifier. Each publication stores a text snapshot and optionally a PDF. Checks run on the text at publication and again when readers open the page. A match concerns only the displayed calculation. The optional review worker checks the public abstract against up to 32,000 manuscript characters. The publishing account controls revisions and withdrawal.
 
 ## CI for science
 

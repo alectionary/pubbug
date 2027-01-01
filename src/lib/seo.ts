@@ -122,13 +122,13 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
           height: 512,
         },
         description:
-          "Open-source post-publication peer review and preprint platform with reproducible calculations, optional AI review and open discussion.",
+          "Open-source paper verification platform combining a replayable, cross-auditor DOI ledger with private browser-local manuscript checks.",
         knowsAbout: [
           "Post-publication peer review",
           "Scientific reproducibility",
           "Statistical consistency checks",
-          "Preprint review",
           "Source data forensics",
+          "Pre-submission manuscript checks",
         ],
         sameAs: [
           "https://github.com/dnncha/pubbug",
@@ -141,7 +141,7 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
         url: SITE_URL,
         name: SITE_NAME,
         description:
-          "Check a private draft, publish a preprint and inspect calculations and corrections across revisions.",
+          "Verify published math across replayable proofs, 11 external AI audits, and passed scans, or check your own draft privately in this browser.",
         publisher: { "@id": `${SITE_URL}/#organization` },
         inLanguage: "en",
         license: "https://opensource.org/licenses/MIT",

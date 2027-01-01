@@ -14,9 +14,9 @@ export function GET() {
 
   const body = `# PubBug
 
-> PubBug hosts versioned preprints with open calculation checks and optional AI review. Readers can also audit published papers and track corrections.
+> PubBug is an open paper verification platform combining a replayable, cross-auditor DOI ledger with private browser-local manuscript checks and a multi-model AI audit swarm.
 
-Browse https://pubbug.org/preprints or start a private draft at https://pubbug.org/publish. Cite the exact version URL. A version-level checkmark requires all applicable checks, including independent AI review, source support and replay from observations. A matched calculation alone is insufficient. Automated screening does not establish scientific validity or peer review. Never publish or send a draft for AI review without author permission.
+Look up any paper by DOI, PMID, or arXiv ID across curated replayable cases (https://pubbug.org/cases), the 17,546-paper Great AI Audit central index (https://pubbug.org/great-ai-audit), and 4,868 passed automated scans (https://pubbug.org/scans). Check unpublished manuscripts, spreadsheets, and BibTeX references privately in the browser (https://pubbug.org/author-review, https://pubbug.org/notebook, https://pubbug.org/preflight) with zero upload to PubBug. Experimental versioned preprints with open checks remain available at https://pubbug.org/preprints. Automated screening checks calculations and data consistency only; it does not establish scientific validity, peer review, or author intent. Never publish or send a private draft for external AI review without author permission.
 
 ${AGENT_SOVEREIGNTY_NOTICE}
 

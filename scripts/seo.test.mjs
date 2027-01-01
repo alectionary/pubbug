@@ -267,6 +267,10 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
   const orgGraph = organizationAndWebsiteJsonLd()["@graph"];
   assert.equal(orgGraph[0].logo.url, `${SITE_URL}/icon-512.png`);
   assert.equal(orgGraph[0].logo.width, 512);
+  assert.match(orgGraph[0].description, /paper verification platform/i);
+  assert.doesNotMatch(orgGraph[0].description, /preprint server/i);
+  assert.match(orgGraph[1].description, /verify published math/i);
+  assert.doesNotMatch(orgGraph[1].description, /publish a preprint/i);
   assert.equal(orgGraph[1].potentialAction.target.urlTemplate, `${SITE_URL}/cases?q={search_term_string}`);
   const col = collectionListJsonLd({
     name: "Cases",

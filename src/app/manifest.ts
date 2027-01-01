@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PubBug · Preprints with open checks",
+    name: "PubBug · Open paper verification",
     short_name: "PubBug",
     description:
-      "Publish versioned preprints with open calculations and optional AI review.",
+      "Look up any DOI across replayable proofs and external AI audits, or check your own draft privately in this browser.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

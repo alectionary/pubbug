@@ -42,8 +42,8 @@
 .page>.kicker {margin-top:16px}
 .line {border-top:1px solid var(--line);font-size:15px;min-height:38px;gap:10px}
 .line span {margin-left:auto;font:500 14px var(--mono)}
-.hero strong {display:block;margin-bottom:12px}
-.hero .sheet>a {display:inline-block;margin-top:12px;font-size:15px}
+.hero strong,.sheet strong {display:block;margin-bottom:12px}
+.hero .sheet>a,.sheet>a {display:inline-block;margin-top:12px;font-size:15px}
 .hero .primary,.page .primary,.page button,.switcher button {
   display:inline-flex;justify-content:center;align-items:center;gap:10px;
   border:1px solid var(--control);padding:10px 17px;border-radius:8px;
@@ -137,4 +137,4 @@
 }
 
 .hero .small {font-size:15px;line-height:1.55}
-.hero strong svg {display:inline-block;vertical-align:middle}
+.hero strong svg,.sheet strong svg {display:inline-block;vertical-align:middle}

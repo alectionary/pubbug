@@ -4,8 +4,16 @@
 
 ## Responsibility Boundary
 
-- **Owns:** The open DOI-indexed `InvestigationCase` ledger (`/cases`, `/cases/[id]`, `/api/cases`, `/api/cases/[id]`), `ScholarlyWork` dossiers (`/paper/[...id]`), immutable `Dialogue` records (`/records/[number]`), browser-local Audit Studio & Forensic Lab, statistical calculators (`/tools/[slug]`), Chrome extension, Desktop Companion, CLI, and MCP server (`get_case` and forensic tools).
+- **Owns:** The open DOI-indexed `InvestigationCase` ledger (`/cases`, `/cases/[id]`, `/api/cases`, `/api/cases/[id]`), cross-auditor central index (`/great-ai-audit`, `/api/v1/index/*`), blind multi-model verification swarm (`/swarm`, `/api/v1/swarm/*`), `ScholarlyWork` dossiers (`/paper/[...id]`), immutable `Dialogue` records (`/records/[number]`), browser-local manuscript/source-data workbench (`/author-review`, `/notebook`, `/preflight`, `/studio`, `/lab`, `/tools/[slug]`), Chrome and Zotero extensions, Desktop Companion, CLI, and MCP server.
 - **Does not own:** Private discovery sweeps (`bunsen-forensics`), cryptographic notarization (`bunsen-site`), or editorial magazine projections (`bunsen-site`).
+
+## Positioning & Scope Boundaries
+
+PubBug is an **open paper verification platform**: a replayable, cross-auditor DOI ledger paired with a zero-upload local manuscript checker and multi-model verification backbone.
+
+- **Not a preprint server:** Experimental versioned drafts (`/preprints`, `/publish`) stay secondary and must never replace verification lookup or local draft checks as the primary product identity.
+- **Not a misconduct court:** Cases record observable arithmetic, statistical, and source-data comparisons alongside benign explanations and journal resolutions. PubBug never adjudicates author intent.
+- **Not a cloud manuscript host:** Private draft and spreadsheet checks remain local-first with explicit custody boundaries and zero write path to the public ledger.
 
 ## Canonical URL Contract
 

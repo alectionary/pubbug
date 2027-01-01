@@ -24,9 +24,9 @@ const toolLinks = [
 ];
 
 const defaultTitle =
-  "PubBug · Preprints with open checks";
+  "PubBug · Open paper verification ledger & local checker";
 const defaultDescription =
-  "Check drafts privately. Publish a preprint with open calculations, AI review and a record of every revision.";
+  "Look up any DOI across replayable proofs, 11 external AI audits, and passed scans, or check your own draft privately in this browser.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -161,19 +161,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>PubBug</span>
               </a>
               <p>
-                Preprints, open checks and discussion for research.
+                Open paper verification ledger and local manuscript checker.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
                 Sister project of Bunsen <ArrowUpRight size={13} />
               </a>
             </div>
             <div className="footer-col">
-              <strong>Research</strong>
-              <a href="/publish">Publish a preprint</a>
-              <a href="/preprints">Browse preprints</a>
+              <strong>Verification ledger</strong>
               <a href="/cases">Findings</a>
+              <a href="/great-ai-audit">Great AI Audit index</a>
               <a href="/scans">Scanned papers</a>
-              <a href="/great-ai-audit">Great AI Audit findings</a>
               <a href="/investigations/rechecks">Research paper audits</a>
               <a href="/outcomes">Corrections</a>
               <a href="/methodology">How checks work</a>
@@ -189,11 +187,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/accountability">Who checks PubBug?</a>
             </div>
             <div className="footer-col">
-              <strong>Resources</strong>
+              <strong>Tools &amp; API</strong>
+              <a href="/author-review">Check a draft privately</a>
               <a href="/tools">Tools &amp; calculators</a>
+              <a href="/swarm">AI audit swarm</a>
+              <a href="/agents">MCP &amp; open data</a>
               <a href="/zotero">PubBug for Zotero</a>
               <a href="/pubpeer-alternatives">PubPeer alternatives</a>
-              <a href="/agents">AI and open data</a>
+              <a href="/preprints">Preprints (beta)</a>
               <a href="/feed.xml">RSS feed</a>
               <a href="/directory">All pages and tools</a>
             </div>

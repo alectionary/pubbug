@@ -12,9 +12,9 @@ const shortcuts: Record<SurfacePillar, string[]> = {
   ledger: ["/assessments", "/library", "/citations", "/me", "/methodology"],
   workbench: ["/author-review", "/validate?mode=text", "/notebook", "/tools", "/screen"],
   community: ["/discussions", "/contributors", "/checks", "/second-reading", "/community", "/map"],
-  infrastructure: ["/studio", "/lab", "/agents"],
+  infrastructure: ["/studio", "/lab", "/agents", "/swarm"],
 };
-const primary = [["/preprints", "Preprints"], ["/?papers=1", "Find a paper"], ["/discussions", "Discussions"], ["/cases", "Findings"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
+const primary = [["/cases", "Findings"], ["/great-ai-audit", "AI audits"], ["/?papers=1", "Find a paper"], ["/tools", "Tools"], ["/agents", "Agents"], ["/?following=1", "Following"]] as const;
 
 type MenuProps = { tools: NavGroupItem[] };
 
@@ -175,7 +175,7 @@ function Navigation({search, tools}: MenuProps & {search: string}) {
           </div>
         </div>
       </details>
-      {navLink("/publish", "Publish", "cta studio-link")}
+      {navLink("/author-review", "Check a draft", "cta studio-link")}
     </nav>
   );
 }
