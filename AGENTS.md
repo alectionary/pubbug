@@ -1,5 +1,7 @@
 Run `corepack pnpm validate` while editing and `bash scripts/gate.sh` before merging in a disposable Linux checkout. Run `node scripts/formal-verify.mjs --prove-guards` (see [.agents/skills/pubbug-formal-verify/SKILL.md](.agents/skills/pubbug-formal-verify/SKILL.md)) whenever changing `store/store.mjs`, `store/rules.mjs`, `src/lib/forensics/anti-fp.ts`, `src/lib/domain/recompute.ts`, or `src/lib/ideas*.ts`. See [NET.md](NET.md) for focused checks and known gaps.
 
+Before making tradeoff decisions or building new features, load [PRINCIPLES.md](PRINCIPLES.md) and [GOALS.md](GOALS.md), and evaluate open claims with `/empirical-research` (recording verdicts in `docs/research/`).
+
 ## Writing PubBug articles
 
 Every new paper case and every changed claim needs a complete reader article in the same commit as the evidence. Before running the importer, use the incoming caseId as the key in data/article-openings.json and data/article-bodies.json. Set both revision fields to the claimRevisionHash you checked. For a revision, reread the evidence and correct every affected sentence before updating either hash. Preserve the signed report, attribution, author responses and correction history separately.
