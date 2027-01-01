@@ -14,7 +14,7 @@ const shortcuts: Record<SurfacePillar, string[]> = {
   community: ["/discussions", "/contributors", "/checks", "/second-reading", "/community", "/map"],
   infrastructure: ["/studio", "/lab", "/agents", "/swarm"],
 };
-const primary = [["/cases", "Findings"], ["/great-ai-audit", "AI audits"], ["/?papers=1", "Find a paper"], ["/tools", "Tools"], ["/agents", "Agents"], ["/?following=1", "Following"]] as const;
+const primary = [["/cases", "Findings"], ["/great-ai-audit", "AI audits"], ["/?papers=1", "Find a paper"], ["/discussions", "Discussions"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
 
 type MenuProps = { tools: NavGroupItem[] };
 

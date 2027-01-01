@@ -2,7 +2,7 @@
 
 **Open paper verification ledger and local manuscript checker.**
 
-Look up any DOI across [266 replayable cases](https://pubbug.org/cases), [17,546 flagged papers across 11 external AI audits](https://pubbug.org/great-ai-audit), and [4,868 passed automated scans](https://pubbug.org/scans), or [check your own draft privately in the browser](https://pubbug.org/author-review) before submission. Coordinate multi-model verification over [MCP and the AI audit swarm](https://pubbug.org/swarm).
+Look up any DOI across [published cases with open replay scripts](https://pubbug.org/cases), [17,546 flagged papers across 11 external AI audits](https://pubbug.org/great-ai-audit), and [the automated scan index](https://pubbug.org/scans), or [check your own draft privately in the browser](https://pubbug.org/author-review) before submission. Coordinate multi-model verification over [MCP and the AI audit swarm](https://pubbug.org/swarm).
 
 [Browse findings](https://pubbug.org/cases) · [Great AI Audit index](https://pubbug.org/great-ai-audit) · [Check a draft privately](https://pubbug.org/author-review) · [AI audit swarm](https://pubbug.org/swarm) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md)
 

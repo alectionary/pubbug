@@ -1,10 +1,16 @@
 import { LIBRARY_GUIDE } from "@/lib/domain/library-discovery";
 import { AGENT_SOVEREIGNTY_NOTICE, NO_LINKED_NOTICE_SCOPE_NOTE } from "@/lib/domain";
+import { getCentralIndexSummary } from "@/lib/central-index";
+import { getScanIndexStats } from "@/lib/scan-index";
 import { task } from "@/lib/task";
 import { calculators } from "@/lib/tools";
 import { researchTools } from "@/lib/research-tools";
 
 export function GET() {
+  const centralIndex = getCentralIndexSummary();
+  const scanStats = getScanIndexStats();
+  const auditedCount = centralIndex.totals.papers.toLocaleString("en-US");
+  const passedScans = scanStats.totalPapers.toLocaleString("en-US");
   const calcLines = calculators
     .map((t) => `- ${t.title}: https://pubbug.org/tools/${t.slug} (${t.summary})`)
     .join("\n");
@@ -16,7 +22,7 @@ export function GET() {
 
 > PubBug is an open paper verification platform combining a replayable, cross-auditor DOI ledger with private browser-local manuscript checks and a multi-model AI audit swarm.
 
-Look up any paper by DOI, PMID, or arXiv ID across curated replayable cases (https://pubbug.org/cases), the 17,546-paper Great AI Audit central index (https://pubbug.org/great-ai-audit), and 4,868 passed automated scans (https://pubbug.org/scans). Check unpublished manuscripts, spreadsheets, and BibTeX references privately in the browser (https://pubbug.org/author-review, https://pubbug.org/notebook, https://pubbug.org/preflight) with zero upload to PubBug. Experimental versioned preprints with open checks remain available at https://pubbug.org/preprints. Automated screening checks calculations and data consistency only; it does not establish scientific validity, peer review, or author intent. Never publish or send a private draft for external AI review without author permission.
+Look up any paper by DOI, PMID, or arXiv ID across published cases (https://pubbug.org/cases), the ${auditedCount}-paper Great AI Audit central index (https://pubbug.org/great-ai-audit), and ${passedScans} passed automated scans (https://pubbug.org/scans). Check unpublished manuscripts, spreadsheets, and BibTeX references privately in the browser (https://pubbug.org/author-review, https://pubbug.org/notebook, https://pubbug.org/preflight) with zero upload to PubBug. Experimental versioned preprints with open checks remain available at https://pubbug.org/preprints. Automated screening checks calculations and data consistency only; it does not establish scientific validity, peer review, or author intent. Never publish or send a private draft for external AI review without author permission.
 
 ${AGENT_SOVEREIGNTY_NOTICE}
 

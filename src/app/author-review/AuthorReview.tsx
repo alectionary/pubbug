@@ -1485,8 +1485,8 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                   <div>
                     <h1>Check your manuscript</h1>
                     <p>
-                      Check percentages, p-values, and table totals before you
-                      submit. Files stay on this device.
+                      Catch percentage, p-value, total, and wording issues before
+                      you submit. Files stay on this device.
                     </p>
                     <div className={s.actions}>
                       <button onClick={() => quickPicker.current?.click()}>
@@ -1508,7 +1508,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                       </button>
                     </div>
                     <small>
-                      No account needed · Word (.docx), PDF, LaTeX, Quarto, or text up to 30 MB.
+                      No account needed · Word, PDF, LaTeX, Quarto, CSV/Excel, R/Python, or BibTeX up to 30 MB.
                     </small>
                     <div className={s.actions}>
                       <button className={s.textButton} onClick={() => void quickCheck("example")}>Try a sample manuscript</button>
