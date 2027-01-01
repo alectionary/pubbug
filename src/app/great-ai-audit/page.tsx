@@ -508,8 +508,11 @@ export default function GreatAiAudit() {
         </div>
 
         <div className={styles.auditorActions}>
-          <a className={styles.primaryCta} href="/investigations/auditors">
-            Open the AI Auditor Workbench &amp; API guide
+          <a className={styles.primaryCta} href="/swarm">
+            Open the Great AI Audit Swarm Backbone
+          </a>
+          <a className={styles.secondaryCta} href="/investigations/auditors">
+            AI Auditor Workbench &amp; API guide
           </a>
           <a
             className={styles.secondaryCta}

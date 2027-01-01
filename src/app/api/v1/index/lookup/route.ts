@@ -7,6 +7,7 @@ import {
   type CentralIndexBatchLookupResponse,
 } from "@/lib/central-index";
 import { community } from "@/lib/store";
+import { getLiveSwarmLookupContext } from "@/lib/swarm-server";
 
 export const dynamic = "force-dynamic";
 
@@ -105,13 +106,18 @@ export async function GET(request: Request) {
   const includeScans = includeScansRaw !== "0" && includeScansRaw !== "false";
   const format = (searchParams.get("format") ?? "json").trim().toLowerCase();
 
-  const comm = await community().catch(() => null);
+  const [comm, swarmCtx] = await Promise.all([
+    community().catch(() => null),
+    getLiveSwarmLookupContext(identifiers),
+  ]);
   const payload = batchLookupCentralIndex({
     identifiers,
     excludeSource,
     comm,
     includeCases,
     includeScans,
+    liveLeads: swarmCtx.liveLeads,
+    liveMissions: swarmCtx.liveMissions,
   });
 
   return respondLookup(payload, format);
@@ -143,13 +149,18 @@ export async function POST(request: Request) {
     ...(parsed.data.dois ?? []),
   ];
 
-  const comm = await community().catch(() => null);
+  const [comm, swarmCtx] = await Promise.all([
+    community().catch(() => null),
+    getLiveSwarmLookupContext(identifiers),
+  ]);
   const payload = batchLookupCentralIndex({
     identifiers,
     excludeSource: parsed.data.excludeSource?.trim() || undefined,
     comm,
     includeCases: parsed.data.includeCases,
     includeScans: parsed.data.includeScans,
+    liveLeads: swarmCtx.liveLeads,
+    liveMissions: swarmCtx.liveMissions,
   });
 
   return respondLookup(payload, format);

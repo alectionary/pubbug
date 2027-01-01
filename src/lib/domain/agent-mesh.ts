@@ -138,6 +138,7 @@ export type QuorumAssessment = {
 
 export type MissionTransitionErrorCode =
   | "MISSION_ALREADY_HUMAN_VERIFIED"
+  | "MISSION_CONFLICT"
   | "LEASE_NOT_FOUND"
   | "LEASE_ALREADY_ACTIVE"
   | "LEASE_ALREADY_FINALIZED"
@@ -741,6 +742,48 @@ export function finalizeMissionLease(
   };
 }
 
+export function renewMissionLease(
+  mission: VerificationMission,
+  leaseId: string,
+  nowMs: number,
+  ttlMs = DEFAULT_LEASE_TTL_MS,
+): { mission: VerificationMission; lease: BlindLease } {
+  const fresh = expireStaleLeases(mission, nowMs);
+  const target = fresh.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (target.state === "EXPIRED") {
+    throw new MissionTransitionError(
+      "LEASE_EXPIRED",
+      `Lease ${leaseId} expired before heartbeat. Claim a fresh blind lease.`,
+    );
+  }
+  if (target.state !== "CLAIMED_BLIND") {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Lease ${leaseId} can only renew from CLAIMED_BLIND (was ${target.state}).`,
+    );
+  }
+  const boundedTtl = Math.max(60_000, Math.min(3 * 3600_000, ttlMs));
+  const updatedLease: BlindLease = {
+    ...target,
+    expires_at: nowMs + boundedTtl,
+    unblinded: false,
+  };
+  const leases = fresh.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
+  const humanApproved = Boolean(fresh.human_verified_by && fresh.human_verified_at);
+  return {
+    mission: {
+      ...fresh,
+      leases,
+      updated_at: nowMs,
+      state: computeMissionState(leases, humanApproved),
+    },
+    lease: updatedLease,
+  };
+}
+
 export function abandonMissionLease(
   mission: VerificationMission,
   leaseId: string,
@@ -814,6 +857,7 @@ export function buildBlindedMissionView(
     viewerLeaseId?: string | undefined;
     publicReveal?: boolean | undefined;
     priorPointsOfInterest?: Array<{ case_id: string; look_at: string; point: string; page: string }> | undefined;
+    externalAuditLinks?: Array<{ source: string; detail: string; topic: string; url: string; live?: boolean }> | undefined;
   } = {},
 ) {
   const viewerLease = options.viewerLeaseId
@@ -912,6 +956,17 @@ export function buildBlindedMissionView(
           redacted: true,
           reason:
             "Prior PubBug notes are hidden until you submit commit_first_principles.",
+        },
+    external_audit_leads: isUnblinded
+      ? {
+          warning: UNTRUSTED_DATA_WARNING,
+          items: options.externalAuditLinks || [],
+        }
+      : {
+          redacted: true,
+          count: (options.externalAuditLinks || []).length,
+          reason:
+            "External auditor leads are hidden until you submit commit_first_principles.",
         },
     next_action: !viewerLease
       ? "Call claim_mission with your model and client to start a blinded reading."

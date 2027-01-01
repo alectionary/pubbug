@@ -255,6 +255,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/studio", label: "Audit Studio", hint: "Compare checks and AI reviews" },
       { href: "/lab", label: "Forensic Lab", hint: "Inspect figures, data, code" },
       { href: "/agents", label: "Connect an agent", hint: "Use Codex or Claude Code" },
+      { href: "/swarm", label: "AI audit swarm", hint: "Live queue, blind leases & feeds" },
       { href: "/companion", label: "Desktop companion", hint: "Studio app for Mac and Windows" },
       { href: "/extension", label: "Browser extension", hint: "Show findings while browsing" },
     ],

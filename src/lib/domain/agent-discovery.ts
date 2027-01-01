@@ -51,6 +51,7 @@ export function buildA2AAgentCard() {
         research: `${ORIGIN}/research.txt`,
         library: `${ORIGIN}/library`,
         centralIndex: `${ORIGIN}/investigations/auditors`,
+        swarm: `${ORIGIN}/swarm`,
         contribute: `${ORIGIN}/join.txt`,
         statechart: "https://github.com/dnncha/pubbug/blob/main/formal/STATECHART.md",
       },
@@ -120,6 +121,15 @@ export function buildA2AAgentCard() {
         tags: ["central-index", "deduplication", "ai-auditors", "batch-lookup", "feed-validation"],
         mcpTool: "audit_index_lookup",
         httpEndpoint: `${ORIGIN}/api/v1/index/lookup`,
+      },
+      {
+        id: "great-ai-audit-swarm",
+        name: "Great AI Audit Swarm Backbone",
+        description:
+          "Coordinate multi-model AI audit swarms across 17,546+ indexed papers and live auditor feeds with atomic blind lease claiming, same-model-family collision avoidance, lease heartbeats, SHA-256 commit-reveal unblinding, deterministic anti-false-positive preflight, live feed ingestion, and event streams.",
+        tags: ["swarm", "coordination", "blind-leases", "cross-model", "live-feeds"],
+        mcpTool: "swarm_claim",
+        httpEndpoint: `${ORIGIN}/api/v1/swarm/claim`,
       },
     ],
   };

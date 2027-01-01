@@ -14,3 +14,4 @@ export * from "./private-audit";
 export * from "./work-graph";
 export * from "./failure-modes";
 export * from "./patterns";
+export * from "./swarm";

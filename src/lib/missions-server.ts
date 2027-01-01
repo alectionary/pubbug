@@ -11,9 +11,11 @@ import {
   humanVerifyMission,
   missionIdForCase,
   missionIdForPaper,
+  MissionTransitionError,
   normalizeAgentPrincipal,
   paperIdsForWork,
   recordLeasePreflight,
+  renewMissionLease,
   reviseBlockedLeaseToClean,
   seedMissionsFromCases,
   type AgentCapability,
@@ -147,16 +149,67 @@ async function fetchStoredMission(
 async function persistMission(
   mission: VerificationMission,
   ip = "local",
+  expectedUpdatedAt?: number | null,
 ): Promise<VerificationMission> {
+  if (hasStoreConfig()) {
+    const payload: Record<string, unknown> = { op: "mission_put", mission, ip };
+    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
+      payload.expectedUpdatedAt = expectedUpdatedAt;
+    }
+    const res = await store(payload).catch(() => null);
+    if (res && res.status === 409) {
+      throw new MissionTransitionError(
+        "MISSION_CONFLICT",
+        "Mission was updated concurrently by another worker; retry claim.",
+        409,
+      );
+    }
+    invalidateStoredMissionsCache();
+  } else if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
+    const existing = missionsState.memoryMissions.get(mission.mission_id);
+    const currentUpdatedAt = existing ? existing.updated_at : 0;
+    if (currentUpdatedAt !== expectedUpdatedAt) {
+      throw new MissionTransitionError(
+        "MISSION_CONFLICT",
+        "Mission was updated concurrently by another worker; retry claim.",
+        409,
+      );
+    }
+  }
   invalidateStoredMissionsCache();
   setBoundedLru(missionsState.memoryMissions, mission.mission_id, mission, MAX_MEMORY_MISSIONS);
-  if (hasStoreConfig()) {
-    try {
-      await store({ op: "mission_put", mission, ip });
-    } catch {}
-    invalidateStoredMissionsCache();
-  }
   return mission;
+}
+
+export async function persistMissionCasServer(
+  mission: VerificationMission,
+  expectedUpdatedAt: number,
+  ip = "local",
+): Promise<VerificationMission> {
+  return persistMission(mission, ip, expectedUpdatedAt);
+}
+
+export async function fetchAllStoredMissionsServer(): Promise<VerificationMission[]> {
+  return fetchStoredMissions();
+}
+
+export async function renewMissionLeaseServer(
+  missionId: string,
+  leaseId: string,
+  ttlMinutes = 45,
+  ip = "local",
+) {
+  const existing = await getMissionServer(missionId);
+  if (!existing) return null;
+  const expectedUpdatedAt = existing.updated_at;
+  const now = Date.now();
+  const ttlMs = Math.max(5, Math.min(180, ttlMinutes)) * 60_000;
+  const { mission, lease } = renewMissionLease(existing, leaseId, now, ttlMs);
+  await persistMission(mission, ip, expectedUpdatedAt);
+  return {
+    mission: buildBlindedMissionView(mission, { viewerLeaseId: lease.lease_id }),
+    lease,
+  };
 }
 
 export async function listMissionsServer(options: {
@@ -247,7 +300,11 @@ export async function getMissionServer(
 
 export async function getBlindedMissionViewServer(
   missionId: string,
-  options: { viewerLeaseId?: string | undefined; publicReveal?: boolean | undefined } = {},
+  options: {
+    viewerLeaseId?: string | undefined;
+    publicReveal?: boolean | undefined;
+    externalAuditLinks?: Array<{ source: string; detail: string; topic: string; url: string; live?: boolean }> | undefined;
+  } = {},
 ) {
   const mission = await getMissionServer(missionId);
   if (!mission) return null;
@@ -268,6 +325,7 @@ export async function getBlindedMissionViewServer(
     viewerLeaseId: options.viewerLeaseId,
     publicReveal: options.publicReveal,
     priorPointsOfInterest: priorPoints,
+    externalAuditLinks: options.externalAuditLinks,
   });
 }
 
@@ -399,6 +457,7 @@ export async function commitMissionServer(
     excerpt: string;
   },
   ip = "local",
+  externalAuditLinks?: Array<{ source: string; detail: string; topic: string; url: string; live?: boolean }>,
 ) {
   const existing = await getMissionServer(input.mission_id);
   if (!existing) return null;
@@ -423,6 +482,7 @@ export async function commitMissionServer(
     mission: buildBlindedMissionView(mission, {
       viewerLeaseId: lease.lease_id,
       priorPointsOfInterest: priorPoints,
+      externalAuditLinks,
     }),
     lease,
   };

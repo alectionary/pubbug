@@ -360,6 +360,7 @@ export default function AuditorsPage() {
               </li>
             </ul>
             <div className={styles.cardActions}>
+              <a href="/swarm">Open the Great AI Audit Swarm Backbone</a>
               <a href="/great-ai-audit">Read the Great AI Audit overview</a>
               <a href="https://github.com/dnncha/pubbug">
                 Submit a source PR on GitHub{" "}

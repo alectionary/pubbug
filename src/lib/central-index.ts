@@ -1,4 +1,11 @@
 import { paperLink } from "./community-meta";
+import {
+  evaluateMissionQuorum,
+  expireStaleLeases,
+  type SwarmLeadRecord,
+  type SwarmPaperStatus,
+  type VerificationMission,
+} from "./domain";
 import { externalReports, getCoverage, scanTotals, snapshot as snapshotUrl } from "./external-reports";
 import { STATIC_CASES, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "./ledger";
 import { getProcessSingleton } from "./process-cache";
@@ -170,6 +177,7 @@ export type CentralIndexLookupItem = {
     lastScannedAt: string | null;
   } | null;
   screening: { article: boolean; workbooks: number; pairs: number } | null;
+  swarm?: SwarmPaperStatus | undefined;
   note: string;
 };
 
@@ -222,7 +230,7 @@ function getSnapshotMetaMap(): Map<string, SnapshotLookupEntry> {
   });
 }
 
-function normalizeLookupInput(raw: string): string {
+export function normalizeLookupInput(raw: string): string {
   const trimmed = raw.trim();
   const stripped = trimmed
     .replace(
@@ -287,6 +295,8 @@ export function batchLookupCentralIndex(options: {
   comm?: CommunitySnapshot | null | undefined;
   includeCases?: boolean | undefined;
   includeScans?: boolean | undefined;
+  liveLeads?: SwarmLeadRecord[] | undefined;
+  liveMissions?: VerificationMission[] | undefined;
 }): CentralIndexBatchLookupResponse {
   const rawList = options.identifiers
     .map((value) => String(value ?? "").trim())
@@ -303,9 +313,39 @@ export function batchLookupCentralIndex(options: {
     deduped.push({ query: raw, normalized, key });
   }
 
+  const liveLeads = options.liveLeads ?? [];
+  const liveLeadsByKey = new Map<string, SwarmLeadRecord[]>();
+  const liveSourceNames = new Set<string>();
+  const pushLiveLead = (k: string, lead: SwarmLeadRecord) => {
+    const norm = k.toLowerCase();
+    if (!norm) return;
+    const bucket = liveLeadsByKey.get(norm);
+    if (bucket) bucket.push(lead);
+    else liveLeadsByKey.set(norm, [lead]);
+  };
+  for (const lead of liveLeads) {
+    liveSourceNames.add(lead.source_name);
+    if (lead.paper_key) pushLiveLead(lead.paper_key, lead);
+    if (lead.doi) pushLiveLead(normalizeIdentifier(lead.doi), lead);
+    if (lead.pmid) pushLiveLead("pmid:" + lead.pmid, lead);
+    if (lead.pmcid) pushLiveLead(lead.pmcid, lead);
+  }
+
+  const now = Date.now();
+  const missionsByKey = new Map<string, VerificationMission>();
+  for (const m of options.liveMissions ?? []) {
+    const fresh = expireStaleLeases(m, now);
+    if (fresh.doi) {
+      const k = normalizeIdentifier(fresh.doi).toLowerCase();
+      if (!missionsByKey.has(k)) missionsByKey.set(k, fresh);
+    }
+  }
+
   const allSources = reportSnapshot().sources;
   const excludeSource =
-    options.excludeSource && allSources.includes(options.excludeSource)
+    options.excludeSource &&
+    (allSources.includes(options.excludeSource) ||
+      liveSourceNames.has(options.excludeSource))
       ? options.excludeSource
       : null;
 
@@ -401,12 +441,39 @@ export function batchLookupCentralIndex(options: {
       );
 
       const scanRecord = scanMap.get(entry.key) ?? null;
-      const links: CentralIndexLink[] = (ext?.links ?? []).map((link) => ({
+      const staticLinks: CentralIndexLink[] = (ext?.links ?? []).map((link) => ({
         source: link.source,
         detail: link.detail,
         topic: topicOfDetail(link.detail),
         url: link.url,
       }));
+      const matchedLiveLeadsMap = new Map<string, SwarmLeadRecord>();
+      for (const k of lookupKeys) {
+        const hits = liveLeadsByKey.get(k);
+        if (!hits) continue;
+        for (const hit of hits) {
+          const dedupeKey = hit.source_name + "\u0000" + hit.report_url;
+          if (!matchedLiveLeadsMap.has(dedupeKey)) {
+            matchedLiveLeadsMap.set(dedupeKey, hit);
+          }
+        }
+      }
+      const matchedLiveLeads = [...matchedLiveLeadsMap.values()];
+      const seenLinks = new Set(
+        staticLinks.map((l) => l.source + "\u0000" + l.url),
+      );
+      const links: CentralIndexLink[] = [...staticLinks];
+      for (const liveLead of matchedLiveLeads) {
+        const key = liveLead.source_name + "\u0000" + liveLead.report_url;
+        if (seenLinks.has(key)) continue;
+        seenLinks.add(key);
+        links.push({
+          source: liveLead.source_name,
+          detail: liveLead.detail || CENTRAL_INDEX_TOPICS[normalizeFeedTopic(liveLead.topic, liveLead.detail)],
+          topic: normalizeFeedTopic(liveLead.topic, liveLead.detail),
+          url: liveLead.report_url,
+        });
+      }
       const sources = [...new Set(links.map((l) => l.source))].toSorted();
       const otherSources = excludeSource
         ? sources.filter((s) => s !== excludeSource)
@@ -419,9 +486,47 @@ export function batchLookupCentralIndex(options: {
         ? { title: ext.recheck.title, url: ext.recheck.url }
         : null;
 
+      let matchedMission: VerificationMission | null = null;
+      for (const k of lookupKeys) {
+        const hit = missionsByKey.get(k);
+        if (hit) {
+          matchedMission = hit;
+          break;
+        }
+      }
+      const liveSwarmSources = [
+        ...new Set(matchedLiveLeads.map((l) => l.source_name)),
+      ].toSorted();
+      const swarmStatus: SwarmPaperStatus | undefined =
+        matchedMission || matchedLiveLeads.length > 0
+          ? (() => {
+              const q = matchedMission
+                ? evaluateMissionQuorum(matchedMission)
+                : null;
+              return {
+                mission_id: matchedMission?.mission_id ?? null,
+                mission_state: q?.mission_state ?? "UNCLAIMED",
+                active_blind_leases: q?.active_blind_leases ?? 0,
+                finalized_count: q?.finalized_count ?? 0,
+                represented_families: q?.represented_families ?? [],
+                seeking_families: q?.seeking_families ?? [
+                  "claude",
+                  "openai",
+                  "gemini",
+                  "deepseek",
+                  "human",
+                ],
+                needs_tie_breaker: q?.needs_tie_breaker ?? false,
+                live_swarm_lead_count: matchedLiveLeads.length,
+                live_swarm_sources: liveSwarmSources,
+              };
+            })()
+          : undefined;
+
       const resolvedDoi =
         ext?.doi ||
         snapMeta?.doi ||
+        matchedLiveLeads.find((l) => l.doi)?.doi ||
         (entry.normalized.startsWith("10.") ? entry.normalized : null) ||
         matchedWork?.doi ||
         primaryMatchedCase?.doi ||
@@ -430,6 +535,7 @@ export function batchLookupCentralIndex(options: {
       const resolvedPmid =
         ext?.pmid ||
         snapMeta?.pmid ||
+        matchedLiveLeads.find((l) => l.pmid)?.pmid ||
         matchedWork?.pmid ||
         primaryMatchedCase?.pmid ||
         scanRecord?.pmid ||
@@ -437,6 +543,7 @@ export function batchLookupCentralIndex(options: {
       const resolvedPmcid =
         ext?.pmcid ||
         snapMeta?.pmcid ||
+        matchedLiveLeads.find((l) => l.pmcid)?.pmcid ||
         matchedWork?.pmcid ||
         primaryMatchedCase?.pmcid ||
         scanRecord?.pmcid ||
@@ -463,7 +570,7 @@ export function batchLookupCentralIndex(options: {
         (scanRecord?.year && scanRecord.year > 0 ? scanRecord.year : null) ||
         null;
 
-      const indexed = Boolean(ext);
+      const indexed = Boolean(ext) || matchedLiveLeads.length > 0;
       let statusSummary: CentralIndexStatusSummary;
       if (matchedCases.length > 0) {
         statusSummary = "pubbug_case";
@@ -501,7 +608,7 @@ export function batchLookupCentralIndex(options: {
       const paperTarget =
         resolvedDoi || (resolvedPmid ? "PMID:" + resolvedPmid : null);
 
-      return {
+      const item: CentralIndexLookupItem = {
         query: entry.query,
         normalizedId: entry.normalized,
         indexed,
@@ -538,6 +645,8 @@ export function batchLookupCentralIndex(options: {
         screening: ext?.screening ?? null,
         note,
       };
+      if (swarmStatus) item.swarm = swarmStatus;
+      return item;
     },
   );
 
@@ -974,7 +1083,7 @@ const VALID_PMID_RE = /^\d{5,9}$/;
 const VALID_PMCID_RE = /^PMC\d{4,9}$/i;
 const CANONICAL_TOPICS = new Set<string>(Object.keys(CENTRAL_INDEX_TOPICS));
 
-function normalizeFeedTopic(rawTopic?: string, rawDetail?: string): CentralIndexTopicKey {
+export function normalizeFeedTopic(rawTopic?: string, rawDetail?: string): CentralIndexTopicKey {
   const lower = (rawTopic ?? "").trim().toLowerCase();
   if (CANONICAL_TOPICS.has(lower)) return lower as CentralIndexTopicKey;
   if (/rng|prng|random|seed|synth/.test(lower)) return "rng";
@@ -987,7 +1096,7 @@ function normalizeFeedTopic(rawTopic?: string, rawDetail?: string): CentralIndex
   return "other";
 }
 
-function parseRawFeedPayload(rawInput: string | Record<string, unknown>): {
+export function parseRawFeedPayload(rawInput: string | Record<string, unknown>): {
   source: string | null;
   homepage: string | null;
   license: string | null;

@@ -60,7 +60,14 @@ CREATE TABLE IF NOT EXISTS validator_credit_txns(id TEXT PRIMARY KEY, handle TEX
 CREATE INDEX IF NOT EXISTS validator_credit_txns_handle ON validator_credit_txns(handle, created_at DESC);
 CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS credit_runs(run_id TEXT PRIMARY KEY, source TEXT NOT NULL CHECK(source IN ('account','token')), handle TEXT NOT NULL DEFAULT '', token_hash TEXT NOT NULL DEFAULT '', tier TEXT NOT NULL CHECK(tier IN ('standard','cross_model')), cost INTEGER NOT NULL CHECK(cost > 0), state TEXT NOT NULL CHECK(state IN ('reserved','settled','refunded')), model TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at DESC);`);
+CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at DESC);
+CREATE TABLE IF NOT EXISTS swarm_feeds(slug TEXT PRIMARY KEY, source_name TEXT NOT NULL UNIQUE, homepage TEXT NOT NULL, license TEXT NOT NULL DEFAULT 'CC0-1.0', feed_url TEXT NOT NULL DEFAULT '', agent_handle TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', lead_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS swarm_leads(id INTEGER PRIMARY KEY AUTOINCREMENT, feed_slug TEXT NOT NULL, source_name TEXT NOT NULL, paper_key TEXT NOT NULL, doi TEXT NOT NULL DEFAULT '', pmid TEXT NOT NULL DEFAULT '', pmcid TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, detail TEXT NOT NULL, report_url TEXT NOT NULL, finding_id TEXT NOT NULL DEFAULT '', review_state TEXT NOT NULL DEFAULT 'automated-lead', agent_handle TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, UNIQUE(source_name, paper_key, report_url));
+CREATE INDEX IF NOT EXISTS swarm_leads_paper_key ON swarm_leads(paper_key);
+CREATE INDEX IF NOT EXISTS swarm_leads_source ON swarm_leads(source_name, created_at DESC);
+CREATE INDEX IF NOT EXISTS swarm_leads_created ON swarm_leads(created_at DESC);
+CREATE TABLE IF NOT EXISTS swarm_events(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, mission_id TEXT NOT NULL DEFAULT '', doi TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL, model_family TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL, payload TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS swarm_events_created ON swarm_events(created_at DESC);`);
 const monitor = monitoring(db);
 if (process.env.PUBBUG_MONITOR === "1") monitor.start();
 const sql = (q) => db.prepare(q);
@@ -855,6 +862,18 @@ async function run({
   tier,
   cost: runCost,
   ifVersion,
+  expectedUpdatedAt,
+  sourceName,
+  homepage,
+  license,
+  feedUrl,
+  agentHandle,
+  paperKeys,
+  topic,
+  sinceId,
+  eventKind,
+  payload: eventPayload,
+  limit: queryLimit,
 }) {
   if (op === "monitor_report") return monitor.report(id);
   if(op==="moderation") return activity();
@@ -1139,10 +1158,205 @@ async function run({
     const now = Number(mission.updated_at) || Date.now();
     const serialized = JSON.stringify(mission);
     if (serialized.length > 96000) fail("Mission payload too large.", 413);
-    sql(
-      "INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at",
-    ).run(cleanId, cleanDoi, cleanState, serialized, now);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) {
+        const existing = sql("SELECT updated_at FROM missions WHERE mission_id=?").get(cleanId);
+        const currentUpdatedAt = existing ? Number(existing.updated_at) : 0;
+        if (currentUpdatedAt !== Number(expectedUpdatedAt)) {
+          db.exec("ROLLBACK");
+          fail("Mission was updated concurrently; retry claim.", 409);
+        }
+      }
+      sql(
+        "INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at",
+      ).run(cleanId, cleanDoi, cleanState, serialized, now);
+      db.exec("COMMIT");
+    } catch (err) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {}
+      throw err;
+    }
     return { mission };
+  }
+  if (op === "swarm_feeds_list") {
+    const items = sql(
+      "SELECT slug,source_name,homepage,license,feed_url,agent_handle,status,lead_count,created_at,updated_at FROM swarm_feeds WHERE status='active' ORDER BY lead_count DESC, updated_at DESC LIMIT 200",
+    ).all();
+    return { items };
+  }
+  if (op === "swarm_leads_list") {
+    const maxRows = Math.max(1, Math.min(5000, Number(queryLimit) || 2000));
+    if (Array.isArray(paperKeys) && paperKeys.length > 0) {
+      const cleanKeys = [...new Set(paperKeys.map((k) => String(k || "").trim().toLowerCase()).filter(Boolean))].slice(0, 1000);
+      if (cleanKeys.length === 0) return { items: [] };
+      const placeholders = cleanKeys.map(() => "?").join(",");
+      const items = sql(
+        `SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE paper_key IN (${placeholders}) ORDER BY created_at DESC LIMIT ?`,
+      ).all(...cleanKeys, maxRows);
+      return { items };
+    }
+    const cleanSource = String(sourceName || "").trim();
+    const cleanTopic = String(topic || "").trim().toLowerCase();
+    if (cleanSource && cleanTopic) {
+      const items = sql(
+        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE source_name=? AND topic=? ORDER BY created_at DESC LIMIT ?",
+      ).all(cleanSource, cleanTopic, maxRows);
+      return { items };
+    }
+    if (cleanSource) {
+      const items = sql(
+        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE source_name=? ORDER BY created_at DESC LIMIT ?",
+      ).all(cleanSource, maxRows);
+      return { items };
+    }
+    if (cleanTopic) {
+      const items = sql(
+        "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads WHERE topic=? ORDER BY created_at DESC LIMIT ?",
+      ).all(cleanTopic, maxRows);
+      return { items };
+    }
+    const items = sql(
+      "SELECT id,feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at FROM swarm_leads ORDER BY created_at DESC LIMIT ?",
+    ).all(maxRows);
+    return { items };
+  }
+  if (op === "swarm_leads_ingest") {
+    limit("swarm-ingest:" + (ip || "anon"), 40);
+    const cleanSource = String(sourceName || "").trim().slice(0, 120);
+    const cleanHomepage = String(homepage || "").trim().slice(0, 300);
+    const cleanLicense = String(license || "CC0-1.0").trim().slice(0, 60) || "CC0-1.0";
+    const cleanFeedUrl = String(feedUrl || "").trim().slice(0, 300);
+    const cleanAgent = String(agentHandle || "").trim().toLowerCase().slice(0, 60);
+    if (!cleanSource) fail("Source name is required.");
+    if (!cleanHomepage || !cleanHomepage.startsWith("https://")) fail("HTTPS homepage is required.");
+    if (!Array.isArray(leads) || leads.length === 0) fail("At least one lead is required.");
+    if (leads.length > 500) fail("At most 500 leads may be ingested per request.", 413);
+    const feedSlug = cleanSource
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 64) || "feed-" + hash(cleanSource).slice(0, 8);
+    const now = Date.now();
+    let inserted = 0;
+    let duplicates = 0;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existingFeed = sql("SELECT slug,agent_handle FROM swarm_feeds WHERE source_name=?").get(cleanSource);
+      const effectiveSlug = existingFeed ? existingFeed.slug : feedSlug;
+      if (existingFeed && existingFeed.agent_handle && cleanAgent && existingFeed.agent_handle !== cleanAgent) {
+        db.exec("ROLLBACK");
+        fail(`Source "${cleanSource}" is registered to another agent handle.`, 403);
+      }
+      sql(
+        "INSERT INTO swarm_feeds(slug,source_name,homepage,license,feed_url,agent_handle,status,lead_count,created_at,updated_at) VALUES(?,?,?,?,?,?,'active',0,?,?) ON CONFLICT(slug) DO UPDATE SET homepage=excluded.homepage,license=excluded.license,feed_url=CASE WHEN excluded.feed_url!='' THEN excluded.feed_url ELSE swarm_feeds.feed_url END,agent_handle=CASE WHEN swarm_feeds.agent_handle='' THEN excluded.agent_handle ELSE swarm_feeds.agent_handle END,updated_at=excluded.updated_at",
+      ).run(effectiveSlug, cleanSource, cleanHomepage, cleanLicense, cleanFeedUrl, cleanAgent, now, now);
+      const insertLead = sql(
+        "INSERT OR IGNORE INTO swarm_leads(feed_slug,source_name,paper_key,doi,pmid,pmcid,topic,detail,report_url,finding_id,review_state,agent_handle,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      );
+      for (const item of leads) {
+        if (!item || typeof item !== "object") continue;
+        const paperKey = String(item.paperKey || "").trim().toLowerCase().slice(0, 200);
+        const reportUrl = String(item.reportUrl || "").trim().slice(0, 500);
+        if (!paperKey || !reportUrl.startsWith("https://")) continue;
+        const res = insertLead.run(
+          effectiveSlug,
+          cleanSource,
+          paperKey,
+          String(item.doi || "").trim().slice(0, 180),
+          String(item.pmid || "").trim().slice(0, 20),
+          String(item.pmcid || "").trim().slice(0, 20),
+          String(item.topic || "other").trim().slice(0, 32),
+          String(item.detail || "").trim().slice(0, 240),
+          reportUrl,
+          String(item.findingId || "").trim().slice(0, 80),
+          String(item.reviewState || "automated-lead").trim().slice(0, 60),
+          cleanAgent,
+          now,
+        );
+        if (res.changes > 0) inserted += 1;
+        else duplicates += 1;
+      }
+      const totalRow = sql("SELECT count(*) AS n FROM swarm_leads WHERE feed_slug=?").get(effectiveSlug);
+      const totalForFeed = Number(totalRow?.n || 0);
+      sql("UPDATE swarm_feeds SET lead_count=?, updated_at=? WHERE slug=?").run(totalForFeed, now, effectiveSlug);
+      if (inserted > 0) {
+        sql(
+          "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
+        ).run(
+          "lead_batch_ingested",
+          "",
+          "",
+          cleanAgent || cleanSource,
+          "",
+          `${cleanSource} published ${inserted} new attributed lead${inserted === 1 ? "" : "s"} (${duplicates} duplicate${duplicates === 1 ? "" : "s"} skipped).`,
+          JSON.stringify({ source: cleanSource, feedSlug: effectiveSlug, inserted, duplicates, totalForFeed }),
+          now,
+        );
+        sql("DELETE FROM swarm_events WHERE id NOT IN (SELECT id FROM swarm_events ORDER BY id DESC LIMIT 5000)").run();
+      }
+      const feed = sql(
+        "SELECT slug,source_name,homepage,license,feed_url,agent_handle,status,lead_count,created_at,updated_at FROM swarm_feeds WHERE slug=?",
+      ).get(effectiveSlug);
+      db.exec("COMMIT");
+      return { feed, inserted, duplicates, totalForFeed };
+    } catch (err) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {}
+      throw err;
+    }
+  }
+  if (op === "swarm_event_append") {
+    limit("swarm-event:" + (ip || "anon"), 240);
+    const cleanKind = String(eventKind || "event").trim().slice(0, 64);
+    const cleanActor = String(actor || "swarm-worker").trim().slice(0, 80);
+    const cleanSummary = String(summary || "").trim().slice(0, 400);
+    if (!cleanSummary) fail("Event summary is required.");
+    const now = Date.now();
+    const serialized = JSON.stringify(eventPayload && typeof eventPayload === "object" ? eventPayload : {}).slice(0, 4000);
+    const res = sql(
+      "INSERT INTO swarm_events(kind,mission_id,doi,actor,model_family,summary,payload,created_at) VALUES(?,?,?,?,?,?,?,?)",
+    ).run(
+      cleanKind,
+      String(missionId || "").trim().slice(0, 80),
+      String(id || "").trim().slice(0, 180),
+      cleanActor,
+      String(modelFamily || "").trim().slice(0, 32),
+      cleanSummary,
+      serialized,
+      now,
+    );
+    sql("DELETE FROM swarm_events WHERE id NOT IN (SELECT id FROM swarm_events ORDER BY id DESC LIMIT 5000)").run();
+    return { id: Number(res.lastInsertRowid), created_at: now };
+  }
+  if (op === "swarm_events_list") {
+    const maxRows = Math.max(1, Math.min(200, Number(queryLimit) || 50));
+    const afterId = Number(sinceId) || 0;
+    const cleanKind = String(eventKind || "").trim();
+    const cleanDoi = String(id || "").trim().toLowerCase();
+    const clauses = [];
+    const params = [];
+    if (afterId > 0) {
+      clauses.push("id > ?");
+      params.push(afterId);
+    }
+    if (cleanKind) {
+      clauses.push("kind = ?");
+      params.push(cleanKind);
+    }
+    if (cleanDoi) {
+      clauses.push("lower(doi) = ?");
+      params.push(cleanDoi);
+    }
+    const whereSql = clauses.length > 0 ? "WHERE " + clauses.join(" AND ") : "";
+    const items = sql(
+      `SELECT id,kind,mission_id,doi,actor,model_family,summary,payload,created_at FROM swarm_events ${whereSql} ORDER BY id DESC LIMIT ?`,
+    )
+      .all(...params, maxRows)
+      .map((r) => Object.assign({}, r, { payload: JSON.parse(r.payload || "{}") }));
+    return { items };
   }
   if (op === "agent_list") {
     const items = sql(

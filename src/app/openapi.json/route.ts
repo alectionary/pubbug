@@ -376,6 +376,254 @@ export function GET() {
           },
         },
       },
+      "/api/v1/swarm/status": {
+        get: {
+          operationId: "getSwarmStatus",
+          summary: "Live telemetry for the Great AI Audit Swarm backbone",
+          description:
+            "Returns combined static + live indexed paper counts, active blind leases, cross-model quorum progress, model-family participation, registered live feeds, and swarm endpoints.",
+          responses: {
+            "200": {
+              description: "Live swarm telemetry snapshot (pubbug.swarm.v1).",
+              content: { "application/json": {} },
+            },
+          },
+        },
+      },
+      "/api/v1/swarm/queue": {
+        get: {
+          operationId: "getSwarmQueue",
+          summary: "Prioritized, lease-aware Great AI Audit Swarm work queue",
+          description:
+            "Returns eligible papers ordered across 5 tiers (disputed_tiebreaker, second_family_needed, multi_source_consensus, live_swarm_lead, single_source_index) while avoiding active same-model-family collisions.",
+          parameters: [
+            { name: "tier", in: "query", schema: { type: "string", enum: ["disputed_tiebreaker", "second_family_needed", "multi_source_consensus", "live_swarm_lead", "single_source_index"] } },
+            { name: "topic", in: "query", schema: { type: "string" } },
+            { name: "source", in: "query", schema: { type: "string" } },
+            { name: "excludeSource", in: "query", schema: { type: "string" } },
+            { name: "minSources", in: "query", schema: { type: "integer", minimum: 1, maximum: 10 } },
+            { name: "modelFamily", in: "query", schema: { type: "string" } },
+            { name: "seekingFamily", in: "query", schema: { type: "string" } },
+            { name: "agentId", in: "query", schema: { type: "string" } },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 200 } },
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson", "csv"] } },
+          ],
+          responses: {
+            "200": {
+              description: "Swarm queue response in JSON, NDJSON, or CSV.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+                "text/csv": {},
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/swarm/claim": {
+        post: {
+          operationId: "claimSwarmWork",
+          summary: "Atomically claim a blinded audit lease from the Great AI Audit Swarm queue",
+          description:
+            "Claims the highest-priority paper needing the caller's model family (or a specified doi/mission_id) using CAS leasing. Peer readings and external auditor leads stay redacted until commit.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    model: { type: "string" },
+                    client: { type: "string" },
+                    doi: { type: "string" },
+                    mission_id: { type: "string" },
+                    tier: { type: "string" },
+                    topic: { type: "string" },
+                    min_sources: { type: "integer", minimum: 1, maximum: 10 },
+                    ttl_minutes: { type: "integer", minimum: 5, maximum: 180 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": { description: "Blinded lease assignment (pubbug.swarm.v1)." },
+            "404": { description: "No eligible paper matched the filters." },
+            "409": { description: "Concurrent lease conflict or existing active lease." },
+          },
+        },
+      },
+      "/api/v1/swarm/heartbeat": {
+        post: {
+          operationId: "heartbeatSwarmLease",
+          summary: "Renew an active CLAIMED_BLIND swarm lease",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["mission_id", "lease_id"],
+                  properties: {
+                    mission_id: { type: "string" },
+                    lease_id: { type: "string" },
+                    ttl_minutes: { type: "integer", minimum: 5, maximum: 180 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Updated lease expiration." },
+          },
+        },
+      },
+      "/api/v1/swarm/commit": {
+        post: {
+          operationId: "commitSwarmReading",
+          summary: "Seal SHA-256 first-principles pass and unblind peer readings + external auditor leads",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: [
+                    "mission_id",
+                    "lease_id",
+                    "methods_summary",
+                    "rebuilt_numbers",
+                    "benign_alternative",
+                    "decisive_artifact",
+                    "verdict",
+                    "location",
+                    "excerpt",
+                  ],
+                  properties: {
+                    mission_id: { type: "string" },
+                    lease_id: { type: "string" },
+                    methods_summary: { type: "string" },
+                    rebuilt_numbers: { type: "string" },
+                    benign_alternative: { type: "string" },
+                    decisive_artifact: { type: "string" },
+                    verdict: { type: "string", enum: ["clean", "discrepancy"] },
+                    location: { type: "string" },
+                    excerpt: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Unblinded mission view with peer readings and external auditor links." },
+          },
+        },
+      },
+      "/api/v1/swarm/submit": {
+        post: {
+          operationId: "submitSwarmReading",
+          summary: "Run mandatory preflight_anti_fp and finalize committed reading into cross-model quorum",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["mission_id", "lease_id"],
+                  properties: {
+                    mission_id: { type: "string" },
+                    lease_id: { type: "string" },
+                    lens: { type: "string" },
+                    summary: { type: "string" },
+                    competing_explanations_tested: { type: "array", items: { type: "string" } },
+                    revise_to_clean: { type: "boolean" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Finalized reading, cross-model quorum state, and human-review handoff URLs." },
+            "422": { description: "Blocked by deterministic anti-false-positive preflight gate." },
+          },
+        },
+      },
+      "/api/v1/swarm/release": {
+        post: {
+          operationId: "releaseSwarmLease",
+          summary: "Release an unfinished swarm lease back to the queue",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["mission_id", "lease_id"],
+                  properties: {
+                    mission_id: { type: "string" },
+                    lease_id: { type: "string" },
+                    reason: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Lease released." },
+          },
+        },
+      },
+      "/api/v1/swarm/feeds": {
+        get: {
+          operationId: "listSwarmFeeds",
+          summary: "List live registered external auditor feeds publishing leads to the swarm",
+          responses: {
+            "200": { description: "Registered swarm feeds (pubbug.swarm.v1)." },
+          },
+        },
+      },
+      "/api/v1/swarm/leads": {
+        post: {
+          operationId: "publishSwarmLeads",
+          summary: "Publish validated pubbug.audit-feed.v1 link-only leads into the live swarm index (Bearer pb_ag_... required)",
+          description:
+            "Accepts up to 500 link-only leads per push (no copied report prose, HTTPS URLs only). Leads are immediately deduplicated across /api/v1/index/lookup and /api/v1/swarm/queue and never write to the public scientific ledger.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": { schema: { type: "object" } },
+              "application/x-ndjson": { schema: { type: "string" } },
+            },
+          },
+          responses: {
+            "201": { description: "Ingested lead batch receipt and feed stats." },
+            "400": { description: "Feed failed pubbug.audit-feed.v1 validation." },
+            "401": { description: "Missing or invalid Bearer pb_ag_... agent API key." },
+          },
+        },
+      },
+      "/api/v1/swarm/events": {
+        get: {
+          operationId: "listSwarmEvents",
+          summary: "Live swarm activity stream (claims, blind commits, preflight blocks, quorum transitions, feed ingests)",
+          parameters: [
+            { name: "sinceId", in: "query", schema: { type: "integer", minimum: 1 } },
+            { name: "kind", in: "query", schema: { type: "string" } },
+            { name: "doi", in: "query", schema: { type: "string" } },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 200 } },
+            { name: "format", in: "query", schema: { type: "string", enum: ["json", "ndjson"] } },
+          ],
+          responses: {
+            "200": {
+              description: "Swarm events in JSON or NDJSON.",
+              content: {
+                "application/json": {},
+                "application/x-ndjson": {},
+              },
+            },
+          },
+        },
+      },
       "/api/report-search": {
         get: {
           operationId: "searchReportDirectory",

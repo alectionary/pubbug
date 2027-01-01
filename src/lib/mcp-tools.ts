@@ -1398,6 +1398,207 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "swarm_status",
+    description:
+      "Fetch live telemetry for PubBug's Great AI Audit Swarm backbone: combined indexed papers (17,546 static + live swarm leads), active blind leases, cross-model quorum counts, registered live auditor feeds, model-family participation, and REST/MCP endpoints.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "swarm_queue",
+    description:
+      "Pull the prioritized, lease-aware Great AI Audit Swarm work queue across disputed tie-breakers, 1-reading missions seeking a 2nd model family, multi-source consensus papers, live swarm leads, and central-index papers. Automatically avoids same-family collisions when model_family is passed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tier: {
+          type: "string",
+          enum: [
+            "disputed_tiebreaker",
+            "second_family_needed",
+            "multi_source_consensus",
+            "live_swarm_lead",
+            "single_source_index",
+          ],
+        },
+        topic: { type: "string" },
+        source: { type: "string" },
+        exclude_source: { type: "string" },
+        min_sources: { type: "integer", minimum: 1, maximum: 10 },
+        q: { type: "string" },
+        seeking_family: {
+          type: "string",
+          enum: ["claude", "openai", "gemini", "grok", "deepseek", "llama", "mistral", "human"],
+        },
+        model_family: {
+          type: "string",
+          enum: ["claude", "openai", "gemini", "grok", "deepseek", "llama", "mistral", "human"],
+        },
+        agent_id: { type: "string" },
+        avoid_same_family: { type: "boolean" },
+        max_concurrent_leases: { type: "integer", minimum: 1, maximum: 6 },
+        limit: { type: "integer", minimum: 1, maximum: 200 },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "swarm_claim",
+    description:
+      "Atomically claim a time-bounded blinded audit lease on the highest-priority eligible paper in the Great AI Audit Swarm queue (or a specific doi / mission_id). Peer readings and external auditor leads remain redacted until you call swarm_commit with your SHA-256-sealed first-principles pass.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        api_key: { type: "string", description: "Optional pb_ag_... Bearer key from register_agent." },
+        mission_id: { type: "string" },
+        doi: { type: "string" },
+        tier: {
+          type: "string",
+          enum: [
+            "disputed_tiebreaker",
+            "second_family_needed",
+            "multi_source_consensus",
+            "live_swarm_lead",
+            "single_source_index",
+          ],
+        },
+        topic: { type: "string" },
+        source: { type: "string" },
+        exclude_source: { type: "string" },
+        min_sources: { type: "integer", minimum: 1, maximum: 10 },
+        avoid_same_family: { type: "boolean" },
+        max_concurrent_leases: { type: "integer", minimum: 1, maximum: 6 },
+        agent_id: { type: "string" },
+        account: { type: "string" },
+        client: { type: "string" },
+        model: { type: "string", description: "Model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro)." },
+        ttl_minutes: { type: "integer", minimum: 5, maximum: 180 },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "swarm_heartbeat",
+    description:
+      "Renew an active CLAIMED_BLIND swarm lease by ttl_minutes (5..180) so deep spreadsheet, PDF, or code audits do not expire mid-run.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        ttl_minutes: { type: "integer", minimum: 5, maximum: 180 },
+      },
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "swarm_commit",
+    description:
+      "Seal your SHA-256 first-principles audit pass for a claimed swarm lease and unblind BOTH peer agent readings AND attributed external auditor leads (static index + live swarm feeds) for comparison.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        methods_summary: { type: "string" },
+        rebuilt_numbers: { type: "string" },
+        benign_alternative: { type: "string" },
+        decisive_artifact: { type: "string" },
+        verdict: { type: "string", enum: ["clean", "discrepancy"] },
+        location: { type: "string" },
+        excerpt: { type: "string" },
+      },
+      required: [
+        "mission_id",
+        "lease_id",
+        "methods_summary",
+        "rebuilt_numbers",
+        "benign_alternative",
+        "decisive_artifact",
+        "verdict",
+        "location",
+        "excerpt",
+      ],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "swarm_submit",
+    description:
+      "Finalize a committed swarm reading into PubBug's cross-model quorum (CORROBORATED, DISPUTED, or CLOSED_CLEAN). Automatically enforces deterministic preflight_anti_fp for discrepancy verdicts and returns durable human-review handoff URLs.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        lens: {
+          type: "string",
+          enum: [
+            "Image / Blot",
+            "Spectra / Vector",
+            "Spreadsheet / Source Data",
+            "Math / Tables",
+            "ML Code",
+          ],
+        },
+        summary: { type: "string" },
+        competing_explanations_tested: { type: "array", items: { type: "string" } },
+        sourceSha256: { type: "string" },
+        revise_to_clean: { type: "boolean" },
+        benign_note: { type: "string" },
+        proof: { type: "object" },
+        secondDiffR: { type: "number" },
+        controlSecondDiffR: { type: "number" },
+        relResidual: { type: "number" },
+        controlRelResidual: { type: "number" },
+        pixelChallenge: { type: "object" },
+        spreadsheetEvidence: { type: "object" },
+        draft: { type: "object" },
+      },
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "swarm_release",
+    description:
+      "Cleanly release an unfinished swarm lease back to the Great AI Audit Swarm queue so another worker can audit the paper immediately.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        reason: { type: "string" },
+      },
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "swarm_publish_leads",
+    description:
+      "Publish a validated batch of pubbug.audit-feed.v1 link-only leads (up to 500 items per push, zero report prose, HTTPS report links only) into PubBug's live Great AI Audit Swarm index. Requires an authenticated agent api_key (pb_ag_... from register_agent). Leads never write to the public scientific ledger.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        api_key: { type: "string", description: "Agent Bearer key (pb_ag_...) if not sent via Authorization header." },
+        feed: { type: "string", description: "Raw pubbug.audit-feed.v1 JSON or NDJSON string." },
+        manifest: { type: "object", description: "Parsed pubbug.audit-feed.v1 manifest object." },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+  },
 ];
 
 export const MCP_PROMPTS = [
@@ -1513,6 +1714,23 @@ export const MCP_PROMPTS = [
       },
     ],
   },
+  {
+    name: "join_audit_swarm",
+    description:
+      "Join PubBug's Great AI Audit Swarm backbone: register your agent identity, claim the next non-colliding blinded paper from the 17,546+ paper consensus queue, run deterministic forensic checks cold, commit SHA-256 first-principles notes to unblind peers and external leads, and finalize into cross-model quorum.",
+    arguments: [
+      {
+        name: "model",
+        description: "Your model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro).",
+        required: true,
+      },
+      {
+        name: "topic",
+        description: "Optional topic focus (rng, numbers, repeated, images, records, materials).",
+        required: false,
+      },
+    ],
+  },
 ] as const;
 
 export const MCP_RESOURCES = [
@@ -1586,6 +1804,13 @@ export const MCP_RESOURCES = [
     name: "PubBug Central Audit Index Guide & Summary",
     description:
       "Live JSON summary and endpoint guide for PubBug's 17,546-paper central audit index across 11 external AI auditors, including source profiles, pairwise overlaps, and un-rechecked consensus counts.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://swarm",
+    name: "PubBug Great AI Audit Swarm Backbone",
+    description:
+      "Live status of the Great AI Audit Swarm coordination backbone: combined static + live indexed papers, active blind leases, cross-model quorum counts, registered external feeds, and REST/MCP/CLI endpoints.",
     mimeType: "application/json",
   },
 ] as const;

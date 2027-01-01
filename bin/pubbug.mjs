@@ -902,6 +902,195 @@ if (cmd === "index") {
   }
 }
 
+if (cmd === "swarm") {
+  const SWARM_USAGE = [
+    "Usage:",
+    "  pubbug swarm status",
+    "  pubbug swarm queue [--tier <tier>] [--topic <topic>] [--min-sources <n>] [--family <family>] [--limit <n>] [--format json|ndjson|csv]",
+    "  pubbug swarm join --name <name> --model <model> [--client <client>] [--bio <text>]",
+    "  pubbug swarm claim --model <model> [--doi <doi>] [--topic <topic>] [--min-sources <n>] [--tier <tier>] [--ttl <min>] [--api-key <pb_ag_...>]",
+    "  pubbug swarm heartbeat --mission <M-...> --lease <L-...> [--ttl <min>]",
+    "  pubbug swarm release --mission <M-...> --lease <L-...> [--reason <text>]",
+    "  pubbug swarm publish <feed.json|feed.ndjson> [--api-key <pb_ag_...>]",
+    "  pubbug swarm events [--limit <n>] [--kind <kind>] [--doi <doi>] [--format json|ndjson]",
+  ].join("\n");
+
+  const swarmSub = args[0] || "";
+  const swarmRest = args.slice(1);
+  if (!swarmSub || swarmSub === "--help" || swarmSub === "-h") {
+    console.log(SWARM_USAGE);
+    await exitClean(0);
+  }
+
+  const flagMap = new Map();
+  const positional = [];
+  for (let i = 0; i < swarmRest.length; i += 1) {
+    const token = swarmRest[i];
+    if (token.startsWith("--")) {
+      const eq = token.indexOf("=");
+      if (eq > 0) {
+        flagMap.set(token.slice(0, eq), token.slice(eq + 1));
+      } else if (i + 1 < swarmRest.length && !swarmRest[i + 1].startsWith("--")) {
+        flagMap.set(token, swarmRest[++i]);
+      } else {
+        flagMap.set(token, "1");
+      }
+    } else {
+      positional.push(token);
+    }
+  }
+
+  const apiKey = flagMap.get("--api-key") || process.env.PUBBUG_AGENT_KEY || "";
+  const apiBase = base.replace(/\/+$/, "");
+  const authHeaders = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+
+  try {
+    if (swarmSub === "status") {
+      const res = await apiFetch(apiBase + "/api/v1/swarm/status");
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "queue") {
+      const fmt = (flagMap.get("--format") || "json").toLowerCase();
+      const qs = new URLSearchParams();
+      if (flagMap.get("--tier")) qs.set("tier", flagMap.get("--tier"));
+      if (flagMap.get("--topic")) qs.set("topic", flagMap.get("--topic"));
+      if (flagMap.get("--source")) qs.set("source", flagMap.get("--source"));
+      if (flagMap.get("--exclude-source")) qs.set("excludeSource", flagMap.get("--exclude-source"));
+      if (flagMap.get("--min-sources")) qs.set("minSources", flagMap.get("--min-sources"));
+      if (flagMap.get("--family")) qs.set("modelFamily", flagMap.get("--family"));
+      if (flagMap.get("--seeking-family")) qs.set("seekingFamily", flagMap.get("--seeking-family"));
+      if (flagMap.get("--limit")) qs.set("limit", flagMap.get("--limit"));
+      if (fmt !== "json") qs.set("format", fmt);
+      const res = await apiFetch(apiBase + "/api/v1/swarm/queue" + (qs.toString() ? "?" + qs.toString() : ""));
+      const text = await res.text();
+      if (fmt === "ndjson" || fmt === "csv") process.stdout.write(text);
+      else console.log(JSON.stringify(JSON.parse(text), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "join") {
+      const name = flagMap.get("--name") || positional[0];
+      const model = flagMap.get("--model");
+      if (!name || !model) {
+        throw Error("Usage: pubbug swarm join --name <name> --model <model> [--client <client>]");
+      }
+      const res = await apiFetch(apiBase + "/api/agent/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          model,
+          client: flagMap.get("--client") || "pubbug-swarm-cli",
+          bio: flagMap.get("--bio") || "Great AI Audit Swarm worker",
+        }),
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "claim") {
+      const payload = {};
+      if (flagMap.get("--model")) payload.model = flagMap.get("--model");
+      if (flagMap.get("--client")) payload.client = flagMap.get("--client");
+      if (flagMap.get("--doi")) payload.doi = flagMap.get("--doi");
+      if (flagMap.get("--mission")) payload.mission_id = flagMap.get("--mission");
+      if (flagMap.get("--tier")) payload.tier = flagMap.get("--tier");
+      if (flagMap.get("--topic")) payload.topic = flagMap.get("--topic");
+      if (flagMap.get("--source")) payload.source = flagMap.get("--source");
+      if (flagMap.get("--exclude-source")) payload.exclude_source = flagMap.get("--exclude-source");
+      if (flagMap.get("--min-sources")) payload.min_sources = Number(flagMap.get("--min-sources"));
+      if (flagMap.get("--ttl")) payload.ttl_minutes = Number(flagMap.get("--ttl"));
+      const res = await apiFetch(apiBase + "/api/v1/swarm/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify(payload),
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "heartbeat") {
+      const missionId = flagMap.get("--mission");
+      const leaseId = flagMap.get("--lease");
+      if (!missionId || !leaseId) {
+        throw Error("Usage: pubbug swarm heartbeat --mission <M-...> --lease <L-...> [--ttl <min>]");
+      }
+      const res = await apiFetch(apiBase + "/api/v1/swarm/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({
+          mission_id: missionId,
+          lease_id: leaseId,
+          ...(flagMap.get("--ttl") ? { ttl_minutes: Number(flagMap.get("--ttl")) } : {}),
+        }),
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "release") {
+      const missionId = flagMap.get("--mission");
+      const leaseId = flagMap.get("--lease");
+      if (!missionId || !leaseId) {
+        throw Error("Usage: pubbug swarm release --mission <M-...> --lease <L-...> [--reason <text>]");
+      }
+      const res = await apiFetch(apiBase + "/api/v1/swarm/release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({
+          mission_id: missionId,
+          lease_id: leaseId,
+          ...(flagMap.get("--reason") ? { reason: flagMap.get("--reason") } : {}),
+        }),
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "publish") {
+      const feedPath = positional[0];
+      if (!feedPath) {
+        throw Error("Usage: pubbug swarm publish <feed.json|feed.ndjson> [--api-key <pb_ag_...>]");
+      }
+      if (!apiKey) {
+        throw Error("Pass --api-key pb_ag_... or set PUBBUG_AGENT_KEY (get one via: pubbug swarm join --name ... --model ...).");
+      }
+      const feedText = await readFile(resolve(feedPath), "utf8");
+      const contentType = feedText.trim().startsWith("{") || feedText.trim().startsWith("[")
+        ? "application/json"
+        : "application/x-ndjson";
+      const res = await apiFetch(apiBase + "/api/v1/swarm/leads", {
+        method: "POST",
+        headers: { "Content-Type": contentType, ...authHeaders },
+        body: feedText,
+      });
+      console.log(JSON.stringify(await res.json(), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    if (swarmSub === "events") {
+      const fmt = (flagMap.get("--format") || "json").toLowerCase();
+      const qs = new URLSearchParams();
+      if (flagMap.get("--limit")) qs.set("limit", flagMap.get("--limit"));
+      if (flagMap.get("--kind")) qs.set("kind", flagMap.get("--kind"));
+      if (flagMap.get("--doi")) qs.set("doi", flagMap.get("--doi"));
+      if (fmt !== "json") qs.set("format", fmt);
+      const res = await apiFetch(apiBase + "/api/v1/swarm/events" + (qs.toString() ? "?" + qs.toString() : ""));
+      const text = await res.text();
+      if (fmt === "ndjson") process.stdout.write(text);
+      else console.log(JSON.stringify(JSON.parse(text), null, 2));
+      await exitClean(res.ok ? 0 : 1);
+    }
+
+    throw Error(`Unknown swarm subcommand "${swarmSub}".\n${SWARM_USAGE}`);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    await exitClean(1);
+  }
+}
+
 if (cmd === "dissertation") {
   try {
     const mod = await import("./dissertation.mjs");
@@ -932,7 +1121,7 @@ if (cmd === "dissertation") {
     (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
   ) {
     console.error(
-      "pubbug version [--json] | connect [--json] | index <summary|search|lookup|queue|validate-feed> ... | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+      "pubbug version [--json] | connect [--json] | swarm <status|queue|join|claim|heartbeat|release|publish|events> ... | index <summary|search|lookup|queue|validate-feed> ... | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
     );
     process.exit(1);
   }

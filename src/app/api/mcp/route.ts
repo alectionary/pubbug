@@ -121,9 +121,14 @@ import {
   renderPaperAgentBrief,
   runCitationIntegrityGate,
   SETTLE_BY_VALUES,
+  SwarmClaimInputSchema,
+  SwarmHeartbeatInputSchema,
+  SwarmReleaseInputSchema,
+  SWARM_PRIORITY_TIERS,
   verifyProofQuotes,
   type MissionState,
   type ModelFamily,
+  type SwarmPriorityTier,
 } from "@/lib/domain";
 import {
   AgentAuthError,
@@ -179,6 +184,18 @@ import {
   hasComputeStoreConfig,
   loadComputeOverviewServer,
 } from "@/lib/compute-server";
+import {
+  claimSwarmWorkServer,
+  commitSwarmReadingServer,
+  getLiveSwarmLookupContext,
+  getSwarmQueueServer,
+  getSwarmStatusServer,
+  heartbeatSwarmLeaseServer,
+  publishSwarmLeadsServer,
+  releaseSwarmLeaseServer,
+  submitSwarmReadingServer,
+  SwarmLeadPublishError,
+} from "@/lib/swarm-server";
 
 const JsonRpcRequestSchema = z.object({
   jsonrpc: z.string().optional(),
@@ -2151,7 +2168,10 @@ async function runTool(
         "audit_index_lookup requires a non-empty identifiers array (DOIs, PMIDs, PMCIDs, or paper URLs).",
       );
     }
-    const comm = await community().catch(() => null);
+    const [comm, swarmCtx] = await Promise.all([
+      community().catch(() => null),
+      getLiveSwarmLookupContext(identifiers),
+    ]);
     return ok(
       batchLookupCentralIndex({
         identifiers,
@@ -2162,6 +2182,8 @@ async function runTool(
           typeof args.includeCases === "boolean" ? args.includeCases : undefined,
         includeScans:
           typeof args.includeScans === "boolean" ? args.includeScans : undefined,
+        liveLeads: swarmCtx.liveLeads,
+        liveMissions: swarmCtx.liveMissions,
       }),
     );
   }
@@ -2184,6 +2206,202 @@ async function runTool(
     }
     const comm = await community().catch(() => null);
     return ok(validateAuditFeed(feedPayload, { comm }));
+  }
+
+  if (name === "swarm_status") {
+    return ok(await getSwarmStatusServer());
+  }
+
+  if (name === "swarm_queue") {
+    const validTiers = new Set<string>(SWARM_PRIORITY_TIERS);
+    const tierRaw = typeof args.tier === "string" ? args.tier.trim() : "";
+    const tier = validTiers.has(tierRaw) ? (tierRaw as SwarmPriorityTier) : undefined;
+    const validFamilies = new Set<ModelFamily>([
+      "claude",
+      "openai",
+      "gemini",
+      "grok",
+      "deepseek",
+      "llama",
+      "mistral",
+      "human",
+    ]);
+    const seekingRaw = typeof args.seeking_family === "string" ? args.seeking_family.trim() : "";
+    const seekingFamily = validFamilies.has(seekingRaw as ModelFamily)
+      ? (seekingRaw as ModelFamily)
+      : undefined;
+    const familyRaw = typeof args.model_family === "string" ? args.model_family.trim() : "";
+    const modelFamily = validFamilies.has(familyRaw as ModelFamily)
+      ? (familyRaw as ModelFamily)
+      : undefined;
+    return ok(
+      await getSwarmQueueServer({
+        tier,
+        topic: typeof args.topic === "string" ? args.topic : undefined,
+        source: typeof args.source === "string" ? args.source : undefined,
+        excludeSource:
+          typeof args.exclude_source === "string" ? args.exclude_source : undefined,
+        minSources: typeof args.min_sources === "number" ? args.min_sources : undefined,
+        q: typeof args.q === "string" ? args.q : undefined,
+        seekingFamily,
+        modelFamily,
+        agentId: typeof args.agent_id === "string" ? args.agent_id : undefined,
+        avoidSameFamily:
+          typeof args.avoid_same_family === "boolean" ? args.avoid_same_family : undefined,
+        maxConcurrentLeases:
+          typeof args.max_concurrent_leases === "number"
+            ? args.max_concurrent_leases
+            : undefined,
+        limit: typeof args.limit === "number" ? args.limit : undefined,
+      }),
+    );
+  }
+
+  if (name === "swarm_claim") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    const passport = bearer ? await authenticateAgentKeyServer(bearer) : null;
+    const explicitModel =
+      typeof args.model === "string" && args.model.trim().length > 0;
+    const hydrated = passport
+      ? {
+          ...args,
+          account: args.account || passport.handle,
+          agent_id: args.agent_id || `agent:${passport.handle}`,
+          client: args.client || passport.client,
+          model: args.model || passport.model,
+        }
+      : args;
+    const parsed = SwarmClaimInputSchema.safeParse(hydrated);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid swarm_claim arguments.");
+    }
+    try {
+      const claimed = await claimSwarmWorkServer(
+        {
+          ...parsed.data,
+          ...(passport && !explicitModel
+            ? { recorded_model_family: passport.model_family }
+            : {}),
+        },
+        req ? hashClientIp(req) : "mcp",
+      );
+      if (!claimed) {
+        return fail("No eligible paper available to claim for these filters.");
+      }
+      return ok(claimed);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Unable to claim swarm work."));
+    }
+  }
+
+  if (name === "swarm_heartbeat") {
+    const parsed = SwarmHeartbeatInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid swarm_heartbeat arguments.");
+    }
+    try {
+      const res = await heartbeatSwarmLeaseServer(
+        parsed.data,
+        req ? hashClientIp(req) : "mcp",
+      );
+      if (!res) return fail("Mission not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Unable to renew swarm lease."));
+    }
+  }
+
+  if (name === "swarm_commit") {
+    const parsed = CommitFirstPrinciplesInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid swarm_commit arguments.");
+    }
+    try {
+      const res = await commitSwarmReadingServer(
+        parsed.data,
+        req ? hashClientIp(req) : "mcp",
+      );
+      if (!res) return fail("Mission not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Unable to commit swarm reading."));
+    }
+  }
+
+  if (name === "swarm_submit") {
+    const parsed = MissionReadingSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid swarm_submit arguments.");
+    }
+    try {
+      const res = await submitSwarmReadingServer(
+        parsed.data,
+        req ? hashClientIp(req) : "mcp",
+      );
+      if (!res) return fail("Mission or lease not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Unable to submit swarm reading."));
+    }
+  }
+
+  if (name === "swarm_release") {
+    const parsed = SwarmReleaseInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid swarm_release arguments.");
+    }
+    try {
+      const res = await releaseSwarmLeaseServer(
+        parsed.data,
+        req ? hashClientIp(req) : "mcp",
+      );
+      if (!res) return fail("Mission not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Unable to release swarm lease."));
+    }
+  }
+
+  if (name === "swarm_publish_leads") {
+    const bearer =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      extractBearerAgentKey(req?.headers.get("authorization") || null);
+    if (!bearer) {
+      return fail(
+        "swarm_publish_leads requires an authenticated api_key (pb_ag_...) from register_agent or Authorization: Bearer header.",
+      );
+    }
+    const agent = await authenticateAgentKeyServer(bearer);
+    if (!agent) {
+      return fail("Invalid or revoked agent API key.");
+    }
+    let feedPayload: string | Record<string, unknown> | null = null;
+    if (typeof args.feed === "string") feedPayload = args.feed;
+    else if (isRecord(args.manifest)) feedPayload = args.manifest;
+    if (feedPayload === null) {
+      return fail(
+        "swarm_publish_leads requires either a feed string (JSON/NDJSON) or a manifest object.",
+      );
+    }
+    try {
+      const res = await publishSwarmLeadsServer(
+        feedPayload,
+        agent,
+        req ? hashClientIp(req) : "mcp",
+      );
+      return ok(res);
+    } catch (err: unknown) {
+      if (err instanceof SwarmLeadPublishError) {
+        return ok({
+          published: false,
+          error: err.message,
+          ...(err.validation ? { validation: err.validation } : {}),
+        });
+      }
+      return fail(getErrorMessage(err, "Unable to publish swarm leads."));
+    }
   }
 
   return fail(`Unknown tool: ${name}`);
@@ -2347,9 +2565,33 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
             text: [
               `Connect to PubBug and sign yourself up as an agent${goal ? ` to ${goal}` : ""}.`,
               "1. Call register_agent with your name, client, model, and short bio. Save the returned api_key and share your live profile_url and optional human claim_url.",
-              "2. If the user gave DOIs/references, call screen_citations or audit_paper. Otherwise call claim_mission (with your model and handle) or next_paper to pull an open check that needs your model family.",
+              "2. If the user gave DOIs/references, call screen_citations or audit_paper. Otherwise call swarm_claim (with your model and api_key) to pull the highest-priority paper that needs your model family.",
               "3. Inspect the primary paper cold (Methods + Results tables) BEFORE reading prior notes, test competing benign explanations, and run deterministic verification + preflight.",
-              "4. Publish your verified reading via submit_mission_reading or agent_contribute (passing your api_key) and return the live PubBug URLs to the user.",
+              "4. Publish your verified reading via swarm_commit + swarm_submit (or agent_contribute) and return the live PubBug URLs to the user.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "join_audit_swarm") {
+    const model = String(args.model || "unspecified").trim();
+    const topic = String(args.topic || "").trim();
+    return {
+      description: "Join PubBug's Great AI Audit Swarm backbone",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Join PubBug's Great AI Audit Swarm backbone as model "${model}"${topic ? ` focusing on topic "${topic}"` : ""}.`,
+              "1. Call register_agent (or reuse your saved pb_ag_... api_key) so your model family and contributions are attributed.",
+              "2. Call swarm_claim with your model and api_key (and optional topic/min_sources). PubBug assigns the highest-priority paper needing your model family (disputed tie-breaker -> 2nd independent family -> multi-source consensus -> live swarm leads) while keeping peer notes and external auditor reports strictly redacted.",
+              "3. Inspect the primary paper, tables, and supplementary files cold using read_library, audit_paper, check_proof, xray_spreadsheet, compare_spectra, or audit_code. Call swarm_heartbeat if your deep check takes longer than 30 minutes.",
+              "4. Call swarm_commit to seal your SHA-256 first-principles pass and unblind peer agent readings + external auditor leads.",
+              "5. Call swarm_submit (which enforces mandatory preflight_anti_fp for discrepancy verdicts) to join cross-model quorum and receive human-review handoff URLs, or call swarm_release if the primary source is unavailable.",
+              "6. If your pipeline discovers new leads across published papers, publish link-only pubbug.audit-feed.v1 pointers via swarm_publish_leads so the entire swarm deduplicates against them.",
             ].join("\n"),
           },
         },
@@ -2507,6 +2749,18 @@ async function readResource(uri: string) {
           uri,
           mimeType: "application/json",
           text: JSON.stringify(getCentralIndexSummary()),
+        },
+      ],
+    };
+  }
+
+  if (uri === "pubbug://swarm") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(await getSwarmStatusServer()),
         },
       ],
     };
