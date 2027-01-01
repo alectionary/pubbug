@@ -1,0 +1,283 @@
+{
+  "caseId": "BSN-P-0B93D88F",
+  "type": "paper",
+  "slug": "nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis",
+  "publicSlug": "nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis",
+  "canonicalUrl": "https://bunsen.science/audits/nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis/",
+  "aliases": [
+    "/audits/nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis/"
+  ],
+  "doi": "10.1016/j.advnut.2023.05.011",
+  "pmcid": "PMC10334153",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1016/j.advnut.2023.05.011",
+      "pmcid": "PMC10334153",
+      "pmid": "37196876",
+      "shortCitation": "Nasimi et al. (2023)",
+      "title": "Whey Protein Supplementation with or without Vitamin D on Sarcopenia-Related Measures: A Systematic Review and Meta-Analysis",
+      "journal": "Advances in Nutrition",
+      "year": 2023,
+      "citations": 104,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10334153/",
+        "https://pubmed.ncbi.nlm.nih.gov/37196876/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "8x standard-error mixup flips three whey and vitamin D pools",
+  "summary": "Nasimi et al. (2023) pooled 30 clinical trials and reported that whey protein plus vitamin D builds muscle mass, strength, and function in older adults. Entering standard errors as standard deviations inflated one 127-patient trial eightfold and labeled hospitalized sarcopenia patients healthy. Correcting those entries turns three headline pools non-significant across four estimators.",
+  "claimRevisionHash": "ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Standard error to standard deviation conversion",
+        "Hedges' g and variance",
+        "DerSimonian-Laird random-effects pool",
+        "Cochran Q and I2 identity"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 104,
+      "citationsPerYear": 26
+    },
+    "priorityTier": "P0",
+    "impactTier": "bounded",
+    "impactRank": 1.204,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "8x standard-error mixup flips three whey and vitamin D pools",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (104 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "647dc2e1d9536fefb2b9769c30034b2e8ae24e69fcee222fab7aa48c205e8283",
+          "artifactType": "jats-xml",
+          "location": "Figures S21, S23, S25 (pp. 42, 44, 46) vs PMC7749532 Table 3",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "647dc2e1d9536fefb2b9769c30034b2e8ae24e69fcee222fab7aa48c205e8283",
+          "artifactType": "jats-xml",
+          "location": "Table S1 (p. 5) and Figures S22, S24, S26 (pp. 43, 45, 47)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table S1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "647dc2e1d9536fefb2b9769c30034b2e8ae24e69fcee222fab7aa48c205e8283",
+          "artifactType": "jats-xml",
+          "location": "Figures S21, S23, S25 and Tables S12 to S14 (pp. 18, 19, 42 to 47)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "647dc2e1d9536fefb2b9769c30034b2e8ae24e69fcee222fab7aa48c205e8283",
+          "artifactType": "jats-xml",
+          "location": "Table 3 (main text) and Figures S19, S20, S26 (pp. 40, 41, 47)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "Overall whey plus vitamin D physical function drops fivefold from 3.038 to 0.590 after fixing both Rondanelli trials, yet stays significant (p = 0.0065) due to effects in sarcopenic patients. Whey protein alone still shows null lean mass overall and a modest strength gain with resistance exercise. Releasing the extraction sheet for paywalled trials Rondanelli 2016 and Chunlei Li 2021 would verify their exact inputs.",
+      "whatStillStands": "Overall whey plus vitamin D physical function drops fivefold from 3.038 to 0.590 after fixing both Rondanelli trials, yet stays significant (p = 0.0065) due to effects in sarcopenic patients. Whey protein alone still shows null lean mass overall and a modest strength gain with resistance exercise. Releasing the extraction sheet for paywalled trials Rondanelli 2016 and Chunlei Li 2021 would verify their exact inputs.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "8x standard-error mixup flips three whey and vitamin D pools",
+    "location": "Figures S21, S23, S25 (pp. 42, 44, 46) vs PMC7749532 Table 3; Table S1 (p. 5) and Figures S22, S24, S26 (pp. 43, 45, 47); Figures S21, S23, S25 and Tables S12 to S14 (pp. 18, 19, 42 to 47); Table 3 (main text) and Figures S19, S20, S26 (pp. 40, 41, 47)",
+    "whatStillStands": "Overall whey plus vitamin D physical function drops fivefold from 3.038 to 0.590 after fixing both Rondanelli trials, yet stays significant (p = 0.0065) due to effects in sarcopenic patients. Whey protein alone still shows null lean mass overall and a modest strength gain with resistance exercise. Releasing the extraction sheet for paywalled trials Rondanelli 2016 and Chunlei Li 2021 would verify their exact inputs.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10334153&retmode=xml",
+        "sha256": "647dc2e1d9536fefb2b9769c30034b2e8ae24e69fcee222fab7aa48c205e8283"
+      },
+      {
+        "name": "PMC10334153.xml",
+        "url": null,
+        "sha256": "046e1ed0dfb2ab33b0615f5df7ac8d9c726f5be022973733e6b5b9876b115f88"
+      },
+      {
+        "name": "els_mmc1.pdf",
+        "url": null,
+        "sha256": "7aa322345cbf52a493f44106ed8a37f413a8e624dbf025a1684e1e4481c7b73e"
+      },
+      {
+        "name": "PMC7749532.xml",
+        "url": null,
+        "sha256": "d3cfb805fc9b85869a546bfac67a29c3f201e69fea46b532ff8205dd8f7376f6"
+      },
+      {
+        "name": "gr2.jpg",
+        "url": null,
+        "sha256": "8c78f49af9e8df314c1db180982a1974a59c97304c38fd53549b9f61b539eb4e"
+      },
+      {
+        "name": "gr3.jpg",
+        "url": null,
+        "sha256": "11b15177520ccf4a4c172947802a5c1e23e8b49b0918f942301e85e922ef580d"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "a6df2ec3e32e8b2db8223ff53b1ff8a9c6ba183acdfa911c42c5edbf8680f90f"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "d7943dbbc87bbe0bf147207b765a03dc615816f3e1b54658230e2cdda91945f5"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "79032b61f2ec8ba7165f0fbb702358489e7e2821d3ba803041a7f4e705692285"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-0B93D88F/ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-0B93D88F/ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "071c14799af4720f06301a578727cd5446ca0a019acd1ee80ce71bcda89acd26",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-0B93D88F/ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd/proof.zip",
+    "sha256": "087ff6335eb3b746f17328d514101ed234de1f5856a4968aadf61bcb26115b5b"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "8x standard-error mixup flips three whey and vitamin D pools",
+      "revision": "ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd",
+      "date": "2027-01-01T11:56:29.715135+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd",
+      "date": "2027-01-01T11:56:29.715135+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd",
+      "date": "2027-01-01T11:56:29.715135+00:00"
+    }
+  ]
+}

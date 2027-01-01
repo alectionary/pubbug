@@ -1,0 +1,411 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:40:59.609Z",
+  "findings": [
+    {
+      "location": "Tables 2, 3, and 4 (PDF p. 17)",
+      "title": "15 of 16 unadjusted colonoscopy rates fail integer rounding and clash with Table 2 totals",
+      "printLabel": "Published claim",
+      "published": "Table 3 & 4 rates at n = 518, 508, 288, 280; CADe avg polyps 0.8720 vs Table 2 486",
+      "checkLabel": "Math requires",
+      "required": "15/16 fail integer k/n rounding; Table 2 gives 486/508 = 0.9567 and 248/518 = 0.4788",
+      "delta": "15/16 GRIM fail; +46 to -43 polyp clash",
+      "explanation": "Every detection rate and mean lesion count in an unadjusted randomized trial must equal an integer numerator divided by the arm size. On page 15, Results states that no covariate adjustment model was used. Yet across Tables 3 and 4, 15 of the 16 four-decimal rates fail exact integer rounding over n = 518, 508, 288, and 280.\n\nChecking every integer denominator from 100 to 1,500 finds zero sample sizes that match all four control or computer-aided rates in Table 3. The single value that rounds from an integer fraction, 0.8720 equals 443 of 508, contradicts Table 2's 486 computer-aided polyps by 43 lesions. Table 3 control polyps also exceed Table 2 by 46 lesions, while Table 2 pathology rows sum to 250 instead of 248 in control and 472 instead of 486 in the AI arm.",
+      "steps": [
+        "Test all 16 rates in Tables 3 and 4 for integer k / n under standard rounding: 15 of 16 fail (e.g. Table 3 PDR 0.2781 sits between 144/518 = 0.2780 and 145/518 = 0.2799; CADe PDR 0.4365 sits between 221/508 = 0.4350 and 222/508 = 0.4370).",
+        "Verify the same 15/16 failure rate under floor truncation (only 0.8720 passes) and ceiling truncation (only 0.5178 = 263/508 passes); zero integers n in [100, 1500] match all 4 Table 3 CON or CADe cells.",
+        "Compare Table 2 lesion totals against Table 3 means: CON polyps 248/518 = 0.4788 vs 0.5684 (+46 polyps), CADe polyps 486/508 = 0.9567 vs 0.8720 (-43 polyps), CON adenomas 142/518 = 0.2741 vs 0.3420 (+35 adenomas), CADe adenomas 250/508 = 0.4921 vs 0.5178 (+13 adenomas)."
+      ],
+      "takeaway": "Unadjusted trial rates cannot come from the published arm counts and directly contradict the lesion totals printed on the same page."
+    },
+    {
+      "location": "Tables 3 and 4 and Results prose (PDF pp. 15-17)",
+      "title": "Three of eight effect ratios sit strictly below their own 95% CIs and Table 4 copies a Table 3 CI",
+      "printLabel": "Published claim",
+      "published": "T3 PDR 1.570 [1.586-2.483]; T3 polyps 1.534 [1.652-2.297]; T4 ADR 1.251 [1.946-1.998]",
+      "checkLabel": "Math requires",
+      "required": "Point estimate must fall inside its 95% CI; T4 CI [1.423-2.016] duplicates T3",
+      "delta": "3/8 ratios outside CI; 1 verbatim duplicate",
+      "explanation": "A ratio estimate from logistic or Poisson regression must always sit strictly inside its own 95% confidence interval. In Table 3 and Results prose, polyp detection prints 1.570 beside 1.586 to 2.483. Average polyps prints 1.534 beside 1.652 to 2.297. Both point values equal simple rate ratios, while the printed intervals center near 1.98 and 1.95.\n\nTable 4 repeats the same pattern in the good-bowel-preparation subgroup. Adenoma detection prints 1.251 beside 1.946 to 1.998 at P = 0.17, placing the estimate far below an interval that excludes 1.0 by nearly a full unit. Directly underneath, Table 4 average adenomas prints 1.423 to 2.016, a digit-for-digit duplicate of Table 3 despite shrinking the cohort from 1,026 to 568.",
+      "steps": [
+        "Check Table 3 PDR (p. 17 and Results p. 15): FC/OR = 1.570 (= 0.4365 / 0.2781) < lower bound 1.586 of [1.586, 2.483] (geometric midpoint 1.984, matching unadjusted OR ~2.01).",
+        "Check Table 3 average polyps (p. 17 and Results p. 15): FC/OR = 1.534 (= 0.8720 / 0.5684) < lower bound 1.652 of [1.652, 2.297] (geometric midpoint 1.948).",
+        "Check Table 4 (n = 568): ADR prints 1.251 < [1.946, 1.998] despite P = 0.17 (width 0.052 implies z = 33.3); Average adenomas prints [1.423, 2.016], verbatim identical to Table 3 (n = 1,026) despite different FC/OR (1.588 vs 1.514) and P (0.006 vs < 0.001)."
+      ],
+      "takeaway": "Three of the trial's eight published effect intervals exclude their own point estimates, and a fourth copies a full-cohort interval verbatim into a smaller subgroup."
+    },
+    {
+      "location": "Table 1 and Results prose (PDF pp. 15-16)",
+      "title": "Table 1 prints P < 0.001 for a 0.08-minute withdrawal gap whose exact t-test gives P = 0.45",
+      "printLabel": "Published claim",
+      "published": "Withdrawal time 6.74 +/- 1.62 (n = 518) vs 6.82 +/- 1.78 min (n = 508), P < 0.001",
+      "checkLabel": "Math requires",
+      "required": "Exact Student t = -0.753, p = 0.4515 (Welch p = 0.4519; SEM mode p = 0.9735)",
+      "delta": "Exact p = 0.452 vs printed P < 0.001",
+      "explanation": "Withdrawal time is the primary quality control in any colonoscopy trial because slower inspection alone increases polyp detection. Table 1 and Results page 15 report total withdrawal times of 6.74 plus or minus 1.62 minutes for control and 6.82 plus or minus 1.78 minutes for computer-aided exams at P < 0.001. A 0.08-minute gap across those spreads is less than one standard error.\n\nRecomputing the two-sample Student t-test on 518 and 508 patients yields t = -0.753 and exact two-sided p = 0.4515. Welch's unequal-variance t-test gives p = 0.4519, and reading the spread as standard error would push p to 0.9735. Companion continuous rows in Table 1, including age, full procedure time, polyp-free withdrawal, and bowel score, all report non-significant values aligned with their means and spreads.",
+      "steps": [
+        "Compute pooled SD for Table 1 withdrawal time (n1 = 518, n2 = 508, df = 1,024): s_p = 1.7011 min, SE(diff) = 0.1062 min.",
+        "Evaluate two-sample t-test: t = (6.74 - 6.82) / 0.1062 = -0.7531, two-sided Student p = 0.4515, Welch p = 0.4519 (printed P < 0.001 in both Table 1 and Results p. 15).",
+        "Check Table 1 continuous controls: Age (printed 0.21 vs exact 0.2535), Full time (0.16 vs 0.2696), Polyp-free withdrawal (0.52 vs 0.4402), and BBPS (0.92 vs 0.6962) remain non-significant."
+      ],
+      "takeaway": "Total withdrawal time differed by less than five seconds between arms and shows no statistical difference under any two-sample t-test."
+    },
+    {
+      "location": "Results enrollment and Table 2 pathology (PDF pp. 15-17)",
+      "title": "Enrollment math drops 10 exclusions and Table 2 pathology totals fail to sum beside clean controls",
+      "printLabel": "Published claim",
+      "published": "1,100 enrolled minus 84 excluded = 1,026; Table 2 pathology totals 248 CON and 486 CADe",
+      "checkLabel": "Math requires",
+      "required": "1,100 - 84 = 1,016 (not 1,026); Table 2 pathology rows sum to 250 CON and 472 CADe",
+      "delta": "+10 enrollment clash; +2 / -14 pathology sums",
+      "explanation": "Basic cohort and lesion accounting should reconcile cleanly from enrollment through pathology tables. On page 15, Results states that 1,100 consecutive patients entered the trial and 84 were excluded (40 control and 44 AI), yet 1,026 patients are analyzed instead of 1,016.\n\nInside Table 2 on page 16, location, shape, and size rows sum accurately to 248 control and 486 computer-aided polyps. Yet the pathology rows directly underneath sum to 250 (+2) in control and 472 (-14) in the AI arm. Clean internal controls across Table 1 shares, Table 2 location sums, Table 3 CI symmetry, and Table 5 false alarms confirm the arm sizes of 518 and 508.",
+      "steps": [
+        "Check enrollment arithmetic (p. 15): 1,100 enrolled - 84 excluded (40 CON + 44 CADe) = 1,016, contradicting the 1,026 analyzed (518 CON + 508 CADe).",
+        "Check Table 2 pathology sums (p. 16): pathology categories sum to 250 instead of 248 in CON (+2) and 472 instead of 486 in CADe (-14), whereas location, shape, and size rows sum cleanly to 248 and 486.",
+        "Verify clean internal controls: Table 1 categorical percentages (36/518 = 6.95%, 231/518 = 44.59%, 447/518 = 86.29%), Table 2 position/shape/size totals (248 and 486), Table 3 ADR CI log-symmetry (1.637 in [1.201, 2.220], ratio 0.984), and Table 5 false alarms (36/508 = 0.0709 -> 0.071)."
+      ],
+      "takeaway": "Clean baseline percentages and Table 5 ratios confirm the arm sizes while enrollment subtraction and Table 2 pathology rows contradict the printed totals."
+    }
+  ],
+  "context": {
+    "about": "Endoscopists at the No. 988 Hospital of the Joint Logistic Support Force in Zhengzhou ran a randomized trial testing whether real-time deep-learning polyp alerts raise polyp and adenoma detection during colonoscopy. Liu et al. (2020) analyzed 1,026 patients in the Saudi Journal of Gastroenterology, a trial cited 195 times in OpenAlex.",
+    "whatWeChecked": "We checked every primary and subgroup rate, effect ratio, and 95% confidence interval in Tables 3 and 4, all baseline continuous and categorical tests in Table 1, lesion sums in Table 2, false-alarm rates in Table 5, and Results prose in the official PMC Version of Record PDF (PMC7045775.1.pdf) and JATS XML (PMC7045775.1.xml).",
+    "whatStillStands": "Table 1 baseline categorical shares, Table 2 location, shape, and size sums (248 control versus 486 computer-aided polyps), Table 3 adenoma detection interval symmetry, and Table 5 false-alarm arithmetic (36 of 508, or 0.071) reconcile cleanly. Raw Table 2 totals still suggest a large directional lift in polyp detection, though none of the headline Table 3 and Table 4 rates, intervals, or subgroup sizes can be reproduced without patient-level trial records."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/liu-2020-ai-colonoscopy-endpoints/",
+  "verdict": "Three colonoscopy ratios sit below their CIs; 15 of 16 rates fail GRIM",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wen-Na Liu, Yang-Yang Zhang, Xu-Qiang Bian, Li-Juan Wang, Qiang Yang, Xi-Dou Zhang, Jin Huang",
+    "shortCitation": "Liu et al. (2020)",
+    "title": "Study on detection rate of polyps and adenomas in artificial-intelligence-aided colonoscopy",
+    "journal": "Saudi Journal of Gastroenterology",
+    "year": 2020,
+    "volume": "26",
+    "pages": "13-19",
+    "publishedDate": "2020-01-01",
+    "doi": "10.4103/sjg.SJG_377_19",
+    "pmid": "31898644",
+    "pmcid": "PMC7045775",
+    "citations": 195,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Department of Digestive Endoscopy, No. 988 Hospital of Joint Logistic Support Force of PLA, Zhengzhou, China",
+    "sampleDesign": "Prospective randomized controlled trial of 1,026 colonoscopy patients (518 routine colonoscopy control and 508 computer-aided detection) plus a good-bowel-preparation subgroup of 568 patients (288 control and 280 computer-aided)",
+    "software": "SPSS 21.0 for chi-square tests, two-sample t-tests, logistic regression, and Poisson regression",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7045775/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "777f5ebbc76c2bdd8004142c8ef68a0215e4e54e66adef86d92b9e16ceb2f763",
+    "sourceXmlBytes": 85946
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:40:59.609Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 169,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 195,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2997497159"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 169 citations and 0 linked corrections or retractions, OpenAlex listed 195 citations with is_retracted false, and PubPeer returned 0 comments for DOI 10.4103/sjg.SJG_377_19 (positive control DOI 10.1038/nature12373 returned 3 comments). This check covers the official Version of Record PDF (PMC7045775.1.pdf) and JATS XML (PMC7045775.1.xml). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Saudi Journal of Gastroenterology)",
+      "https://doi.org/10.4103/sjg.SJG_377_19"
+    ],
+    [
+      "PubMed Central (PMC7045775)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7045775/"
+    ],
+    [
+      "PMC Open Access Version of Record PDF (PMC7045775.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7045775.1/PMC7045775.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7045775.1.pdf": "8c6dab4c4aa9772a74f974d4e77c277b89c10099142e53945799c68ea38b0143",
+    "PMC7045775.1.xml": "24f027cd3e0e47331a864d7f51f308cd85872384022219efa221d4f99e3763e1",
+    "comparison.jpg": "82c513afdfef4694127dbc5125ff9aae6596c27845a546a69f2f6d0333b7f720",
+    "comparison.mp4": "385df3cfd4580080b7d253ec931bf40683e0a17fa726881956d39964c868ec82",
+    "reproduce.py": "975b88420cf1a6e6d6adc431f8a6fdd4f41b064f46906d24f8a8a33e0d8e205a"
+  },
+  "tldr": {
+    "summary": "In a 1,026-patient AI colonoscopy trial, 15 of 16 unadjusted rates in Tables 3 and 4 fail integer rounding, and the lone match contradicts Table 2 by 43 polyps. Three effect ratios sit below their 95% CIs, Table 4 copies a Table 3 CI, and withdrawal time p < 0.001 is 0.45.",
+    "metrics": [
+      {
+        "value": "15 of 16",
+        "label": "Endpoint rates impossible as integer fractions"
+      },
+      {
+        "value": "3 of 8",
+        "label": "Effect ratios strictly below their confidence bounds"
+      },
+      {
+        "value": "0.45 vs <0.001",
+        "label": "Withdrawal time exact versus printed test"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected verbatim entries across Tables 1, 2, 3, and 4 from Liu et al. (2020)",
+    "note": "Reproduced verbatim from Saudi Journal of Gastroenterology (2020) 26(1):13-19 (PMC7045775.1.pdf pp. 15-17). Note: Table 2 per-row p-values align with per-patient (n = 518, 508) rather than per-polyp (n = 248, 486) tests and are not counted as impossible.",
+    "columns": [
+      "Location and Endpoint",
+      "CON (Printed)",
+      "CADe (Printed)",
+      "Printed P / Ratio [95% CI]",
+      "Exact Check"
+    ],
+    "rows": [
+      [
+        "Table 3: PDR (n=518, 508)",
+        "0.2781",
+        "0.4365",
+        "1.570 [1.586-2.483]",
+        "Both fail GRIM; 1.570 < 1.586"
+      ],
+      [
+        "Table 3: ADR (n=518, 508)",
+        "0.2389",
+        "0.3910",
+        "1.637 [1.201-2.220]",
+        "Both fail GRIM; CI symmetric (ctrl)"
+      ],
+      [
+        "Table 3: Avg polyps",
+        "0.5684",
+        "0.8720",
+        "1.534 [1.652-2.297]",
+        "1.534 < 1.652; Table 2: 0.4788, 0.9567"
+      ],
+      [
+        "Table 3: Avg adenomas",
+        "0.3420",
+        "0.5178",
+        "1.514 [1.423-2.016]",
+        "Both fail round GRIM; Table 2: 0.2741, 0.4921"
+      ],
+      [
+        "Table 4: PDR (n=288, 280)",
+        "0.2834",
+        "0.4007",
+        "1.414 [1.189-2.303]",
+        "Both fail GRIM"
+      ],
+      [
+        "Table 4: ADR (n=288, 280)",
+        "0.2159",
+        "0.2700",
+        "1.251 [1.946-1.998], P=0.17",
+        "Both fail GRIM; 1.251 < 1.946"
+      ],
+      [
+        "Table 4: Avg polyps",
+        "0.5048",
+        "0.8328",
+        "1.650 [1.302-1.968]",
+        "Both fail GRIM"
+      ],
+      [
+        "Table 4: Avg adenomas",
+        "0.2714",
+        "0.4309",
+        "1.588 [1.423-2.016], P=0.006",
+        "Both fail GRIM; verbatim T3 CI"
+      ],
+      [
+        "Table 1: Withdrawal time",
+        "6.74 +/- 1.62",
+        "6.82 +/- 1.78",
+        "P < 0.001",
+        "Exact Student p = 0.4515"
+      ],
+      [
+        "Enrollment / T2 Pathology",
+        "1,100 - 84; 250 sum",
+        "472 CADe sum",
+        "Printed 1,026; 248 / 486",
+        "1,100 - 84 = 1,016 (+10); +2 / -14"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "liu-grim-and-ci",
+      "title": "Check 1: GRIM rounding, Table 2 count clashes, and 95% CI enclosure in Tables 3 and 4",
+      "description": "Every unadjusted rate in Tables 3 and 4 is tested for exact integer fraction k/n, compared against Table 2 totals, and checked for point-in-CI enclosure.",
+      "columns": [
+        "Endpoint",
+        "Printed CON / CADe",
+        "Nearest Integer k/n",
+        "Printed FC/OR [95% CI]",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 3: PDR (518, 508)",
+            "0.2781 / 0.4365",
+            "144/518=0.2780 / 222/508=0.4370",
+            "1.570 [1.586-2.483]",
+            "Fail (GRIM + below CI)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3: Avg polyps",
+            "0.5684 / 0.8720",
+            "T2: 248/518=0.4788 / 486/508=0.9567",
+            "1.534 [1.652-2.297]",
+            "Fail (clash + below CI)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3: Avg adenomas",
+            "0.3420 / 0.5178",
+            "T2: 142/518=0.2741 / 250/508=0.4921",
+            "1.514 [1.423-2.016]",
+            "Fail (GRIM + T2 clash)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 4: ADR (288, 280)",
+            "0.2159 / 0.2700",
+            "62/288=0.2153 / 76/280=0.2714",
+            "1.251 [1.946-1.998]",
+            "Fail (GRIM + far below CI)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 4: Avg adenomas",
+            "0.2714 / 0.4309",
+            "78/288=0.2708 / 121/280=0.4321",
+            "1.588 [1.423-2.016]",
+            "Fail (GRIM + copied T3 CI)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3: ADR CI (ctrl)",
+            "0.2389 / 0.3910",
+            "124/518=0.2394 / 199/508=0.3917",
+            "1.637 [1.201-2.220]",
+            "GRIM fail; CI clean (0.984x)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "liu-baseline-and-controls",
+      "title": "Check 2: Table 1 continuous t-tests, cohort totals, and clean internal controls",
+      "description": "Exact two-sample Student t-tests on Table 1 continuous rows beside cohort arithmetic checks and clean baseline controls.",
+      "columns": [
+        "Metric",
+        "CON",
+        "CADe",
+        "Printed Value / P",
+        "Exact Check",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T1 Withdrawal time (min)",
+            "6.74 +/- 1.62",
+            "6.82 +/- 1.78",
+            "P < 0.001",
+            "t = -0.753, p = 0.4515",
+            "Fail"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Enrollment (1,100 - 84)",
+            "518 analyzed",
+            "508 analyzed",
+            "1,026 total",
+            "1,100 - 84 = 1,016",
+            "Fail (+10)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T2 Pathology sums",
+            "250 sum",
+            "472 sum",
+            "Header 248 / 486",
+            "+2 CON / -14 CADe",
+            "Fail"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Control: T2 Location sums",
+            "248 sum",
+            "486 sum",
+            "Header 248 / 486",
+            "Exact match",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: T1 Age (years)",
+            "50.13 +/- 12.68",
+            "51.02 +/- 12.26",
+            "P = 0.21",
+            "t = -1.143, p = 0.2535",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: T5 False alarms",
+            "n/a",
+            "36 / 508",
+            "0.071 per exam",
+            "36 / 508 = 0.0709",
+            "Clean control"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "GRIM integer-ratio check for unadjusted rates",
+      "expression": "r = round(k / n, 4) for integer k\n15 of 16 Table 3 & 4 cells fail; 443/508 = 0.8720 != Table 2 (486/508 = 0.9567)"
+    },
+    {
+      "name": "Confidence interval enclosure check (Tables 3 and 4)",
+      "expression": "CI_low <= FC/OR <= CI_high\nT3 PDR 1.570 < 1.586  |  T3 polyps 1.534 < 1.652  |  T4 ADR 1.251 < 1.946"
+    },
+    {
+      "name": "Two-sample Student t-test on Table 1 withdrawal time",
+      "expression": "t = (6.74 - 6.82) / (1.7011 * sqrt(1/518 + 1/508)) = -0.7531\ndf = 1,024  |  two-sided p = 0.4515 (printed P < 0.001)"
+    }
+  ],
+  "pythonScript": "import math\ndef betacf(a, b, x):\n    qab, qap, qam = a + b, a + 1.0, a - 1.0\n    c, d = 1.0, 1.0 - qab * x / qap\n    d = 1.0 / (d if abs(d) > 1e-30 else 1e-30)\n    h = d\n    for m in range(1, 200):\n        m2 = 2 * m\n        for aa in (m * (b - m) * x / ((qam + m2) * (a + m2)), -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))):\n            d = 1.0 / (1.0 + aa * d if abs(1.0 + aa * d) > 1e-30 else 1e-30)\n            c = 1.0 + aa / (c if abs(c) > 1e-30 else 1e-30)\n            h *= d * c\n    return h\ndef t_p(m1, s1, n1, m2, s2, n2):\n    df = n1 + n2 - 2\n    sp = math.sqrt(((n1 - 1) * s1 * s1 + (n2 - 1) * s2 * s2) / df)\n    t = (m1 - m2) / (sp * math.sqrt(1.0 / n1 + 1.0 / n2))\n    x = df / (df + t * t)\n    bt = math.exp(math.lgamma(df / 2.0 + 0.5) - math.lgamma(df / 2.0) - math.lgamma(0.5) + (df / 2.0) * math.log(x) + 0.5 * math.log(1.0 - x))\n    p = bt * betacf(df / 2.0, 0.5, x) / (df / 2.0) if x < (df / 2.0 + 1.0) / (df / 2.0 + 2.5) else 1.0 - bt * betacf(0.5, df / 2.0, 1.0 - x) / 0.5\n    return t, p\nRATES = [\n    (\"T3 PDR CON\", 0.2781, 518), (\"T3 PDR CADe\", 0.4365, 508),\n    (\"T3 ADR CON\", 0.2389, 518), (\"T3 ADR CADe\", 0.3910, 508),\n    (\"T3 Polyps CON\", 0.5684, 518), (\"T3 Polyps CADe\", 0.8720, 508),\n    (\"T3 Aden CON\", 0.3420, 518), (\"T3 Aden CADe\", 0.5178, 508),\n    (\"T4 PDR CON\", 0.2834, 288), (\"T4 PDR CADe\", 0.4007, 280),\n    (\"T4 ADR CON\", 0.2159, 288), (\"T4 ADR CADe\", 0.2700, 280),\n    (\"T4 Polyps CON\", 0.5048, 288), (\"T4 Polyps CADe\", 0.8328, 280),\n    (\"T4 Aden CON\", 0.2714, 288), (\"T4 Aden CADe\", 0.4309, 280),\n]\nfails = sum(abs(round(round(v * n) / n, 4) - v) > 1e-9 for _, v, n in RATES)\nassert fails == 15\nprint(f\"GRIM rounding failures in Tables 3 & 4: {fails}/16 (only 443/508=0.8720 passes, vs Table 2 486/508={486/508:.4f})\")\nfor lbl, pt, lo, hi in [(\"T3 PDR\", 1.570, 1.586, 2.483), (\"T3 Polyps\", 1.534, 1.652, 2.297), (\"T4 ADR\", 1.251, 1.946, 1.998)]:\n    assert pt < lo\n    print(f\"Outside CI: {lbl} FC/OR={pt:.3f} < [{lo:.3f}, {hi:.3f}]\")\nt_w, p_w = t_p(6.74, 1.62, 518, 6.82, 1.78, 508)\nassert p_w > 0.45\nprint(f\"T1 Withdrawal time: t={t_w:.3f}, exact p={p_w:.4f} (printed <0.001); 1100-84={1100-84} vs 1026; T2 pathology sums 250 vs 248 and 472 vs 486\")\nprint(f\"Controls: T3 ADR 1.637 in [1.201, 2.220] (sym={math.log(2.220/1.637)/math.log(1.637/1.201):.3f}); T5 alarms 36/508={36/508:.4f}\")\n",
+  "pythonVerificationStdout": "GRIM rounding failures in Tables 3 & 4: 15/16 (only 443/508=0.8720 passes, vs Table 2 486/508=0.9567)\nOutside CI: T3 PDR FC/OR=1.570 < [1.586, 2.483]\nOutside CI: T3 Polyps FC/OR=1.534 < [1.652, 2.297]\nOutside CI: T4 ADR FC/OR=1.251 < [1.946, 1.998]\nT1 Withdrawal time: t=-0.753, exact p=0.4515 (printed <0.001); 1100-84=1016 vs 1026; T2 pathology sums 250 vs 248 and 472 vs 486\nControls: T3 ADR 1.637 in [1.201, 2.220] (sym=0.984); T5 alarms 36/508=0.0709"
+}

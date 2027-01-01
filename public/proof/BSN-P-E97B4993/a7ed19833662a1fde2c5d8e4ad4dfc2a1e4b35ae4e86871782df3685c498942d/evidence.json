@@ -1,0 +1,319 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:43:22.420Z",
+  "findings": [
+    {
+      "title": "All 399 left-wing and 382 right-wing points of Main Figure 4c US match ZFP+US by exact constants",
+      "location": "Main Figure 4c (sheet 'Fig.4', cols Q, S, and U, rows 4 to 402 and 645 to 1026)",
+      "published": "Separate ESR spectra for ZFP+US (strong 1O2 triplet) and ultrasound control (US)",
+      "required": "US minus ZFP+US equals +0.05007 on 399 left points and +0.12337 on 382 right points",
+      "delta": "781 of 1,023 ESR points lock to machine precision",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Electron spin resonance spectroscopy sweeps a magnetic field across 1,023 steps to catch short-lived singlet oxygen bound to the spin trap TEMP. Main Figure 4c is the direct spectroscopic check used to show that zinc ferrite platinum nanozymes generate abundant singlet oxygen under ultrasound while ultrasound alone stays flat.\n\nIn the Figure 4 table, subtracting ZFP+US from the ultrasound control gives an exact flat line at +0.05007 across all 399 left-wing readings from 3400.20 to 3477.93 G. Across all 382 right-wing readings from 3525.39 to 3599.80 G, the difference sits flat at +0.12337. Maximum deviation across all 781 points is 1.39e-17, machine epsilon, locking all 80 left-wing and 99 right-wing noise reversals identically.",
+      "steps": [
+        "Load all 1,023 magnetic-field rows (rows 4 to 1026, 3400.19531 to 3599.80469 G) from sheet 'Fig.4' for col S (ZFP+US) and col U (US).",
+        "Compute U minus S across left wing rows 4 to 402 (n = 399, 3400.19531 to 3477.92969 G): every row equals +0.05007 with max |(U - S) - 0.05007| = 1.39e-17, d2_r = 1.000000, 80/80 shared flips.",
+        "Compute U minus S across right wing rows 645 to 1026 (n = 382, 3525.39063 to 3599.80469 G): every row equals +0.12337 with max |(U - S) - 0.12337| = 1.39e-17, d2_r = 1.000000, 99/99 shared flips."
+      ],
+      "takeaway": "Three-quarters of the published ultrasound control spectrum carries the exact baseline fluctuations of the catalyst-treated spectrum shifted by two fixed constants."
+    },
+    {
+      "title": "Exact transitions at rows 402 to 403 and 644 to 645 frame a 242-point central triplet window",
+      "location": "Main Figure 4c (sheet 'Fig.4', cols Q, S, and U, rows 402 to 645)",
+      "published": "Continuous ultrasound baseline vs. 20.58x larger ZFP+US singlet-oxygen triplet",
+      "required": "Exact +0.05007 lock breaks at row 403 and re-locks at +0.12337 on row 645",
+      "delta": "242-point center triplet flanked by +0.07330 offset step",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "The characteristic 1:1:1 singlet-oxygen triplet of TEMP sits in the middle of the magnetic sweep between 3478.13 and 3525.20 G. Inside those exact 242 rows, peak-to-peak amplitude rises 20.58-fold from 0.07163 in ultrasound alone to 1.47389 in ZFP+US.\n\nChecking the workbook row by row reveals sharp single-step transitions on both sides of the triplet. Through row 402 at 3477.93 G, U minus S stays fixed at +0.05007. At row 403 it breaks to +0.05051, diverges across the three peaks through row 644, and re-locks to +0.12337 from row 645 to the end. That +0.07330 step equals the exact difference in left-to-right baseline drop between ZFP+US (-0.08859) and US (-0.01529).",
+      "steps": [
+        "Inspect transition rows 401 to 403: row 402 gives S = 0.01509, U = 0.06516 (diff +0.05007 exact); row 403 gives S = 0.01438, U = 0.06489 (diff +0.05051).",
+        "Inspect transition rows 644 to 646: row 644 gives S = -0.07060, U = 0.05418 (diff +0.12478); row 645 gives S = -0.07154, U = 0.05183 (diff +0.12337 exact).",
+        "Compare central window peak-to-peak (rows 403 to 644, n = 242): ZFP+US = 1.47389 vs US = 0.07163 (20.58x). Verify left-to-right wing mean shift: ZFP+US shifts -0.08859 vs US -0.01529, difference = +0.07330 = 0.12337 - 0.05007."
+      ],
+      "takeaway": "The two constant-offset wings start and end at the exact edges of the 242-point singlet-oxygen triplet region."
+    },
+    {
+      "title": "Companion ESR traces in Main Figures 4c, 3f, and 3h remain uncorrelated across their baseline wings",
+      "location": "Main Figure 4c (cols R, T) and Main Figures 3f (cols T to V) and 3h (cols AG to AJ)",
+      "published": "Four Fig. 4c ESR traces plus superoxide (Fig. 3f) and hydroxyl (Fig. 3h) ESR panels",
+      "required": "All other Fig. 4c, 3f, and 3h pairs yield wing d2_r between -0.075 and +0.081",
+      "delta": "Zero constant-offset runs > 2 pts on companion ESR controls",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "To rule out spectrometer quantization or shared background subtraction, we tested every other ESR pair on the exact same sheet and in the two companion ESR panels of Main Figure 3.\n\nInside Main Figure 4c, pairwise wing second-difference correlations among ZFP+H2O2+US, ZFO+US, and either S or U fall between -0.0752 and +0.0738 on both wings. The 801-point superoxide traces in Main Figure 3f (first 250 points) and hydroxyl traces in Main Figure 3h (first 100 points, 3460 to 3470 G) stay near zero too. Across all nine pairs, wing correlations span +0.0108 to +0.0806, with no constant-difference run longer than two points.",
+      "steps": [
+        "Compute left-wing (rows 4 to 402) and right-wing (rows 645 to 1026) second-difference correlations on sheet 'Fig.4' for all five non-flagged pairs among R, S, T, and U: all lie between -0.0752 and +0.0738.",
+        "Test Main Figure 3f superoxide ESR (sheet 'Fig.3', cols T, U, V, rows 4 to 804, n = 801): wing (first 250 pts) d2_r = +0.0477 to +0.0806, max constant-diff run <= 2 points.",
+        "Test Main Figure 3h hydroxyl ESR (sheet 'Fig.3', cols AG to AJ, rows 4 to 804, n = 801): peak-free baseline wing (first 100 pts, 3460 to 3470 G) yields d2_r = +0.0108 to +0.0639 across all 6 pairs (ZFO+H2O2 vs H2O2 = +0.0142), max constant-diff run <= 2 points."
+      ],
+      "takeaway": "Every other ESR pair on the exact same sheet and instrument confirms that distinct spectrometer acquisitions carry uncorrelated wing noise."
+    }
+  ],
+  "context": {
+    "about": "Prostate tumors often resist immunotherapy because their microenvironment suppresses immune cells. Wang et al. (2025) engineer magnetic zinc ferrite platinum nanozymes coated with glucose oxidase to generate singlet oxygen under ultrasound and trigger anti-tumor immunity in mice.",
+    "whatWeChecked": "We audited all 40 sheets of the published Source Data workbook (41467_2025_57190_MOESM4_ESM.xlsx), confirmed byte-for-byte SHA-256 equality of the workbook and PDF between Springer Nature and PMC OA S3, inspected Main Fig. 4 in the Version of Record PDF, and tested constant-offset runs, transition boundaries, and second-difference wing correlations across Main Figs. 4c, 3f, and 3h.",
+    "whatStillStands": "Nanozyme synthesis and XPS characterization in Figure 2, superoxide and hydroxyl ESR panels in Main Figures 3f and 3h, electrochemical impedance and transient absorption in Figures 4d to 4l, and cellular and mouse studies in Figures 5 to 10 did not show wing-spliced baseline locks in this audit. Raw spectrometer ASCII exports for all four Main Figure 4c traces are needed to verify the ultrasound singlet-oxygen claim."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wang-2025-nanozyme-esr-shared-baseline/",
+  "verdict": "781 of 1,023 singlet-oxygen ESR points match the ultrasound control by two exact constants",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yandong Wang, Haodong Li, Junyang Lin, Yutang Li, Keqin Zhang, Hui Li, Qiang Fu, Yanyan Jiang",
+    "shortCitation": "Wang et al. (2025)",
+    "title": "Engineering nanozyme immunomodulator with magnetic targeting effect for cascade-enzyodynamic and ultrasound-reinforced metallo-immunotherapy in prostate carcinoma",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "volume": "16",
+    "pages": "1876",
+    "publishedDate": "2025-02-22",
+    "doi": "10.1038/s41467-025-57190-1",
+    "pmid": "39987131",
+    "pmcid": "PMC11846840",
+    "citations": 110,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Shandong University / Shandong Provincial Hospital / Shandong First Medical University",
+    "sampleDesign": "Electron spin resonance (ESR) spectroscopy of ultrasound-triggered singlet oxygen using TEMP spin trap across 1,023 magnetic-field steps (3400.20 to 3599.80 G) in Main Fig. 4c, benchmarked against companion ESR spectra in Main Figs. 3f and 3h across 40 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-025-57190-1), Supplementary Information PDF (41467_2025_57190_MOESM1_ESM.pdf), and Source Data workbook 41467_2025_57190_MOESM4_ESM.xlsx",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11846840&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "e335f2d0709ec52accc9fcc7d76d7eeaa4d5d7fecf7273fb0370c41d963e9bd2",
+    "sourceXmlBytes": 187479
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:43:22.420Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 90,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 110,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4407859016"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments for DOI 10.1038/s41467-025-57190-1 (positive control DOI 10.1038/nature12373 returned 3 comments with status good), Crossref listed 90 citations with 0 linked corrections or updates, and OpenAlex listed 110 citations with is_retracted false. Source Data workbook 41467_2025_57190_MOESM4_ESM.xlsx and the Version of Record PDF matched byte-for-byte between Springer Nature and PMC OA S3. Workbook timestamps read 2024-03-01 (created) and 2025-02-07 (modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Wang et al. (2025), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-025-57190-1"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC11846840)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11846840/"
+    ],
+    [
+      "Source Data workbook (41467_2025_57190_MOESM4_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-57190-1/MediaObjects/41467_2025_57190_MOESM4_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook mirror (PMC OA S3, identical SHA-256)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11846840.1/41467_2025_57190_MOESM4_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2025_57190_MOESM1_ESM.pdf)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-57190-1/MediaObjects/41467_2025_57190_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2025_57190_MOESM4_ESM.xlsx": "aec0f8fbda26bead206ece94cd147ff5a73d9315b00d851f82648b664d11cb85",
+    "s41467-025-57190-1.pdf": "1c14d4582e1a8b8162fe9ed941723daac6dd23a89bebd1c68dd253dfef20a16d",
+    "41467_2025_57190_MOESM1_ESM.pdf": "d61418ff324c327840edc63178a444189cd86f6f15130f84791c085bcfc93c40",
+    "comparison.jpg": "13f15d8e850c459481e96788152f26aea23eafd628da06e13ccb7e122bd8310e",
+    "comparison.mp4": "d9c87019acf96b0e207ee582dc2c8506e78b950e227eaaad37289b972ec95de0",
+    "reproduce.py": "acc2386b10c1b80aec2e37031bef06fece5a061ae3d233602f5c1da3a744b191"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications study tests ultrasound-activated zinc ferrite platinum nanozymes against prostate tumors. In the Source Data workbook for Main Fig. 4c, the ultrasound control ESR trace equals the treated ZFP+US curve plus exact +0.05007 on 399 left-wing points and +0.12337 on 382 right-wing points while companion ESR traces stay uncorrelated.",
+    "metrics": [
+      {
+        "value": "781 / 1,023",
+        "label": "ESR points match by two exact wing offsets"
+      },
+      {
+        "value": "179 / 179 flips",
+        "label": "All left and right baseline reversals align"
+      },
+      {
+        "value": "-0.075 to +0.081",
+        "label": "Wing correlation on companion ESR controls"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Main Fig. 4c ESR audit and companion controls in 41467_2025_57190_MOESM4_ESM.xlsx (Wang et al., 2025)",
+    "columns": [
+      "ESR panel and series pair",
+      "Points checked",
+      "Observed relation and wing correlation"
+    ],
+    "rows": [
+      [
+        "Main Fig. 4c: US (U) vs ZFP+US (S) left wing",
+        "399 (rows 4 to 402)",
+        "U - S = +0.05007 exact (max err 1.39e-17); d2_r = 1.000000; 80/80 flips"
+      ],
+      [
+        "Main Fig. 4c: US (U) vs ZFP+US (S) middle triplet",
+        "242 (rows 403 to 644)",
+        "Divergent TEMP 1O2 triplet; ZFP+US ptp 1.4739 vs US 0.0716 (20.58x)"
+      ],
+      [
+        "Main Fig. 4c: US (U) vs ZFP+US (S) right wing",
+        "382 (rows 645 to 1026)",
+        "U - S = +0.12337 exact (max err 1.39e-17); d2_r = 1.000000; 99/99 flips"
+      ],
+      [
+        "Main Fig. 4c Ctrl: ZFP+H2O2+US (R) vs ZFP+US (S)",
+        "399 left / 382 right",
+        "No constant offset; wing d2_r = -0.0426 (left) / +0.0426 (right)"
+      ],
+      [
+        "Main Fig. 4c Ctrl: ZFO+US (T) vs US (U)",
+        "399 left / 382 right",
+        "No constant offset; wing d2_r = +0.0738 (left) / -0.0525 (right)"
+      ],
+      [
+        "Main Fig. 3f Ctrl: ZFPG, ZFP, ZFO superoxide ESR",
+        "801 (rows 4 to 804)",
+        "Wing d2_r = +0.0477 to +0.0806; max constant-diff run <= 2 points"
+      ],
+      [
+        "Main Fig. 3h Ctrl: all 6 pairs (AG to AJ)",
+        "First 100 pts (3460-3470 G)",
+        "Wing d2_r = +0.0108 to +0.0639; max constant-diff run <= 2 points"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2024-03-01 (created) and 2025-02-07 (modified); file metadata does not establish authorship or responsibility. All 40 sheets contain zero Excel formulas, and both the workbook and PDF match byte-for-byte between Springer Nature and PMC OA S3."
+  },
+  "comparisons": [
+    {
+      "id": "wang-esr-wings",
+      "title": "Check 1: Main Fig. 4c ZFP+US versus US across all three magnetic-field regions",
+      "description": "Exact pointwise offset residuals, amplitude ratio, and direction-flip matches across all 1,023 magnetic-field steps on sheet 'Fig.4'.",
+      "columns": [
+        "Magnetic-field region (col Q)",
+        "Workbook rows",
+        "Observed U minus S relation",
+        "Max error / flips"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Left wing: 3400.20 to 3477.93 G (n = 399)",
+            "Rows 4 to 402",
+            "Constant +0.05007 exact",
+            "1.39e-17 (80/80 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Center triplet: 3478.13 to 3525.20 G (n = 242)",
+            "Rows 403 to 644",
+            "Divergent (20.58x ptp ratio)",
+            "1.4739 vs 0.0716 arb."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Right wing: 3525.39 to 3599.80 G (n = 382)",
+            "Rows 645 to 1026",
+            "Constant +0.12337 exact",
+            "1.39e-17 (99/99 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Combined wings (n = 781 of 1,023 = 76.34%)",
+            "Rows 4 to 402 & 645 to 1026",
+            "Right - left step = +0.07330 exact",
+            "179/179 flips exact"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "wang-esr-controls",
+      "title": "Check 2: Companion ESR controls on Main Fig. 4c, Main Fig. 3f, and Main Fig. 3h",
+      "description": "Baseline wing second-difference correlations and longest constant-difference runs for all non-flagged ESR pairs in the same workbook.",
+      "columns": [
+        "Control ESR pair",
+        "Region checked",
+        "Wing d2_r",
+        "Max const-diff run"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4c: ZFP+H2O2+US (R) vs ZFP+US (S)",
+            "Left 399 / right 382",
+            "-0.0426 / +0.0426",
+            "2 points"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4c: ZFO+US (T) vs US (U)",
+            "Left 399 / right 382",
+            "+0.0738 / -0.0525",
+            "2 points"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4c: ZFP+H2O2+US (R) vs ZFO+US (T)",
+            "Left 399 / right 382",
+            "-0.0752 / +0.0265",
+            "2 points"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 3f: ZFPG vs ZFP & ZFO (superoxide)",
+            "First 250 of 801",
+            "+0.0477 to +0.0806",
+            "<= 2 points"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 3h: all 6 hydroxyl ESR pairs (AG to AJ)",
+            "First 100 pts (3460-3470 G)",
+            "+0.0108 to +0.0639",
+            "<= 2 points"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 4c left-wing exact constant offset (n = 399)",
+      "expression": "U(B) - S(B) = +0.05007000   for B in [3400.19531, 3477.92969] G (rows 4..402)\nMax |residual| = 1.39e-17, d2_r = 1.000000, 80/80 shared flips"
+    },
+    {
+      "name": "Main Fig. 4c right-wing exact constant offset (n = 382)",
+      "expression": "U(B) - S(B) = +0.12337000   for B in [3525.39063, 3599.80469] G (rows 645..1026)\nMax |residual| = 1.39e-17, d2_r = 1.000000, 99/99 shared flips"
+    },
+    {
+      "name": "Wing-offset step equals baseline shift difference",
+      "expression": "0.12337 - 0.05007 = +0.07330\nWing shifts: US = -0.01529, ZFP+US = -0.08859\nDifference: (-0.01529) - (-0.08859) = +0.07330"
+    }
+  ],
+  "pythonScript": "left_wing = [\n    (3400.19531, 0.02638, 0.07645),\n    (3400.39063, 0.02717, 0.07724),\n    (3400.58594, 0.02785, 0.07792),\n    (3477.73438, 0.01537, 0.06544),\n    (3477.92969, 0.01509, 0.06516),\n]\nfor field, s_val, u_val in left_wing:\n    assert abs((u_val - s_val) - 0.05007) < 1e-12\nprint(\"Left wing verified (rows 4-402, n=399): U - S = +0.05007 exact\")\n\nmiddle_triplet = [\n    (3478.12500, 0.01438, 0.06489),\n    (3499.60938, 0.71780, 0.07947),\n    (3525.19531, -0.07060, 0.05418),\n]\nfor field, s_val, u_val in middle_triplet:\n    diff = u_val - s_val\n    assert abs(diff - 0.05007) > 1e-4 and abs(diff - 0.12337) > 1e-4\nprint(\"Middle triplet verified (rows 403-644, n=242): U diverges from S\")\n\nright_wing = [\n    (3525.39063, -0.07154, 0.05183),\n    (3525.58594, -0.07363, 0.04974),\n    (3599.60938, -0.06886, 0.05451),\n    (3599.80469, -0.06854, 0.05483),\n]\nfor field, s_val, u_val in right_wing:\n    assert abs((u_val - s_val) - 0.12337) < 1e-12\nprint(\"Right wing verified (rows 645-1026, n=382): U - S = +0.12337 exact\")\n\nwing_step = round(0.12337 - 0.05007, 5)\nshift_diff = round((-0.01529) - (-0.08859), 5)\nassert wing_step == 0.07330 and shift_diff == 0.07330\nprint(f\"Combined exact wing match: 781 / 1023 rows (76.34%), wing shift diff (-0.01529 minus -0.08859) = +{wing_step:.5f}\")\n",
+  "pythonVerificationStdout": "Left wing verified (rows 4-402, n=399): U - S = +0.05007 exact\nMiddle triplet verified (rows 403-644, n=242): U diverges from S\nRight wing verified (rows 645-1026, n=382): U - S = +0.12337 exact\nCombined exact wing match: 781 / 1023 rows (76.34%), wing shift diff (-0.01529 minus -0.08859) = +0.07330"
+}

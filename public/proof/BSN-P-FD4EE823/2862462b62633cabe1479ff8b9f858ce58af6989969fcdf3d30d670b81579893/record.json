@@ -1,0 +1,267 @@
+{
+  "caseId": "BSN-P-FD4EE823",
+  "type": "paper",
+  "slug": "srinivasu-2021-skin-disease-jsi-mcc-bounds",
+  "publicSlug": "srinivasu-2021-skin-disease-jsi-mcc-bounds",
+  "canonicalUrl": "https://bunsen.science/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/",
+  "aliases": [
+    "/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/"
+  ],
+  "doi": "10.3390/s21082852",
+  "pmcid": "PMC8074091",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.3390/s21082852",
+      "pmcid": "PMC8074091",
+      "pmid": "33919583",
+      "shortCitation": "Srinivasu et al. (2021)",
+      "title": "Classification of Skin Disease Using Deep Learning Neural Networks with MobileNet V2 and LSTM",
+      "journal": "Sensors",
+      "year": 2021,
+      "citations": 943,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8074091/",
+        "https://pubmed.ncbi.nlm.nih.gov/33919583/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+  "summary": "Srinivasu et al. (2021) evaluate MobileNet V2-LSTM against six models on HAM10000 skin lesions. All seven Table 3 rows print Jaccard similarity above Sensitivity, Accuracy below both Sensitivity and Specificity, and MCC over binary caps by up to 14.39 points. In Table 4, five baselines pass while the added model fails.",
+  "claimRevisionHash": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Averaging-invariant Jaccard ceiling (standard and printed Eq. 15)",
+        "Binary Accuracy bracket and balanced K-class identity",
+        "Exact binary MCC ceiling (Eq. 16) and balanced 7-class check"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "drug-or-diagnostics",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 943,
+      "citationsPerYear": 157.2
+    },
+    "priorityTier": "P0",
+    "impactTier": "major",
+    "impactRank": 1.618,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+    "xEligible": true,
+    "rationale": "headline-reversing in drug-or-diagnostics (943 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+          "artifactType": "jats-xml",
+          "location": "Table 3 and Equations (12) and (15), p. 15",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+          "artifactType": "jats-xml",
+          "location": "Table 3 (p. 15), Table 4 (p. 16), and Section 3.7 (p. 11)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+          "artifactType": "jats-xml",
+          "location": "Table 3 and Equation (16), p. 15",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b",
+          "artifactType": "jats-xml",
+          "location": "Section 4.2 (p. 17) and Table 5 (p. 18)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 5",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "All five prior-literature baselines in Table 4 (LICU, SegNet, U-Net, Yuan CDNN, and DT&RF) satisfy Sensitivity <= Accuracy <= Specificity cleanly. The architecture narrative in Sections 1 through 3 and execution-time measurements in Table 7 are separate from the broken classification tables. Publishing the PyTorch training code, HAM10000 splits, and raw confusion matrices would establish MobileNet V2-LSTM's actual diagnostic performance.",
+      "whatStillStands": "All five prior-literature baselines in Table 4 (LICU, SegNet, U-Net, Yuan CDNN, and DT&RF) satisfy Sensitivity <= Accuracy <= Specificity cleanly. The architecture narrative in Sections 1 through 3 and execution-time measurements in Table 7 are separate from the broken classification tables. Publishing the PyTorch training code, HAM10000 splits, and raw confusion matrices would establish MobileNet V2-LSTM's actual diagnostic performance.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+    "location": "Table 3 and Equations (12) and (15), p. 15; Table 3 (p. 15), Table 4 (p. 16), and Section 3.7 (p. 11); Table 3 and Equation (16), p. 15; Section 4.2 (p. 17) and Table 5 (p. 18)",
+    "whatStillStands": "All five prior-literature baselines in Table 4 (LICU, SegNet, U-Net, Yuan CDNN, and DT&RF) satisfy Sensitivity <= Accuracy <= Specificity cleanly. The architecture narrative in Sections 1 through 3 and execution-time measurements in Table 7 are separate from the broken classification tables. Publishing the PyTorch training code, HAM10000 splits, and raw confusion matrices would establish MobileNet V2-LSTM's actual diagnostic performance.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8074091&retmode=xml",
+        "sha256": "b467d0032caccd842810123d56b5d7a7c38e888865e8310cff1cec9eb69eda9b"
+      },
+      {
+        "name": "PMC8074091_vor.pdf",
+        "url": null,
+        "sha256": "3b909832b00bb0ed947e3cb8e2dbcb51129e53bf67f38e4f92e9b0ed8ff873a5"
+      },
+      {
+        "name": "PMC8074091.xml",
+        "url": null,
+        "sha256": "c27b0d9ebc7206b97e58aff06561dfbb2ecd8752537b2ad55ce1fe8f3f7c98e8"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "1a8ed5e4716ae92ffb28477d789c3ae9498fd0f07e939f6a8ac4ae9a6b65ed20"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "31cfec5a4fe4a7409cc92f935422a3f84a2b3d3879f221195c4c55463e22361e"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "ce5dd4a7a8ed40ec8437f2966b5b594c071faad4aed89ce0b1573a45af47bee9"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-FD4EE823/2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-FD4EE823/2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "1fba436d3c39eddb537d22d0104fde4fc4045ee744579152bf0a835f9c0257a5",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-FD4EE823/2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893/proof.zip",
+    "sha256": "1802f8ebb1567872dd86c4d35656b03cec02ab94a984e32e3a96ea78f25653cd"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "7 of 7 skin-disease AI rows break JSI, accuracy, and MCC",
+      "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+      "date": "2027-01-01T14:58:49.854991+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+      "date": "2027-01-01T14:58:49.854991+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+      "date": "2027-01-01T14:58:49.854991+00:00"
+    }
+  ]
+}

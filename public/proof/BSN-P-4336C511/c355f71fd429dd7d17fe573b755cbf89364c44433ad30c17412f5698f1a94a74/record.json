@@ -1,0 +1,273 @@
+{
+  "caseId": "BSN-P-4336C511",
+  "type": "paper",
+  "slug": "zhuang-2024-cardiac-alkbh5-integer-shifts",
+  "publicSlug": "zhuang-2024-cardiac-alkbh5-integer-shifts",
+  "canonicalUrl": "https://bunsen.science/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/",
+  "aliases": [
+    "/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/"
+  ],
+  "doi": "10.1038/s41467-024-46357-x",
+  "pmcid": "PMC10914760",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41467-024-46357-x",
+      "pmcid": "PMC10914760",
+      "pmid": "38443404",
+      "shortCitation": "Zhuang et al. (2024)",
+      "title": "ALKBH5-mediated m6A modification of IL-11 drives macrophage-to-myofibroblast transition and pathological cardiac fibrosis in mice",
+      "journal": "Nature Communications",
+      "year": 2024,
+      "citations": 173,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10914760/",
+        "https://pubmed.ncbi.nlm.nih.gov/38443404/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+  "summary": "A Nature Communications cardiac-fibrosis study tests whether deleting ALKBH5 in macrophages protects mouse hearts from angiotensin II injury. In Main Figure 3D, all 10 PBS control mice share their exact six-decimal fractional tails verbatim with Ang II mice via whole-number shifts, while three Main Figure 3B outliers reuse KO PBS digits.",
+  "claimRevisionHash": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4)",
+        "Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4)",
+        "Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6)",
+        "Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Exact-integer fractional-tail test in Main Figure 3D (10 paired PBS vs Ang II mice)",
+        "Main Figure 3B KO PBS to WT Ang II digit transfers (8-decimal precision)",
+        "Main Figure 3B WT Ang II vs KO Ang II sensitivity check"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 173,
+      "citationsPerYear": 57.7
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.357,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (173 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4)",
+          "sheet": null,
+          "cellRange": "C3:G3",
+          "tableRef": null,
+          "figurePanel": "Figure 3D"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4)",
+          "sheet": null,
+          "cellRange": "J3:N3",
+          "tableRef": null,
+          "figurePanel": "Figure 3B"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 6C"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 3G"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Main Figure 3G (Col I densitometry, 0 of 10 exact-integer matches) and more than 65 of the 74 worksheets in the Source Data workbook show no comparable decimal-preserving whole-number shifts. Unedited Vevo echocardiography M-mode exports and raw necropsy heart-weight and body-weight logs for individual animals are needed to verify Figures 3B, 3D, and 6C.",
+      "whatStillStands": "Main Figure 3G (Col I densitometry, 0 of 10 exact-integer matches) and more than 65 of the 74 worksheets in the Source Data workbook show no comparable decimal-preserving whole-number shifts. Unedited Vevo echocardiography M-mode exports and raw necropsy heart-weight and body-weight logs for individual animals are needed to verify Figures 3B, 3D, and 6C.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+    "location": "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4); Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4); Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6); Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx",
+    "whatStillStands": "Main Figure 3G (Col I densitometry, 0 of 10 exact-integer matches) and more than 65 of the 74 worksheets in the Source Data workbook show no comparable decimal-preserving whole-number shifts. Unedited Vevo echocardiography M-mode exports and raw necropsy heart-weight and body-weight logs for individual animals are needed to verify Figures 3B, 3D, and 6C.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10914760&retmode=xml",
+        "sha256": "067b9e67f885774c3478f3a2f1b44034bd78f80fa723236fca331d9d865b893e"
+      },
+      {
+        "name": "41467_2024_46357_MOESM6_ESM.xlsx",
+        "url": null,
+        "sha256": "b154f1934078125baebc80151ec21ac5123a6011c7779037b12658ad217925aa"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "fed0d170787d8a02f5f9a1952413b092d37b546bb909697205c22b561588cf63"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "fe7229ff72c10b1fc10067cdeb545d6ee02d507fc6af527984cf2293d2066b28"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "c14649598b0572109436c4d514b0d02d1e7a3dffc673bbb51eefd54f012ba23d"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-4336C511/c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-4336C511/c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "4ec60450b63b725f29e7a7d319fa7f736fc0d6d80ee8b7f64054a3431be105a7",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-4336C511/c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74/proof.zip",
+    "sha256": "5d2b5ceb7635e59f6226a9193564ca631ed41f97fafae82d340f80f377cb6955"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "10 of 10 Fig. 3D cardiac mice shift by exact integers",
+      "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+      "date": "2027-01-01T14:58:49.858586+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+      "date": "2027-01-01T14:58:49.858586+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+      "date": "2027-01-01T14:58:49.858586+00:00"
+    }
+  ]
+}

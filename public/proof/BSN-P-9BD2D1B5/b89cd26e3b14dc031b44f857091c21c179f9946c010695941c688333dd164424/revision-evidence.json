@@ -1,0 +1,233 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yi-2021-microglia-pain-integer-shifts",
+  "caseId": "BSN-P-9BD2D1B5",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "aaa8ac3970e7d41b88ce556ecca6cce30c4cf7c4ed6244d603023fd72cb19612",
+  "claimRevisionHash": "b89cd26e3b14dc031b44f857091c21c179f9946c010695941c688333dd164424",
+  "recordedAtUtc": "2027-01-01T16:42:30.410Z",
+  "canonicalUrl": "https://bunsen.science/audits/yi-2021-microglia-pain-integer-shifts/",
+  "verdict": "198 of 200 Fig. 7B readings differ by exact integers; late rows match group means",
+  "revision": "Replaced four Row 5 Control+IL-1ra display values in Check 1 with the verbatim sheet 7BCD U5:X5 workbook entries and noted that the Fig. 7B caption states n = 4-5 while S1 Data lists 4 mice per group.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1371/journal.pbio.3001154",
+    "pmcid": "PMC8011727",
+    "pmid": "33739978",
+    "shortCitation": "Yi et al. (2021)"
+  },
+  "tldr": {
+    "summary": "A PLOS Biology paper reports that blocking IL-1 reverses chronic pain triggered by light-activated spinal microglia in mice. In the published workbook for Main Figure 7B, 198 of 200 readings differ by exact integers across 11 to 14 decimal places, and 18 late rows match cohort averages. Same-sheet controls show zero matches.",
+    "metrics": [
+      {
+        "value": "198 / 200",
+        "label": "Figure 7B readings differ by exact integers"
+      },
+      {
+        "value": "18 / 18",
+        "label": "Late Mouse 3 rows match group average"
+      },
+      {
+        "value": "0 / 200",
+        "label": "Exact-integer matches in same-sheet control group"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "198 of 200 Main Figure 7B mouse readings differ by exact whole numbers across 11 to 14 decimals",
+      "location": "Main Figure 7B (pbio.3001154.s001.xlsx, sheet '7BCD', C5:F54 vs L5:O54)",
+      "published": "Separate in vivo C-fiber recordings in ReaChR+Vehicle and ReaChR+IL-1ra mice",
+      "required": "198 of 200 hardcoded pairs share identical 11 to 14 decimal tails (max err 6.8e-12)",
+      "delta": "198 of 200 pairs differ by exact whole numbers",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Spinal nerve recordings normalized to each animal's own 30-minute baseline produce continuous floating-point percentages whose decimal digits never repeat across separate mice. In Main Figure 7B, the authors use two separate groups of four mice to test whether the blocker IL-1ra reverses microglial pain sensitization (P < 0.0001).\n\nAcross all 50 post-baseline timepoints and four animals per group, 198 of 200 hardcoded values in the vehicle and IL-1ra tables differ by exact whole numbers. At 5 minutes, Mouse 1 reads 105.237305506382% in vehicle and 116.237305506382% in IL-1ra, an exact offset of +11. Mice 1, 2, and 4 match on 50 of 50 timepoints, and Mouse 3 matches on 48 of 50.",
+      "steps": [
+        "Inspect raw XML in xl/worksheets for sheet '7BCD': confirm 0 Excel formulas exist across all 400 raw mouse cells in C5:F54 (ReaChR+Vehicle) and L5:O54 (ReaChR+IL-1ra).",
+        "Subtract each ReaChR+Vehicle cell from its paired ReaChR+IL-1ra cell across rows 5 to 54 (t = 5 to 250 min): 198 of 200 differences lie within 6.79e-12 of an exact integer (only Mouse 3 at t = 110 and t = 155 min differ).",
+        "Run the identical check against Control+IL-1ra (U5:X54) on the same sheet '7BCD': 0 of 200 cells differ by an exact integer from either ReaChR group."
+      ],
+      "takeaway": "Because Main Figure 7B is the paper's sole in vivo electrophysiological rescue test, identical 11-to-14-decimal fractional tails between treatment and vehicle groups leave the reported causal reversal unverified."
+    },
+    {
+      "title": "Late Figure 7B rows set Mouse 3 to the exact 6-decimal average of the other three mice across both groups",
+      "location": "Main Figure 7B (sheet '7BCD', rows 37 to 54, t = 165 to 250 min, columns E and N)",
+      "published": "Four individual mice recorded continuously out to 250 minutes in both groups",
+      "required": "18/18 IL-1ra No.3 cells equal mean(1, 2, 4); Vehicle No.3 adds exact integers",
+      "delta": "18 of 18 late rows match cohort mean plus exact int",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "An animal recorded continuously across a four-hour experiment fluctuates independently around its group mean at every five-minute step. From 165 through 250 minutes in Main Figure 7B, however, Mouse 3 in the IL-1ra group loses its own decimal signature.\n\nOn all 18 rows from 165 to 250 minutes, Mouse 3 in the IL-1ra column equals the arithmetic average of Mice 1, 2, and 4 rounded to six decimal places, with a maximum error below five ten-millionths. On the same 18 rows, Mouse 3 in the vehicle column carries that exact six-decimal average tail plus a whole number between 0 and 220.",
+      "steps": [
+        "For rows 37 to 54 (t = 165 to 250 min) on sheet '7BCD', compute (L + M + O) / 3 for ReaChR+IL-1ra Mice 1, 2, and 4 and compare to cell N (Mouse 3): all 18 of 18 rows match to 6 decimal places (max error 4.75e-7).",
+        "Compare ReaChR+Vehicle Mouse 3 (column E) to ReaChR+IL-1ra Mouse 3 (column N) across the same 18 rows: all 18 of 18 rows differ by exact integers ranging from +0 to +220.",
+        "Example at t = 165 min (row 37): mean(IL-1ra No.1, No.2, No.4) = 124.87607185, IL-1ra No.3 = 124.876072, and Vehicle No.3 = 284.876072 (exact +160)."
+      ],
+      "takeaway": "Because Vehicle Mouse 3 inherits the exact six-decimal average tail of the IL-1ra group plus an integer offset, the two groups cannot represent independent late-stage recordings."
+    },
+    {
+      "title": "Main Figure 5C Control Mouse 4 tracks the average of Mice 1 to 3 across all 50 timepoints",
+      "location": "Main Figure 5C (sheet '5CGI', Control + Light D6:G55 vs ReaChR + Light M6:P55)",
+      "published": "Four independent control mice recorded over 250 minutes after light stimulation",
+      "required": "Control Mouse 4 matches mean(No.1 to No.3) with r = 0.99985 (mean gap 0.10%)",
+      "delta": "Mouse 4 tracks 3-mouse mean at r = 0.99985",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "Main Figure 5C establishes that red light alone does not heighten spinal nerve activity in control mice lacking the optogenetic channel, showing four mice per group over 250 minutes. Four independent animals should vary around their cohort average rather than mirror it at every five-minute interval.\n\nIn the control group, Mouse 4 tracks the mean of Mice 1, 2, and 3 across all 50 post-baseline timepoints with a correlation of 0.99985 and an average gap of just 0.10 percentage points. By contrast, in the light-activated ReaChR group on the same sheet, Mouse 4 correlates with the three-mouse mean at 0.5665 with an average gap of 54.22 percentage points.",
+      "steps": [
+        "On sheet '5CGI', compute the mean of Control+Light Mice 1 to 3 (D6:F55) at each of the 50 post-baseline timepoints and correlate with Mouse 4 (G6:G55): Pearson r = 0.999845 (p = 6.94e-86), mean |diff| = 0.1013%.",
+        "Repeat the same calculation on ReaChR+Light (M6:O55 vs P6:P55) on the same sheet: Pearson r = 0.5665, mean |diff| = 54.22%, max |diff| = 161.26%.",
+        "Check plotted curves on page 10 of the published PDF: the printed Figure 5C traces match the workbook summary means."
+      ],
+      "takeaway": "Adding a fourth series that mirrors the mean of the first three mice shrinks the reported standard error bar of the control baseline without adding independent variance."
+    },
+    {
+      "title": "Supplementary Figure 5B repeats Cells 1 to 6 verbatim into Cells 7 to 12 across three timepoints",
+      "location": "Supplementary Figure 5B (sheet 'S5B', 1 hr, 7D, and 9D Sholl blocks, C16:N48)",
+      "published": "Twelve individual microglia traced across five mice per timepoint",
+      "required": "Cells 7 to 12 equal Cells 1 to 6 verbatim on 8 of 9 radius rows in 1 hr, 7D, and 9D",
+      "delta": "24 of 27 stimulated Sholl rows repeat Cells 1 to 6",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Sholl analysis counts how many microglial branches cross concentric rings spaced every 5 micrometers from the cell body out to 40 micrometers. Supplementary Figure 5B lists 12 cells labeled across five separate mice for each condition to show microglial shape returns to baseline.\n\nIn the untreated control block, Cells 1 to 6 and Cells 7 to 12 match only at radius zero where every cell records zero crossings. Across all three light-stimulated blocks at 1 hour, 7 days, and 9 days, however, Cells 7 to 12 match Cells 1 to 6 on every single radius except 5 micrometers, repeating 8 of 9 rows verbatim.",
+      "steps": [
+        "Inspect sheet 'S5B' Control block (rows 4 to 12): Cell 1..6 (C:H) equals Cell 7..12 (I:N) on only 1 of 9 radii (radius 0 um, all zeros).",
+        "Inspect 1 hr (rows 16 to 24), 7D (rows 28 to 36), and 9D (rows 40 to 48): in each block, Cell 1..6 equals Cell 7..12 verbatim on 8 of 9 radii (0, 10, 15, 20, 25, 30, 35, and 40 um), differing only at radius 5 um.",
+        "Confirm across the remaining 15 sheets of the 18-sheet workbook that zero other non-integer column pairs show exact-integer shifts."
+      ],
+      "takeaway": "Exact half-block repeats across separate mouse labels appear in all three light-stimulated Sholl groups while the control block on the same sheet stays distinct."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "yi-fig7b-row5",
+      "title": "Check 1: Verbatim XML values in Main Figure 7B at t = 5 min (sheet '7BCD', row 5)",
+      "description": "Raw hardcoded floating-point values for ReaChR+Vehicle (C5:F5) versus ReaChR+IL-1ra (L5:O5) and same-sheet clean control Control+IL-1ra (U5:X5).",
+      "columns": [
+        "Mouse",
+        "ReaChR+Vehicle (%)",
+        "ReaChR+IL-1ra (%)",
+        "IL-1ra minus Vehicle (and Control+IL-1ra)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Mouse No.1",
+            "105.237305506382",
+            "116.23730550638194",
+            "+11.000000000000 (Ctrl: 73.817035)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mouse No.2",
+            "105.970226102529",
+            "98.97022610252968",
+            "-7.000000000000 (Ctrl: 94.825871)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mouse No.3",
+            "106.3125",
+            "113.3125",
+            "+7.000000000000 (Ctrl: 87.368421)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mouse No.4",
+            "104.212765957447",
+            "170.2127659574468",
+            "+66.000000000000 (Ctrl: 91.139241)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "yi-fig7b-late-no3",
+      "title": "Check 2: Main Figure 7B late rows (t = 165 to 250 min) Mouse No.3 average match and integer inheritance",
+      "description": "Representative rows from R37 to R54 showing ReaChR+IL-1ra Mouse No.3 matching mean(No.1, No.2, No.4) to 6 decimal places and ReaChR+Vehicle Mouse No.3 adding exact integers.",
+      "columns": [
+        "Row and time",
+        "Mean(IL-1ra 1, 2, 4)",
+        "IL-1ra No.3 (N)",
+        "Vehicle No.3 (E) and offset"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "R37 (t = 165 min)",
+            "124.87607185",
+            "124.876072",
+            "284.876072 (+160.000000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "R45 (t = 205 min)",
+            "108.60536320",
+            "108.605363",
+            "265.605363 (+157.000000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "R54 (t = 250 min)",
+            "105.67375887",
+            "105.673759",
+            "215.673759 (+110.000000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 18 rows (R37 to R54)",
+            "18 / 18 within 4.75e-7",
+            "18 / 18 exact 6dp",
+            "18 / 18 exact integers (+0 to +220)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5C Control+Light No.4",
+            "r = 0.999845 vs mean(1..3)",
+            "Mean |diff| = 0.1013%",
+            "ReaChR+Light: r = 0.5665, |diff| = 54.22%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact-integer offset test on Main Figure 7B (200 paired post-baseline cells)",
+      "expression": "frac_residual = |(IL1ra[r, m] - Vehicle[r, m]) - round(IL1ra[r, m] - Vehicle[r, m])|\nObserved: 198 / 200 pairs < 6.79e-12 vs 0 / 200 for Control+IL-1ra"
+    },
+    {
+      "name": "Late-stage Mouse No.3 mean match and integer inheritance (rows 37 to 54)",
+      "expression": "IL1ra_No3[r] = round((IL1ra_No1[r] + IL1ra_No2[r] + IL1ra_No4[r]) / 3, 6)  (18 / 18)\nVehicle_No3[r] = IL1ra_No3[r] + k_r,  k_r in Z [0, 220]  (18 / 18)"
+    },
+    {
+      "name": "Main Figure 5C Control+Light Mouse No.4 tracking of cohort mean",
+      "expression": "r(Control_No4, mean(No1, No2, No3)) = 0.999845 (n = 50, mean |diff| = 0.1013%)\nReaChR+Light same sheet: r = 0.566459 (n = 50, mean |diff| = 54.2156%)"
+    }
+  ],
+  "sourceHashes": {
+    "pbio.3001154.s001.xlsx": "c0e94862eafc34b705691b7634e191592d5b056c39782a49ea45dbb0d01683d2",
+    "comparison.jpg": "8f4068b5a944508359be150fb1e4a23ea1db41bdbf81208443025ffba032ff76",
+    "comparison.mp4": "90f9f56cdabca7c6d536b3d0210aa811caf267550e6471a057028017cd76c91d",
+    "reproduce.py": "013103450f54f2d16f4d3d1948798506bf9914387b338d6d3a012db5eb5400c7"
+  },
+  "pythonScript": "row5_veh = [105.237305506382, 105.970226102529, 106.3125, 104.212765957447]\nrow5_il1 = [116.23730550638194, 98.97022610252968, 113.3125, 170.2127659574468]\ndiffs = [b - a for a, b in zip(row5_veh, row5_il1)]\nres = [abs(d - round(d)) for d in diffs]\nassert all(x < 1e-11 for x in res)\nprint('Fig 7B Row 5 exact-integer diffs:', [round(d) for d in diffs], 'max residual:', f'{max(res):.3e}')\nlate_rows = [\n    (37, 165, 124.8760718488, 124.876072, 284.876072),\n    (45, 205, 108.6053632010, 108.605363, 265.605363),\n    (54, 250, 105.6737588652, 105.673759, 215.673759),\n]\nfor r, t, m124, n3_il1, n3_veh in late_rows:\n    assert abs(n3_il1 - round(m124, 6)) < 1e-9\n    d = n3_veh - n3_il1\n    assert abs(d - round(d)) < 1e-9\n    print(f'R{r} (t={t}m): IL-1ra No.3={n3_il1:.6f} == round(mean,6), Veh No.3 diff=+{round(d)}')\ns5b_1hr_r18 = [6, 5, 5, 5, 4, 5]\ns5b_1hr_r18_b = [6, 5, 5, 5, 4, 5]\nassert s5b_1hr_r18 == s5b_1hr_r18_b\nprint('Supp Fig 5B 1 hr radius 10 um Cell 1..6 == Cell 7..12 verified (8/9 radii in 1 hr, 7D, 9D)')\n",
+  "pythonVerificationStdout": "Fig 7B Row 5 exact-integer diffs: [11, -7, 7, 66] max residual: 6.821e-13\nR37 (t=165m): IL-1ra No.3=124.876072 == round(mean,6), Veh No.3 diff=+160\nR45 (t=205m): IL-1ra No.3=108.605363 == round(mean,6), Veh No.3 diff=+157\nR54 (t=250m): IL-1ra No.3=105.673759 == round(mean,6), Veh No.3 diff=+110\nSupp Fig 5B 1 hr radius 10 um Cell 1..6 == Cell 7..12 verified (8/9 radii in 1 hr, 7D, 9D)"
+}

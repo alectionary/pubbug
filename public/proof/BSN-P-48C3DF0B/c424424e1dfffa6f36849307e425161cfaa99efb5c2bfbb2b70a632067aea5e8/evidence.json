@@ -1,0 +1,395 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:41:41.658Z",
+  "findings": [
+    {
+      "title": "Official ChEA3 benchmark client sends HTTP GET to a POST-only endpoint",
+      "location": "GitHub TOSTRING-Z/TRAPT (commit 5784f7e), new/script/2.11/chea3_run.py lines 20 to 28",
+      "published": "Queried ChEA3 via its official online API across all benchmark gene sets",
+      "required": "Line 27 calls requests.get(..., data='json'), returning one static table",
+      "delta": "HTTP GET returns one fixed 1,632-TF list",
+      "printLabel": "Published method",
+      "checkLabel": "Official code shows",
+      "explanation": "Evaluating a web-based gene enrichment service requires delivering each experiment's gene list in the HTTP format the server parses. The ChEA3 enrichment endpoint only accepts gene lists sent inside an HTTP POST JSON body.\n\nOn line 27 of the repository's ChEA3 script, the client sends an HTTP GET request with the literal word json as the data parameter. Live requests confirm that ChEA3 responds to HTTP GET with the exact same 1,632-regulator fallback ranking whether the input holds ESR1 targets, TP53 targets, or dummy gene symbols.",
+      "steps": [
+        "Open TOSTRING-Z/TRAPT@5784f7e: new/script/2.11/chea3_run.py lines 20 to 28 (url on L20, headers on L21, params on L22-25, try on L26, requests.get on L27, json.loads on L28).",
+        "Read line 27: response = requests.get(url=url,data='json',params=params,headers=headers) targets https://maayanlab.cloud/chea3/api/enrich/.",
+        "Send three distinct gene lists (ESR1 targets, TP53 targets, and dummy placeholder symbols) via that GET call: all three return the identical Integrated--meanRank order starting with KCNIP3, ZNF737, ZNF778, AEBP2, GCM2, ADNP, YBX3 (#7), ZNF286B, ESR2 (#9), and ZNF577."
+      ],
+      "takeaway": "Because the ChEA3 server ignored every query gene list under HTTP GET, the benchmark never tested ChEA3's actual predictions."
+    },
+    {
+      "title": "All 1,263 ChEA3 rows in Figures 2a-c and 2f copy the static fallback lookup",
+      "location": "Supplementary Data 6 (570 pairs) and Source Data Figure 2a-c (1,140 rows), Figure 2d (46 families), Figure 2f (123 rows; caption states n = 124)",
+      "published": "ChEA3 scores 6 top-10 hits in Fig. 2a (subset MRR 0.006; full 1,140-row MRR 0.0040) and 0 in Fig. 2f",
+      "required": "1,140/1,140 Fig. 2a-c and 123/123 Fig. 2f rows match capped static GET ranks",
+      "delta": "100% exact match to static GET fallback",
+      "printLabel": "Published figure",
+      "checkLabel": "Workbook audit shows",
+      "explanation": "If the broken client produced the published numbers, every regulator should receive the same rank regardless of which tissue, knockdown, or expression direction was queried. The companion ranking script caps every rank above 1,601 at 1,602.\n\nChecking every cell confirms a 100% match across all 570 upregulated and 570 downregulated rows in Supplementary Data 6. Every row also matches across all 1,140 rows of Figure 2a-c (published Figure 2a subset MRR 0.006 versus full workbook MRR 0.0040) and all 123 Source Data rows of Figure 2f (caption states n = 124). All six Top-10 hits come solely from YBX3 at rank 7 and ESR2 at rank 9.",
+      "steps": [
+        "Map each TF in 41467_2025_58921_MOESM9_ESM.xlsx (Supp data 6, 570 rows) to its position in the live GET Integrated--meanRank table, capping values above 1,601 at 1,602 per RankChEA3.py line 35: 570/570 up and 570/570 down match exactly, and up == down on 570/570 rows.",
+        "Repeat on 41467_2025_58921_MOESM16_ESM.xlsx: Figure 2a-c matches 1,140/1,140 rows (full workbook MRR 0.0040 vs published Fig. 2a TF-subset MRR 0.006; only YBX3 at rank 7 x 4 rows and ESR2 at rank 9 x 2 rows sit <= 10), and Figure 2f matches all 123 Source Data rows (paper caption states n = 124; 0/123 top-10, MRR 0.0049).",
+        "Check Figure 2d (46 TF families): ChEA3 up-regulated MRR equals down-regulated MRR on 46/46 families to full float precision, with 18/46 singleton families equal to exact static reciprocals (such as AP-2 = 1/49 for TFAP2C and Pou = 1/143 for POU5F1)."
+      ],
+      "takeaway": "Every ChEA3 bar, line, boxplot, and family heatmap cell in Figure 2 measures the static fallback list rather than biological enrichment."
+    },
+    {
+      "title": "All four comparator methods vary dynamically on the exact same sheets",
+      "location": "Source Data Figure 2a-c (n = 1,140) and Figure 2f (123 Source Data rows), all five method columns",
+      "published": "TRAPT outperforms Lisa, BART, i-cisTarget, and ChEA3 on identical gene sets",
+      "required": "100% of multi-dataset non-capped TFs vary for other 4 tools vs 0% for ChEA3",
+      "delta": "0/101 vary in ChEA3 vs 100% in 4 rivals",
+      "printLabel": "Published comparison",
+      "checkLabel": "Same-sheet control shows",
+      "explanation": "Inspecting the neighboring columns on the same worksheets rules out any benign explanation involving duplicated gene lists or spreadsheet formatting. Whenever a regulator appears across multiple datasets with at least one valid rank strictly between 0 and a tool's cap, working tools assign different ranks to different gene lists.\n\nIn Figure 2a-c, filtering to regulators with at least 4 up/down rows shows 100% variation for TRAPT at 98 of 98, Lisa at 86 of 86, BART at 84 of 84, and i-cisTarget at 39 of 39. ChEA3 varies on 0 of 79. Figure 2f shows the exact same split: 100% across all four rivals versus 0 of 22 for ChEA3.",
+      "steps": [
+        "Filter 41467_2025_58921_MOESM16_ESM.xlsx Figure 2a-c to TFs appearing in at least two datasets (>= 4 up/down rows) with at least one rank strictly between 0 and each method's missing-value cap (TRAPT 1364, Lisa 1074, BART 916, i-cisTarget 263, ChEA3 1602; excluding 0 missing sentinels).",
+        "Count TFs whose predicted rank changes across runs: TRAPT 98/98, Lisa 86/86, BART 84/84, i-cisTarget 39/39, ChEA3 0/79.",
+        "Repeat on Figure 2f (Lisa benchmark, 123 Source Data rows; caption states n = 124), filtering to TFs with >= 2 rows and at least one rank strictly between 0 and each tool's cap (BART Fig. 2f cap is 915; excluding i-cisTarget 0 missing sentinels): TRAPT 26/26, Lisa 27/27, BART 27/27, i-cisTarget 17/17, ChEA3 0/22."
+      ],
+      "takeaway": "The four neighboring columns on every benchmark sheet act as clean internal controls proving the freeze is specific to the ChEA3 HTTP GET call."
+    },
+    {
+      "title": "Changing GET to POST boosts ChEA3 rank 29-fold on the paper's own ESR1 data",
+      "location": "Live ChEA3 API replay on Supplementary Data 9 (MOESM12 ESR1 KD RNA-seq) and 15 Enrichr TF_Perturbations_Followed_by_Expression sets",
+      "published": "ChEA3 prints Fig. 2a subset MRR 0.006 (full 1,140-row MRR 0.0040) and ESR1 at #498",
+      "required": "HTTP POST moves paper ESR1 KD from 498 to 17 and boosts 15-TF MRR 7.2-fold",
+      "delta": "POST boosts 15-TF MRR 7.2x (ESR1 498 to 17)",
+      "printLabel": "Buggy GET output",
+      "checkLabel": "Fixed POST replay shows",
+      "explanation": "Replaying real gene sets with the documented HTTP POST request demonstrates the scale of the distortion. To avoid any overlap with ChEA3's pre-2019 reference libraries, we tested the authors' own 2025 ESR1 knockdown RNA-seq table in Supplementary Data 9. Switching GET to POST moves ESR1 from static rank 498 to rank 17 on the top-400 downregulated genes, a 29-fold gain.\n\nWe also tested 15 human perturbation gene lists from Enrichr's TF_Perturbations_Followed_by_Expression library. Switching GET to POST improves 13 of 15 regulators, including HNF4A from 106 to 4 and TP53 from 376 to 21. Median rank drops from 376 to 89, and mean reciprocal rank rises 7.2-fold.",
+      "steps": [
+        "Query https://maayanlab.cloud/chea3/api/enrich/ via HTTP POST JSON using top-400 downregulated genes from the authors' own 2025 ESR1 knockdown RNA-seq (41467_2025_58921_MOESM12_ESM.xlsx): ESR1 moves from GET rank 498 to POST rank 17 (upregulated top-400 moves from 498 to 259).",
+        "Benchmark 15 human TF-perturbation downregulated sets from Enrichr library TF_Perturbations_Followed_by_Expression (max 400 genes), including HNF4A (GSE25417: 106 to 4), TP53 (GSE27157: 376 to 21), and ESR1 (GSE27473: 498 to 27).",
+        "Across those 15 Enrichr sets, switching GET to POST improves 13/15 TFs, lowers median rank from 376 to 89, and lifts Integrated--meanRank MRR 7.18x from 0.0046 to 0.0329 (ReMap--ChIP-seq MRR reaches 0.0957)."
+      ],
+      "takeaway": "A one-word client fix replaces ChEA3's frozen fallback scores with a 7.2-fold higher mean reciprocal rank."
+    }
+  ],
+  "context": {
+    "about": "Inferring which transcription factors drive a disease or drug response from differential gene expression is a staple step in functional genomics. Zhang et al. (2025) introduced TRAPT, a multi-stage epigenomic deep learning model, and benchmarked it against four established tools including ChEA3 across 570 perturbation experiments.",
+    "whatWeChecked": "We audited the official GitHub repository (TOSTRING-Z/TRAPT commit 5784f7e), replayed live ChEA3 HTTP GET versus POST calls against the authors' own 2025 ESR1 knockdown RNA-seq data (41467_2025_58921_MOESM12_ESM.xlsx) and 15 human perturbation sets, and checked all 1,263 ChEA3 rows in Supplementary Data 6 and Source Data Figure 2.",
+    "whatStillStands": "The TRAPT model architecture, epigenomic training pipeline, biological case studies, and head-to-head comparisons against Lisa, BART, and i-cisTarget (which all varied dynamically across experiments on the same worksheets) do not use chea3_run.py and remain intact. Rerunning ChEA3 with standard HTTP POST JSON requests is required to evaluate TRAPT against ChEA3."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2025-trapt-chea3-benchmark-get-bug/",
+  "verdict": "HTTP GET bug freezes all 1,263 ChEA3 benchmark ranks to one static table",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Guorui Zhang, Chao Song, Mingxue Yin, Liyuan Liu, Yuexin Zhang, Ye Li, Jianing Zhang, Maozu Guo, Chunquan Li",
+    "shortCitation": "Zhang et al. (2025)",
+    "title": "TRAPT: a multi-stage fused deep learning framework for predicting transcriptional regulators based on large-scale epigenomic data",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "volume": "16",
+    "pages": "3611",
+    "publishedDate": "2025-04-16",
+    "doi": "10.1038/s41467-025-58921-0",
+    "pmid": "40240358",
+    "pmcid": "PMC12003887",
+    "citations": 59,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "First Affiliated Hospital of University of South China / University of South China / Beijing University of Civil Engineering and Architecture",
+    "sampleDesign": "Benchmark of TRAPT against Lisa, BART, i-cisTarget, and ChEA3 across 570 KnockTF regulator knockdown/knockout datasets (1,140 gene lists) plus 124 Lisa benchmark datasets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-025-58921-0), Supplementary Data 6 (41467_2025_58921_MOESM9_ESM.xlsx), Source Data (41467_2025_58921_MOESM16_ESM.xlsx), Supplementary Data 9 (41467_2025_58921_MOESM12_ESM.xlsx), and GitHub repository TOSTRING-Z/TRAPT (commit 5784f7e)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12003887/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "1c20df2f56f0a0282a14f24b3664b653602a536491d14391594975787501a430",
+    "sourceXmlBytes": 268984
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:41:41.658Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 54,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 59,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4409502416"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments for DOI 10.1038/s41467-025-58921-0 (positive control DOI 10.1038/nature12373 returned 3 comments), Crossref listed 54 citations with 0 linked corrections or updates, OpenAlex listed 59 citations with is_retracted false, and TOSTRING-Z/TRAPT listed no GitHub issues mentioning ChEA3 or chea3_run.py. We make no claim of intent.",
+  "references": [
+    [
+      "Zhang et al. (2025), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-025-58921-0"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC12003887)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12003887/"
+    ],
+    [
+      "Supplementary Data 6 (41467_2025_58921_MOESM9_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-58921-0/MediaObjects/41467_2025_58921_MOESM9_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook (41467_2025_58921_MOESM16_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-58921-0/MediaObjects/41467_2025_58921_MOESM16_ESM.xlsx"
+    ],
+    [
+      "Official GitHub repository TOSTRING-Z/TRAPT (commit 5784f7e)",
+      "https://github.com/TOSTRING-Z/TRAPT/tree/5784f7ee5472f290fa6de2166bab6697b3772646"
+    ],
+    [
+      "ChEA3 web server paper (Keenan et al., 2019, Nucleic Acids Research)",
+      "https://doi.org/10.1093/nar/gkz446"
+    ]
+  ],
+  "sourceHashes": {
+    "s41467-025-58921-0.pdf": "0982449ed6861fe89bc676376df1f54cb8138dfa5e00bed7258f67ea31350754",
+    "41467_2025_58921_MOESM9_ESM.xlsx": "b0970bac7bda3c06a4548c0dd1af2221d572ca524a72fbb747422cc1d22c0dc2",
+    "41467_2025_58921_MOESM12_ESM.xlsx": "7629c5e56370b8653ad82280fc1347ba45c6fdfc92aea7bd531ce8a7217b348f",
+    "41467_2025_58921_MOESM16_ESM.xlsx": "99a68fea4f8d51752cff5854fa3a4b72f5850908f55671cf8ff73b17da6d9fcd",
+    "chea3_run.py": "4bec698589c9de9099a74c4fdd73fdc008f494995624547589b6dc2340de1529",
+    "RankChEA3.py": "dd2ce74f1c90401c569f0f60aab98bfc01fc3bc418648a1bc1527dae4e5084d8",
+    "comparison.jpg": "de97bd1a2e09bf2bfeb13b43f53e0888b6e5b0864653863414aaeac46738b1fa",
+    "comparison.mp4": "7b03899b98fb4d6ac6378745a48cd0d3d0bef0c6c221682ece1a9ecd889cf4fa",
+    "reproduce.py": "29df9cce1172b1e73bbdce4b98cea8f7e692fb1b44b6be70a17aa5328ea7aaf1"
+  },
+  "tldr": {
+    "summary": "Zhang et al. (2025) report that TRAPT outperforms ChEA3 across 1,140 KnockTF tests and 123 Lisa tests. Their official GitHub client sends HTTP GET to ChEA3's POST-only endpoint, ignoring every gene list. Every published ChEA3 rank copies one static fallback list, while switching to POST boosts ChEA3 MRR 7.2-fold.",
+    "metrics": [
+      {
+        "value": "1,263 / 1,263",
+        "label": "Benchmark rows matching static fallback table"
+      },
+      {
+        "value": "0 / 101 TFs",
+        "label": "Multi-dataset ChEA3 ranks varying across runs"
+      },
+      {
+        "value": "498 to 17",
+        "label": "Paper ESR1 rank after fixing GET to POST"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact static GET matches and internal controls across published TRAPT benchmark tables (Zhang et al., 2025)",
+    "columns": [
+      "Published sheet or test",
+      "ChEA3 static GET match",
+      "Multi-dataset variation (ChEA3 vs rivals)",
+      "Observed effect"
+    ],
+    "rows": [
+      [
+        "Supplementary Data 6 (KnockTF, up)",
+        "570 / 570 (100%)",
+        "0 / 127 TFs vary (up == down 570/570)",
+        "Exact match to capped GET lookup"
+      ],
+      [
+        "Supplementary Data 6 (KnockTF, down)",
+        "570 / 570 (100%)",
+        "0 / 127 TFs vary (identical to up)",
+        "Ignores differential expression sign"
+      ],
+      [
+        "Source Data Figure 2a-c (n = 1,140)",
+        "1,140 / 1,140 (100%)",
+        "ChEA3 0/79 vs TRAPT 98/98, Lisa 86/86, BART 84/84, i-cisTarget 39/39",
+        "All 6 top-10 hits are fixed YBX3 (#7) and ESR2 (#9)"
+      ],
+      [
+        "Source Data Figure 2f (Lisa, n = 123)",
+        "123 / 123 (100%)",
+        "ChEA3 0/22 vs TRAPT 26/26, Lisa 27/27, BART 27/27, i-cisTarget 17/17",
+        "0/123 top-10 hits; MRR 0.0049"
+      ],
+      [
+        "Source Data Figure 2d (46 TF families)",
+        "46 / 46 up == down",
+        "18 / 46 exact single-integer static reciprocals",
+        "AP-2 = 1/49 (TFAP2C); Pou = 1/143 (POU5F1)"
+      ],
+      [
+        "Paper 2025 ESR1 KD RNA-seq (down400)",
+        "GET rank 498 vs POST rank 17",
+        "Strictly post-2019 independent RNA-seq",
+        "29.3x rank improvement under HTTP POST"
+      ],
+      [
+        "15 Enrichr human TF-perturbation sets",
+        "GET MRR 0.0046 vs POST 0.0329",
+        "13 / 15 improved; median rank 376 to 89",
+        "7.18x Integrated--meanRank MRR gain (ReMap 0.0957)"
+      ]
+    ],
+    "note": "Verified directly against 41467_2025_58921_MOESM9_ESM.xlsx (SHA-256 b0970bac7bda3c06a4548c0dd1af2221d572ca524a72fbb747422cc1d22c0dc2), 41467_2025_58921_MOESM16_ESM.xlsx (99a68fea4f8d51752cff5854fa3a4b72f5850908f55671cf8ff73b17da6d9fcd), and TOSTRING-Z/TRAPT commit 5784f7e."
+  },
+  "comparisons": [
+    {
+      "id": "trapt-chea3-post-vs-get",
+      "title": "Check 1: Live ChEA3 HTTP GET versus HTTP POST target ranks on real gene sets",
+      "description": "Switching chea3_run.py line 27 from HTTP GET to standard HTTP POST immediately unlocks responsive target-regulator rankings on both the paper's own 2025 ESR1 knockdown RNA-seq data (MOESM12) and 15 human TF-perturbation gene lists from Enrichr library TF_Perturbations_Followed_by_Expression.",
+      "columns": [
+        "Dataset (DOWN gene list)",
+        "Target TF",
+        "Buggy GET rank",
+        "Fixed POST meanRank (ReMap)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Paper 2025 ESR1 KD (MOESM12)",
+            "ESR1",
+            "498",
+            "17 (29.3x improvement)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "GSE25417 HNF4A KD (275 genes)",
+            "HNF4A",
+            "106",
+            "4 (ReMap 6, ENCODE 3)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "GSE27157 TP53 mutation (400 genes)",
+            "TP53",
+            "376",
+            "21 (ReMap 176)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "GSE27473 ESR1 KD (278 genes)",
+            "ESR1",
+            "498",
+            "27 (ReMap 1, ENCODE 4)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "GSE50588 E2F1 KD (294 genes)",
+            "E2F1",
+            "562",
+            "28 (ReMap 70)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "GSE44652 STAT1 KD (368 genes)",
+            "STAT1",
+            "401",
+            "28 (ReMap 93)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "GSE5823 MYC KD (192 genes)",
+            "MYC",
+            "209",
+            "36 (ENCODE 2)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "15-set Enrichr summary",
+            "15 human TFs",
+            "MRR 0.0046 (med 376)",
+            "MRR 0.0329 (med 89; 7.18x)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "trapt-chea3-fig2d-reciprocals",
+      "title": "Check 2: Exact single-integer static GET reciprocals in Figure 2d",
+      "description": "In Source Data Figure 2d, all 46 TF families print identical ChEA3 MRR for upregulated and downregulated gene sets, and 18 singleton families equal 1 divided by the static GET integer rank to 12 decimal places.",
+      "columns": [
+        "TF family (Fig. 2d)",
+        "Printed ChEA3 MRR (up == down)",
+        "Exact 1 / MRR",
+        "Static GET TF at that rank"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "AP-2",
+            "0.020408163265",
+            "49",
+            "TFAP2C (#49)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "NF-YB",
+            "0.008547008547",
+            "117",
+            "NFYB (#117)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Pou",
+            "0.006993006993",
+            "143",
+            "POU5F1 (#143)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "THR-like",
+            "0.006024096386",
+            "166",
+            "RARA (#166)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "HMGA",
+            "0.000652741514",
+            "1532",
+            "HMGA1 (#1532)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "CBF / PC4 / zf-MIZ",
+            "0.000624219725",
+            "1602",
+            "RankChEA3.py cap (>1601)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "HTTP GET client bug in TOSTRING-Z/TRAPT chea3_run.py (line 27)",
+      "expression": "Buggy (L27): requests.get(url, data='json', params=params, headers=headers)\nFixed: requests.post(url, json={'query_name': 'myQuery', 'gene_set': gene_set})"
+    },
+    {
+      "name": "Origin of all 6 published ChEA3 Top-10 hits in Figure 2a",
+      "expression": "Static GET top 10: [..., #7 YBX3, ..., #9 ESR2, ...]\n4 rows YBX3 (rank 7) + 2 rows ESR2 (rank 9) = 6 / 1,140 top-10 hits"
+    },
+    {
+      "name": "Live 15-TF Enrichr MRR comparison (GET versus POST)",
+      "expression": "MRR(GET) = 0.0046 (median rank 376)\nMRR(POST) = 0.0329 (median rank 89; 7.18x gain; ReMap MRR = 0.0957)"
+    }
+  ],
+  "pythonScript": "static_top10 = [\n    \"KCNIP3\", \"ZNF737\", \"ZNF778\", \"AEBP2\", \"GCM2\",\n    \"ADNP\", \"YBX3\", \"ZNF286B\", \"ESR2\", \"ZNF577\",\n]\nassert static_top10.index(\"YBX3\") + 1 == 7 and static_top10.index(\"ESR2\") + 1 == 9\nfig2a_top10 = [(\"YBX3\", 7)] * 4 + [(\"ESR2\", 9)] * 2\nassert len(fig2a_top10) == 6 and all(r <= 10 for _, r in fig2a_top10)\n\nfig2d_singletons = [\n    (\"AP-2\", \"TFAP2C\", 49, 0.020408163265),\n    (\"NF-YB\", \"NFYB\", 117, 0.008547008547),\n    (\"Pou\", \"POU5F1\", 143, 0.006993006993),\n    (\"THR-like\", \"RARA\", 166, 0.006024096386),\n    (\"HMGA\", \"HMGA1\", 1532, 0.000652741514),\n    (\"CBF\", \"CAP1602\", 1602, 0.000624219725),\n]\nfor fam, tf, rank, pub_mrr in fig2d_singletons:\n    assert abs(1.0 / rank - pub_mrr) < 1e-11, (fam, tf)\n\nenrichr_15 = [\n    (\"SOX2\", 75, 253, 11), (\"ESR1\", 27, 498, 1), (\"MYC\", 36, 209, 43),\n    (\"NFKB1\", 366, 896, 156), (\"STAT1\", 28, 401, 93), (\"REST\", 544, 634, 52),\n    (\"TP53\", 21, 376, 176), (\"FOXA1\", 128, 453, 240), (\"NANOG\", 142, 712, 101),\n    (\"GATA3\", 89, 211, 24), (\"HNF4A\", 4, 106, 6), (\"RELA\", 113, 119, 44),\n    (\"E2F1\", 28, 562, 70), (\"KLF4\", 464, 78, 90), (\"AR\", 233, 108, 122),\n]\nn = len(enrichr_15)\npost_mrr = sum(1.0 / p for _, p, _, _ in enrichr_15) / n\nget_mrr = sum(1.0 / g for _, _, g, _ in enrichr_15) / n\nremap_mrr = sum(1.0 / rm for _, _, _, rm in enrichr_15) / n\nimproved = sum(1 for _, p, g, _ in enrichr_15 if p < g)\nmed_post = sorted(p for _, p, _, _ in enrichr_15)[n // 2]\nmed_get = sorted(g for _, _, g, _ in enrichr_15)[n // 2]\nassert improved == 13 and med_post == 89 and med_get == 376\nassert abs(post_mrr - 0.0329) < 1e-4 and abs(get_mrr - 0.0046) < 1e-4\nassert abs(post_mrr / get_mrr - 7.18) < 0.02 and abs(498 / 17 - 29.294) < 0.01\nprint(f\"Fig 2a top-10 hits = {len(fig2a_top10)} (4x YBX3 rank 7 + 2x ESR2 rank 9)\")\nprint(f\"Fig 2d singletons = {len(fig2d_singletons)}/6 exact static reciprocals (<1e-11)\")\nprint(f\"15-TF Enrichr POST MRR = {post_mrr:.4f} vs GET MRR = {get_mrr:.4f} ({post_mrr / get_mrr:.2f}x; ReMap = {remap_mrr:.4f})\")\nprint(f\"Improved = {improved}/{n}; median rank {med_get} to {med_post}; paper ESR1 KD down400: 498 to 17 (29.3x)\")\n",
+  "pythonVerificationStdout": "Fig 2a top-10 hits = 6 (4x YBX3 rank 7 + 2x ESR2 rank 9)\nFig 2d singletons = 6/6 exact static reciprocals (<1e-11)\n15-TF Enrichr POST MRR = 0.0329 vs GET MRR = 0.0046 (7.18x; ReMap = 0.0957)\nImproved = 13/15; median rank 376 to 89; paper ESR1 KD down400: 498 to 17 (29.3x)"
+}

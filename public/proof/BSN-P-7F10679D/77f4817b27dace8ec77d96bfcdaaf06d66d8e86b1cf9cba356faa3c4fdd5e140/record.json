@@ -1,0 +1,263 @@
+{
+  "caseId": "BSN-P-7F10679D",
+  "type": "paper",
+  "slug": "yue-2022-sepsis-aki-impossible-specificity-roc",
+  "publicSlug": "yue-2022-sepsis-aki-impossible-specificity-roc",
+  "canonicalUrl": "https://bunsen.science/audits/yue-2022-sepsis-aki-impossible-specificity-roc/",
+  "aliases": [
+    "/audits/yue-2022-sepsis-aki-impossible-specificity-roc/"
+  ],
+  "doi": "10.1186/s12967-022-03364-0",
+  "pmcid": "PMC9101823",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1186/s12967-022-03364-0",
+      "pmcid": "PMC9101823",
+      "pmid": "35562803",
+      "shortCitation": "Yue et al. (2022)",
+      "title": "Machine learning for the prediction of acute kidney injury in patients with sepsis",
+      "journal": "Journal of Translational Medicine",
+      "year": 2022,
+      "citations": 389,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9101823/",
+        "https://pubmed.ncbi.nlm.nih.gov/35562803/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "Sepsis ICU AI specificity is 49.6%, not 91.3%, and 5 of 9 models break ROC math",
+  "summary": "Yue et al. (2022) report XGBoost as the best sepsis kidney-injury predictor with 91.3% specificity. Table 2's Recall column matches precision across all 7 ML models, locking true XGBoost specificity at 49.6%. Five of 9 models also violate the unconditional ROC lower bound AUC >= Se * Sp.",
+  "claimRevisionHash": "77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Unconditional non-concave ROC lower bound",
+        "Proper / single-point trapezoid ROC lower bound",
+        "Recall-as-PPV confusion matrix reconstruction (pi = 2397 / 3176)",
+        "Fixed clinical score SOFA harmonic-mean violation"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 389,
+      "citationsPerYear": 77.8
+    },
+    "priorityTier": "P0",
+    "impactTier": "major",
+    "impactRank": 1.516,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Sepsis ICU AI specificity is 49.6%, not 91.3%, and 5 of 9 models break ROC math",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (389 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/yue-2022-sepsis-aki-impossible-specificity-roc/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "e7b6b7307885eef2bbbbe50867c5c1bcda5ad54e64e119bb6bc30dcc8a5530ea",
+          "artifactType": "jats-xml",
+          "location": "Table 2, Results",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "e7b6b7307885eef2bbbbe50867c5c1bcda5ad54e64e119bb6bc30dcc8a5530ea",
+          "artifactType": "jats-xml",
+          "location": "Table 2, Results",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "e7b6b7307885eef2bbbbe50867c5c1bcda5ad54e64e119bb6bc30dcc8a5530ea",
+          "artifactType": "jats-xml",
+          "location": "Table 2, Results",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "e7b6b7307885eef2bbbbe50867c5c1bcda5ad54e64e119bb6bc30dcc8a5530ea",
+          "artifactType": "jats-xml",
+          "location": "Abstract, Results, and Table 2",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "All 42 baseline percentages across 14 categorical rows in Table 1 match exact integer ratios for 3,176 total patients, 2,397 AKI cases, and 779 non-AKI patients. The relative AUC ranking across models in Figure 3 may still hold if those curves come from the same cross-validation folds. Releasing the R 4.0.5 training scripts and out-of-fold probability predictions would establish the exact operating-point specificities and settle the text-versus-table discrepancies.",
+      "whatStillStands": "All 42 baseline percentages across 14 categorical rows in Table 1 match exact integer ratios for 3,176 total patients, 2,397 AKI cases, and 779 non-AKI patients. The relative AUC ranking across models in Figure 3 may still hold if those curves come from the same cross-validation folds. Releasing the R 4.0.5 training scripts and out-of-fold probability predictions would establish the exact operating-point specificities and settle the text-versus-table discrepancies.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Sepsis ICU AI specificity is 49.6%, not 91.3%, and 5 of 9 models break ROC math",
+    "location": "Table 2, Results; Table 2, Results; Table 2, Results; Abstract, Results, and Table 2",
+    "whatStillStands": "All 42 baseline percentages across 14 categorical rows in Table 1 match exact integer ratios for 3,176 total patients, 2,397 AKI cases, and 779 non-AKI patients. The relative AUC ranking across models in Figure 3 may still hold if those curves come from the same cross-validation folds. Releasing the R 4.0.5 training scripts and out-of-fold probability predictions would establish the exact operating-point specificities and settle the text-versus-table discrepancies.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=9101823&retmode=xml",
+        "sha256": "e7b6b7307885eef2bbbbe50867c5c1bcda5ad54e64e119bb6bc30dcc8a5530ea"
+      },
+      {
+        "name": "PMC9101823.xml",
+        "url": null,
+        "sha256": "43bf0473f72743f69b8be833206df607bade119d28083ec5b37e9b77835f8b2c"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "b7d9dc27d7e711105a047dd485ebdeb2fd92197a257296dee970bf4880dd13ce"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "1c34dae14ba51ca012ac73582e53573a42a3e2004abeebcee5d7889a104da059"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "c51018ccebf18aaa3dfd2a85e393eafdf906f83bdd92339de831f1a0ce90dfc3"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-7F10679D/77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-7F10679D/77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "06a6fe3c9dd8b9f2a41790d0019fa8e070114dae4322ef6513323a8ef36fb120",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-7F10679D/77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140/proof.zip",
+    "sha256": "8d23e71d4c5291fae070507c537d2d2650c4100fedd5fac625026cdc0db26362"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Sepsis ICU AI specificity is 49.6%, not 91.3%, and 5 of 9 models break ROC math",
+      "revision": "77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140",
+      "date": "2027-01-01T12:55:40.153155+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140",
+      "date": "2027-01-01T12:55:40.153155+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140",
+      "date": "2027-01-01T12:55:40.153155+00:00"
+    }
+  ]
+}

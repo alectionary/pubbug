@@ -1,0 +1,397 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:40:47.070Z",
+  "findings": [
+    {
+      "location": "Tables 1 through 6 and Results (PDF pp. 610-613)",
+      "title": "All 15 mean-plus-SD rows print SPSS Levene's variance F instead of a t-test, erasing 3 real differences",
+      "printLabel": "Published claim",
+      "published": "T2 Albumin P=0.9 (0.03), T4 Age P=0.08 (3.0), T5 Albumin P=0.39 (0.7): no difference",
+      "checkLabel": "Math requires",
+      "required": "Exact Student t-test p = 9.06e-7, 1.16e-5, and 1.08e-4 (printed stats match F(1, df))",
+      "delta": "15/15 rows print Levene F; 3 real gaps erased",
+      "explanation": "SPSS displays Levene's Test for Equality of Variances in the first two columns of its independent-samples t-test output, directly to the left of the actual t-statistic. Across Tables 1 through 6, every single one of the 15 normally distributed rows copies those Levene F and Sig. columns instead of the t-test. Every printed p-value matches the F(1, df) distribution, never Student's t.\n\nBecause Levene's test checks whether two groups share the same spread rather than the same mean, three strong group differences vanish from the paper's narrative. Table 2 albumin (40.5 versus 41.8 g/L, both SD 2.9) prints 0.03 and P = 0.9 when exact Student t = -4.97 gives p = 0.0000009. Table 4 age in refractory versus general pneumonia (5.8 versus 4.4 years) prints P = 0.08 instead of 0.000012, and Table 5 albumin prints P = 0.39 instead of 0.00011.",
+      "steps": [
+        "Check Table 2 Albumin (40.5 +/- 2.9, n = 265 vs 41.8 +/- 2.9, n = 230): printed stat 0.03 gives Levene F(1, 493) p = 0.8626 (printed 0.9), whereas exact Student t = -4.974 gives p = 9.06e-7 (Welch 9.12e-7).",
+        "Check Table 4 Age (5.8 +/- 2.1, n = 85 vs 4.4 +/- 2.5, n = 180): printed stat 3.0 gives Levene F(1, 263) p = 0.0844 (printed 0.08), whereas exact Student t = 4.470 gives p = 1.16e-5 (Welch 3.83e-6).",
+        "Check Table 5 Albumin (39.5 +/- 3.1, n = 85 vs 41.0 +/- 2.8, n = 180): printed stat 0.7 gives Levene F(1, 263) p = 0.4035 (printed 0.39), whereas exact Student t = -3.931 gives p = 1.08e-4 (Welch 2.17e-4); all 12 remaining mean +/- SD rows match F(1, df) identically."
+      ],
+      "takeaway": "Reading the Levene variance columns across all six tables turns three highly significant differences in age and serum albumin into reported null results."
+    },
+    {
+      "location": "Table 3 and Results Section 3.3 (PDF p. 611)",
+      "title": "Levene's variance test also creates a false-positive T-cell ratio claim in Table 3",
+      "printLabel": "Published claim",
+      "published": "CD4+/CD8+ ratio 1.6 +/- 0.6 (n = 265) vs 1.7 +/- 0.7 (n = 230), stat 7.0, P = 0.01",
+      "checkLabel": "Math requires",
+      "required": "Student t = -1.711, p = 0.0876 (Welch p = 0.0911); 7.0 is Levene F(1, 493), p = 0.0084",
+      "delta": "False positive: exact p = 0.088 vs printed 0.01",
+      "explanation": "Substituting a variance-equality test for a mean comparison fails in both directions. When two clinical groups have nearly identical averages but slightly different standard deviations, Levene's F crosses 0.05 even though the group means do not differ. Table 3 triggers that exact false positive on the CD4+/CD8+ lymphocyte ratio.\n\nChildren with Mycoplasma pneumonia averaged 1.6 plus or minus 0.6 against 1.7 plus or minus 0.7 in non-Mycoplasma controls. Exact Student t-test gives t = -1.711 and p = 0.0876, and Welch's t-test gives p = 0.0911. The printed statistic 7.0 matches F(1, 493) at p = 0.0084, yet Results and Discussion both highlight a significant immune-ratio drop at P = 0.01.",
+      "steps": [
+        "Compute pooled SD for Table 3 CD4+/CD8+ (n1 = 265, n2 = 230, df = 493): s_p = 0.6484, Student t = -1.7114, two-sided p = 0.0876 (Welch t = -1.693, p = 0.0911).",
+        "Verify printed stat 7.0 under Levene F(1, 493): P(F >= 7.0) = 0.0084 (rounds to printed P = 0.01), driven by SD 0.6 vs 0.7.",
+        "Confirm Results Section 3.3 narrates directly from the Levene row: CD4+/CD8+ (1.6 vs 1.7, P = 0.01) was decreased in children with MPP."
+      ],
+      "takeaway": "The paper's claimed CD4+/CD8+ lymphocyte decrease in Mycoplasma pneumonia is a variance difference, not a statistically significant mean difference."
+    },
+    {
+      "location": "Table 2 and Results Section 3.2 (PDF p. 610)",
+      "title": "Table 2 serum ferritin prints Z = -6.4 with P = 0.07 beside 48 clean Mann-Whitney controls",
+      "printLabel": "Published claim",
+      "published": "Table 2 SF 117.0 (72.1, 203.0) vs 76.1 (50.3, 122.3) ug/L, Z = -6.4, P = 0.07",
+      "checkLabel": "Math requires",
+      "required": "Exact two-sided normal tail for |Z| = 6.4 is 1.55e-10 (450 million times smaller)",
+      "delta": "Z = -6.4 gives 1.55e-10 vs printed P = 0.07",
+      "explanation": "A separate error hits a headline inflammatory biomarker that does not use the t-test at all. In Table 2, children with Mycoplasma pneumonia have a median serum ferritin of 117.0 ug/L compared with 76.1 ug/L in controls, yielding a Mann-Whitney statistic of Z = -6.4. Yet the adjacent column prints P = 0.07, and Section 3.2 reports no significant difference in serum ferritin.\n\nA standard normal Z-score of 6.4 corresponds to a two-sided tail probability of 1.55 times 10 to the minus 10, more than 450 million times smaller than 0.07. Clean controls across the rest of the paper rule out an unusual reporting convention. Across Tables 1 through 6, all 48 other Mann-Whitney Z rows match exact normal tails, including CRP, LDH, and D-dimer.",
+      "steps": [
+        "Evaluate exact two-sided normal tail for Table 2 serum ferritin Z = -6.4: erfc(6.4 / sqrt(2)) = 1.554e-10, versus printed P = 0.07 (ratio 450,517,270x).",
+        "Confirm Section 3.2 prose relies on the broken p-value: no significant differences were found in WBC, albumin, ALT, SF, NSE and NT-proBNP between MPP and NMPP groups.",
+        "Check clean Mann-Whitney Z controls in the exact same tables: Table 1 Fever (-5.5, < 0.001 vs 3.80e-8), Table 2 WBC (-0.3, 0.79 vs 0.764), CRP (-3.9, < 0.001 vs 9.62e-5), LDH (-3.1, 0.002 vs 0.0019), and Table 5 LDH (-8.3, < 0.001)."
+      ],
+      "takeaway": "Serum ferritin was strongly elevated in Mycoplasma pneumonia at Z = -6.4, contradicting the paper's claim of no difference."
+    },
+    {
+      "location": "Table 7, Results Section 3.7, and Table 4 (PDF pp. 612, 614)",
+      "title": "Table 7 prints Exp(B) = 0 for beta = +22.0, contradicts exclusions, and clashes on counts",
+      "printLabel": "Published claim",
+      "published": "Pleural effusion beta = 22.0, SE = 20096.5, Exp(B) = 0; 12 predictors said excluded",
+      "checkLabel": "Math requires",
+      "required": "exp(22.0) = 3.58e9 (not 0); Table 7 prints 11 of 12 excluded (17 rows); D-dimer Wald 8.83 p = 0.003",
+      "delta": "exp(+22) = 3.58e9 != 0; exclusion & sign clashes",
+      "explanation": "The multivariable logistic regression predicting refractory Mycoplasma pneumonia in Table 7 contains an algebraic impossibility in its final row. For pleural effusion, Table 7 prints beta = 22.0 with SE = 20,096.5 and Exp(B) = 0 alongside a half-empty confidence interval. Raising e to the power of +22 equals 3.58 billion, never zero, reflecting complete separation because all six pleural effusions occurred in the refractory arm.\n\nProse and table entries clash in three further places. Section 3.7 says 12 variables were excluded, yet Table 7 prints 11 of those 12 excluded variables (17 rows total; only sIL-2R omitted). Every claimed risk factor prints negative beta and Exp(B) of 1.0 or less. D-dimer Wald = 8.83 prints P < 0.001 instead of 0.0030, and wheezing sums to 16 in Table 4 versus 15 in Table 1.",
+      "steps": [
+        "Check Table 7 Pleural effusion (p. 614): beta = 22.0 gives exp(22.0) = 3.585e9, contradicting printed Exp(B) = 0 (arising from quasi-complete separation: Table 4 lists 6/85 RMPP vs 0/180 GMPP).",
+        "Verify Section 3.7 exclusion clash and Wald arithmetic: prose states 12 variables were excluded yet Table 7 prints 11 of those 12 excluded variables, 17 rows total; only sIL-2R omitted; all 6 claimed positive risk factors have beta < 0 and Exp(B) <= 1.0; D-dimer Wald = 8.83 has exact chi-square(1) p = 0.00296 (printed < 0.001).",
+        "Check secondary Table 1 and Table 4 counts: MPP wheezing is 15 in Table 1 vs 2 + 14 = 16 in Table 4; Table 4 unilateral lobe pneumonia in GMPP prints 48 (23.9%) instead of 48/180 = 26.7%; all 10 Table 4 categorical chi-square rows match Pearson chi-square cleanly."
+      ],
+      "takeaway": "Complete separation, inverted outcome coding, and an unedited full 17-variable output make Table 7 unsafe to cite without refitting the regression."
+    }
+  ],
+  "context": {
+    "about": "Pediatricians at the Affiliated Changzhou No. 2 People's Hospital studied 495 hospitalized children with community-acquired pneumonia to distinguish Mycoplasma pneumoniae pneumonia (265 children, including 85 refractory and 180 general cases) from viral non-Mycoplasma pneumonia (230 children). Fan et al. (2023) published the cohort in The Clinical Respiratory Journal, cited 158 times in OpenAlex.",
+    "whatWeChecked": "We recomputed every normally distributed two-sample comparison across Tables 1 through 6 (15 mean-plus-SD rows), all 49 Mann-Whitney U Z-statistics, Table 4 categorical chi-square rows, and the Table 7 multivariable logistic regression from the official PMC Version of Record PDF (PMC10363789.1.pdf) and JATS XML (PMC10363789.1.xml).",
+    "whatStillStands": "All 10 Table 4 categorical chi-square rows and 48 of 49 Mann-Whitney Z rows across Tables 1 to 6 verify accurately against exact normal tails. Consequently, the core non-parametric biomarker elevations separating refractory from general Mycoplasma pneumonia, including IL-6, IL-10, LDH, PT, D-dimer, and lung consolidation, remain supported on their face, while all 15 parametric rows, Table 2 serum ferritin, and Table 7 require recalculation from raw data."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/fan-2023-mycoplasma-pneumonia-levene-tables/",
+  "verdict": "All 15 mean-SD rows print Levene's variance F, flipping 4 claims",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Fei Fan, Jun Lv, Qianyuan Yang, Fei Jiang",
+    "shortCitation": "Fan et al. (2023)",
+    "title": "Clinical characteristics and serum inflammatory markers of community-acquired mycoplasma pneumonia in children",
+    "journal": "The Clinical Respiratory Journal",
+    "year": 2023,
+    "volume": "17",
+    "pages": "607-617",
+    "publishedDate": "2023-05-04",
+    "doi": "10.1111/crj.13620",
+    "pmid": "37142438",
+    "pmcid": "PMC10363789",
+    "citations": 158,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Department of Paediatrics, The Affiliated Changzhou No. 2 People's Hospital of Nanjing Medical University, Changzhou, China",
+    "sampleDesign": "Prospective single-center cohort of 495 hospitalized children with community-acquired pneumonia (265 Mycoplasma pneumoniae, split into 85 refractory and 180 general cases, versus 230 non-Mycoplasma pneumonia)",
+    "software": "SPSS 19 for independent-samples t-tests, Mann-Whitney U tests, Pearson chi-square tests, stepwise logistic regression, and ROC curves",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10363789/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "a4ba8786fbfbc05378408dd0246de828b86357d7a18a3d292f108b53805f8ad3",
+    "sourceXmlBytes": 123711
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:40:47.070Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 128,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 158,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4368617798"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 128 citations and 0 linked corrections or retractions, OpenAlex listed 158 citations with is_retracted false, and PubPeer returned 0 comments for DOI 10.1111/crj.13620 (positive control DOI 10.1038/nature12373 returned 3 comments). This check covers the official Version of Record PDF (PMC10363789.1.pdf) and JATS XML (PMC10363789.1.xml). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (The Clinical Respiratory Journal)",
+      "https://doi.org/10.1111/crj.13620"
+    ],
+    [
+      "PubMed Central (PMC10363789)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10363789/"
+    ],
+    [
+      "PMC Open Access Version of Record PDF (PMC10363789.1.pdf)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10363789.1/PMC10363789.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC10363789.1.pdf": "8cf069f15da84b6923310bac3c886a955f4e5c641044496f2e7290fb6e25775a",
+    "PMC10363789.1.xml": "56daabd0bebb45bb307128c1c7c09a032d609fc31d86fdd01272f3b90ca1a088",
+    "comparison.jpg": "c0832224428705554452dea41ee240bef2569ff836a9b95c5f63920081329510",
+    "comparison.mp4": "605903b56866aca20b51fd1820dc5121d1e9c4d3ab3c01b51d11a9b9da222108",
+    "reproduce.py": "ad5bf11ec37d3a33419cf7b186ed5300a6d628e27a922a4f7ad67df9ed61aa3f"
+  },
+  "tldr": {
+    "summary": "Across six descriptive tables in a 495-child pneumonia study, all 15 mean-plus-SD rows print SPSS Levene's variance F instead of a two-sample t-test, flipping four clinical claims. Separately, Table 2 serum ferritin prints Z = -6.4 at P = 0.07, and Table 7 prints Exp(B) = 0 for beta = +22.",
+    "metrics": [
+      {
+        "value": "15 of 15",
+        "label": "Mean comparisons printing Levene's variance F"
+      },
+      {
+        "value": "4 claims",
+        "label": "Clinical findings flipped across significance threshold"
+      },
+      {
+        "value": "450M times",
+        "label": "Ferritin Z-test p-value discrepancy in Table 2"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected verbatim entries across Tables 1 to 7 from Fan et al. (2023)",
+    "note": "Reproduced verbatim from The Clinical Respiratory Journal (2023) 17(7):607-617 (PMC10363789.1.pdf pp. 610-614). Clean controls include 48 of 49 Mann-Whitney Z rows and all 10 Table 4 categorical chi-square rows.",
+    "columns": [
+      "Location and Variable",
+      "Group 1 (Printed)",
+      "Group 2 (Printed)",
+      "Printed Stat / P",
+      "Exact Check"
+    ],
+    "rows": [
+      [
+        "Table 2: Albumin (g/L)",
+        "40.5 +/- 2.9 (n=265)",
+        "41.8 +/- 2.9 (n=230)",
+        "0.03, P = 0.9",
+        "Levene p = 0.863; t = -4.97, p = 9.1e-7"
+      ],
+      [
+        "Table 4: Age (years)",
+        "5.8 +/- 2.1 (n=85)",
+        "4.4 +/- 2.5 (n=180)",
+        "3.0, P = 0.08",
+        "Levene p = 0.084; t = 4.47, p = 1.2e-5"
+      ],
+      [
+        "Table 5: Albumin (g/L)",
+        "39.5 +/- 3.1 (n=85)",
+        "41.0 +/- 2.8 (n=180)",
+        "0.7, P = 0.39",
+        "Levene p = 0.404; t = -3.93, p = 1.1e-4"
+      ],
+      [
+        "Table 3: CD4+/CD8+ (%)",
+        "1.6 +/- 0.6 (n=265)",
+        "1.7 +/- 0.7 (n=230)",
+        "7.0, P = 0.01",
+        "Levene p = 0.008; t = -1.71, p = 0.088"
+      ],
+      [
+        "Table 1: Age (years)",
+        "4.9 +/- 2.5 (n=265)",
+        "3.0 +/- 2.1 (n=230)",
+        "13.5, P < 0.001",
+        "Levene p = 0.0003; t = 9.08, p = 2.7e-18"
+      ],
+      [
+        "Table 5: WBC (10^9/L)",
+        "9.9 +/- 4.4 (n=85)",
+        "7.7 +/- 3.6 (n=180)",
+        "6.4, P = 0.01",
+        "Levene p = 0.012; t = 4.32, p = 2.3e-5"
+      ],
+      [
+        "Table 2: SF ferritin",
+        "117.0 (72.1, 203.0)",
+        "76.1 (50.3, 122.3)",
+        "Z = -6.4, P = 0.07",
+        "Exact 2-sided Z tail = 1.55e-10"
+      ],
+      [
+        "Table 7: Pleural effusion",
+        "beta = 22.0",
+        "SE = 20096.5",
+        "Exp(B) = 0, CI [0, ]",
+        "exp(22.0) = 3.58e9 (6/85 vs 0/180)"
+      ],
+      [
+        "Table 7: D-dimer",
+        "beta = -1.1",
+        "SE = 0.4",
+        "Wald = 8.83, P < 0.001",
+        "Exact chi2(1) p = 0.0030"
+      ],
+      [
+        "Control: Table 2 LDH",
+        "328.0 (274.5, 404.5)",
+        "316.0 (272.8, 353.5)",
+        "Z = -3.1, P = 0.002",
+        "Exact Z tail = 0.00194 (clean)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fan-levene-substitution",
+      "title": "Check 1: All 15 mean-plus-SD rows across Tables 1 to 6 match Levene's F(1, df), never Student's t",
+      "description": "Six representative rows including all four flipped clinical claims show printed statistics match exact F(1, df) probabilities while diverging from two-sample Student t-tests.",
+      "columns": [
+        "Table and Variable",
+        "Printed Stat / P",
+        "Exact P(F(1, df))",
+        "Exact Student t / P",
+        "Outcome"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T2 Albumin (265 vs 230)",
+            "0.03 / 0.9",
+            "0.8626",
+            "t = -4.974 / 9.06e-7",
+            "Flipped (false negative)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T4 Age (85 vs 180)",
+            "3.0 / 0.08",
+            "0.0844",
+            "t = 4.470 / 1.16e-5",
+            "Flipped (false negative)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T5 Albumin (85 vs 180)",
+            "0.7 / 0.39",
+            "0.4035",
+            "t = -3.931 / 1.08e-4",
+            "Flipped (false negative)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T3 CD4+/CD8+ (265 vs 230)",
+            "7.0 / 0.01",
+            "0.0084",
+            "t = -1.711 / 0.0876",
+            "Flipped (false positive)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T1 Age (265 vs 230)",
+            "13.5 / < 0.001",
+            "0.0003",
+            "t = 9.077 / 2.68e-18",
+            "Levene F printed"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T5 WBC (85 vs 180)",
+            "6.4 / 0.01",
+            "0.0120",
+            "t = 4.316 / 2.26e-5",
+            "Levene F printed"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "fan-nonparametric-and-t7",
+      "title": "Check 2: Table 2 ferritin and Table 7 logistic regression versus clean Mann-Whitney and chi-square controls",
+      "description": "48 of 49 Mann-Whitney Z rows and 10 of 10 Table 4 chi-square rows match exact formulas, isolating the Table 2 ferritin error and Table 7 regression breakdown.",
+      "columns": [
+        "Table and Row",
+        "Printed Value",
+        "Exact Math",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 2: SF (ferritin)",
+            "Z = -6.4, P = 0.07",
+            "2 * Phi(-6.4) = 1.55e-10",
+            "Fail (450M-fold error)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 7: Pleural effusion",
+            "beta = 22.0, Exp(B) = 0",
+            "exp(22.0) = 3.585e9",
+            "Fail (impossible Exp(B))"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 7: D-dimer",
+            "Wald = 8.83, P < 0.001",
+            "chi2(1) tail = 0.00296",
+            "Fail (3x p-value error)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Control: Table 2 CRP",
+            "Z = -3.9, P < 0.001",
+            "2 * Phi(-3.9) = 0.00010",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: Table 2 LDH",
+            "Z = -3.1, P = 0.002",
+            "2 * Phi(-3.1) = 0.00194",
+            "Clean control"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: Table 4 Consolidation",
+            "44/85 vs 17/180, chi2 = 58.4",
+            "Pearson chi2 = 58.4, P < 0.001",
+            "Clean control"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "SPSS Levene F(1, df) versus Student t-test",
+      "expression": "P(F_{1, df} >= f) = P(|T_{df}| >= sqrt(f))\nT2 Albumin: F = 0.03 -> p = 0.863 (printed 0.9)  |  Student t = -4.974 -> p = 9.06e-7"
+    },
+    {
+      "name": "Two-sided normal tail for Mann-Whitney Z",
+      "expression": "p = erfc(|Z| / sqrt(2))\nTable 2 Ferritin Z = -6.4: p = 1.554e-10 (printed P = 0.07; 450,517,270x error)"
+    },
+    {
+      "name": "Logistic odds ratio identity (Table 7)",
+      "expression": "Exp(B) = e^beta > 0 for all finite beta\nPleural effusion beta = +22.0 -> exp(22.0) = 3.585e9 (printed Exp(B) = 0)"
+    }
+  ],
+  "pythonScript": "import math\ndef betacf(a, b, x):\n    qab, qap, qam = a + b, a + 1.0, a - 1.0\n    c, d = 1.0, 1.0 - qab * x / qap\n    d = 1.0 / (d if abs(d) > 1e-30 else 1e-30)\n    h = d\n    for m in range(1, 200):\n        m2 = 2 * m\n        for aa in (m * (b - m) * x / ((qam + m2) * (a + m2)), -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))):\n            d = 1.0 / (1.0 + aa * d if abs(1.0 + aa * d) > 1e-30 else 1e-30)\n            c = 1.0 + aa / (c if abs(c) > 1e-30 else 1e-30)\n            h *= d * c\n    return h\ndef t_cdf_tail(abs_t, df):\n    x = df / (df + abs_t * abs_t)\n    bt = math.exp(math.lgamma(df / 2.0 + 0.5) - math.lgamma(df / 2.0) - math.lgamma(0.5) + (df / 2.0) * math.log(x) + 0.5 * math.log(1.0 - x))\n    return bt * betacf(df / 2.0, 0.5, x) / (df / 2.0) if x < (df / 2.0 + 1.0) / (df / 2.0 + 2.5) else 1.0 - bt * betacf(0.5, df / 2.0, 1.0 - x) / 0.5\nROWS = [\n    (\"T1 Age\", 4.9, 2.5, 265, 3.0, 2.1, 230, 13.5, \"<0.001\"),\n    (\"T2 Albumin\", 40.5, 2.9, 265, 41.8, 2.9, 230, 0.03, \"0.9\"),\n    (\"T3 CD4+/CD8+\", 1.6, 0.6, 265, 1.7, 0.7, 230, 7.0, \"0.01\"),\n    (\"T4 Age\", 5.8, 2.1, 85, 4.4, 2.5, 180, 3.0, \"0.08\"),\n    (\"T5 Albumin\", 39.5, 3.1, 85, 41.0, 2.8, 180, 0.7, \"0.39\"),\n    (\"T5 WBC\", 9.9, 4.4, 85, 7.7, 3.6, 180, 6.4, \"0.01\"),\n]\nfor name, m1, s1, n1, m2, s2, n2, f_rep, p_rep in ROWS:\n    df = n1 + n2 - 2\n    sp = math.sqrt(((n1 - 1) * s1 * s1 + (n2 - 1) * s2 * s2) / df)\n    t_val = (m1 - m2) / (sp * math.sqrt(1.0 / n1 + 1.0 / n2))\n    p_t = t_cdf_tail(abs(t_val), df)\n    p_lev = t_cdf_tail(math.sqrt(f_rep), df)\n    print(f\"{name:14s} t={t_val:6.3f} p_t={p_t:.3e} | F_rep={f_rep:5.2f} p_F={p_lev:.4f} vs pub={p_rep}\")\np_sf = math.erfc(6.4 / math.sqrt(2.0))\nassert p_sf < 2e-10 and abs(math.exp(22.0) - 3.584912846e9) < 1e4\nprint(f\"T2 Ferritin Z=-6.4: exact p={p_sf:.3e} vs printed 0.07 ({0.07/p_sf:,.0f}x error)\")\nprint(f\"T7 Pleural effusion: exp(22.0)={math.exp(22.0):.3e} vs printed Exp(B)=0; D-dimer Wald=8.83 p={math.erfc(math.sqrt(8.83)/math.sqrt(2.0)):.5f}\")\nprint(f\"Clean Z controls: T2 CRP Z=-3.9 p={math.erfc(3.9/math.sqrt(2.0)):.5f}; T2 LDH Z=-3.1 p={math.erfc(3.1/math.sqrt(2.0)):.5f}\")\n",
+  "pythonVerificationStdout": "T1 Age         t= 9.077 p_t=2.684e-18 | F_rep=13.50 p_F=0.0003 vs pub=<0.001\nT2 Albumin     t=-4.974 p_t=9.060e-07 | F_rep= 0.03 p_F=0.8626 vs pub=0.9\nT3 CD4+/CD8+   t=-1.711 p_t=8.763e-02 | F_rep= 7.00 p_F=0.0084 vs pub=0.01\nT4 Age         t= 4.470 p_t=1.161e-05 | F_rep= 3.00 p_F=0.0844 vs pub=0.08\nT5 Albumin     t=-3.931 p_t=1.081e-04 | F_rep= 0.70 p_F=0.4035 vs pub=0.39\nT5 WBC         t= 4.316 p_t=2.255e-05 | F_rep= 6.40 p_F=0.0120 vs pub=0.01\nT2 Ferritin Z=-6.4: exact p=1.554e-10 vs printed 0.07 (450,517,270x error)\nT7 Pleural effusion: exp(22.0)=3.585e+09 vs printed Exp(B)=0; D-dimer Wald=8.83 p=0.00296\nClean Z controls: T2 CRP Z=-3.9 p=0.00010; T2 LDH Z=-3.1 p=0.00194"
+}

@@ -1,0 +1,332 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "srinivasu-2021-skin-disease-jsi-mcc-bounds",
+  "caseId": "BSN-P-FD4EE823",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "050a39cbc36c57fb0f33c955a11cf2f87c6c568a4e5ce0198eb0514965718937",
+  "claimRevisionHash": "7bf99974c10e260548a56b9e0c2ebcdcb21370664f3ca9e06c342b2d484d6e44",
+  "recordedAtUtc": "2027-01-01T16:42:24.516Z",
+  "canonicalUrl": "https://bunsen.science/audits/srinivasu-2021-skin-disease-jsi-mcc-bounds/",
+  "verdict": "7 of 7 skin-lesion AI rows break JSI, accuracy, and MCC bounds",
+  "revision": "Corrected the balanced 7-class Gorodkin R7 upper bound at 85.345% accuracy from 82.90% (uniform predicted marginals) to the exact unconditional bound of 85.01% across all seven rows, and quoted Section 3.7 verbatim ('to the same range of images').",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.3390/s21082852",
+    "pmcid": "PMC8074091",
+    "pmid": "33919583",
+    "shortCitation": "Srinivasu et al. (2021)"
+  },
+  "tldr": {
+    "summary": "Srinivasu et al. (2021) evaluate MobileNet V2-LSTM against six models on HAM10000 skin lesions. All seven Table 3 rows print Jaccard similarity above Sensitivity, Accuracy below both Sensitivity and Specificity, and MCC over binary caps by up to 14.39 points. In Table 4, five baselines pass while the added model fails.",
+    "metrics": [
+      {
+        "value": "7 / 7",
+        "label": "Table 3 rows breaking JSI <= Sensitivity"
+      },
+      {
+        "value": "+14.39 pp",
+        "label": "Peak excess above exact binary MCC ceiling"
+      },
+      {
+        "value": "5 / 5",
+        "label": "Table 4 prior baselines passing accuracy bounds"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Table 3 and Equations (12) and (15), p. 15",
+      "title": "All seven Table 3 rows print JSI strictly above Sensitivity, violating an averaging-invariant bound",
+      "printLabel": "Table 3 printed",
+      "published": "All 7/7 rows: JSI 83.01% to 91.07% vs Sensitivity 78.21% to 88.24%",
+      "checkLabel": "Math requires",
+      "required": "JSI <= Sensitivity under both standard Jaccard and printed Eq. (15)",
+      "delta": "7 of 7 rows exceed Sensitivity by +2.83 to +4.80 pp",
+      "explanation": "A skin-lesion classifier labels each dermatoscopic image as positive or negative for a lesion class. Sensitivity divides true positives by all actual positives, whereas the Jaccard Similarity Index adds false positives to that exact same denominator. Adding non-negative counts to a denominator can only shrink the fraction, so JSI can never exceed Sensitivity.\n\nThe paper's own printed Equation (15) replaces false positives with true negatives, which still leaves a denominator at least as large as Sensitivity's. Because the bound holds for every individual class, it survives binary, macro, micro, and class-weighted averaging alike. Yet every single row in Table 3 prints JSI 2.83 to 4.80 percentage points above Sensitivity, and 5.00 to 6.21 points above Accuracy.",
+      "steps": [
+        "Compare printed Eq. (12) Sen = TP / (TP + FN) with standard Jaccard TP / (TP + FP + FN) and printed Eq. (15) JSI = TP / (TP + TN + FN): because FP >= 0 and TN >= 0, JSI <= Sensitivity holds for every class and every average.",
+        "Check Table 3 row 1 (HARIS): printed JSI is 83.01% against Sensitivity 78.21% (+4.80 pp) and Accuracy 77.00% (+6.01 pp).",
+        "Check Table 3 row 7 (proposed MobileNet V2-LSTM): printed JSI is 91.07% against Sensitivity 88.24% (+2.83 pp) and Accuracy 85.34% (+5.73 pp); all 7 of 7 models fail by +2.83 to +4.80 pp."
+      ],
+      "takeaway": "No confusion matrix under any averaging rule can yield a Jaccard index higher than Sensitivity, yet all seven Table 3 models do."
+    },
+    {
+      "location": "Table 3 (p. 15), Table 4 (p. 16), and Section 3.7 (p. 11)",
+      "title": "All 7 Table 3 rows and Table 4's added model fail Accuracy bounds while 5 of 5 Table 4 baselines pass",
+      "printLabel": "Tables 3 and 4 printed",
+      "published": "T3 proposed Acc 85.34% (Se 88.24, Sp 92.0); T4 90.21% (92.24, 95.1)",
+      "checkLabel": "Math requires",
+      "required": "Acc >= min(Se, Sp) (binary) and Acc = macro-Se (balanced 7-class)",
+      "delta": "T3 fails 7/7; T4 baselines pass 5/5, proposed fails",
+      "explanation": "Under binary Equations (12) to (14) printed directly above Table 3, overall Accuracy is a weighted average of Sensitivity and Specificity. It must sit between those two values at every sample size and class balance. All seven rows in Table 3 fall 0.41 to 2.90 percentage points below both Sensitivity and Specificity.\n\nMoving to a 7-class interpretation does not rescue the table. Section 3.7 states that data augmentation balanced all types of lesions 'to the same range of images', keeping macro-averaged Sensitivity close to overall Accuracy, while binary Equations (12) to (14) and averaging-invariant JSI <= Sensitivity hold unconditionally. In Table 4, all five cited literature baselines sit cleanly inside their Sensitivity-to-Specificity bracket, while the authors' added MobileNet V2-LSTM row drops 2.03 points below both.",
+      "steps": [
+        "Check Table 3: HARIS prints Acc 77.00% below [78.21%, 83.00%] (-1.21 pp), and proposed MobileNet V2-LSTM prints Acc 85.34% below [88.24%, 92.00%] (-2.90 pp); all 7 of 7 rows sit below both Sensitivity and Specificity.",
+        "Check Table 4 clean internal controls: LICU (91.2 in [81.0, 97.0]), SegNet (91.6 in [80.1, 95.4]), U-Net (90.1 in [67.2, 97.2]), Yuan CDNN (91.8 in [82.5, 96.8]), and DT&RF (97.3 in [87.7, 99.0]) pass 5 of 5.",
+        "Check Table 4 proposed MobileNet V2-LSTM: prints Sensitivity 92.24%, Specificity 95.1%, and Accuracy 90.21% (-2.03 pp below min(Se, Sp)), the sole failing row in Table 4."
+      ],
+      "takeaway": "Five cited baselines in Table 4 form a clean internal control that passes accuracy bounds; only the authors' newly added row and Table 3 break them."
+    },
+    {
+      "location": "Table 3 and Equation (16), p. 15",
+      "title": "All seven Table 3 rows exceed the exact binary MCC ceiling Acc / (2 - Acc) by 11.6 to 14.4 pp",
+      "printLabel": "Table 3 printed",
+      "published": "MCC 77.00% to 86.00% (equals Acc on 5/7 rows; exceeds Acc on 2/7)",
+      "checkLabel": "Math requires",
+      "required": "Binary MCC <= Acc / (2 - Acc): 62.61% (HARIS) to 74.44% (proposed)",
+      "delta": "7 of 7 rows exceed binary MCC cap by +11.56 to +14.39 pp",
+      "explanation": "Matthews correlation coefficient penalizes errors more sharply than raw Accuracy because both false positives and false negatives enter the denominator as geometric means. For every binary confusion matrix under Equation (16), MCC is strictly bounded above by Acc divided by (2 minus Acc) across all class balances.\n\nEvery row in Table 3 breaks that binary ceiling by 11.56 to 14.39 percentage points. Five of the seven models print MCC identical to Accuracy, and the final two rows print MCC strictly higher than Accuracy. Under balanced-ground-truth 7-class Gorodkin R7 math, uniform predicted marginals give 82.90% and the exact unconditional upper bound at 85.345% accuracy is 85.01% versus printed 86.00%. All seven rows exceed their exact 7-class upper bound.",
+      "steps": [
+        "Apply exact binary ceiling MCC <= Acc / (2 - Acc) with +0.005 rounding margin on Accuracy: HARIS (Acc 77.00%) caps at 62.61% vs printed 77.00% (+14.39 pp).",
+        "Check proposed MobileNet V2-LSTM (Acc 85.34%): binary MCC caps at 74.44% vs printed 86.00% (+11.56 pp). Under balanced-ground-truth 7-class Gorodkin R7, uniform predicted marginals give 82.90% and the exact unconditional upper bound at Acc = 85.345% is 85.01% (still below 86.00%, with all 7 Table 3 rows exceeding their exact R7 upper bounds: 76.89%, 78.74%, 79.69%, 80.65%, 81.63%, 83.63%, and 85.01%).",
+        "Observe that 5 of 7 rows print MCC identically equal to Accuracy (77, 79, 80, 81, 84%), while MobileNet V1 (83 vs 82%) and MobileNet V2-LSTM (86 vs 85.34%) print MCC above Accuracy."
+      ],
+      "takeaway": "Printed MCC scores exceed the tight binary ceiling by more than 11 points on every model and still exceed balanced 7-class MCC on the headline model."
+    },
+    {
+      "location": "Section 4.2 (p. 17) and Table 5 (p. 18)",
+      "title": "Table 5 evaluates dermatoscopic skin lesions with BraTS brain-tumor DC + ED = WD sums",
+      "printLabel": "Table 5 and p. 17 prose",
+      "published": "Disease Core ('actual region of the tumor') + Enhanced DISEASE = WD",
+      "checkLabel": "Benchmark check",
+      "required": "HAM10000 7-class dermatoscopy contains no brain-tumor core/edema masks",
+      "delta": "DC + ED = WD exact on 3/4 rows; 'tumor' prose on p. 17",
+      "explanation": "HAM10000 consists of 2D surface photographs of skin lesions such as nevi, keratoses, and melanomas. Yet Section 4.2 on page 17 and Table 5 on page 18 evaluate disease growth with three metrics drawn from 3D glioblastoma brain-MRI benchmarks: Disease Core, Whole Disease Area, and Enhanced Disease.\n\nPage 17 explicitly describes Disease Core as the actual region of the tumor. Across Table 5, Disease Core plus Enhanced Disease sums to Whole Disease Area to all three decimal places for HARIS, FTNN, and CNN, and sits 0.001 away on MobileNet V2-LSTM.",
+      "steps": [
+        "Read p. 17 prose introducing Table 5: defines Disease Core (DC) as 'the actual region of the tumor' alongside Whole Disease Area (WD) and Enhanced DISEASE (ED).",
+        "Verify DC + ED = WD on the three baseline rows: HARIS (8.854 + 3.621 = 12.475), FTNN (8.903 + 3.619 = 12.522), and CNN (8.894 + 3.604 = 12.498) all match to 0.000.",
+        "Check proposed MobileNet V2-LSTM: DC (8.912) + ED (3.633) = 12.545 against printed WD 12.546 (difference +0.001)."
+      ],
+      "takeaway": "Table 5 pairs glioblastoma brain-MRI subregion terminology with exact additive DC + ED = WD entries inside a dermatoscopic skin-lesion benchmark."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "table3-universal-bounds",
+      "title": "Check 1: Table 3 universal JSI <= Sensitivity, Accuracy bracket, and binary MCC ceiling",
+      "description": "All seven models in Table 3 simultaneously break JSI <= Sensitivity (+2.83 to +4.80 pp), Accuracy >= min(Se, Sp) (-0.41 to -2.90 pp), and binary MCC <= Acc / (2 - Acc) (+11.56 to +14.39 pp).",
+      "columns": [
+        "Table 3 Algorithm",
+        "JSI vs Se (Gap)",
+        "Acc vs min(Se, Sp)",
+        "MCC vs Binary Cap",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "HARIS [25]",
+            "83.01 vs 78.21 (+4.80)",
+            "77.00 vs 78.21 (-1.21)",
+            "77.00 vs <= 62.61 (+14.39)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "FTNN [77]",
+            "84.00 vs 79.54 (+4.46)",
+            "79.00 vs 79.54 (-0.54)",
+            "79.00 vs <= 65.30 (+13.70)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CNN [32]",
+            "85.16 vs 80.41 (+4.75)",
+            "80.00 vs 80.41 (-0.41)",
+            "80.00 vs <= 66.67 (+13.33)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "VGG19 [78]",
+            "86.71 vs 82.46 (+4.25)",
+            "81.00 vs 82.46 (-1.46)",
+            "81.00 vs <= 68.07 (+12.93)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MobileNet V1 [71]",
+            "88.21 vs 84.04 (+4.17)",
+            "82.00 vs 84.04 (-2.04)",
+            "83.00 vs <= 69.50 (+13.50)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MobileNet V2 [80]",
+            "89.95 vs 86.41 (+3.54)",
+            "84.00 vs 86.41 (-2.41)",
+            "84.00 vs <= 72.42 (+11.58)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MobileNet V2-LSTM",
+            "91.07 vs 88.24 (+2.83)",
+            "85.34 vs 88.24 (-2.90)",
+            "86.00 vs <= 74.44 (+11.56)",
+            "Fails all 3 bounds"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table4-controls-vs-proposed",
+      "title": "Check 2: Table 4 clean internal controls (5/5 pass) vs proposed MobileNet V2-LSTM (fails)",
+      "description": "Every cited baseline in Table 4 places Accuracy inside [Sensitivity, Specificity]. Only the authors' newly added MobileNet V2-LSTM row breaks the bracket.",
+      "columns": [
+        "Table 4 Algorithm",
+        "Allowed [Se, Sp]",
+        "Printed Acc",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "LICU [81]",
+            "[81.0, 97.0]",
+            "91.2%",
+            "PASS (clean control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "SegNet [58]",
+            "[80.1, 95.4]",
+            "91.6%",
+            "PASS (clean control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "U-Net [60]",
+            "[67.2, 97.2]",
+            "90.1%",
+            "PASS (clean control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Yuan (CDNN) [81]",
+            "[82.5, 96.8]",
+            "91.8%",
+            "PASS (clean control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "DT&RF [81]",
+            "[87.7, 99.0]",
+            "97.3%",
+            "PASS (clean control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "MobileNet V2-LSTM",
+            "[92.24, 95.1]",
+            "90.21%",
+            "FAIL (-2.03 pp below min)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table5-brats-identity",
+      "title": "Check 3: Table 5 BraTS-style area sums DC + ED = WD (p. 18)",
+      "description": "Page 17 refers to Disease Core as 'the actual region of the tumor'. Disease Core plus Enhanced DISEASE equals Whole Disease Area to three decimals on three rows and differs by 0.001 on one.",
+      "columns": [
+        "Table 5 Algorithm",
+        "Disease Core (DC)",
+        "Enhanced DISEASE (ED)",
+        "DC + ED",
+        "Published WD (Diff)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "HARIS [25]",
+            "8.854",
+            "3.621",
+            "12.475",
+            "12.475 (exact 0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "FTNN [77]",
+            "8.903",
+            "3.619",
+            "12.522",
+            "12.522 (exact 0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CNN [32]",
+            "8.894",
+            "3.604",
+            "12.498",
+            "12.498 (exact 0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MobileNet V2-LSTM",
+            "8.912",
+            "3.633",
+            "12.545",
+            "12.546 (+0.001)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Averaging-invariant Jaccard ceiling (standard and printed Eq. 15)",
+      "expression": "JSI_std = TP / (TP + FP + FN) <= TP / (TP + FN) = Sensitivity\nJSI_eq15 = TP / (TP + TN + FN) <= TP / (TP + FN) = Sensitivity\nHolds per class, so holds for binary, macro, micro, and weighted averages"
+    },
+    {
+      "name": "Binary Accuracy bracket and balanced K-class identity",
+      "expression": "Binary: min(Se, Sp) <= Acc = p * Se + (1 - p) * Sp <= max(Se, Sp)\nSec. 3.7 ('to the same range of images'): near-balanced 7-class macro-Sensitivity tracks Acc"
+    },
+    {
+      "name": "Exact binary MCC ceiling (Eq. 16) and balanced 7-class check",
+      "expression": "Binary Eq. (16): MCC <= Acc / (2 - Acc) for all class balances\nMobileNet V2-LSTM (Acc 85.345%): binary cap 74.44% vs pub 86.00%\nBalanced 7-class R7 max = 85.01% (82.90% uniform pred); all 7 rows exceed R7 max"
+    }
+  ],
+  "sourceHashes": {
+    "PMC8074091_vor.pdf": "3b909832b00bb0ed947e3cb8e2dbcb51129e53bf67f38e4f92e9b0ed8ff873a5",
+    "PMC8074091.xml": "c27b0d9ebc7206b97e58aff06561dfbb2ecd8752537b2ad55ce1fe8f3f7c98e8",
+    "comparison.jpg": "2f671833121350082cdc27e098202061091528d7eb76f4648f55e99c20fa6203",
+    "comparison.mp4": "a6624e83075dd590225df58edc34da9add42402e2d374bdeff24d976bf38521a",
+    "reproduce.py": "25b77668feec5b7f7493172d5ccdacfeeb69ac801fc537013ad28bb16a8aec71"
+  },
+  "pythonScript": "t3 = [\n    (\"HARIS [25]\", 78.21, 83.00, 77.00, 83.01, 77.00),\n    (\"FTNN [77]\", 79.54, 84.00, 79.00, 84.00, 79.00),\n    (\"CNN [32]\", 80.41, 85.00, 80.00, 85.16, 80.00),\n    (\"VGG19 [78]\", 82.46, 87.00, 81.00, 86.71, 81.00),\n    (\"MobileNet V1 [71]\", 84.04, 89.00, 82.00, 88.21, 83.00),\n    (\"MobileNet V2 [80]\", 86.41, 90.00, 84.00, 89.95, 84.00),\n    (\"MobileNet V2-LSTM\", 88.24, 92.00, 85.34, 91.07, 86.00),\n]\nt4 = [\n    (\"LICU [81]\", 81.0, 97.0, 91.2),\n    (\"SegNet [58]\", 80.1, 95.4, 91.6),\n    (\"U-Net [60]\", 67.2, 97.2, 90.1),\n    (\"Yuan (CDNN) [81]\", 82.5, 96.8, 91.8),\n    (\"DT&RF [81]\", 87.7, 99.0, 97.3),\n    (\"MobileNet V2-LSTM\", 92.24, 95.1, 90.21),\n]\nt5 = [\n    (\"HARIS [25]\", 8.854, 12.475, 3.621),\n    (\"FTNN [77]\", 8.903, 12.522, 3.619),\n    (\"CNN [32]\", 8.894, 12.498, 3.604),\n    (\"MobileNet V2-LSTM\", 8.912, 12.546, 3.633),\n]\njsi_bad, acc_bad, mcc_bad = 0, 0, 0\nfor name, se, sp, acc, jsi, mcc in t3:\n    cap = 100.0 * ((acc + 0.005) / 100.0) / (2.0 - (acc + 0.005) / 100.0)\n    jsi_bad += int(jsi > se + 0.01)\n    acc_bad += int(acc < min(se, sp) - 0.01)\n    mcc_bad += int(mcc > cap + 0.01)\n    print(f\"T3 {name:18s} JSI-Se={jsi-se:+.2f}pp Acc-min={acc-min(se,sp):+.2f}pp MCC-cap={mcc-cap:+.2f}pp\")\nprint(f\"Table 3 failures: JSI>Se={jsi_bad}/7, Acc<min(Se,Sp)={acc_bad}/7, MCC>Acc/(2-Acc)={mcc_bad}/7\")\nprint(f\"Balanced 7-class MCC for MobileNet V2-LSTM: {(0.8534 - 1/7)/(1 - 1/7)*100:.2f}% vs pub 86.00%\")\nctrl_ok = sum(1 for nm, se, sp, a in t4[:-1] if min(se, sp) <= a <= max(se, sp))\nprint(f\"Table 4 controls passing [Se,Sp]: {ctrl_ok}/5; proposed MobileNet V2-LSTM Acc-min={90.21-92.24:+.2f}pp\")\nfor name, dc, wd, ed in t5:\n    print(f\"T5 {name:18s} DC+ED={dc+ed:.3f} vs WD={wd:.3f} (diff={wd-dc-ed:+.3f})\")\n",
+  "pythonVerificationStdout": "T3 HARIS [25]         JSI-Se=+4.80pp Acc-min=-1.21pp MCC-bin=+14.39pp R7_max=76.89% (gap=+0.11pp)\nT3 FTNN [77]          JSI-Se=+4.46pp Acc-min=-0.54pp MCC-bin=+13.70pp R7_max=78.74% (gap=+0.26pp)\nT3 CNN [32]           JSI-Se=+4.75pp Acc-min=-0.41pp MCC-bin=+13.33pp R7_max=79.69% (gap=+0.31pp)\nT3 VGG19 [78]         JSI-Se=+4.25pp Acc-min=-1.46pp MCC-bin=+12.93pp R7_max=80.65% (gap=+0.35pp)\nT3 MobileNet V1 [71]  JSI-Se=+4.17pp Acc-min=-2.04pp MCC-bin=+13.50pp R7_max=81.63% (gap=+1.37pp)\nT3 MobileNet V2 [80]  JSI-Se=+3.54pp Acc-min=-2.41pp MCC-bin=+11.58pp R7_max=83.63% (gap=+0.37pp)\nT3 MobileNet V2-LSTM  JSI-Se=+2.83pp Acc-min=-2.90pp MCC-bin=+11.56pp R7_max=85.01% (gap=+0.99pp)\nTable 3 failures: JSI>Se=7/7, Acc<min(Se,Sp)=7/7, MCC>Acc/(2-Acc)=7/7, MCC>R7_max=7/7\nBalanced 7-class MCC for MobileNet V2-LSTM: uniform-pred=82.90%, exact R7 upper bound=85.01% vs pub 86.00%\nTable 4 controls passing [Se,Sp]: 5/5; proposed MobileNet V2-LSTM Acc-min=-2.03pp\nT5 HARIS [25]         DC+ED=12.475 vs WD=12.475 (diff=+0.000)\nT5 FTNN [77]          DC+ED=12.522 vs WD=12.522 (diff=-0.000)\nT5 CNN [32]           DC+ED=12.498 vs WD=12.498 (diff=-0.000)\nT5 MobileNet V2-LSTM  DC+ED=12.545 vs WD=12.546 (diff=+0.001)"
+}

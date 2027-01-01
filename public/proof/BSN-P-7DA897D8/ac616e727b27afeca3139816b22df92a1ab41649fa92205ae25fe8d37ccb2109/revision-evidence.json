@@ -1,0 +1,253 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "al-alshaikh-2024-heart-disease-cat-repo",
+  "caseId": "BSN-P-7DA897D8",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a5f34f91790795a3fddf1ff4a35a66cadcd77f1e7d89180c4ceea198f5fd9331",
+  "claimRevisionHash": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
+  "recordedAtUtc": "2027-01-01T16:41:58.372Z",
+  "canonicalUrl": "https://bunsen.science/audits/al-alshaikh-2024-heart-disease-cat-repo/",
+  "verdict": "Reported training F-score breaks harmonic mean bounds; linked repo embeds a cat tutorial",
+  "revision": "Corrected the full GitHub commit SHA in both repository reference links to c44c8514eac0064e56f84515d270e42bd02ac55b so both proof URLs resolve directly.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41598-024-58489-7",
+    "pmcid": "PMC10991287",
+    "pmid": "38570582",
+    "shortCitation": "Al-Alshaikh et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Al-Alshaikh et al. (2024) propose ML-HDPM for heart disease prediction. Their printed training F-score of 91.5% sits below both 94.8% precision and 96.2% recall, where the harmonic mean must be 95.5%. False positive rate plus specificity misses 100% in both splits, and the linked GitHub repo embeds an unrunnable cat-image tutorial.",
+    "metrics": [
+      {
+        "value": "91.5% vs 95.5%",
+        "label": "Training F1 sits below both precision and recall"
+      },
+      {
+        "value": "97.9% & 98.9%",
+        "label": "FPR plus specificity fails exact 100% identity"
+      },
+      {
+        "value": "0 / 4 runnable",
+        "label": "Linked GitHub scripts crash on missing cat files"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Reported training F-score of 91.5% falls strictly below both 94.8% precision and 96.2% recall",
+      "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
+      "published": "ML-HDPM training precision 94.8%, recall 96.2%, and F-score 91.5%",
+      "required": "Harmonic mean F1 = 2PR / (P + R) must lie in [95.44%, 95.54%] (exact 95.49%)",
+      "delta": "Printed F1 sits 4.0 pp below required harmonic mean",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "In binary medical classification, the F-score is the harmonic mean of precision and recall. Because a harmonic mean always sits strictly between the smaller and larger input, no classifier can ever score an F-score below both of its own components.\n\nThe Abstract and Results credit ML-HDPM with 94.8% training precision and 96.2% training recall, fixing its F-score at 95.5% within 0.06 percentage points of rounding. Printing 91.5% leaves an impossible 4.0-point deficit. The same breakdown repeats in the published charts for Random Forest and Decision Tree, whose plotted training F-scores sit below 89% and 84% despite precision and recall bars above 95%.",
+      "steps": [
+        "Read ML-HDPM training rates verbatim from Abstract (p. 1) and Results (pp. 11 to 13): Precision P = 94.8%, Sensitivity/TPR R = 96.2%, F-score = 91.5%.",
+        "Compute the exact harmonic mean: 2 * 0.948 * 0.962 / (0.948 + 0.962) = 0.954949 (95.49%, rounding to 95.5%).",
+        "Check full 1-decimal rounding bounds [94.75%, 94.85%] x [96.15%, 96.25%]: valid F1 spans [95.44%, 95.54%], 3.94 to 4.04 percentage points above 91.5%. In Figs. 7, 9, and 10, RF (P > 96%, R > 97%, F1 < 89%) and DT (P > 95%, R > 96.5%, F1 < 84%) violate the same bound."
+      ],
+      "takeaway": "No rounding convention or cohort size can place a harmonic mean four full percentage points beneath both of its own inputs."
+    },
+    {
+      "title": "FPR plus specificity misses 100% in both splits, and printed rates imply incompatible prevalences",
+      "location": "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
+      "published": "Train FPR 8.2% with Spec 89.7%; Test FPR 14.7% with Spec 84.2%",
+      "required": "FPR + Specificity = 100.0% identically; all four rates must share one prevalence",
+      "delta": "FPR + Spec sums to 97.9% (train) and 98.9% (test)",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "Every negative patient in a binary confusion matrix is either a true negative or a false positive. Specificity and false positive rate divide those two counts by the same negative total, so their sum must equal 100.0% within 0.1 percentage points of rounding.\n\nIn the published training results, 8.2% plus 89.7% sums to 97.9%, leaving 2.1 percentage points unaccounted for. In testing, 14.7% plus 84.2% sums to 98.9%, missing 1.1 percentage points. Solving for positive-class prevalence across the reported training rates yields 89.2% from accuracy, recall, and specificity, versus 60.9% from precision, recall, and FPR. Neither figure aligns with the 45.9% Cleveland cohort or a 50% SMOTE-balanced split.",
+      "steps": [
+        "Sum published ML-HDPM training FPR (8.2%, p. 12) and Specificity (89.7%, p. 1 and p. 13): 8.2% + 89.7% = 97.9% (short of 100% by 2.1 pp, exceeding the +/-0.1 pp 1-decimal rounding limit by 21x).",
+        "Sum published ML-HDPM testing FPR (14.7%, p. 12) and Specificity (84.2%, p. 13): 14.7% + 84.2% = 98.9% (short of 100% by 1.1 pp).",
+        "Solve implied prevalence p on training (Acc 95.5%, P 94.8%, R 96.2%, Spec 89.7%, FPR 8.2%): (Acc - Spec)/(R - Spec) = 89.23% vs (FPR*P)/(R*(1-P) + FPR*P) = 60.85%. On testing (Acc 89.1%, P 88.3%, R 90.8%, Spec 84.2%, FPR 14.7%): 74.24% vs 54.99%, against 139/303 = 45.87% Cleveland prevalence."
+      ],
+      "takeaway": "No single binary confusion matrix with non-negative integer counts can generate the published training or testing metrics."
+    },
+    {
+      "title": "Published prose claims ML-HDPM beats every baseline in training while Figures 6 to 11 plot Random Forest ahead",
+      "location": "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
+      "published": "Text claims ML-HDPM leads every training metric, accuracy, precision, TPR, Spec, and FPR",
+      "required": "Plotted RF training bars beat ML-HDPM on 5 of 6 metrics (DT also beats on precision and TPR)",
+      "delta": "RF beats ML-HDPM on 5 of 6 published training charts",
+      "printLabel": "Published claim",
+      "checkLabel": "Published figures show",
+      "explanation": "Readers comparing algorithms rely on the Results section to summarize the plotted bars accurately. Across pages 11 to 13, the text states that ML-HDPM outperforms every comparator in both training and testing across accuracy, precision, false positive rate, true positive rate, and specificity.\n\nDirect inspection of Figures 6, 7, 8, 9, and 11 shows the opposite in training. Random Forest plots above 96% training accuracy versus 95.5% for ML-HDPM, above 96% precision versus 94.8%, below 7% false positive rate versus 8.2%, above 97% true positive rate versus 96.2%, and above 91% specificity versus 89.7%. Decision Tree also plots ahead of ML-HDPM on training precision and recall.",
+      "steps": [
+        "Compare p. 11 prose ('achieves notably higher training accuracy (95.5%) ... Compared to other algorithms') against Fig. 6: the RF training bar clearly exceeds 96%.",
+        "Compare p. 11 to 12 prose against Figs. 7, 8, and 9: RF (>96%) and DT (>95%) exceed ML-HDPM (94.8%) in training precision; RF (<7%) beats ML-HDPM (8.2%) in training FPR; RF (>97%) and DT (>96.5%) exceed ML-HDPM (96.2%) in training TPR.",
+        "Compare p. 13 prose ('specificity rates of 89.7% in training ... surpassing other algorithms') against Fig. 11: the RF training marker sits above 91%."
+      ],
+      "takeaway": "Even before checking binary identities, the Results narrative contradicts the paper's own training bar charts on five of six performance metrics."
+    },
+    {
+      "title": "Linked GitHub repository holds zero MATLAB files, embeds a cat-image tutorial, and cannot run",
+      "location": "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+      "published": "Custom MATLAB 9.2 code for GA, RFEM, USCOM, MLDCNN, and AEHOM on 303 Cleveland patients",
+      "required": "Zero .m files; Main.py loads missing cat_train_x.csv (64x64x3) and all 4 scripts fail",
+      "delta": "Cat-image tutorial and 4 unrunnable scripts in repo",
+      "printLabel": "Published claim",
+      "checkLabel": "Official code shows",
+      "explanation": "Reproducible clinical machine learning depends on code that actually implements the published pipeline. Page 10 states that all tests ran in MATLAB 9.2 on a 3 GB RAM system, while Code Availability links a GitHub repository created nine days before manuscript acceptance.\n\nThat repository contains zero MATLAB files and four Python scripts that crash on execution. The main script opens with a 164-line cat-image neural network loading missing cat training files and reshaping pixels into 64-by-64 RGB images. Below that block, an appended snippet tries to read a missing target column from a 918-row CSV, fits a plain scikit-learn perceptron instead of a convolutional network, and calls four undefined optimization functions.\n\nThe remaining three scripts fail on nonexistent imports marked with implementation placeholders, undefined variables, or a toy sum-of-coordinates fitness stub. None of the four scripts ever opens the bundled 70,000-row cardiovascular file or the 129-admission MIMIC-III demo folder, whose notes table is a 95-byte header with zero rows.",
+      "steps": [
+        "Inspect GitHub prabukiwi1/Heart-Disease-Diagnosis@c44c851 (created 2024-03-20, 9 days before 2024-03-29 acceptance): 0 MATLAB (.m) files exist; 4 Python files exist (Main.py, AHHOM.py, Smote.py, classimbalance.py).",
+        "Read Main.py: lines 7 to 164 load missing dataset/cat_train_x.csv, reshape images to (64, 64, 3), and call undefined initialize_parameters_deep (L147); line 182 reads heart.csv (918 rows with label HeartDisease and 5 text columns, no 'target' column) into MLPClassifier; lines 230 to 240 call undefined evaluate_fitness, selection, crossover, and mutation.",
+        "Read classimbalance.py (imports nonexistent genetic_algorithm and elephant_herd_optimization marked '# You need to implement this'; reads missing heart_disease_data.csv), Smote.py (undefined X and y at L51; removed Keras predict_classes at L96; resamples before train_test_split), and AHHOM.py (evaluate_fitness returns np.sum(position) with '# Placeholder' comment). Bundled cardio_train.csv (70,000 rows) and mimic-iii-clinical-database-demo-1.4 (129 admissions; NOTEEVENTS.csv = 95 bytes header only) are never referenced."
+      ],
+      "takeaway": "None of the four scripts in the Code Availability repository can reproduce any figure, metric, or proposed algorithm described in the article."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "alalshaikh-repo-audit",
+      "title": "Check 1: Official GitHub repository inventory (prabukiwi1/Heart-Disease-Diagnosis, commit c44c851)",
+      "description": "Every script and dataset uploaded to the Code Availability repository on 20 March 2024 audited against the paper's Methods and Experimental Setup.",
+      "columns": [
+        "Repository file",
+        "Size / lines",
+        "Verified content and execution status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Main.py",
+            "8,594 B / 255 lines",
+            "L7 loads missing cat_train_x.csv (64x64x3); L182 reads heart.csv['target'] (absent); L230 calls 4 undefined AEHOM functions"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "classimbalance.py",
+            "3,148 B / 85 lines",
+            "Imports nonexistent genetic_algorithm & elephant_herd_optimization ('# You need to implement this'); missing heart_disease_data.csv"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Smote.py",
+            "4,464 B / 133 lines",
+            "References undefined X, y at L51; calls removed Keras predict_classes; applies SMOTE and ClusterCentroids before train_test_split"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "AHHOM.py",
+            "5,404 B / 124 lines",
+            "Standalone toy loop optimizing np.sum(position) ('# Placeholder'); no dataset, no neural network, crashes on crossover/mutate shape"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "heart.csv",
+            "35,921 B / 918 rows",
+            "918 patients (410 neg, 508 pos) with label HeartDisease and 5 text columns; not the 303-row Cleveland dataset described on p. 3 and p. 10"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "cardio_train.csv & mimic-iii-demo-1.4/",
+            "70,000 rows & 129 admissions",
+            "Never read by any script in the repository; NOTEEVENTS.csv is 95 bytes (CSV header only, 0 data rows)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "alalshaikh-prose-vs-figs",
+      "title": "Check 2: Training results prose versus plotted comparator bars in Figures 6 to 11",
+      "description": "Side-by-side comparison of text claims on pages 11 to 13 against the published bar and line plots.",
+      "columns": [
+        "Published figure",
+        "Prose claim (pp. 11 to 13)",
+        "Plotted training bars / markers"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 6 Accuracy",
+            "ML-HDPM higher training accuracy (95.5%)",
+            "RF training bar exceeds 96% (higher than ML-HDPM 95.5%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 7 Precision",
+            "ML-HDPM higher training precision (94.8%)",
+            "RF (>96%) and DT (>95%) both exceed ML-HDPM (94.8%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 8 FPR",
+            "ML-HDPM lower training FPR (8.2%)",
+            "RF training bar sits below 7% (lower than ML-HDPM 8.2%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 9 TPR (Recall)",
+            "ML-HDPM higher training TPR (96.2%)",
+            "RF (>97%) and DT (>96.5%) both exceed ML-HDPM (96.2%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 10 F-score",
+            "ML-HDPM balanced F-score (91.5%)",
+            "ML-HDPM (91.5%), RF (<89%), and DT (<84%) all sit below both P and R"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 11 Specificity",
+            "ML-HDPM (89.7%) surpasses other algorithms",
+            "RF training marker sits above 91% (higher than ML-HDPM 89.7%)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Harmonic mean bound on training F1 (ML-HDPM)",
+      "expression": "F1_required = 2 * 0.948 * 0.962 / (0.948 + 0.962) = 0.954949 (95.5%)\nPublished F1 = 91.5%  [3.3 pp below min(P, R) = 94.8%; 4.0 pp below F1_required]"
+    },
+    {
+      "name": "Negative-class complement identity (FPR + Specificity = 100%)",
+      "expression": "Training: 8.2% + 89.7% = 97.9%  (missing 2.1 pp from 100.0%)\nTesting:  14.7% + 84.2% = 98.9%  (missing 1.1 pp from 100.0%)"
+    },
+    {
+      "name": "Mutually incompatible implied positive prevalence",
+      "expression": "p_acc = (Acc - Spec) / (TPR - Spec):  Train = 89.23%, Test = 74.24%\np_pr  = (FPR * P) / (TPR*(1-P) + FPR*P): Train = 60.85%, Test = 54.99%"
+    }
+  ],
+  "sourceHashes": {
+    "s41598-024-58489-7.pdf": "6374996972525d240907f639931ab866346431fe754178eb5484810fc1695e19",
+    "PMC10991287.xml": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+    "Main.py": "da41f49e2be877b91a25ebb73fdbd7ffe69e8f0dc5eb541427a0f9263b0862b8",
+    "AHHOM.py": "e46c4cc7cba1d12771f56e308b196aa87da88cb81194b7e8f4ffead2207b91d2",
+    "Smote.py": "c7ba8942838950911bce50a1830c48d76134c33ac725866b7ea6e3c735e7d2c7",
+    "classimbalance.py": "407ac7633b1016ba675266e19023ef1e3f4ce03f3d3a449981b0963689e4d022",
+    "heart.csv": "948420b084d8a3a0ca42b8419fce9aee175879e43f8aedf712377899a67aa49b",
+    "NOTEEVENTS.csv": "b696fe64cdf1026c1b4c996130c0631e6bc76f0811819887703ffdc2f8909cbb",
+    "comparison.jpg": "f0e528daf41e8b9e8841fa852f2ee83ea896333548cfb8984ac3f1ec09a24fa2",
+    "comparison.mp4": "2f78e187f01abe70813a7f4cd8f83bc14e8b6e0a75661dd142890a77c084c999",
+    "reproduce.py": "214b31b6f7b536fe7f16702ad525c4642af1164bd75648a8bdba88e5fe5f3584"
+  },
+  "pythonScript": "p_tr, r_tr, f1_tr, acc_tr, fpr_tr, sp_tr = 0.948, 0.962, 0.915, 0.955, 0.082, 0.897\np_te, r_te, f1_te, acc_te, fpr_te, sp_te = 0.883, 0.908, 0.896, 0.891, 0.147, 0.842\nf1_req = 2.0 * p_tr * r_tr / (p_tr + r_tr)\nassert abs(f1_req - 0.95494869) < 1e-6\nf1_lo = 2.0 * 0.9475 * 0.9615 / (0.9475 + 0.9615)\nf1_hi = 2.0 * 0.9485 * 0.9625 / (0.9485 + 0.9625)\nassert f1_tr < p_tr and f1_tr < r_tr and f1_tr < f1_lo\nprint(f'Train F1 required = {f1_req:.4%} (rounding band {f1_lo:.2%} to {f1_hi:.2%}) vs printed {f1_tr:.1%}')\nassert abs((fpr_tr + sp_tr) - 0.979) < 1e-9\nassert abs((fpr_te + sp_te) - 0.989) < 1e-9\nprint(f'FPR + Spec: Train = {fpr_tr + sp_tr:.1%} (-2.1 pp), Test = {fpr_te + sp_te:.1%} (-1.1 pp)')\ndef prev_acc(acc, tpr, sp):\n    return (acc - sp) / (tpr - sp)\ndef prev_pr(p, tpr, fpr):\n    return (fpr * p) / (tpr * (1.0 - p) + fpr * p)\npa_tr, pp_tr = prev_acc(acc_tr, r_tr, sp_tr), prev_pr(p_tr, r_tr, fpr_tr)\npa_te, pp_te = prev_acc(acc_te, r_te, sp_te), prev_pr(p_te, r_te, fpr_te)\nassert abs(pa_tr - 0.892308) < 1e-5 and abs(pp_tr - 0.608453) < 1e-5\nassert abs(pa_te - 0.742424) < 1e-5 and abs(pp_te - 0.549918) < 1e-5\nprint(f'Train implied prevalence: {pa_tr:.2%} vs {pp_tr:.2%} (Cleveland = {139/303:.2%})')\nprint(f'Test implied prevalence:  {pa_te:.2%} vs {pp_te:.2%}')\n",
+  "pythonVerificationStdout": "Train F1 required = 95.4949% (rounding band 95.44% to 95.54%) vs printed 91.5%\nFPR + Spec: Train = 97.9% (-2.1 pp), Test = 98.9% (-1.1 pp)\nTrain implied prevalence: 89.23% vs 60.85% (Cleveland = 45.87%)\nTest implied prevalence:  74.24% vs 54.99%"
+}

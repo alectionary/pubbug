@@ -1,0 +1,328 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T14:57:16.715Z",
+  "findings": [
+    {
+      "title": "All 16 mice in Main Figure 8l add exact multiples of 100 or +190 mm3 from Day 22 to Day 25",
+      "location": "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160)",
+      "published": "Independent caliper tumor rechallenge volumes on Day 25 across 16 mice",
+      "required": "16 of 16 mice add +100 to +500 or +190 mm3 within 0.005 mm3 rounding (0/64 earlier)",
+      "delta": "16/16 Day 25 jumps exact; 0/64 on Days 10 to 22",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Tumor volume is calculated from caliper length and width as half of length times width squared, so independent measurements on a later day produce fresh fractional digits every time. In Main Figure 8l, the authors rechallenge mice with 4T1 breast tumors to test whether combination immunotherapy prevents tumor relapse.\n\nAcross all 10 Naive mice and all 6 combination-treated mice, every Day 25 reading equals Day 22 plus an exact multiple of 100 mm3, or +190 mm3 for Naive Mouse 1. All trailing decimal digits remain intact. Naive Mouse 4 moves from 936.634 to 1,036.634, and Combo Mouse 1 moves from 942.062 to 1,242.062.\n\nSame-sheet controls show none of this behavior. Earlier intervals from Days 10 to 22 show zero integer jumps across 64 steps, and Figures 8b to 8g show zero exact multiple-of-10 mm3 jumps across 300 steps.",
+      "steps": [
+        "Verify SHA-256 of 41467_2020_20723_MOESM4_ESM.xlsx (98aba2b2a82ed56aa7ec47a8ce62a058eebc24889a696b76586df26eafc79599) and confirm 0 XML formula tags across all 42 sheets.",
+        "On sheet 'Figure 8', subtract Row 149 (Day 22) from Row 150 (Day 25) for Naive mice #1 to #10: exact shifts are [+190, +500, +300, +100, +100, +200, +200, +300, +300, +200] mm3. Subtract Row 159 from Row 160 for Combo mice #1 to #6: exact shifts are [+300, +300, +400, +200, +300, +400] mm3.",
+        "Check same-sheet internal controls: Fig. 8l Days 10 to 22 hold 0 of 64 integer shifts (Fisher exact P = 3.71e-17 vs Day 22 to 25), and Fig. 8b to 8g converted from cm3 to mm3 hold 0 of 300 multiple-of-10 mm3 shifts."
+      ],
+      "takeaway": "Every single Day 25 endpoint in Main Figure 8l shifts Day 22 by an exact round hundred or +190 mm3, whereas all 364 control intervals on the same worksheet behave normally."
+    },
+    {
+      "title": "Main Figure 5c sorts and repeats 7-significant-figure collagen values across treatment groups and days",
+      "location": "Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs)",
+      "published": "Independent two-photon SHG collagen regions imaged across 7 treatments and 4 timepoints",
+      "required": "PBS Day 4 sorts 7 of 10 exact PBS Day 0 floats ascending; 3 other group pairs share 6 to 7",
+      "delta": "Up to 7/10 exact 7-digit floats repeated across arms",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Second-harmonic-generation microscopy measures collagen fiber density across ten separate tissue fields per tumor group to argue that metformin-loaded microparticles soften tumor stroma. Separate tissue fields imaged four days apart or under different drug regimens yield distinct intensity distributions.\n\nIn the Figure 5c table, however, every Day 4, Day 8, and Day 12 row is sorted strictly ascending while Day 0 rows remain unsorted, and seven-significant-figure floats reappear across unrelated rows. PBS Day 4 repeats 7 of 10 exact values from PBS Day 0 in ascending order, including 50.73236, 72.83622, and 165.9121. Man-MPs Day 0 also shares 7 of 10 exact floats with High Met Day 4 and 7 of 10 with Met@MPs Day 0, while MPs Day 0 shares 6 of 10 with Met Day 4.",
+      "steps": [
+        "On sheet 'Figure 5', compare PBS Day 0 (row 17) with PBS Day 4 (row 18): 7 of 10 seven-significant-figure floats match identically (50.73236, 72.83622, 77.36352, 131.6911, 137.0173, 155.1265, 165.9121), sorted ascending in row 18.",
+        "Compare Man-MPs Day 0 (row 31) with High Met Day 4 (row 60, sorted ascending) and Met@MPs Day 0 (row 45): each pair shares 7 of 10 exact seven-significant-figure values.",
+        "Compare MPs Day 0 (row 24) with Met Day 4 (row 39, sorted ascending): 6 of 10 exact values match, and Met Day 0 shares 6 of 10 with High Met Day 0."
+      ],
+      "takeaway": "Repeated seven-significant-figure collagen readings link independent treatment arms and imaging days in the main stromal-remodeling figure."
+    },
+    {
+      "title": "Main Figure 3j repeats 68 multi-decimal tumor volumes and adds 32 round-ten shifts across mice",
+      "location": "Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days)",
+      "published": "Independent daily H22 liver tumor growth curves across 64 mice in 8 treatment arms",
+      "required": "68 unique 4-to-5-decimal volumes (>20 mm3) repeat verbatim; 32 pairs shift by 10 to 400",
+      "delta": "68 exact repeats and 32 round-ten shifts in Fig. 3j",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Main Figure 3j tracks H22 liver tumors across 64 mice over 23 days to demonstrate that macrophage-targeted metformin particles outperform free metformin and control microparticles. Continuous caliper volumes above 20 mm3 recorded to four or five decimal places rarely coincide across unrelated animals.\n\nAcross the eight treatment blocks in Figure 3j, 68 distinct four-to-five-decimal tumor volumes above 20 mm3 appear identically in two or three different mice, days, or groups. Values such as 45.55048, 767.4138, and 93.66091 each appear in three separate animals or arms. Thirty-two additional pairs share the exact same four-decimal fractional tail shifted by exact multiples of 10 to 400 mm3, such as 218.8671 and 618.8671 (+400) or 86.78919 and 56.78919 (-30).",
+      "steps": [
+        "Scan all 8 treatment blocks in sheet 'Figure 3' (rows 91 to 191, cols B to I and L to S) for tumor volumes above 20 mm3: 68 unique 4-to-5-decimal values repeat identically across distinct mice, days, or groups.",
+        "Verify three-way repeats: 45.55048 appears in M2+MPs d10 #7, M2+Met d15 #7, and Met+Met@MPs d10 #6; 767.4138 appears in M2+MPs d21 #5, M2+MPs d23 #8, and M2+PBS d23 #4; 93.66091 appears in M2+Met d12 #1, M2+Met d18 #7, and M2+Man-MPs d17 #2.",
+        "Count pairs sharing non-trivial 4-decimal fractional tails separated by exact multiples of 10 mm3: 32 pairs match (including +400, +150, +50, -30, -20, and -10 mm3)."
+      ],
+      "takeaway": "Exact multi-decimal tumor volumes and round-ten shifts recur across unrelated treatment arms in the main H22 efficacy figure."
+    },
+    {
+      "title": "Supplementary Figure S12c Mrc1 matches S12e Mgl1 across all 28 cells while Figure 1 stays clean",
+      "location": "Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)",
+      "published": "Three separate M2-macrophage marker genes (Mrc1, Arg1, Mgl1) across 7 treatments",
+      "required": "S12c Mrc1 equals S12e Mgl1 on 28/28 cells; S12d Arg1 PBS equals Met on 4/4 cells",
+      "delta": "28/28 values identical across two genes; Fig. 1 clean",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Supplementary Figure S12 uses qPCR in bone-marrow-derived macrophages to show that metformin-loaded microparticles suppress three separate M2 polarization markers: Mrc1, Arg1, and Mgl1. Independent PCR primer assays for two different genes produce distinct six-decimal fold-change matrices.\n\nIn the official workbook, all 28 six-decimal readings for Mrc1 in Figure S12c match all 28 readings for Mgl1 in Figure S12e with zero difference down to the sixth decimal place. Inspecting page 14 of the published Supplementary PDF confirms identical dots, bar heights, error bars, and P-value brackets for both panels. In Figure S12d (Arg1), all four PBS values match all four Met values identically. By contrast, clean internal control Figure 1 holds 179 fine-decimal values with zero exact duplicates.",
+      "steps": [
+        "On sheet 'Figure S12', compare rows 24 to 27 cols B to H (Fig. S12c Mrc1, 28 cells) with rows 40 to 43 cols B to H (Fig. S12e Mgl1, 28 cells): all 28 of 28 six-decimal entries match with max difference 0.0.",
+        "Compare PBS (col B) with Met (col D) in rows 32 to 35 (Fig. S12d Arg1): all 4 replicates (0.943351, 1.018667, 1.019045, 1.021176) match identically.",
+        "Confirm visually on page 14 of 41467_2020_20723_MOESM1_ESM.pdf that published Figs. S12c and S12e plot the identical points and statistics, and verify sheet 'Figure 1' contains 0 exact duplicates across 179 fine-decimal values."
+      ],
+      "takeaway": "Two distinct macrophage-repolarization gene panels print identical six-decimal tables and graphs in the published supplement, while Figure 1 provides a clean internal control."
+    }
+  ],
+  "context": {
+    "about": "The study packages metformin into mannose-modified macrophage microparticles to reprogram tumor-associated macrophages, degrade dense tumor collagen, and boost anti-PD-1 checkpoint immunotherapy in mouse liver and breast cancer models.",
+    "whatWeChecked": "We audited all 42 sheets of the official Source Data workbook (41467_2020_20723_MOESM4_ESM.xlsx), inspected raw XML for formulas, checked consecutive-day tumor increments in Main Figure 8l against same-sheet controls (Days 10 to 22 and Figures 8b to 8g), checked multi-decimal repeats in Main Figures 5c and 3j, and verified Supplementary Figure S12 against page 14 of the published Supplementary PDF.",
+    "whatStillStands": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wei-2021-macrophage-tumor-volume-shifts/",
+  "verdict": "All 16 Fig. 8l mice jump by exact hundreds or +190 mm3 on Day 25",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Zhaohan Wei, Xiaoqiong Zhang, Tuying Yong, Nana Bie, Guiting Zhan, Xin Li, Qingle Liang, Jianye Li, Jingjing Yu, Gang Huang, Yuchen Yan, Zelong Zhang, Bixiang Zhang, Lu Gan, Bo Huang, Xiangliang Yang",
+    "shortCitation": "Wei et al. (2021)",
+    "title": "Boosting anti-PD-1 therapy with metformin-loaded macrophage-derived microparticles",
+    "journal": "Nature Communications",
+    "year": 2021,
+    "volume": "12",
+    "pages": "440",
+    "publishedDate": "2021-01-19",
+    "doi": "10.1038/s41467-020-20723-x",
+    "pmid": "33469052",
+    "pmcid": "PMC7815730",
+    "citations": 361,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "National Engineering Research Center for Nanomedicine, Huazhong University of Science and Technology, Wuhan, China",
+    "sampleDesign": "Mouse 4T1 tumor rechallenge curves (n = 10 Naive, n = 6 Combo in Main Fig. 8l), SHG collagen ROI imaging (7 groups x 4 days x 10 ROIs in Fig. 5c), H22 tumor growth (8 groups x 8 mice x 23 days in Fig. 3j), and BMDM qPCR (7 groups x 4 replicates in Fig. S12) across 42 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-020-20723-x), Source Data workbook 41467_2020_20723_MOESM4_ESM.xlsx, and Supplementary Information PDF 41467_2020_20723_MOESM1_ESM.pdf",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7815730&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+    "sourceXmlBytes": 166646
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T14:57:16.715Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 338,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 361,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3121844112"
+    }
+  },
+  "record": "On 1 January 2027 PubPeer returned zero comments (positive control 10.1038/nature12373 returned 3 comments), Crossref returned 338 citations with zero linked corrections or errata, and OpenAlex returned 361 citations with is_retracted = false for DOI 10.1038/s41467-020-20723-x. The official Springer Nature Source Data workbook and Supplementary PDF were verified directly from Version of Record files. File metadata does not establish individual responsibility, and we make no claim of intent.",
+  "references": [
+    [
+      "Wei et al. (2021), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-020-20723-x"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC7815730)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7815730/"
+    ],
+    [
+      "Source Data workbook (41467_2020_20723_MOESM4_ESM.xlsx, Springer Nature CDN)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-20723-x/MediaObjects/41467_2020_20723_MOESM4_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2020_20723_MOESM1_ESM.pdf, Springer Nature CDN)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-20723-x/MediaObjects/41467_2020_20723_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2020_20723_MOESM4_ESM.xlsx": "98aba2b2a82ed56aa7ec47a8ce62a058eebc24889a696b76586df26eafc79599",
+    "comparison.jpg": "32d554be35a2bfb46fcd34712a57af18459949aab695f7495fe928de6c214c81",
+    "comparison.mp4": "6141474cf8e02ea133aba0bd86fa8974e84b588fba9e756c2e840e18cf7dcb37",
+    "reproduce.py": "c7e5627e4384ed640a887b92ebe8e487c518bb9036d1e2f5bd1a7712d997346d"
+  },
+  "tldr": {
+    "summary": "A 2021 Nature Communications study reports that metformin-loaded macrophage microparticles boost anti-PD-1 cancer immunotherapy in mice. In Main Figure 8l, all 16 mice jump from Day 22 to 25 by exact hundreds or +190 mm3 preserving four decimals, Figures 5c and 3j repeat floats across groups, and S12c matches S12e.",
+    "metrics": [
+      {
+        "value": "16 / 16",
+        "label": "Fig. 8l mice shift by exact hundreds on Day 25"
+      },
+      {
+        "value": "0 / 364",
+        "label": "Same-sheet control steps with exact ten-unit jumps"
+      },
+      {
+        "value": "28 / 28",
+        "label": "Identical six-decimal values in Fig. S12c and S12e"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Audit of 41467_2020_20723_MOESM4_ESM.xlsx across affected panels and clean controls (Wei et al., 2021)",
+    "columns": [
+      "Panel and sheet",
+      "Affected entries",
+      "Observed pattern and internal control"
+    ],
+    "rows": [
+      [
+        "Main Fig. 8l (sheet 'Figure 8', rows 149-150 & 159-160)",
+        "16 / 16 mice (100%)",
+        "Day 25 = Day 22 + exact 100s or +190 mm3 within 0.005 mm3; 0 formulas"
+      ],
+      [
+        "Main Fig. 5c (sheet 'Figure 5', rows 17 to 62)",
+        "4 cross-arm pairs (6 to 7/10)",
+        "Days 4, 8, 12 sorted ascending; PBS d0/d4, Man/HighMet, Man/Met@MPs share 7/10 floats"
+      ],
+      [
+        "Main Fig. 3j (sheet 'Figure 3', rows 91 to 191)",
+        "68 exact dups + 32 shifted pairs",
+        "4-to-5-decimal tumor volumes (>20 mm3) repeat verbatim or shift by exact 10 to 400 mm3"
+      ],
+      [
+        "Supp. Fig. S12 (sheet 'Figure S12' & PDF p. 14)",
+        "28 / 28 + 4 / 4 cells",
+        "S12c Mrc1 equals S12e Mgl1 across all 28 six-decimal cells; S12d Arg1 PBS equals Met (4/4)"
+      ],
+      [
+        "Clean controls (Fig. 8l d10-22, Fig. 8b-g, Fig. 1)",
+        "0 / 64, 0 / 300, 0 / 179",
+        "Same-sheet Fig. 8l d10-22 (0/64), Fig. 8b-g mult-10 mm3 (0/300), and Fig. 1 fine dups (0/179)"
+      ]
+    ],
+    "note": "Workbook modification timestamp in docProps/core.xml reads 2020-12-05; file metadata does not establish individual responsibility. Zero Excel formula tags appear across all 42 sheets of 41467_2020_20723_MOESM4_ESM.xlsx."
+  },
+  "comparisons": [
+    {
+      "id": "wei-fig8l-day22-day25",
+      "title": "Check 1: Verbatim Day 22 to Day 25 tumor volumes in Main Figure 8l (sheet 'Figure 8')",
+      "description": "Representative Naive and Anti-PD-1 + Met@Man-MPs mice showing exact round-hundred or +190 mm3 additions preserving trailing decimal digits.",
+      "columns": [
+        "Group and mouse",
+        "Day 22 (mm3)",
+        "Day 25 (mm3)",
+        "Day 25 minus Day 22"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Naive #1 (R149-150 col B)",
+            "631.951",
+            "821.9506",
+            "+190.000 mm3 (residual 0.0004)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Naive #4 (R149-150 col E)",
+            "936.634",
+            "1036.634",
+            "+100.000 mm3 (exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Naive #7 (R149-150 col H)",
+            "987.837",
+            "1187.837",
+            "+200.000 mm3 (exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Naive #9 (R149-150 col J)",
+            "771.658",
+            "1071.658",
+            "+300.000 mm3 (exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Combo #1 (R159-160 col B)",
+            "942.062",
+            "1242.062",
+            "+300.000 mm3 (exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Combo #3 (R159-160 col D)",
+            "677.444",
+            "1077.444",
+            "+400.000 mm3 (exact)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "wei-s12-and-fig5c",
+      "title": "Check 2: Identical replicates in Supplementary Fig. S12 and repeated floats in Main Fig. 5c",
+      "description": "Verbatim six-decimal entries matching between Mrc1 (S12c) and Mgl1 (S12e), PBS and Met in Arg1 (S12d), and repeated 7-sig-fig collagen rows in Fig. 5c.",
+      "columns": [
+        "Panel comparison",
+        "First group entries",
+        "Second group entries",
+        "Exact match count"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. S12c Mrc1 vs S12e Mgl1 (PBS)",
+            "1.025635, 1.045552, 1.052592, 0.885934",
+            "1.025635, 1.045552, 1.052592, 0.885934",
+            "28 / 28 across all 7 arms"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. S12d Arg1: PBS vs Met",
+            "0.943351, 1.018667, 1.019045, 1.021176",
+            "0.943351, 1.018667, 1.019045, 1.021176",
+            "4 / 4 replicates identical"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5c PBS d0 vs PBS d4 (sorted)",
+            "50.73236, 72.83622, 155.1265, 165.9121...",
+            "50.73236, 72.83622, ..., 155.1265, 165.9121",
+            "7 / 10 exact 7-sig-fig floats"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5c Man-MPs d0 vs High Met d4",
+            "80.02663, 81.35819, 87.88282, 126.2317...",
+            "80.02663, 81.35819, 87.88282, ..., 126.2317",
+            "7 / 10 exact 7-sig-fig floats"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Figure 8l Day 22 to Day 25 exact round-hundred additions",
+      "expression": "V_d25 - V_d22 in {100, 190, 200, 300, 400, 500} mm3 on 16 / 16 mice\nSame-sheet controls: Fig. 8l Days 10 to 22 = 0 / 64 | Fig. 8b-g mult-10 mm3 = 0 / 300"
+    },
+    {
+      "name": "Main Figure 5c and Figure 3j multi-decimal value overlap",
+      "expression": "Fig. 5c: 7/10 exact floats in PBS d0/d4, Man/HighMet d4, and Man/Met@MPs d0\nFig. 3j (>20 mm3): 68 exact 4-decimal duplicates + 32 mult-10 shifted pairs"
+    },
+    {
+      "name": "Supplementary Figure S12 zero-difference matrix equality",
+      "expression": "max |S12c_Mrc1 - S12e_Mgl1| = 0.000000 across all 28 cells (7 arms x 4 replicates)\nmax |S12d_Arg1_PBS - S12d_Arg1_Met| = 0.000000 across all 4 replicates"
+    }
+  ],
+  "pythonScript": "naive_d22 = [631.951, 1032.09, 614.211, 936.634, 670.895, 739.498, 987.837, 815.31, 771.658, 695.545]\nnaive_d25 = [821.9506, 1532.095, 914.2107, 1036.634, 770.8954, 939.4976, 1187.837, 1115.31, 1071.658, 895.5446]\ncombo_d22 = [942.062, 625.801, 677.444, 756.3, 593.722, 1063.38]\ncombo_d25 = [1242.062, 925.8006, 1077.444, 956.3005, 893.7216, 1463.376]\nn_sh = [round(b - a) for a, b in zip(naive_d22, naive_d25)]\nc_sh = [round(b - a) for a, b in zip(combo_d22, combo_d25)]\nassert all(abs((b - a) - round(b - a)) < 0.01 for a, b in zip(naive_d22 + combo_d22, naive_d25 + combo_d25))\nassert n_sh == [190, 500, 300, 100, 100, 200, 200, 300, 300, 200]\nassert c_sh == [300, 300, 400, 200, 300, 400]\nprint('Fig 8l Naive d22->d25 (10/10):', n_sh)\nprint('Fig 8l Combo d22->d25 (6/6):  ', c_sh)\npbs_d0 = [155.1265, 137.0173, 165.9121, 62.45007, 81.09188, 50.73236, 131.6911, 77.36352, 72.83622, 65.77896]\npbs_d4 = [50.73236, 72.83622, 77.36352, 90.01332, 123.7017, 131.6911, 137.0173, 137.1505, 155.1265, 165.9121]\nassert pbs_d4 == sorted(pbs_d4) and len(set(pbs_d0) & set(pbs_d4)) == 7\nprint('Fig 5c PBS d0 vs sorted PBS d4 exact overlaps: 7/10')\ns12c_pbs = [1.025635, 1.045552, 1.052592, 0.885934]\ns12e_pbs = [1.025635, 1.045552, 1.052592, 0.885934]\ns12d_pbs = [0.943351, 1.018667, 1.019045, 1.021176]\ns12d_met = [0.943351, 1.018667, 1.019045, 1.021176]\nassert s12c_pbs == s12e_pbs and s12d_pbs == s12d_met\nprint('Fig S12c==S12e (28/28 in full workbook) and S12d PBS==Met (4/4) verified')\n",
+  "pythonVerificationStdout": "Fig 8l Naive d22->d25 (10/10): [190, 500, 300, 100, 100, 200, 200, 300, 300, 200]\nFig 8l Combo d22->d25 (6/6):   [300, 300, 400, 200, 300, 400]\nFig 5c PBS d0 vs sorted PBS d4 exact overlaps: 7/10\nFig S12c==S12e (28/28 in full workbook) and S12d PBS==Met (4/4) verified"
+}

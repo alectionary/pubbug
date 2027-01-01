@@ -1,0 +1,283 @@
+{
+  "caseId": "BSN-P-5F51046E",
+  "type": "paper",
+  "slug": "akther-2022-covid-vaccine-pls-raw-data-mismatch",
+  "publicSlug": "akther-2022-covid-vaccine-pls-raw-data-mismatch",
+  "canonicalUrl": "https://bunsen.science/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/",
+  "aliases": [
+    "/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/"
+  ],
+  "doi": "10.1371/journal.pone.0261869",
+  "pmcid": "PMC8754289",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1371/journal.pone.0261869",
+      "pmcid": "PMC8754289",
+      "pmid": "35020764",
+      "shortCitation": "Akther & Nur (2022)",
+      "title": "A model of factors influencing COVID-19 vaccine acceptance: A synthesis of the theory of reasoned action, conspiracy theory belief, awareness, perceived usefulness, and perceived ease of use",
+      "journal": "PLOS ONE",
+      "year": 2022,
+      "citations": 159,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8754289/",
+        "https://pubmed.ncbi.nlm.nih.gov/35020764/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+  "summary": "Akther and Nur (2022) report that conspiracy beliefs and public awareness strongly shape COVID-19 vaccine acceptance among 351 university students in Bangladesh. Re-running SmartPLS on the published CSV reproduces seven standard control paths to three decimals, yet turns all five conspiracy and awareness paths null and cuts subjective-norm variance explained nearly eightfold.",
+  "claimRevisionHash": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "S1_Data.csv (N = 351) vs Table 4 (p. 12)",
+        "Table 4, p. 12 (internal PDF arithmetic)",
+        "Table 3, p. 12 vs S1_Data.csv",
+        "Table 5, p. 13 vs S1_Data.csv"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "PLS-SEM bootstrap T statistic identity",
+        "Composite Reliability (CR) and Average Variance Extracted (AVE)",
+        "Two-tailed normal p-value for Table 4 H2 and H3"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 159,
+      "citationsPerYear": 31.8
+    },
+    "priorityTier": "P0",
+    "impactTier": "bounded",
+    "impactRank": 1.291,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (159 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/akther-2022-covid-vaccine-pls-raw-data-mismatch/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+          "artifactType": "jats-xml",
+          "location": "S1_Data.csv (N = 351) vs Table 4 (p. 12)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 4",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+          "artifactType": "jats-xml",
+          "location": "Table 4, p. 12 (internal PDF arithmetic)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 4",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+          "artifactType": "jats-xml",
+          "location": "Table 3, p. 12 vs S1_Data.csv",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e",
+          "artifactType": "jats-xml",
+          "location": "Table 5, p. 13 vs S1_Data.csv",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 5",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data.",
+      "whatStillStands": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+    "location": "S1_Data.csv (N = 351) vs Table 4 (p. 12); Table 4, p. 12 (internal PDF arithmetic); Table 3, p. 12 vs S1_Data.csv; Table 5, p. 13 vs S1_Data.csv",
+    "whatStillStands": "All seven standard technology-acceptance and reasoned-action control paths (H5 and H7 through H12) reproduce to three decimal places in S1_Data.csv, as do the explained variances for Attitude (0.412) and Vaccine Acceptance (0.709) and the exact item loadings for Attitude and Acceptance. Only the five novel conspiracy-belief and direct awareness paths fail to hold in the published raw data.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8754289/fullTextXML",
+        "sha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e"
+      },
+      {
+        "name": "10.1371_journal.pone.0261869.pdf",
+        "url": null,
+        "sha256": "1b3f8e4e8e655e59c96cd7a4e7397a9759305734829e6f70209cee8d4c61f0d4"
+      },
+      {
+        "name": "PMC8754289.xml",
+        "url": null,
+        "sha256": "be76f000da11fb5f1c3692057722d45fcde1c194f6ab4892038963001632164e"
+      },
+      {
+        "name": "S1_Data.csv",
+        "url": null,
+        "sha256": "99856409c0099129b98dacd7f7a2e81d19802a979682776dedf4130193351b1a"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "56c529726d7f09ec6c92f8926919c42924ce21aaa80ce2d74d43ba02bf090ff1"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "8bd4087f9ffb5672bb833ec04d74b3a525304f60ea7e439218bb3291d766c998"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "682eb0c31f2660a2be556f7f3aa99a5b3781e7f52c79e5b2b6f2cfe6b296e301"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-5F51046E/a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-5F51046E/a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "c1a7b88fa36141022c2289eaa29d5d3d98edd1c358c874f5c34f367edaa1a7e2",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-5F51046E/a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7/proof.zip",
+    "sha256": "c1f100593d6b1bbe484b1c5ad74b57512b3addd9be35e2b259bfa10f33eee3b2"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Five core COVID-19 vaccine paths turn null in S1_Data.csv",
+      "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+      "date": "2027-01-01T14:03:32.860615+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+      "date": "2027-01-01T14:03:32.860615+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
+      "date": "2027-01-01T14:03:32.860615+00:00"
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "caseId": "BSN-P-2A95CCD6",
+  "type": "paper",
+  "slug": "sarker-2019-amaranth-impossible-correlation-matrix",
+  "publicSlug": "sarker-2019-amaranth-impossible-correlation-matrix",
+  "canonicalUrl": "https://bunsen.science/audits/sarker-2019-amaranth-impossible-correlation-matrix/",
+  "aliases": [
+    "/audits/sarker-2019-amaranth-impossible-correlation-matrix/"
+  ],
+  "doi": "10.1038/s41598-019-50977-5",
+  "pmcid": "PMC6938518",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41598-019-50977-5",
+      "pmcid": "PMC6938518",
+      "pmid": "31892700",
+      "shortCitation": "Sarker & Oba (2019)",
+      "title": "Nutraceuticals, antioxidant pigments, and phytochemicals in the leaves of Amaranthus spinosus and Amaranthus viridis weedy species",
+      "journal": "Scientific Reports",
+      "year": 2019,
+      "citations": 207,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6938518/",
+        "https://pubmed.ncbi.nlm.nih.gov/31892700/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "Amaranth antioxidant correlation matrix breaks Euclidean math and flips 31 strong claims",
+  "summary": "Sarker and Oba (2019) claim leaf pigments and vitamin C drive antioxidant activity in weedy amaranth. Table 6's 13x13 correlation matrix has minimum eigenvalue -2.9952 (3x3 determinant -3.4223), which violates Euclidean geometry. Recomputing correlations from Tables 4 and 5 reverses 31 of 71 strong claims.",
+  "claimRevisionHash": "b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Positive-semidefinite Gram matrix condition",
+        "3x3 principal minor and Cauchy-Schwarz triangle bound",
+        "Sign-flip invariance of eigenvalues (IC50 vs TEAC test)",
+        "Pearson correlation from Tables 4 and 5 (n = 6 genotypes)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 207,
+      "citationsPerYear": 25.9
+    },
+    "priorityTier": "P0",
+    "impactTier": "bounded",
+    "impactRank": 1.316,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Amaranth antioxidant correlation matrix breaks Euclidean math and flips 31 strong claims",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (207 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/sarker-2019-amaranth-impossible-correlation-matrix/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7f4aa5043d2fbd4db1a153c4d3d7fcf3cbdd40f7f331e083b6984298fd770718",
+          "artifactType": "jats-xml",
+          "location": "Table 6, p. 7",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 6",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7f4aa5043d2fbd4db1a153c4d3d7fcf3cbdd40f7f331e083b6984298fd770718",
+          "artifactType": "jats-xml",
+          "location": "Tables 4 and 5 (p. 3) vs Table 6 (p. 7)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 6",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7f4aa5043d2fbd4db1a153c4d3d7fcf3cbdd40f7f331e083b6984298fd770718",
+          "artifactType": "jats-xml",
+          "location": "Table 4 (p. 3) internal sum controls",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 4",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7f4aa5043d2fbd4db1a153c4d3d7fcf3cbdd40f7f331e083b6984298fd770718",
+          "artifactType": "jats-xml",
+          "location": "Five sister papers by Sarker & Oba (2019 to 2020)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "In Table 4, Chlorophyll a plus Chlorophyll b equals Chlorophyll ab to 0.00 across all 6 genotypes, and beta-cyanins plus beta-xanthins equals Betalains to 0.00 on 5 of 6 genotypes (0.04 on WAV7). Those internal sums indicate Tables 4 and 5 reflect tabulated genotype means. Releasing the replicate-level Statistix 8 dataset (n = 18) would settle how the Table 6 correlations were generated across this paper and its five sister studies.",
+      "whatStillStands": "In Table 4, Chlorophyll a plus Chlorophyll b equals Chlorophyll ab to 0.00 across all 6 genotypes, and beta-cyanins plus beta-xanthins equals Betalains to 0.00 on 5 of 6 genotypes (0.04 on WAV7). Those internal sums indicate Tables 4 and 5 reflect tabulated genotype means. Releasing the replicate-level Statistix 8 dataset (n = 18) would settle how the Table 6 correlations were generated across this paper and its five sister studies.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Amaranth antioxidant correlation matrix breaks Euclidean math and flips 31 strong claims",
+    "location": "Table 6, p. 7; Tables 4 and 5 (p. 3) vs Table 6 (p. 7); Table 4 (p. 3) internal sum controls; Five sister papers by Sarker & Oba (2019 to 2020)",
+    "whatStillStands": "In Table 4, Chlorophyll a plus Chlorophyll b equals Chlorophyll ab to 0.00 across all 6 genotypes, and beta-cyanins plus beta-xanthins equals Betalains to 0.00 on 5 of 6 genotypes (0.04 on WAV7). Those internal sums indicate Tables 4 and 5 reflect tabulated genotype means. Releasing the replicate-level Statistix 8 dataset (n = 18) would settle how the Table 6 correlations were generated across this paper and its five sister studies.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6938518&retmode=xml",
+        "sha256": "7f4aa5043d2fbd4db1a153c4d3d7fcf3cbdd40f7f331e083b6984298fd770718"
+      },
+      {
+        "name": "PMC6938518.xml",
+        "url": null,
+        "sha256": "ef56c4493af79a68e542eaed94203a53443c2310f3def59fc219e5bbee163d5a"
+      },
+      {
+        "name": "s41598-019-50977-5.pdf",
+        "url": null,
+        "sha256": "756c58f7fc7a9ff48ff5156be407a64a8cbb76eeab08d6f15a6d53b5aa30950a"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "d25ef978e9d39b939b3ddc11f249bdf7b42f33d4e8584d59cc5d9ae57ef9e627"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "4b5b3a223aac52537784bcb8a8d0a95b7045ddbf1acb623869762216defffb0d"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "8aa244987f130fe52a6a9b73805b921861733539fec2b7f24d0c9d8d264540ad"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-2A95CCD6/b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-2A95CCD6/b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "fe939f915f7fa002a4043d899118915e5265a31ed6021da3aa8f1fc2825e194a",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-2A95CCD6/b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b/proof.zip",
+    "sha256": "8a4aba0874301c021e5c47f578eed594cbeb155727a4a5171df76a6fa875c0bb"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Amaranth antioxidant correlation matrix breaks Euclidean math and flips 31 strong claims",
+      "revision": "b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b",
+      "date": "2027-01-01T12:55:40.147618+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b",
+      "date": "2027-01-01T12:55:40.147618+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b",
+      "date": "2027-01-01T12:55:40.147618+00:00"
+    }
+  ]
+}

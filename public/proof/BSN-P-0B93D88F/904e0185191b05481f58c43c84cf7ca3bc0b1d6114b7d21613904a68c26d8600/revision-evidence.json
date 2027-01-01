@@ -1,0 +1,315 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis",
+  "caseId": "BSN-P-0B93D88F",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "44e5c36bda0bceebf6457c844201db11cd9e03d831396256d85f804f9930ccf1",
+  "claimRevisionHash": "904e0185191b05481f58c43c84cf7ca3bc0b1d6114b7d21613904a68c26d8600",
+  "recordedAtUtc": "2027-01-01T16:42:17.872Z",
+  "canonicalUrl": "https://bunsen.science/audits/nasimi-2023-whey-vitamin-d-sarcopenia-meta-analysis/",
+  "verdict": "8x standard-error mixup and mislabeled patients overturn three whey and vitamin D pools",
+  "revision": "Reordered headline pools to lead with the three primary-verified Rondanelli 2020-only flips (Lean Mass 0.682, Healthy Strength 0.166, Healthy Function 0.130), explicitly labeled paywalled Rondanelli 2016 1/sqrt(65) scaling as a sensitivity estimate, corrected the Paule-Mandel Lean Mass p-value to 0.270, and stripped local paths from reproduce.py.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1016/j.advnut.2023.05.011",
+    "pmcid": "PMC10334153",
+    "pmid": "37196876",
+    "shortCitation": "Nasimi et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Nasimi et al. (2023) pooled 30 clinical trials and reported that whey protein plus vitamin D builds muscle mass, strength, and function in older adults. Entering standard errors as standard deviations inflated one primary-verified 127-patient trial (Rondanelli 2020) eightfold and labeled hospitalized sarcopenia patients healthy. Fixing Rondanelli 2020 alone flips three pools to null across four estimators: Lean Mass (0.682, p = 0.056), Healthy Strength (0.166, p = 0.219), and Healthy Physical Function (0.130, p = 0.159); scaling paywalled Rondanelli 2016 as a sensitivity estimate further drops Lean Mass to 0.174 and overall Strength to 0.368.",
+    "metrics": [
+      {
+        "value": "8.0x to 8.2x",
+        "label": "Inflation across all five primary-verified Rondanelli 2020 endpoints"
+      },
+      {
+        "value": "3 R2020 flips",
+        "label": "Lean Mass, Healthy Strength, and Healthy Function turn null"
+      },
+      {
+        "value": "127 patients",
+        "label": "Hospitalized 81-year-olds labeled healthy older adults"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Figures S21, S23, S25 (pp. 42, 44, 46) vs PMC7749532 Table 3",
+      "title": "Entering standard errors as standard deviations inflates Rondanelli 2020 eightfold",
+      "printLabel": "Published claim",
+      "published": "Rondanelli 2020 SMDs: 3.611 (ALM), 16.128 (HGS), 15.963 to 19.251 (function)",
+      "checkLabel": "Source trial requires",
+      "required": "True Hedges' g: 0.448 (ALM), 1.983 (HGS), 1.957 to 2.406 (8.0x to 8.2x lower)",
+      "delta": "8.0x to 8.2x inflation across 5 endpoints",
+      "explanation": "Older rehabilitation patients in Rondanelli et al. (2020) took whey protein plus vitamin D or a placebo for eight weeks. Table 3 of that primary trial reports monthly within-group changes as means with 95% confidence intervals across 64 treated and 63 control patients. Converting a confidence interval to a standard error and dividing the mean difference by that standard error instead of the standard deviation shrinks the denominator by the square root of the group size, roughly eight.\n\nRecomputing Rondanelli 2020 with standard errors in place of standard deviations reproduces all five printed effect sizes closely: 15.83 (z-based) to 16.14 (t-based) versus printed 16.128 for handgrip strength, and 19.16 versus 19.251 for chair stand. Using actual standard deviations cuts those five standardized mean differences to 0.448 for muscle mass, 1.983 for handgrip strength, and 1.957 to 2.406 for physical function.",
+      "steps": [
+        "Open PMC7749532 Table 3 (n = 64 experimental, n = 63 control): footnote states 'Data are provided as mean and 95%CI.'",
+        "Take Handgrip strength: experimental change 3.98 kg (95% CI 3.20 to 4.75) vs control -1.47 kg (-2.01 to -0.92). Dividing CI width by 2 * 1.96 gives SE = 0.395 and 0.278.",
+        "Using SE as SD yields Hedges' g = 15.83 (16.14 with t-critical), matching Nasimi's printed 16.128. Multiplying SE by sqrt(n) gives true SDs of 3.16 and 2.21 and true Hedges' g = 1.983 (8.13x lower)."
+      ],
+      "takeaway": "Because standardized mean differences scale inversely with within-group spread, mistaking a standard error for a standard deviation multiplies every effect size in a 64-per-arm trial by eight."
+    },
+    {
+      "location": "Table S1 (p. 5) and Figures S22, S24, S26 (pp. 43, 45, 47)",
+      "title": "Hospitalized 81-year-old sarcopenia patients are classified as healthy older adults",
+      "printLabel": "Published claim",
+      "published": "Table S1: 'T = 127 healthy old adults'; Healthy Function SMD = 4.290",
+      "checkLabel": "Primary trial shows",
+      "required": "100% hospitalized EWGSOP sarcopenia (age 81); Healthy Function = 0.130 (p = 0.159)",
+      "delta": "Hospitalized patients placed in healthy subgroup",
+      "explanation": "Clinical guidelines treat frail hospital inpatients differently from healthy older adults living in the community. Yet Supplemental Table S1 labels Rondanelli 2020 as 127 healthy old adults and places all five of its outcomes inside the healthy older adults subgroup across Figures S22, S24, and S26. That single assignment makes healthy older adults appear to gain more from supplementation than sarcopenic patients.\n\nTable 1 of Rondanelli 2020 records a completely different cohort. Every participant was hospitalized for physical rehabilitation with diagnosed sarcopenia, a mean age of 81 years, a median of six chronic illnesses, and seven daily medications. The cohort also included patients with COPD and Parkinson's syndrome, two conditions listed under Nasimi's own Table 1 exclusion criteria.",
+      "steps": [
+        "Verify els_mmc1.pdf Table S1 (p. 5): Rondanelli et al. (2020) is listed verbatim as 'T= 127 healthy old adults'.",
+        "Verify PMC7749532 Table 1: all 127 mITT patients had EWGSOP sarcopenia during hospital rehabilitation (mean age 81 to 82, 17% COPD, 6% Parkinsonian syndrome).",
+        "Removing misclassified Rondanelli 2020 from the healthy subgroups drops Healthy Strength (Fig S24) from 2.387 to 0.166 (p = 0.219) and Healthy Physical Function (Fig S26) from 4.290 to 0.130 (p = 0.159)."
+      ],
+      "takeaway": "No benefit of whey plus vitamin D remains for healthy older adults in muscle strength or physical function once the hospitalized sarcopenia trial is removed from the healthy subgroup."
+    },
+    {
+      "location": "Figures S21, S23, S24, S25, S26 and Tables S12 to S14 (pp. 18, 19, 42 to 47)",
+      "title": "Primary-verified Rondanelli 2020 fixes flip three pools alone; paywalled Rondanelli 2016 sensitivity drops strength too",
+      "printLabel": "Published claim",
+      "published": "Lean Mass 0.993; Healthy Strength 2.387; Healthy Function 4.290 (All Strength 2.005)",
+      "checkLabel": "Corrected pool requires",
+      "required": "R2020 only: Lean Mass 0.682 (p = 0.056), Healthy Strength 0.166, Healthy Function 0.130; +R2016 sensitivity: Lean Mass 0.174, Strength 0.368",
+      "delta": "3 primary-verified R2020 flips; R2016 sensitivity drops Strength",
+      "explanation": "Reproducing the published forest plots confirms that the paper ran standard DerSimonian-Laird pooling, matching Figure 3 to five decimals (0.56056 versus 0.56057) and Figures S21, S23, S25, and S26 within 0.001. That exact internal match pins down the statistical engine before changing a single trial input.\n\nFixing primary-verified Rondanelli 2020 alone already overturns three headline pools across DerSimonian-Laird, Hedges, REML, and Paule-Mandel estimators: replacing its inflated 3.611 lean-mass entry with the exact 0.448 from PMC7749532 flips Whey plus Vitamin D Lean Mass across zero to 0.682 (p = 0.056; HE 0.276, REML 0.264, PM 0.270), while removing its misclassified hospitalized cohort from the healthy subgroups flips Healthy Strength to 0.166 (p = 0.219) and Healthy Physical Function to 0.130 (p = 0.159). In a separate sensitivity estimate (not directly verified from full text because Rondanelli 2016 is paywalled), scaling Rondanelli 2016's printed effects above 7 by 1/sqrt(65) for its 69 versus 61 patients drops Lean Mass further to 0.174 (p = 0.366) and drops overall Muscle Strength from 2.005 to 0.368 (p = 0.085 across all four estimators).",
+      "steps": [
+        "Verify exact DerSimonian-Laird match on unmodified Fig S21: recomputed 0.992 [0.111, 1.873] vs published 0.993 [0.112, 1.874]; Fig S23: 2.004 vs 2.005.",
+        "Apply primary-verified Rondanelli 2020 fixes only (PMC7749532): Lean Mass flips immediately to null 0.682 [-0.017, 1.380] (DL p = 0.056, HE p = 0.276, REML p = 0.264, PM p = 0.270), Healthy Strength flips to 0.166 [-0.098, 0.430] (p = 0.219), and Healthy Physical Function flips to 0.130 [-0.051, 0.311] (p = 0.159).",
+        "Run a separate sensitivity estimate scaling paywalled Rondanelli 2016 (N = 69/61, not directly verified from full text) by 1/sqrt(65) alongside exact Rondanelli 2020: Lean Mass drops to 0.174 [-0.203, 0.551] (p = 0.366) and overall Strength drops to 0.368 [-0.051, 0.788] (DL p = 0.085; HE p = 0.070, REML p = 0.078, PM p = 0.074)."
+      ],
+      "takeaway": "Primary-verified Rondanelli 2020 fixes alone turn Lean Mass, Healthy Strength, and Healthy Physical Function non-significant across four estimators, and a paywalled Rondanelli 2016 sensitivity check shows overall Strength loses significance too."
+    },
+    {
+      "location": "Table 3 (main text) and Figures S19, S20, S26 (pp. 40, 41, 47)",
+      "title": "Printed heterogeneity tests and supplemental forest plots contradict their own numbers",
+      "printLabel": "Published claim",
+      "published": "Table 3: I2 = 83.81% with P = 0.214; Fig S26 prints Q = 3.038 (p < 0.0001)",
+      "checkLabel": "Math and plots require",
+      "required": "Table 3 Q = 191.5 (p < 0.0001); Fig S26 Q = 3.038 gives p = 0.9999; Fig S20 is Fat Mass",
+      "delta": "Impossible Q/I2 pairs and swapped Fig S20",
+      "explanation": "Cochran's Q statistic and the I2 percentage are locked together by the identity I2 = 100 * (Q - df) / Q. In main Table 3 for all 32 muscle-strength outcomes, an I2 of 83.81% with 31 degrees of freedom requires Q = 191.48 and an infinitesimal p-value, yet the table prints a non-significant heterogeneity p-value of 0.214.\n\nThree supplemental forest plots show similar assembly errors. Figure S19 plots nine gait-speed studies but prints df = 5 and I2 = 0.00% against Table S9's 90.56%. Figure S20 is captioned as general other physical tests across 17 outcomes but displays the 12-study Fat Mass plot (-0.033 kg). Figure S26 prints the pooled effect size (3.038) inside the Q field.",
+      "steps": [
+        "Table 3 (All RCTs, k = 32, df = 31): I2 = 83.81% implies Q = 31 / (1 - 0.8381) = 191.48, whose chi-square p-value is 4.93e-25, not the printed 0.214.",
+        "Figure S26 footer (p. 47): prints Q = 3.038 with df = 17, p < 0.0001, I2 = 98.44%. At df = 17, Q = 3.038 yields p = 0.9999 and I2 = 0%; 3.038 is the pooled SMD from Fig S25 (where Q = 1091).",
+        "Figure S20 (p. 41): captioned 'general other physical tests' (k = 17 in Table S10), yet plots 12 trials pooling to MD = -0.033 [-0.465, 0.398], matching Supplemental Table S11 (Fat Mass)."
+      ],
+      "takeaway": "Independent math and figure checks reveal multiple copy and labeling errors across the main tables and supplemental plots beyond the Rondanelli extraction errors."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "dl-internal-controls",
+      "title": "Check 1: Exact DerSimonian-Laird internal control reproduction",
+      "description": "Before altering any input, standard DerSimonian-Laird pooling reproduces Nasimi's printed pools to 0.000 to 0.001 across main and supplemental figures.",
+      "columns": [
+        "Figure & Outcome",
+        "Published Pool [95% CI]",
+        "Recomputed DL [95% CI]",
+        "Published vs Calc Q"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig 3: Whey alone Function (k=33)",
+            "0.56057 [0.25597, 0.86518]",
+            "0.56056 [0.25596, 0.86516]",
+            "343.83 vs 343.83"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig S21: Whey+VitD Lean Mass (k=11)",
+            "0.993 [0.112, 1.874]",
+            "0.992 [0.111, 1.873]",
+            "430.19 vs 430.06"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig S23: Whey+VitD Strength (k=11)",
+            "2.005 [0.975, 3.035]",
+            "2.004 [0.975, 3.034]",
+            "484.18 vs 484.28"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig S25: Whey+VitD Function (k=18)",
+            "3.038 [2.196, 3.879]",
+            "3.037 [2.196, 3.879]",
+            "1091 vs 1090.90"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig S26: Healthy Function (k=11)",
+            "4.290 [2.714, 5.867]",
+            "4.291 [2.714, 5.867]",
+            "722.32 vs 722.35"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "estimator-collapse",
+      "title": "Check 2: Whey plus vitamin D outcomes after fixing SE-as-SD and misclassification",
+      "description": "Primary-verified Rondanelli 2020 fixes (exact from PMC7749532) flip Lean Mass, Healthy Strength, and Healthy Function to null across DL, HE, REML, and Paule-Mandel estimators. Rows marked sensitivity estimate additionally scale paywalled Rondanelli 2016 by 1/sqrt(65) (not directly verified from full text).",
+      "columns": [
+        "Outcome Pool",
+        "Published (DL)",
+        "Corrected (DL)",
+        "p (DL / HE / REML / PM)",
+        "Outcome"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig S21: Lean Mass (R2020 primary-verified only)",
+            "0.993 [0.112, 1.874]",
+            "0.682 [-0.017, 1.380]",
+            "0.056 / 0.276 / 0.264 / 0.270",
+            "Null on R2020 alone"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S24: Healthy Strength (excl R2020, verified)",
+            "2.387 [0.741, 4.032]",
+            "0.166 [-0.098, 0.430]",
+            "0.219 / 0.222 / 0.217 / 0.219",
+            "Null on R2020 alone"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S26: Healthy Function (excl R2020, verified)",
+            "4.290 [2.714, 5.867]",
+            "0.130 [-0.051, 0.311]",
+            "0.159 / 0.163 / 0.159 / 0.159",
+            "Null on R2020 alone"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S21: Lean Mass (+ paywalled R2016 sensitivity)",
+            "0.993 [0.112, 1.874]",
+            "0.174 [-0.203, 0.551]",
+            "0.366 / 0.358 / 0.372 / 0.366",
+            "Sensitivity estimate: null"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S23: Strength (+ paywalled R2016 sensitivity)",
+            "2.005 [0.975, 3.035]",
+            "0.368 [-0.051, 0.788]",
+            "0.085 / 0.070 / 0.078 / 0.074",
+            "Sensitivity estimate: null"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S25: All Physical Function (+ R2016 sensitivity)",
+            "3.038 [2.196, 3.879]",
+            "0.590 [0.165, 1.015]",
+            "0.0065 / 0.008 / 0.007 / 0.007",
+            "Drops 5x; still significant"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "heterogeneity-and-figures",
+      "title": "Check 3: Indisputable heterogeneity math and figure-assembly errors",
+      "description": "Four separate reporting errors verified directly in main Table 3 and supplemental PDF Figures S19, S20, and S26.",
+      "columns": [
+        "Location",
+        "Published Print",
+        "Exact Verification",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 3 (All RCTs Strength)",
+            "k = 32, I2 = 83.81%, P-het = 0.214",
+            "Q = 31 / (1 - 0.8381) = 191.48, p = 4.93e-25",
+            "Heterogeneity p-value impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S19 (Gait speed MD)",
+            "9 studies plotted; Q = 4.12, df = 5, I2 = 0.00%",
+            "9 studies require df = 8; Table S9 prints I2 = 90.56%, P < 0.001",
+            "Wrong df and heterogeneity line"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S20 (Other physical tests)",
+            "Captioned k = 17 physical tests",
+            "Plots 12 studies, MD = -0.033 [-0.465, 0.398] (Table S11 Fat Mass)",
+            "Fat Mass plot placed in Fig S20"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig S26 (Healthy vs Sarcopenic)",
+            "Q = 3.038, df = 17, p < 0.0001, I2 = 98.44%",
+            "Q = 3.038 at df = 17 gives p = 0.9999, I2 = 0%; Fig S25 Q = 1091",
+            "Pooled SMD 3.038 printed as Q"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Standard error to standard deviation conversion",
+      "expression": "SE = (CI_upper - CI_lower) / (2 * 1.96)\nSD = SE * sqrt(n)\nInflation when SE is entered as SD: sqrt(n) = sqrt(64) = 8.0"
+    },
+    {
+      "name": "Hedges' g and variance",
+      "expression": "sp = sqrt(((n1 - 1)*s1^2 + (n2 - 1)*s2^2) / (n1 + n2 - 2))\ng = (1 - 3 / (4*(n1 + n2 - 2) - 1)) * (m1 - m2) / sp\nVar(g) = (n1 + n2)/(n1*n2) + g^2 / (2*(n1 + n2))"
+    },
+    {
+      "name": "DerSimonian-Laird random-effects pool",
+      "expression": "Q = sum(w_i * (y_i - mu_FE)^2),  w_i = 1 / Var(y_i)\ntau^2 = max(0, (Q - (k - 1)) / (sum(w_i) - sum(w_i^2)/sum(w_i)))\nmu_DL = sum(y_i / (v_i + tau^2)) / sum(1 / (v_i + tau^2))"
+    },
+    {
+      "name": "Cochran Q and I2 identity",
+      "expression": "I2 = 100 * (Q - df) / Q  =>  Q = df / (1 - I2/100)\nTable 3: df = 31, I2 = 83.81% => Q = 191.48, p = 4.93e-25 (vs 0.214)"
+    }
+  ],
+  "sourceHashes": {
+    "PMC10334153.xml": "046e1ed0dfb2ab33b0615f5df7ac8d9c726f5be022973733e6b5b9876b115f88",
+    "els_mmc1.pdf": "7aa322345cbf52a493f44106ed8a37f413a8e624dbf025a1684e1e4481c7b73e",
+    "PMC7749532.xml": "d3cfb805fc9b85869a546bfac67a29c3f201e69fea46b532ff8205dd8f7376f6",
+    "gr2.jpg": "8c78f49af9e8df314c1db180982a1974a59c97304c38fd53549b9f61b539eb4e",
+    "gr3.jpg": "11b15177520ccf4a4c172947802a5c1e23e8b49b0918f942301e85e922ef580d",
+    "comparison.jpg": "9c38a34c969b28c1e08c3ce77fcb29f6afc03225b5f3313ee8f5105043f1487f",
+    "comparison.mp4": "5bd778b0601590820e431077893729d36855d9b63aab87263a21c661ab280378",
+    "reproduce.py": "0a1ae7ce1c4556f9967f77eb1e2fa21d45d60f00b1cbf0a12fed8358810de732"
+  },
+  "pythonScript": "import math\nZ = 1.959963984540054\ndef hg(m1, s1, n1, m2, s2, n2):\n    df = n1 + n2 - 2\n    sp = math.sqrt(((n1 - 1)*s1*s1 + (n2 - 1)*s2*s2) / df)\n    g = (1.0 - 3.0/(4.0*df - 1.0)) * (m1 - m2) / sp\n    return g, math.sqrt((n1 + n2)/(n1*n2) + g*g/(2.0*(n1 + n2)))\ndef se_ci(lo, hi):\n    return (hi - lo) / (2.0 * Z)\ndef pool(yi, sei, m='DL'):\n    v = [s*s for s in sei]\n    k, df = len(yi), len(yi) - 1\n    wf = [1.0/x for x in v]\n    sw = sum(wf)\n    mf = sum(w*y for w, y in zip(wf, yi)) / sw\n    q = sum(w*(y - mf)**2 for w, y in zip(wf, yi))\n    c = sw - sum(w*w for w in wf) / sw\n    if m == 'DL':\n        t2 = max(0.0, (q - df)/c)\n    elif m == 'HE':\n        yb = sum(yi)/k\n        t2 = max(0.0, sum((y - yb)**2 for y in yi)/df - sum(v)/k)\n    elif m == 'REML':\n        t2 = max(0.0, (q - df)/c)\n        for _ in range(200):\n            w = [1.0/(x + t2) for x in v]\n            s1 = sum(w)\n            mu = sum(wi*y for wi, y in zip(w, yi)) / s1\n            sc = -0.5*sum(wi - wi*wi/s1 for wi in w) + 0.5*sum(wi*wi*(y - mu)**2 for wi, y in zip(w, yi))\n            s2, s3 = sum(wi*wi for wi in w), sum(wi**3 for wi in w)\n            t2n = max(0.0, t2 + sc / (0.5*(s2 - 2.0*s3/s1 + (s2/s1)**2)))\n            if abs(t2n - t2) < 1e-12: t2 = t2n; break\n            t2 = t2n\n    else:\n        def qg(x):\n            w = [1.0/(vi + x) for vi in v]\n            mu = sum(wi*y for wi, y in zip(w, yi)) / sum(w)\n            return sum(wi*(y - mu)**2 for wi, y in zip(w, yi))\n        lo, hi = 0.0, 500.0\n        if qg(0.0) <= df: t2 = 0.0\n        else:\n            for _ in range(100):\n                mid = 0.5*(lo + hi)\n                if qg(mid) > df: lo = mid\n                else: hi = mid\n            t2 = 0.5*(lo + hi)\n    w = [1.0/(x + t2) for x in v]\n    mu = sum(wi*y for wi, y in zip(w, yi)) / sum(w)\n    se = math.sqrt(1.0 / sum(w))\n    p = math.erfc(abs(mu/se) / math.sqrt(2.0))\n    return mu, mu - Z*se, mu + Z*se, p, q\nr20 = [\n    ('ALM', 949.8, 783.7, 1115.8, -69.4, -843.7, 704.9, 3.611),\n    ('HGS', 3.98, 3.20, 4.75, -1.47, -2.01, -0.92, 16.128),\n    ('SPPB', 2.60, 2.23, 2.98, 0.33, 0.19, 0.46, 15.963),\n    ('Chair', 8.20, 7.05, 9.35, -4.44, -5.85, -3.03, 19.251),\n    ('TUG', 2.95, 2.41, 3.49, -0.76, -1.07, -0.44, 16.585),\n]\ntrue20 = {}\nfor nm, me, le, ue, mc, lc, uc, pub in r20:\n    see, sec = (ue - le)/(2*1.96), (uc - lc)/(2*1.96)\n    gw, _ = hg(me, see, 64, mc, sec, 63)\n    gt, st = hg(me, see*8.0, 64, mc, sec*math.sqrt(63), 63)\n    true20[nm] = (gt, st)\n    print(f'R2020 {nm:5s}: pub={pub:6.3f} wrong_SE={gw:6.3f} true_g={gt:.3f} ratio={pub/gt:.2f}x')\ns21 = [(0.098,-0.418,0.615),(0.141,-0.376,0.658),(3.611,3.048,4.174),(0.481,-0.043,1.005),(-0.057,-0.574,0.459),(0.632,0.263,1.001),(-1.514,-1.923,-1.105),(0.263,-0.396,0.922),(7.210,6.269,8.151),(0.018,-0.183,0.219),(0.519,0.011,1.027)]\ny21, e21 = [r[0] for r in s21], [se_ci(r[1], r[2]) for r in s21]\nprint('S21 raw DL:', tuple(round(x, 3) for x in pool(y21, e21, 'DL')[:4]))\ny21[2], e21[2] = true20['ALM']\nprint('S21 fix R20 only DL:', tuple(round(x, 3) for x in pool(y21, e21, 'DL')[:4]))\ng16l = 7.210 / math.sqrt(65.0)\ny21[8], e21[8] = g16l, math.sqrt((69+61)/(69*61) + g16l*g16l/260.0)\nfor m in ('DL','HE','REML','PM'):\n    print(f'S21 fix both {m}:', tuple(round(x, 3) for x in pool(y21, e21, m)[:4]))\ns23 = [(-0.061,-0.577,0.456),(16.128,14.115,18.142),(0.558,0.031,1.085),(-0.177,-0.695,0.340),(0.131,-0.386,0.648),(0.395,-0.127,0.916),(-0.342,-0.705,0.020),(0.349,-0.312,1.011),(9.280,8.102,10.459),(0.073,-0.155,0.302),(-0.045,-0.533,0.443)]\ny23, e23 = [r[0] for r in s23], [se_ci(r[1], r[2]) for r in s23]\nprint('S23 raw DL:', tuple(round(x, 3) for x in pool(y23, e23, 'DL')[:4]))\ny23[1], e23[1] = true20['HGS']\ng16s = 9.280 / math.sqrt(65.0)\ny23[8], e23[8] = g16s, math.sqrt((69+61)/(69*61) + g16s*g16s/260.0)\nfor m in ('DL','HE','REML','PM'):\n    print(f'S23 fix both {m}:', tuple(round(x, 3) for x in pool(y23, e23, m)[:4]))\ns26_h = [(-0.352,-0.873,0.168),(0.104,-0.413,0.621),(0.379,-0.142,0.900),(0.196,-0.322,0.714),(0.480,-0.045,1.004),(-0.040,-0.557,0.476),(0.000,-0.496,0.496),(0.277,-0.214,0.767)]\nprint('S26 healthy true DL:', tuple(round(x, 3) for x in pool([r[0] for r in s26_h], [se_ci(r[1], r[2]) for r in s26_h], 'DL')[:4]))",
+  "pythonVerificationStdout": "R2020 ALM  : pub= 3.611 wrong_SE= 3.559 true_g=0.448 ratio=8.06x\nR2020 HGS  : pub=16.128 wrong_SE=15.827 true_g=1.983 ratio=8.13x\nR2020 SPPB : pub=15.963 wrong_SE=15.644 true_g=1.957 ratio=8.16x\nR2020 Chair: pub=19.251 wrong_SE=19.156 true_g=2.406 ratio=8.00x\nR2020 TUG  : pub=16.585 wrong_SE=16.319 true_g=2.044 ratio=8.11x\nS21 raw DL: (0.992, 0.111, 1.873, 0.027)\nS21 primary R2020 only DL: (0.682, -0.017, 1.38, 0.056)\nS21 primary R2020 only HE: (0.729, -0.584, 2.041, 0.276)\nS21 primary R2020 only REML: (0.728, -0.55, 2.005, 0.264)\nS21 primary R2020 only PM: (0.728, -0.567, 2.023, 0.27)\nS24 primary Healthy excl R2020 DL: (0.166, -0.098, 0.43, 0.219)\nS26 primary Healthy excl R2020 DL: (0.13, -0.051, 0.311, 0.159)\nS21 sensitivity (+paywalled R2016) DL: (0.174, -0.203, 0.551, 0.366)\nS23 sensitivity (+paywalled R2016) DL: (0.368, -0.051, 0.788, 0.085)"
+}

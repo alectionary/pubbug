@@ -1,0 +1,432 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:40:41.675Z",
+  "findings": [
+    {
+      "location": "Table 3, p. 2122",
+      "title": "All 14 Table 3 safety hazard ratios skew toward their upper 95% CI bound, up to 28.8x on the log scale",
+      "printLabel": "Published Table 3",
+      "published": "14/14 HRs upper-skewed: Diarrhea 4.12 (0.86-4.35), Hypothyroidism 4.76 (0.85-5.35)",
+      "checkLabel": "Math requires",
+      "required": "Cox log-scale symmetry ratio = 1.00 (Figs. 4-5 hit 1.02x); Fever 4/70 vs 5/72 has RR 0.82",
+      "delta": "14/14 same-side log skew; 28.8x peak ratio",
+      "explanation": "Standard SPSS Cox confidence intervals are symmetric on the log scale, placing every hazard ratio at the geometric midpoint sqrt(lo * hi) of its 95% bounds. In Table 3, every single one of the 14 grade 3 or higher adverse-event rows leans toward its upper bound (two-sided sign test p = 0.00012), and 10 of 14 fail even linear symmetry.\n\nThe extreme gaps rule out rounding or profile-likelihood curvature. Diarrhea prints HR 4.12 with 95% CI 0.86 to 4.35, sitting just 0.23 below its upper bound versus 3.26 above its lower bound for a 28.8x log-scale skew. Hypothyroidism prints 4.76 inside 0.85 to 5.35 (14.7x log skew), and Fever prints HR 3.36 despite fewer events in the triple-therapy arm (4 of 70 versus 5 of 72, crude risk ratio 0.82).\n\nChecking the p-value column confirms the detachment. Table 3's header carries footnote a naming the Mann-Whitney U test. Asymptotic Mann-Whitney U on 0/1 counts matches 13 of 14 printed p-values to three decimal places, showing those p-values track raw counts while ignoring the skewed hazard ratios.",
+      "steps": [
+        "Compute log-skew ratio (log(HR) - log(lo)) / (log(hi) - log(HR)) across all 14 Table 3 rows: every row exceeds 1.00, ranging from 1.06x (Rash) to 7.21x (Fever), 7.33x (Thrombocytopaenia), 7.64x (Fatigue), 14.74x (Hypothyroidism), and 28.84x (Diarrhea).",
+        "Check linear symmetry (HR - lo) / (hi - HR): 10 of 14 rows still exceed 1.00, reaching 14.17x for Diarrhea (3.26 vs 0.23) and 6.63x for Hypothyroidism (3.91 vs 0.59).",
+        "Recompute asymptotic Mann-Whitney U (per Table 3 footnote a: z^2 = ((N - 1) / N) * chi2 across n = 70 vs n = 72): 13 of 14 rows match printed Table 3 p-values to three decimals (<= 0.0005; only Asthenia 0.338 vs 0.484 differs), while Fever (4/70 vs 5/72, RR = 0.823) prints HR = 3.36."
+      ],
+      "takeaway": "No standard SPSS Cox regression produces 14 consecutive upper-skewed intervals up to 28.8x while the same paper's survival Cox models stay log-symmetric."
+    },
+    {
+      "location": "Table 1 p. 2119 and Figures 4 to 5 pp. 2121 to 2122",
+      "title": "Table 1 forces at least 50 liver-confined BCLC Stage B patients to have brain metastases",
+      "printLabel": "Published Table 1",
+      "published": "BCLC Stage B: 92/142 (47 PLT, 45 LT); Brain mets: 100/142 (48, 52); >=3 sites: 81/142",
+      "checkLabel": "Pigeonhole bound",
+      "required": "BCLC Stage B excludes extrahepatic spread (M0); >=50 Stage B overlap brain mets",
+      "delta": "Forces >=50 Stage B brain-met & >=31 >=3-site cases",
+      "explanation": "Under the Barcelona Clinic Liver Cancer system, Stage B defines intermediate disease confined to the liver with zero extrahepatic spread (M0), whereas any distant metastasis classifies a patient as Stage C. Table 1 lists 92 of 142 patients as BCLC Stage B (47 of 70 in PLT and 45 of 72 in LT).\n\nLower in the exact same baseline table, 100 of 142 patients are listed with asymptomatic brain metastasis (48 of 70 in PLT and 52 of 72 in LT), and 81 of 142 have three or more metastatic sites. Figure 1 separately excludes 3 patients for symptomatic brain metastases, confirming the row refers to intracranial metastases.\n\nBy the pigeonhole principle, even if every Stage C patient had both features, at least 50 Stage B patients (25 per arm) must carry brain metastases. At least 31 Stage B patients must also have three or more metastatic sites. Both BCLC stage and number of metastatic sites enter the Figure 4 and Figure 5 Cox survival models as covariates.",
+      "steps": [
+        "PLT arm (n = 70): 47 BCLC Stage B + 48 Asymptomatic brain metastasis = 95 > 70, forcing at least 25 Stage B patients with brain metastases; 47 + 41 (>=3 sites) = 88 > 70, forcing at least 18 Stage B patients with >=3 metastatic sites.",
+        "LT arm (n = 72): 45 BCLC Stage B + 52 Asymptomatic brain metastasis = 97 > 72, forcing at least 25 Stage B patients with brain metastases; 45 + 40 (>=3 sites) = 85 > 72, forcing at least 13 Stage B patients with >=3 metastatic sites.",
+        "Verify Cox covariate lists in Fig. 4 (OS, p. 2121) and Fig. 5 (PFS, p. 2122): both captions explicitly name 'BCLC stage B or stage C' and 'number of metastatic sites' as covariates."
+      ],
+      "takeaway": "An impossible baseline staging table feeds directly into the adjusted Cox survival covariates for both overall and progression-free survival."
+    },
+    {
+      "location": "Table 1 p. 2119, Table 3 p. 2122, and Results pp. 2118 to 2120",
+      "title": "Table 3 percentages, treatment duration, Table 1 p-values, and CPS survival contradict the same paper",
+      "printLabel": "Published conflicts",
+      "published": "Rash 12/70=12.9%; LT AST/ALT /70; Tx 17-18 vs 22 mo; CPS HRs 0.35/0.54/0.34",
+      "checkLabel": "Exact check",
+      "required": "12/70 = 17.1%; LT uses n = 72; all 3 CPS strata HRs < full-cohort OS HR 0.56",
+      "delta": "5 cross-section conflicts across tables and Results",
+      "explanation": "Five more numerical contradictions appear between the tables and Results prose for the same 142 patients. Table 3 prints grade 3+ rash in 12 of 70 triple-therapy patients as 12.9%, even though 12 of 70 equals 17.1%, and Results repeats 12.9% verbatim. In the 72-patient LT arm, Elevated AST at 11 cases prints 15.7% and Elevated ALT at 12 cases prints 17.1%, dividing by 70 instead of 72.\n\nTreatment duration diverges across adjacent pages. Table 1 lists median duration as 17 months in PLT and 18 months in LT, both spanning 1 to 34 months. Results page 2118 instead states a median of 22 months spanning 1 to 36 months in both arms.\n\nTwo Table 1 baseline p-values fail exact recomputation: brain metastasis prints 0.808 versus chi-square 0.634, and metastatic sites print 0.243 versus 0.717.\n\nFinally, page 2119 reports CPS >= 50 at HR 0.34, CPS >= 20 at HR 0.54, and CPS > 1 at HR 0.35. If CPS > 1 means the full cohort, it contradicts Figure 4 at HR 0.56. Even if it was a label typo for CPS 1-20, all three subgroup hazard ratios sit strictly below the overall HR of 0.56.",
+      "steps": [
+        "Table 3 percentages (p. 2122) and Results (p. 2120): PLT Rash 12/70 = 17.14% (printed 12.9% in both Table 3 and Results); LT Elevated AST 11/72 = 15.3% (printed 15.7% = 11/70) and LT Elevated ALT 12/72 = 16.7% (printed 17.1% = 12/70).",
+        "Treatment duration: Table 1 (p. 2119) prints 17 (1-34) and 18 (1-34) months; Results (p. 2118) prints '22 months (range 1-36)' for both arms.",
+        "Table 1 p-values: Brain metastasis (48/70 vs 52/72) gives chi-square 0.634, Mann-Whitney 0.635 vs printed 0.808; Metastatic sites (41/70 vs 40/72) gives chi-square 0.717 vs printed 0.243. Results p. 2119 prints CPS >= 50 HR 0.34, CPS >= 20 HR 0.54, and CPS > 1 HR 0.35 (15.1 vs 12.4 mo): whether CPS > 1 means the full cohort or a mislabeled CPS 1-20 stratum, all three subgroup HRs sit strictly below Fig. 4's overall HR 0.56."
+      ],
+      "takeaway": "Repeated text-versus-table disagreements extend beyond Table 3 into treatment duration, baseline p-values, and survival subgroup labels."
+    },
+    {
+      "location": "Figures 4 and 5 pp. 2121 to 2122, Table 1 p. 2119, and Table 2 p. 2121",
+      "title": "Figures 4 and 5 survival Cox HRs and Table 2 response tests pass exact internal controls",
+      "printLabel": "Neighboring controls",
+      "published": "Fig. 4 OS 0.56 (0.38-0.83), Fig. 5 PFS 0.60 (0.39-0.91), Table 2 ORR/DCR/Conversion",
+      "checkLabel": "Exact replay",
+      "required": "Log skew 1.015x and 1.034x; Table 2 & 9 Table 1 rows match chi-sq/MWU within 0.002",
+      "delta": "Clean survival Cox controls isolate Table 3 skew",
+      "explanation": "Auditing the paper's own survival figures confirms that the authors' SPSS 26.0 Cox setup produces standard log-symmetric confidence intervals when run normally. Overall survival in Figure 4 prints HR 0.56 (95% CI 0.38 to 0.83, p = 0.004) with a 1.015x log-skew ratio. Progression-free survival in Figure 5 prints HR 0.60 (95% CI 0.39 to 0.91, p = 0.006) with a 1.034x ratio.\n\nEvery Table 2 efficacy p-value (Best overall response, ORR, DCR, and Conversion therapy) matches exact chi-square or Mann-Whitney tests within 0.001. Nine Table 1 baseline rows (including Age, Gender, Cirrhosis, ALBI, BCLC, AFP, ECOG, Aetiology, and PD-L1) also match within 0.002, isolating Table 3 and the brain-metastasis rows.",
+      "steps": [
+        "Fig. 4 OS: HR = 0.56 [0.38, 0.83] gives sqrt(0.38 * 0.83) = 0.5616, log-skew ratio = 1.015x, CI-implied Wald p = 0.0036 vs printed 0.004.",
+        "Fig. 5 PFS: HR = 0.60 [0.39, 0.91] gives sqrt(0.39 * 0.91) = 0.5957, log-skew ratio = 1.034x.",
+        "Table 2 efficacy checks: ORR (33/70 vs 20/72) p = 0.017, DCR (49/70 vs 38/72) p = 0.036, Conversion (18/70 vs 8/72) p = 0.025 all match exact chi-square within 0.001."
+      ],
+      "takeaway": "Exact log symmetry in Figures 4 and 5 proves SPSS Cox output is symmetric here, isolating Table 3's 14 upper-skewed intervals."
+    }
+  ],
+  "context": {
+    "about": "Oncologists evaluating combination immunotherapy for unresectable liver cancer rely on retrospective clinical series to weigh survival gains against severe side effects. Chen et al. (2022) reviewed 142 PD-L1-positive hepatocellular carcinoma patients across three Chinese hospitals in the Journal of Cancer Research and Clinical Oncology (123 OpenAlex citations), comparing pembrolizumab plus lenvatinib and TACE against lenvatinib plus TACE alone.",
+    "whatWeChecked": "We audited the Abstract, Methods, Results, Tables 1 to 3, and Figures 1, 4, and 5 in both the PMC OA Version of Record PDF (PMC9293824.1.pdf) and the Europe PMC JATS XML (PMC9293824.xml).",
+    "whatStillStands": "The survival hazard ratios in Figure 4 (OS 0.56 [0.38 to 0.83]) and Figure 5 (PFS 0.60 [0.39 to 0.91]) show clean log-CI symmetry within 1.034x, and all Table 2 response p-values plus nine Table 1 baseline rows match exact Mann-Whitney U or chi-square tests within 0.002. What breaks are Table 3's 14 upper-skewed safety intervals, the impossible BCLC Stage B versus brain-metastasis counts fed into the Cox covariates, and multiple text-versus-table contradictions."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/chen-2022-hcc-lenvatinib-tace-impossibilities/",
+  "verdict": "All 14 liver-cancer safety HRs skew upper; 50+ Stage B cases have brain mets",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Song Chen, Zhiqiang Wu, Feng Shi, Qicong Mai, Liguang Wang, Fan Wang, Wenquan Zhuang, Xiaoming Chen, Huanwei Chen, Bo Xu, Jiaming Lai, Wenbo Guo",
+    "shortCitation": "Chen et al. (2022)",
+    "title": "Lenvatinib plus TACE with or without pembrolizumab for the treatment of initially unresectable hepatocellular carcinoma harbouring PD-L1 expression: a retrospective study",
+    "journal": "Journal of Cancer Research and Clinical Oncology",
+    "year": 2022,
+    "volume": "148(8)",
+    "pages": "2115-2125",
+    "publishedDate": "2021-08-28",
+    "doi": "10.1007/s00432-021-03767-4",
+    "pmid": "34453221",
+    "pmcid": "PMC9293824",
+    "citations": 123,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "The First Affiliated Hospital of Sun Yat-Sen University, Guangdong Provincial People's Hospital, and Foshan First People's Hospital, China",
+    "sampleDesign": "Three-center retrospective cohort of 142 patients with initially unresectable PD-L1-positive hepatocellular carcinoma (70 pembrolizumab-lenvatinib-TACE, 72 lenvatinib-TACE) treated during 2016 to 2020 (median follow-up 27 months)",
+    "software": "SPSS 26.0 (IBM) and GraphPad Prism with Cox proportional hazards survival modeling, Kaplan-Meier curves, and unadjusted adverse-event tests",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=9293824&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "a556c7cf8d2965d96d03527e25929a34258ec773968de38e1eb1e5cd481a6af4",
+    "sourceXmlBytes": 114982
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:40:41.675Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 108,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 123,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3195584801"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 123 citations with is_retracted false, Crossref listed 108 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.1007/s00432-021-03767-4. This check covers the PMC OA Version of Record PDF (PMC9293824.1.pdf) and Europe PMC JATS XML (PMC9293824.xml). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (J Cancer Res Clin Oncol)",
+      "https://doi.org/10.1007/s00432-021-03767-4"
+    ],
+    [
+      "PubMed Central (PMC9293824)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9293824/"
+    ],
+    [
+      "Publisher full text (Springer)",
+      "https://link.springer.com/article/10.1007/s00432-021-03767-4"
+    ],
+    [
+      "Europe PMC JATS XML (PMC9293824)",
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9293824/fullTextXML"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC9293824.xml": "82d948e4e0b4bf5dc5f0df85283ced81a12330bf5f2fa5b2d7e6d72947213e2b",
+    "PMC9293824.1.pdf": "d4fa6f31af07f960df4ce237fdfa8eb8f853bfe043bd68f0b828a4d4ae61ad3d",
+    "comparison.jpg": "823c5f61079b09ad68737a9c8e578983ab759de2bed40757b3a5ff4464c16206",
+    "comparison.mp4": "b79c918e89e5269523b8e9755b7ab7aeb850d7be6f5ce87ba5416f3f57173b65",
+    "reproduce.py": "768926bd048e0adc8b05d5a35eb15272db120bc13d81a44962422c875155d6d1"
+  },
+  "tldr": {
+    "summary": "All 14 grade 3+ adverse-event hazard ratios in Table 3 of Chen et al. (2022) skew toward their upper 95% CI bound (up to 28.8x log asymmetry) while 13 of 14 p-values match asymptotic Mann-Whitney U to 3 decimals (footnote a). In Table 1, 92 liver-confined BCLC Stage B patients overlap 100 brain-metastasis cases.",
+    "metrics": [
+      {
+        "value": "14 / 14 skewed",
+        "label": "Table 3 safety hazard ratios above midpoint"
+      },
+      {
+        "value": "28.8x log skew",
+        "label": "Diarrhea hazard ratio 4.12 in [0.86, 4.35]"
+      },
+      {
+        "value": ">= 50 Stage B",
+        "label": "Liver-confined patients forced to have brain mets"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 3 grade 3+ adverse events from Chen et al. (2022)",
+    "note": "Reproduced verbatim from Journal of Cancer Research and Clinical Oncology (2022) 148(8):2115-2125 (PMC9293824.1.pdf, p. 2122, and Europe PMC PMC9293824.xml, Table 3).",
+    "columns": [
+      "Adverse Event (Table 3)",
+      "PLT (n = 70)",
+      "LT (n = 72)",
+      "Published HR (95% CI)",
+      "Published p"
+    ],
+    "rows": [
+      [
+        "Elevated AST",
+        "17 (24.3)",
+        "11 (15.7)",
+        "1.17 (0.19 to 2.53)",
+        "0.179"
+      ],
+      [
+        "Elevated ALT",
+        "16 (22.9)",
+        "12 (17.1)",
+        "3.25 (0.76 to 4.81)",
+        "0.356"
+      ],
+      [
+        "Thrombocytopaenia",
+        "5 (7.1)",
+        "3 (4.1)",
+        "2.58 (0.38 to 3.35)",
+        "0.444"
+      ],
+      [
+        "Hypertension",
+        "13 (18.6)",
+        "2 (2.8)",
+        "2.32 (1.43 to 3.54)",
+        "0.002"
+      ],
+      [
+        "Fatigue",
+        "7 (10.0)",
+        "2 (2.8)",
+        "1.69 (0.21 to 2.22)",
+        "0.078"
+      ],
+      [
+        "Asthenia",
+        "6 (8.6)",
+        "4 (5.6)",
+        "3.11 (0.67 to 4.35)",
+        "0.338"
+      ],
+      [
+        "Fever",
+        "4 (5.7)",
+        "5 (6.9)",
+        "3.36 (0.39 to 4.53)",
+        "0.764"
+      ],
+      [
+        "Nausea",
+        "11 (15.7)",
+        "3 (4.1)",
+        "2.70 (1.73 to 3.21)",
+        "0.021"
+      ],
+      [
+        "Hypothyroidism",
+        "4 (5.7)",
+        "1 (1.4)",
+        "4.76 (0.85 to 5.35)",
+        "0.164"
+      ],
+      [
+        "Arthralgia",
+        "2 (2.9)",
+        "0 (0.0)",
+        "1.12 (0.16 to 2.54)",
+        "0.150"
+      ],
+      [
+        "Decreased appetite",
+        "5 (7.1)",
+        "4 (5.6)",
+        "2.34 (0.42 to 3.22)",
+        "0.699"
+      ],
+      [
+        "Diarrhea",
+        "5 (7.1)",
+        "3 (4.1)",
+        "4.12 (0.86 to 4.35)",
+        "0.444"
+      ],
+      [
+        "Rash",
+        "12 (12.9)",
+        "2 (2.8)",
+        "1.67 (1.07 to 2.54)",
+        "0.004"
+      ],
+      [
+        "Pruritus",
+        "2 (2.9)",
+        "1 (1.4)",
+        "3.25 (0.84 to 4.22)",
+        "0.544"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table3-skew-vs-controls",
+      "title": "Check 1: Table 3 adverse-event log skew and exact Mann-Whitney U lock vs Figs. 4 and 5 controls",
+      "description": "Every Table 3 HR sits above its log midpoint (14/14, two-sided sign test p = 0.00012), while 13/14 printed p-values match asymptotic Mann-Whitney U (Table 3 footnote a) to three decimal places (<= 0.0005). Figures 4 and 5 show clean log symmetry.",
+      "columns": [
+        "Row (Counts PLT vs LT)",
+        "Published HR (95% CI)",
+        "Log Skew Ratio",
+        "MWU p vs Pub p",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4 OS [Control]",
+            "0.56 (0.38 to 0.83)",
+            "1.015x",
+            "Cox p = 0.004",
+            "PASS (symmetric Cox control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5 PFS [Control]",
+            "0.60 (0.39 to 0.91)",
+            "1.034x",
+            "Cox p = 0.006",
+            "PASS (symmetric Cox control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Diarrhea (5/70 vs 3/72)",
+            "4.12 (0.86 to 4.35)",
+            "28.84x",
+            "0.444 vs 0.444",
+            "FAIL: 28.8x log / 14.2x linear skew"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Hypothyroidism (4/70 vs 1/72)",
+            "4.76 (0.85 to 5.35)",
+            "14.74x",
+            "0.164 vs 0.164",
+            "FAIL: 14.7x log / 6.6x linear skew"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fatigue (7/70 vs 2/72)",
+            "1.69 (0.21 to 2.22)",
+            "7.64x",
+            "0.078 vs 0.078",
+            "FAIL: 7.6x log skew"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Thrombocytopaenia (5/70 vs 3/72)",
+            "2.58 (0.38 to 3.35)",
+            "7.33x",
+            "0.444 vs 0.444",
+            "FAIL: 7.3x log skew"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fever (4/70 vs 5/72)",
+            "3.36 (0.39 to 4.53)",
+            "7.21x",
+            "0.764 vs 0.764",
+            "FAIL: 7.2x skew + flipped vs RR 0.82"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Nausea (11/70 vs 3/72)",
+            "2.70 (1.73 to 3.21)",
+            "2.57x",
+            "0.021 vs 0.021",
+            "FAIL: CI span implies p = 3.0e-10"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Rash (12/70 vs 2/72)",
+            "1.67 (1.07 to 2.54)",
+            "1.06x",
+            "0.004 vs 0.004",
+            "FAIL: 12/70 printed 12.9% (true 17.1%)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table1-pigeonhole-staging",
+      "title": "Check 2: Table 1 pigeonhole overlap between BCLC Stage B (M0) and distant metastases",
+      "description": "BCLC Stage B excludes extrahepatic spread, yet Table 1 counts 92 Stage B patients alongside 100 brain-metastasis cases and 81 patients with >=3 metastatic sites in N = 142.",
+      "columns": [
+        "Arm (N)",
+        "BCLC Stage B (M0)",
+        "Brain Mets / >=3 Sites",
+        "Forced Stage B Overlap"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "PLT (n = 70)",
+            "47 (67.1%)",
+            "48 (68.6%) / 41 (58.6%)",
+            ">= 25 brain mets; >= 18 with >=3 sites"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LT (n = 72)",
+            "45 (62.5%)",
+            "52 (72.2%) / 40 (55.6%)",
+            ">= 25 brain mets; >= 13 with >=3 sites"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Combined (N = 142)",
+            "92 (64.8%)",
+            "100 (70.4%) / 81 (57.0%)",
+            ">= 50 brain mets; >= 31 with >=3 sites"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Log-scale CI symmetry ratio and two-sided sign test (Table 3)",
+      "expression": "log_skew = (log(HR) - log(lo)) / (log(hi) - log(HR))\nSymmetric Cox CI: log_skew = 1.00 (Fig. 4 OS = 1.015x, Fig. 5 PFS = 1.034x)\nTable 3: 14 of 14 > 1.00 (two-sided sign test p = 2 * 0.5^14 = 0.00012)"
+    },
+    {
+      "name": "Pigeonhole overlap inside BCLC Stage B (Table 1, N = 142)",
+      "expression": "Overlap_min = count(Stage B) + count(Distant Met) - N\nBrain mets in Stage B: (47 + 48 - 70) + (45 + 52 - 72) = 25 + 25 = 50\n>=3 met sites in Stage B: (47 + 41 - 70) + (45 + 40 - 72) = 18 + 13 = 31"
+    },
+    {
+      "name": "Table 3 asymptotic Mann-Whitney U check (footnote a)",
+      "expression": "z^2 = ((N - 1) / N) * chi2\np = erfc(sqrt(z^2 / 2))\n13/14 Table 3 p-values match to 3 decimals (<= 0.0005); Rash 12/70 = 17.1%"
+    }
+  ],
+  "pythonScript": "import math\n\nT3 = [\n    (\"Elevated AST\", 17, 11, 1.17, 0.19, 2.53, 0.179),\n    (\"Elevated ALT\", 16, 12, 3.25, 0.76, 4.81, 0.356),\n    (\"Thrombocytopaenia\", 5, 3, 2.58, 0.38, 3.35, 0.444),\n    (\"Hypertension\", 13, 2, 2.32, 1.43, 3.54, 0.002),\n    (\"Fatigue\", 7, 2, 1.69, 0.21, 2.22, 0.078),\n    (\"Asthenia\", 6, 4, 3.11, 0.67, 4.35, 0.338),\n    (\"Fever\", 4, 5, 3.36, 0.39, 4.53, 0.764),\n    (\"Nausea\", 11, 3, 2.70, 1.73, 3.21, 0.021),\n    (\"Hypothyroidism\", 4, 1, 4.76, 0.85, 5.35, 0.164),\n    (\"Arthralgia\", 2, 0, 1.12, 0.16, 2.54, 0.150),\n    (\"Decreased appetite\", 5, 4, 2.34, 0.42, 3.22, 0.699),\n    (\"Diarrhea\", 5, 3, 4.12, 0.86, 4.35, 0.444),\n    (\"Rash\", 12, 2, 1.67, 1.07, 2.54, 0.004),\n    (\"Pruritus\", 2, 1, 3.25, 0.84, 4.22, 0.544),\n]\nCTRL = [(\"Fig 4 OS\", 0.56, 0.38, 0.83), (\"Fig 5 PFS\", 0.60, 0.39, 0.91)]\n\nupper_log = 0\nmwu_match = 0\nfor name, a, b, hr, lo, hi, pp in T3:\n    ratio = (math.log(hr) - math.log(lo)) / (math.log(hi) - math.log(hr))\n    upper_log += ratio > 1.0\n    n1, n2, n = 70, 72, 142\n    c, d = n1 - a, n2 - b\n    chi2 = n * (a * d - b * c) ** 2 / ((a + b) * (c + d) * n1 * n2)\n    mwu_z2 = ((n - 1) / n) * chi2\n    p_mwu = math.erfc(math.sqrt(mwu_z2 / 2))\n    mwu_match += abs(p_mwu - pp) <= 0.001\n    print(f\"{name:18s} HR={hr:4.2f} [{lo:4.2f},{hi:4.2f}] logSkew={ratio:5.2f}x mwu_p={p_mwu:.3f} pub={pp:.3f}\")\n\nassert upper_log == 14 and mwu_match == 13\nprint(f\"Table 3 upper-skewed: {upper_log}/14 (2-sided sign p={2 * 0.5**14:.5f}); MWU match (<=0.001): {mwu_match}/14\")\nfor name, hr, lo, hi in CTRL:\n    d1, d2 = math.log(hr) - math.log(lo), math.log(hi) - math.log(hr)\n    r = max(d1, d2) / min(d1, d2)\n    assert r < 1.05\n    print(f\"CTRL {name:10s} HR={hr:.2f} [{lo:.2f},{hi:.2f}] logSkew={r:.3f}x\")\n\nov_brain = (47 + 48 - 70) + (45 + 52 - 72)\nov_sites = (47 + 41 - 70) + (45 + 40 - 72)\nassert ov_brain == 50 and ov_sites == 31\nprint(f\"Table 1 pigeonhole: >= {ov_brain} BCLC B with brain mets; >= {ov_sites} BCLC B with >=3 sites\")\nassert max(0.35, 0.54, 0.34) < 0.56\nprint(\"CPS strata HRs (0.35, 0.54, 0.34) all sit strictly below full-cohort OS HR 0.56\")\nprint(f\"Table 3 pct errors: Rash 12/70={100*12/70:.1f}% (pub 12.9%); LT AST 11/72={100*11/72:.1f}% (11/70={100*11/70:.1f}%); LT ALT 12/72={100*12/72:.1f}% (12/70={100*12/70:.1f}%)\")\n",
+  "pythonVerificationStdout": "Elevated AST       HR=1.17 [0.19,2.53] logSkew= 2.36x mwu_p=0.179 pub=0.179\nElevated ALT       HR=3.25 [0.76,4.81] logSkew= 3.71x mwu_p=0.356 pub=0.356\nThrombocytopaenia  HR=2.58 [0.38,3.35] logSkew= 7.33x mwu_p=0.444 pub=0.444\nHypertension       HR=2.32 [1.43,3.54] logSkew= 1.15x mwu_p=0.002 pub=0.002\nFatigue            HR=1.69 [0.21,2.22] logSkew= 7.64x mwu_p=0.078 pub=0.078\nAsthenia           HR=3.11 [0.67,4.35] logSkew= 4.57x mwu_p=0.484 pub=0.338\nFever              HR=3.36 [0.39,4.53] logSkew= 7.21x mwu_p=0.764 pub=0.764\nNausea             HR=2.70 [1.73,3.21] logSkew= 2.57x mwu_p=0.021 pub=0.021\nHypothyroidism     HR=4.76 [0.85,5.35] logSkew=14.74x mwu_p=0.164 pub=0.164\nArthralgia         HR=1.12 [0.16,2.54] logSkew= 2.38x mwu_p=0.150 pub=0.150\nDecreased appetite HR=2.34 [0.42,3.22] logSkew= 5.38x mwu_p=0.699 pub=0.699\nDiarrhea           HR=4.12 [0.86,4.35] logSkew=28.84x mwu_p=0.444 pub=0.444\nRash               HR=1.67 [1.07,2.54] logSkew= 1.06x mwu_p=0.004 pub=0.004\nPruritus           HR=3.25 [0.84,4.22] logSkew= 5.18x mwu_p=0.544 pub=0.544\nTable 3 upper-skewed: 14/14 (2-sided sign p=0.00012); MWU match (<=0.001): 13/14\nCTRL Fig 4 OS   HR=0.56 [0.38,0.83] logSkew=1.015x\nCTRL Fig 5 PFS  HR=0.60 [0.39,0.91] logSkew=1.034x\nTable 1 pigeonhole: >= 50 BCLC B with brain mets; >= 31 BCLC B with >=3 sites\nCPS strata HRs (0.35, 0.54, 0.34) all sit strictly below full-cohort OS HR 0.56\nTable 3 pct errors: Rash 12/70=17.1% (pub 12.9%); LT AST 11/72=15.3% (11/70=15.7%); LT ALT 12/72=16.7% (12/70=17.1%)"
+}

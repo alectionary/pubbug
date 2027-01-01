@@ -1,0 +1,273 @@
+{
+  "caseId": "BSN-P-4E33DD85",
+  "type": "paper",
+  "slug": "zhan-2025-glycolytic-waves-bsa-uptake",
+  "publicSlug": "zhan-2025-glycolytic-waves-bsa-uptake",
+  "canonicalUrl": "https://bunsen.science/audits/zhan-2025-glycolytic-waves-bsa-uptake/",
+  "aliases": [
+    "/audits/zhan-2025-glycolytic-waves-bsa-uptake/"
+  ],
+  "doi": "10.1038/s41467-025-60596-6",
+  "pmcid": "PMC12217304",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41467-025-60596-6",
+      "pmcid": "PMC12217304",
+      "pmid": "40593532",
+      "shortCitation": "Zhan et al. (2025)",
+      "title": "Self-organizing glycolytic waves tune cellular metabolic states and fuel cancer progression",
+      "journal": "Nature Communications",
+      "year": 2025,
+      "citations": 48,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12217304/",
+        "https://pubmed.ncbi.nlm.nih.gov/40593532/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "1,384 unsorted cells lock across 6 Fig. 8c columns",
+  "summary": "A Nature Communications cancer study uses single-cell protein uptake in Main Figure 8c to argue that glycolytic waves fuel macropinocytosis. Across 6 of 16 drug columns covering 1,384 unsorted cells, values track paired columns row-for-row, including an exact 0.179028x scalar across 188 M2 cells. Same-panel controls stay near zero.",
+  "claimRevisionHash": "45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Main Figure 8c (41467_2025_60596_MOESM22_ESM.xlsx, sheet 'Fig. 8c', P3:P190 vs T3:T190)",
+        "Main Figure 8c (sheet 'Fig. 8c', E3:E265 vs I3:I265 and F3:F303 vs J3:J303)",
+        "Main Figure 8c (sheet 'Fig. 8c', M1, M3, M4 low DB vs DB; clean controls M1/M2 OAR and M1 to M4 LY)",
+        "Main Figure 8c tail rows (F304:F306, O87, C65, L100) and published Fig. 8c/8d statistics"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Exact scalar relation in Main Figure 8c M2_low DB vs M2_DB (n = 188 unsorted cells)",
+        "Row-order tracking across 6 locked columns (1,384 cells total)",
+        "Appended column-mean tail verification in M4_DMSO and M1_low DB"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "drug-or-diagnostics",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 48,
+      "citationsPerYear": 24
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.007,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "1,384 unsorted cells lock across 6 Fig. 8c columns",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in drug-or-diagnostics (48 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/zhan-2025-glycolytic-waves-bsa-uptake/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "d017ebca5e59f7a2164a6b20abeb9ec398c7cdddf9962baaf830e014c72f0df5",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 8c (41467_2025_60596_MOESM22_ESM.xlsx, sheet 'Fig. 8c', P3:P190 vs T3:T190)",
+          "sheet": null,
+          "cellRange": "P3:P190",
+          "tableRef": null,
+          "figurePanel": "Figure 8c"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "d017ebca5e59f7a2164a6b20abeb9ec398c7cdddf9962baaf830e014c72f0df5",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 8c (sheet 'Fig. 8c', E3:E265 vs I3:I265 and F3:F303 vs J3:J303)",
+          "sheet": null,
+          "cellRange": "E3:E265",
+          "tableRef": null,
+          "figurePanel": "Figure 8c"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "d017ebca5e59f7a2164a6b20abeb9ec398c7cdddf9962baaf830e014c72f0df5",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 8c (sheet 'Fig. 8c', M1, M3, M4 low DB vs DB; clean controls M1/M2 OAR and M1 to M4 LY)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 8c"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "d017ebca5e59f7a2164a6b20abeb9ec398c7cdddf9962baaf830e014c72f0df5",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 8c tail rows (F304:F306, O87, C65, L100) and published Fig. 8c/8d statistics",
+          "sheet": null,
+          "cellRange": "F304:F306",
+          "tableRef": null,
+          "figurePanel": "Figure 8c"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "The remaining 26 worksheets, including Figures 4 to 7, Figure 8a, and the Kik-GR protein-synthesis traces in Figure 8f, show no unexplained single-cell column locks (Figure 7d-h columns are sorted ascending). Inside Figure 8c itself, M1 and M2 OAR and all four LY columns show normal independent scatter near zero. Original confocal BSA-488 images and raw Fiji single-cell exports for all 20 Figure 8c dishes are needed to verify the macropinocytosis claim.",
+      "whatStillStands": "The remaining 26 worksheets, including Figures 4 to 7, Figure 8a, and the Kik-GR protein-synthesis traces in Figure 8f, show no unexplained single-cell column locks (Figure 7d-h columns are sorted ascending). Inside Figure 8c itself, M1 and M2 OAR and all four LY columns show normal independent scatter near zero. Original confocal BSA-488 images and raw Fiji single-cell exports for all 20 Figure 8c dishes are needed to verify the macropinocytosis claim.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "1,384 unsorted cells lock across 6 Fig. 8c columns",
+    "location": "Main Figure 8c (41467_2025_60596_MOESM22_ESM.xlsx, sheet 'Fig. 8c', P3:P190 vs T3:T190); Main Figure 8c (sheet 'Fig. 8c', E3:E265 vs I3:I265 and F3:F303 vs J3:J303); Main Figure 8c (sheet 'Fig. 8c', M1, M3, M4 low DB vs DB; clean controls M1/M2 OAR and M1 to M4 LY); Main Figure 8c tail rows (F304:F306, O87, C65, L100) and published Fig. 8c/8d statistics",
+    "whatStillStands": "The remaining 26 worksheets, including Figures 4 to 7, Figure 8a, and the Kik-GR protein-synthesis traces in Figure 8f, show no unexplained single-cell column locks (Figure 7d-h columns are sorted ascending). Inside Figure 8c itself, M1 and M2 OAR and all four LY columns show normal independent scatter near zero. Original confocal BSA-488 images and raw Fiji single-cell exports for all 20 Figure 8c dishes are needed to verify the macropinocytosis claim.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12217304&retmode=xml",
+        "sha256": "d017ebca5e59f7a2164a6b20abeb9ec398c7cdddf9962baaf830e014c72f0df5"
+      },
+      {
+        "name": "41467_2025_60596_MOESM22_ESM.xlsx",
+        "url": null,
+        "sha256": "cae79e1988e5009054576f36a3d782b344df49656e5a4eecdd972c303fbaa992"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "c8e531f7d854e5fc84e68c9188e0ee3c6f72f979f832e7cebef0e1f393ccbdc2"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "45c8ce7ce6259f09787d08bf300fc660555a576f545bb85e695306923de5297d"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "f38e121811f90ed0d53ee482e147d4f5d9acf4f0ab99291f1ac4b6edcfce88ac"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-4E33DD85/45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-4E33DD85/45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "ab962a180ed6d6232aa92270f011d4780de99c00428ce83cb72b911ac751a4c0",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-4E33DD85/45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0/proof.zip",
+    "sha256": "1bcb84f641c05f8a082307e4876233288f17f9a1b9cf4c26ccda1d16ad7c5ef6"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "1,384 unsorted cells lock across 6 Fig. 8c columns",
+      "revision": "45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0",
+      "date": "2027-01-01T12:55:40.154845+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0",
+      "date": "2027-01-01T12:55:40.154845+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0",
+      "date": "2027-01-01T12:55:40.154845+00:00"
+    }
+  ]
+}

@@ -3380,7 +3380,7 @@
       "pmid:37563495",
       "pmc10444626"
     ],
-    "title": "Why 0.99 poultry antibiotic resistance models fell below coin flip when checked properly",
+    "title": "Why species-only poultry antibiotic resistance models fell from 0.95 to 0.33 when checked properly",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3435,7 +3435,7 @@
       "pmid:37196876",
       "pmc10334153"
     ],
-    "title": "How an 8x standard-error mixup flipped three whey and vitamin D muscle pools",
+    "title": "How an 8x standard-error mixup on one trial flipped three whey and vitamin D pools",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3475,7 +3475,7 @@
     "keys": [
       "10.1038/s41560-023-01218-7"
     ],
-    "title": "All 36 main-figure triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
+    "title": "All 36 main-figure H2O2 triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3531,7 +3531,7 @@
       "pmid:38366223",
       "pmc11186763"
     ],
-    "title": "Nine live Excel formulas and six exact main-text midpoints alter a Nature Nanotechnology vesicle dataset",
+    "title": "Eight live +/-SD Excel formulas (9 total) and six main-text midpoints alter a Nature Nanotechnology vesicle dataset",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3643,7 +3643,7 @@
       "pmid:35020764",
       "pmc8754289"
     ],
-    "title": "Why all five conspiracy and awareness paths in a PLOS ONE COVID-19 vaccine survey turn null in the published CSV",
+    "title": "Why five of six conspiracy and awareness paths in a PLOS ONE COVID-19 vaccine survey turn null in the published CSV",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3741,7 +3741,7 @@
       "pmid:32867024",
       "pmc7504527"
     ],
-    "title": "Why a Malaysian student anxiety paper reports 29.8% in text and 8.0% in Table 2",
+    "title": "Why a Malaysian student anxiety paper reports 29.9% in text and 8.0% in Table 2",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3854,6 +3854,118 @@
       "pmc10914760"
     ],
     "title": "All 10 control mice in a Nature Communications heart-fibrosis plot shift by exact whole numbers into treatment",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-chen-2022-hcc-lenvatinib-tace-impossibilities",
+    "doi": "10.1007/s00432-021-03767-4",
+    "paperTitle": "Lenvatinib plus TACE with or without pembrolizumab for the treatment of initially unresectable hepatocellular carcinoma harbouring PD-L1 expression: a retrospective study",
+    "keys": [
+      "10.1007/s00432-021-03767-4",
+      "pmid:34453221",
+      "pmc9293824"
+    ],
+    "title": "Why all 14 liver-cancer safety hazard ratios lean against their upper bound and 50+ Stage B patients carry brain metastases",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-fan-2023-mycoplasma-pneumonia-levene-tables",
+    "doi": "10.1111/crj.13620",
+    "paperTitle": "Clinical characteristics and serum inflammatory markers of community-acquired mycoplasma pneumonia in children",
+    "keys": [
+      "10.1111/crj.13620",
+      "pmid:37142438",
+      "pmc10363789"
+    ],
+    "title": "All 15 mean-SD rows print SPSS Levene's variance F instead of a t-test in a pediatric pneumonia study",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-liu-2020-ai-colonoscopy-endpoints",
+    "doi": "10.4103/sjg.SJG_377_19",
+    "paperTitle": "Study on detection rate of polyps and adenomas in artificial-intelligence-aided colonoscopy",
+    "keys": [
+      "10.4103/sjg.sjg_377_19",
+      "pmid:31898644",
+      "pmc7045775"
+    ],
+    "title": "Three effect ratios sit below their own CIs and 15 of 16 rates fail GRIM in an AI colonoscopy trial",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-maciel-guerra-2022-chicken-resistome-smote-leakage",
+    "doi": "10.1038/s41396-022-01315-7",
+    "paperTitle": "Dissecting microbial communities and resistomes for interconnected humans, soil, and livestock",
+    "keys": [
+      "10.1038/s41396-022-01315-7",
+      "pmid:36151458",
+      "pmc9751072"
+    ],
+    "title": "Pure coin-flip noise scores 0.998 AUROC in an ISME Journal farm-resistome pipeline, while 11 printed R-squared values are negative",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-pan-2022-single-atom-catalyst-scaled-curves",
+    "doi": "10.1038/s41467-022-30766-x",
+    "paperTitle": "Boosting the performance of single-atom catalysts via external electric field polarization",
+    "keys": [
+      "10.1038/s41467-022-30766-x",
+      "pmid:35654804",
+      "pmc9163078"
+    ],
+    "title": "Exact rational scaling links four electrocatalysis figures in a Nature Communications single-atom catalyst study",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-urbanowicz-2022-opcab-neutrophil-cox-impossibilities",
+    "doi": "10.3390/cells11071124",
+    "paperTitle": "Neutrophil Counts, Neutrophil-to-Lymphocyte Ratio, and Systemic Inflammatory Response Index (SIRI) Predict Mortality after Off-Pump Coronary Artery Bypass Surgery",
+    "keys": [
+      "10.3390/cells11071124",
+      "pmid:35406687",
+      "pmc8997598"
+    ],
+    "title": "Why a bypass surgery survival study prints Neutrophils HR 13.44 outside its own 95% CI and repeats Figure 1B",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-wang-2025-nanozyme-esr-shared-baseline",
+    "doi": "10.1038/s41467-025-57190-1",
+    "paperTitle": "Engineering nanozyme immunomodulator with magnetic targeting effect for cascade-enzyodynamic and ultrasound-reinforced metallo-immunotherapy in prostate carcinoma",
+    "keys": [
+      "10.1038/s41467-025-57190-1",
+      "pmid:39987131",
+      "pmc11846840"
+    ],
+    "title": "781 of 1,023 singlet-oxygen ESR points in a Nature Communications prostate-cancer nanozyme study match by two exact constants",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-zhang-2025-trapt-chea3-benchmark-get-bug",
+    "doi": "10.1038/s41467-025-58921-0",
+    "paperTitle": "TRAPT: a multi-stage fused deep learning framework for predicting transcriptional regulators based on large-scale epigenomic data",
+    "keys": [
+      "10.1038/s41467-025-58921-0",
+      "pmid:40240358",
+      "pmc12003887"
+    ],
+    "title": "A one-word HTTP GET bug froze every ChEA3 benchmark score in a Nature Communications gene-regulation paper",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"

@@ -1,0 +1,382 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:52:19.828Z",
+  "findings": [
+    {
+      "title": "Official code runs SMOTE, scaling, and chi-square selection on 100% of data before cross-validation",
+      "location": "GitHub tan0101/Commercial_MGS2023 (commit bcb827c), Scripits/classification_script.py lines 21 and 204 to 269",
+      "published": "Nested cross-validation evaluates 7 classifiers across 17 poultry antibiotics",
+      "required": "SMOTE, MinMaxScaler, and chi2(p < 0.01) fit on 100% before empty Pipeline CV",
+      "delta": "Triple pre-CV leakage in official script",
+      "printLabel": "Published claim",
+      "checkLabel": "Official code shows",
+      "explanation": "Predicting antibiotic resistance from chicken gut bacteria requires holding back test samples before touching their labels. If synthetic minority samples are created across the entire dataset first, near-identical copies of the same rare birds land in both training and test folds.\n\nIn the official GitHub script for this study, SMOTE oversampling, min-max scaling, and chi-square feature selection at p < 0.01 all run on 100% of samples before cross-validation starts. The pipeline passed to nested cross-validation holds only the bare classifier, even though the same lab placed SMOTE inside the pipeline in its 2021 Staphylococcus study.",
+      "steps": [
+        "Inspect tan0101/Commercial_MGS2023@bcb827c:Scripits/classification_script.py: line 21 imports imblearn.pipeline.Pipeline, built specifically to isolate resampling inside CV folds.",
+        "Read lines 204 to 224: sm = SMOTE(random_state=42); data, target = sm.fit_resample(data, target); MinMaxScaler().fit_transform(data); _, pvalue = chi2(data, target); data = data[:, pvalue < 0.01] all execute on the full dataset before CV.",
+        "Read lines 247 and 269: model = Pipeline([('clf', clf)]) runs cross_validate on the already-oversampled, feature-selected matrix. By contrast, the same lab's 2021 mSystems repo (tan0101/Saureus-mSytems-2021, Scripts/classification_kmers.py lines 188 to 190) placed SMOTE inside Pipeline."
+      ],
+      "takeaway": "Although Methods Phase I describes pre-processing before Phase II cross-validation, running resampling and feature selection on the full sample leaks test-fold labels into every fold."
+    },
+    {
+      "title": "118 of 119 published performance rows carry the exact fingerprint of 50/50 oversampled test folds",
+      "location": "Supplementary Table 8 (43016_2023_814_MOESM3_ESM.xlsx) across 17 antibiotics and 7 classifiers",
+      "published": "Sul has 157 resistant vs 13 susceptible isolates (92.4% resistant)",
+      "required": "118/119 rows satisfy Acc = (Se+Sp)/2 within 0.0015 and Kappa = 2*Acc-1",
+      "delta": "118 of 119 rows match 50/50 oversampled folds",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "On real poultry farms, resistance to many antibiotics is lopsided, such as 157 resistant isolates against only 13 susceptible ones for sulphafurazole. When a model is evaluated on true unmodified test folds, overall accuracy is weighted heavily toward the larger class rather than sitting halfway between sensitivity and specificity.\n\nAcross all 119 classifier-by-antibiotic rows in the supplementary performance table, 118 satisfy the exact 50/50 test-fold identities within rounding. For sulphafurazole, Random Forest prints accuracy 0.985 alongside sensitivity 0.988 and specificity 0.981, whose midpoint is 0.9845, confirming outer test folds contained synthetic minority samples.",
+      "steps": [
+        "On any 50/50 balanced test set, Accuracy equals (Sensitivity + Specificity) / 2 and Cohen's Kappa equals 2 * Accuracy - 1.",
+        "Parse all 119 rows (17 antibiotics x 7 classifiers) in SupplementaryTable8 of 43016_2023_814_MOESM3_ESM.xlsx: 118/119 meet |Acc - (Se + Sp)/2| <= 0.0015 and |Kappa - (2*Acc - 1)| <= 0.006.",
+        "Check the lone exception (Linear SVM on CAZ, 65:84): |Acc - (Se + Sp)/2| = 0.0035 and |Kappa - (2*Acc - 1)| = 0.006, consistent with 5-fold split rounding on 168 balanced samples."
+      ],
+      "takeaway": "Every published accuracy, sensitivity, specificity, and Kappa score in Figure 3a and Supplementary Table 8 reflects oversampled 50/50 folds rather than untouched farm isolates."
+    },
+    {
+      "title": "Class imbalance drives published AUC at Spearman rho = 0.972 to 0.983 across all seven classifiers",
+      "location": "Supplementary Tables 7 and 8; Figure 3a, 3c, and Figure 4 (pp. 710 to 716)",
+      "published": "Top 10 antibiotics exceeding AUC 0.90 feed 419 core predictors and climate models",
+      "required": "SMOTE synthetic share predicts AUC at rho = 0.972 to 0.983; noise hits 1.000",
+      "delta": "Imbalance predicts AUC (rho = 0.972 to 0.983)",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "If microbial biology governed which antibiotics were easiest to predict, performance should track resistance mechanisms rather than how lopsided the sample counts were. Instead, across all 17 modeled antibiotics, the fraction of synthetic SMOTE samples correlates almost monotonically with published scores across every single classifier, from Spearman 0.972 on Linear SVM to 0.983 on Random Forest.\n\nPassing 2,500 columns of pure random numbers through the exact same pre-split script reproduces the entire Figure 3a curve. At the 157-to-13 sulphafurazole ratio, pure noise reaches an area under the curve of 1.000, while moving those steps inside cross-validation returns roughly 0.50.",
+      "steps": [
+        "Join SupplementaryTable7 resistant/susceptible counts with SupplementaryTable8 AUCs across all 17 modeled antibiotics; define SMOTE synthetic share as (maj - min) / (2 * maj).",
+        "Compute Spearman rank correlation across all 7 classifiers: Random Forest 0.9828, RBF SVM 0.9822, Logistic Regression 0.9816, Extra Tree 0.9761, XGBoost 0.9761, AdaBoost 0.9755, Linear SVM 0.9724.",
+        "Run 2,500 independent random noise features through the authors' exact pre-CV script: 157:13 (Sul ratio) yields 348 spurious chi2 features and Extra Trees AUC = 1.000 (clean in-CV = 0.48 to 0.53); 57:48 (AMC ratio) yields 1 feature and AUC = 0.705."
+      ],
+      "takeaway": "Because Figures 3c and 4 restrict all 419 core predictors and every temperature-and-humidity regression exclusively to models above AUC 0.90, downstream claims inherit the 10 most imbalanced drugs."
+    },
+    {
+      "title": "Moving preprocessing inside cross-validation collapses the headline antibiotics and inverts the ranking",
+      "location": "Reanalysis of published faecal species abundance matrix (Supplementary Tables 1 and 3)",
+      "published": "Extra Tree AUCs: Sul 0.993, STR 0.989, CFX 0.979, AZM 0.958, SXT 0.925",
+      "required": "Leak-free 5-fold CV: Sul 0.325, STR 0.369, CFX 0.471, AZM 0.523, SXT 0.488",
+      "delta": "Top drugs collapse; balanced AMC and CTX-C lead",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "The supplementary workbook includes the full faecal resistance labels and abundance counts for 2,385 bacterial species. Running the authors' leaky script on that published species matrix inflates the most imbalanced antibiotics to scores between 0.88 and 0.99.\n\nPlacing SMOTE, min-max scaling, and chi-square selection strictly inside 5-fold cross-validation flips the leaderboard upside down. The five headline imbalanced antibiotics collapse to 0.325 through 0.523 with Kappa near zero, while balanced drugs dismissed below the 0.90 cutoff become the strongest genuine performers, led by amoxicillin-clavulanic acid at 0.723 and cefotaxime-clavulanic acid at 0.725.",
+      "steps": [
+        "Extract faecal sample resistance labels from SupplementaryTable1 and the 2,385 species abundances from SupplementaryTable3 in 43016_2023_814_MOESM3_ESM.xlsx.",
+        "Run 5-fold stratified CV with VarianceThreshold, SMOTE, MinMaxScaler, and chi2(p < 0.01) placed inside imblearn.pipeline.Pipeline: Extra Tree AUCs drop on Sul (0.993 to 0.325, Kappa -0.033), STR (0.989 to 0.369, Kappa -0.078), CFX (0.979 to 0.471, Kappa +0.006), SXT (0.925 to 0.488), and AZM (0.958 to 0.523).",
+        "Compare balanced antibiotics excluded from the paper's top 10: AMC reaches clean Extra Tree AUC 0.723 (Kappa +0.276) and CTX-C reaches clean Logistic Regression AUC 0.725 (Extra Tree 0.659, Kappa +0.236)."
+      ],
+      "takeaway": "Genuine predictive signal in the published species matrix resides in the balanced antibiotics that the 0.90 leakage cutoff discarded, not the imbalanced models highlighted in Figures 3 and 4."
+    }
+  ],
+  "context": {
+    "about": "Commercial poultry farms are a closely watched reservoir of antibiotic-resistant Escherichia coli. Baker et al. (2023) sequenced chicken gut metagenomes across farms and abattoirs in China and used machine learning to identify 419 microbial species and resistance genes linked to ten high-scoring antibiotics and barn climate.",
+    "whatWeChecked": "We audited the official GitHub training script (tan0101/Commercial_MGS2023, commit bcb827c), checked all 119 performance rows in SupplementaryTable8 of 43016_2023_814_MOESM3_ESM.xlsx against SupplementaryTable7 class counts, tested pure random noise through the exact script, reanalyzed the published faecal species matrix with preprocessing moved inside 5-fold cross-validation, and checked the lab's 2021 mSystems code.",
+    "whatStillStands": "The raw metagenomic sequencing deposits (PRJNA678871 and PRJNA841806), community diversity comparisons (NMDS and PERMANOVA), mobile resistance-gene contig catalogs, blaNDM-1 evolutionary phylogeny (Figure 5), and farm antibiotic-use comparisons do not depend on the leaky ML pipeline. Re-running the combined species-plus-ARG model inside nested CV requires the unpublished sample-by-ARG count matrix."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/baker-2023-chicken-amr-ml-leakage/",
+  "verdict": "Pre-split oversampling and feature selection drive 0.99 poultry resistance scores",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Michelle Baker, Xibin Zhang, Alexandre Maciel-Guerra, Yinping Dong, Wei Wang, Yujie Hu, David Renney, Yue Hu, Longhai Liu, Hui Li, Zhiqin Tong, Meimei Zhang, Yingzhi Geng, Li Zhao, Zhihui Hao, Nicola Senin, Junshi Chen, Zixin Peng, Fengqin Li, Tania Dottorini",
+    "shortCitation": "Baker et al. (2023)",
+    "title": "Machine learning and metagenomics reveal shared antimicrobial resistance profiles across multiple chicken farms and abattoirs in China",
+    "journal": "Nature Food",
+    "year": 2023,
+    "volume": "4",
+    "pages": "707-720",
+    "publishedDate": "2023-08-10",
+    "doi": "10.1038/s43016-023-00814-w",
+    "pmid": "37563495",
+    "pmcid": "PMC10444626",
+    "citations": 95,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "University of Nottingham / China National Center for Food Safety Risk Assessment",
+    "sampleDesign": "Metagenomic sequencing and antimicrobial susceptibility testing of Escherichia coli across Chinese commercial chicken farms and abattoirs (17 modeled antibiotics across 7 classifiers)",
+    "software": "Published Nature Food Version of Record (10.1038/s43016-023-00814-w), supplementary workbook 43016_2023_814_MOESM3_ESM.xlsx, and GitHub repository tan0101/Commercial_MGS2023 (commit bcb827c)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10444626/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139",
+    "sourceXmlBytes": 186726
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:52:19.828Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 89,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 95,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4385741702"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments for DOI 10.1038/s43016-023-00814-w (positive control DOI 10.1038/nature12373 returned 3 comments), Crossref listed 89 citations with 0 linked corrections or updates, OpenAlex listed 95 citations with is_retracted false, and GitHub repository tan0101/Commercial_MGS2023 (HEAD bcb827c) had 0 open or closed issues. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Baker et al. (2023), Nature Food Version of Record",
+      "https://doi.org/10.1038/s43016-023-00814-w"
+    ],
+    [
+      "PubMed Central full text (PMC10444626)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10444626/"
+    ],
+    [
+      "Supplementary Data workbook (43016_2023_814_MOESM3_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs43016-023-00814-w/MediaObjects/43016_2023_814_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Official 2023 GitHub script (tan0101/Commercial_MGS2023@bcb827c)",
+      "https://github.com/tan0101/Commercial_MGS2023/blob/bcb827c820e31b1fdd57dfddaecf21b6a3d6dc9c/Scripits/classification_script.py"
+    ],
+    [
+      "Same lab's 2021 clean control script (tan0101/Saureus-mSytems-2021@20130ee)",
+      "https://github.com/tan0101/Saureus-mSytems-2021/blob/20130eed394083d91b55c2c1ad4d389414ffe6d1/Scripts/classification_kmers.py"
+    ]
+  ],
+  "sourceHashes": {
+    "43016_2023_814_MOESM3_ESM.xlsx": "1b214de437130b2cd5a618e78e5ca274614c9d78b3a2c169ade2e45be282541a",
+    "PMC10444626.xml": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139",
+    "classification_script.py": "b580246481f4cf37971bd0b1ea0cbc83d2f619cbaa37c0b84134ed67bb6614b1",
+    "comparison.jpg": "9945ec67649257a06b9322ccf2f1f920d310b82424083a3a92a37c1f10cfa12d",
+    "comparison.mp4": "4dde92d2995703f063a12b6e9d42a1b5f4440fc99ecf9319265869931cc99b57",
+    "reproduce.py": "d27a4772d08df72e4ac856f28b3a253632620e335e29dd8e9f67c0a8b5baf1a2"
+  },
+  "tldr": {
+    "summary": "Baker et al. (2023) train machine learning models on chicken gut microbiomes and report areas under the curve above 0.90 for ten antibiotics. Their official code runs SMOTE oversampling, scaling, and chi-square feature selection on 100% of samples before cross-validation. Moving those steps inside cross-validation collapses the top-scoring antibiotics below coin flip.",
+    "metrics": [
+      {
+        "value": "0.993 to 0.325",
+        "label": "Top antibiotic score after fixing cross-validation leakage"
+      },
+      {
+        "value": "rho = 0.983",
+        "label": "Rank correlation between class imbalance and model score"
+      },
+      {
+        "value": "118 / 119",
+        "label": "Published rows showing oversampled 50/50 test folds"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published versus leak-free cross-validation performance across key antibiotics (Baker et al., 2023)",
+    "columns": [
+      "Antibiotic (R : S)",
+      "SMOTE synthetic share",
+      "Published Extra Tree AUC",
+      "Clean in-CV species AUC (ET / LR)"
+    ],
+    "rows": [
+      [
+        "Sulphafurazole, Sul (157 : 13)",
+        "45.9%",
+        "0.993",
+        "0.325 / 0.369 (Kappa -0.033)"
+      ],
+      [
+        "Streptomycin, STR (155 : 14)",
+        "45.5%",
+        "0.989",
+        "0.369 / 0.404 (Kappa -0.078)"
+      ],
+      [
+        "Nalidixic acid, NAL (156 : 14)",
+        "45.5%",
+        "0.986",
+        "0.591 / 0.563 (Kappa +0.025)"
+      ],
+      [
+        "Chloramphenicol, CHL (151 : 16)",
+        "44.7%",
+        "0.992",
+        "0.692 / 0.738 (Kappa +0.147)"
+      ],
+      [
+        "Cefoxitin, CFX (21 : 129)",
+        "41.9%",
+        "0.979",
+        "0.471 / 0.575 (Kappa +0.006)"
+      ],
+      [
+        "Aztreonam, AZM (134 : 26)",
+        "40.3%",
+        "0.958",
+        "0.523 / 0.494 (Kappa -0.026)"
+      ],
+      [
+        "Trimethoprim/Sulfamethoxazole, SXT (142 : 28)",
+        "40.1%",
+        "0.925",
+        "0.488 / 0.575 (Kappa +0.017)"
+      ],
+      [
+        "Cefotaxime/Clavulanic acid, CTX-C (109 : 61)",
+        "22.0%",
+        "0.757 (excluded)",
+        "0.659 / 0.725 (Kappa +0.236)"
+      ],
+      [
+        "Amoxicillin/Clavulanic acid, AMC (57 : 48)",
+        "7.9%",
+        "0.699 (excluded)",
+        "0.723 / 0.688 (Kappa +0.276)"
+      ]
+    ],
+    "note": "Published counts and Extra Tree AUCs come verbatim from SupplementaryTable7 and SupplementaryTable8 of 43016_2023_814_MOESM3_ESM.xlsx. Clean in-CV AUCs come from 5-fold stratified cross-validation on the published faecal species abundance matrix (SupplementaryTable1 and SupplementaryTable3) with SMOTE, MinMaxScaler, and chi2 placed strictly inside Pipeline."
+  },
+  "comparisons": [
+    {
+      "id": "baker-spearman-all-classifiers",
+      "title": "Check 1: Spearman correlation between SMOTE synthetic share and published AUC (all 17 antibiotics)",
+      "description": "Across all seven classifiers in SupplementaryTable8, class imbalance alone explains the published ranking at Spearman rho = 0.972 to 0.983.",
+      "columns": [
+        "Classifier (SupplementaryTable8)",
+        "Antibiotics (n)",
+        "Spearman rho (synthetic share vs AUC)",
+        "Published AUC range"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Random Forest",
+            "17",
+            "0.9828",
+            "0.618 to 0.997"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RBF SVM",
+            "17",
+            "0.9822",
+            "0.612 to 0.996"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Logistic Regression",
+            "17",
+            "0.9816",
+            "0.611 to 0.992"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Extra Tree (plotted in Fig. 3a)",
+            "17",
+            "0.9761",
+            "0.611 to 0.993"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "XGBoost",
+            "17",
+            "0.9761",
+            "0.607 to 0.993"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "AdaBoost",
+            "17",
+            "0.9755",
+            "0.617 to 0.987"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Linear SVM",
+            "17",
+            "0.9724",
+            "0.609 to 0.986"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "baker-noise-and-control",
+      "title": "Check 2: Pure random noise counterfactual and same-lab 2021 clean control",
+      "description": "Passing 2,500 random noise features through the 2023 script reproduces Figure 3a's 0.99+ AUCs, while the same lab's 2021 mSystems script kept SMOTE inside Pipeline.",
+      "columns": [
+        "Experiment / repository",
+        "Pipeline setup",
+        "Leaky pre-CV AUC",
+        "Clean in-CV AUC / status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Pure noise at Sul ratio (157 : 13)",
+            "2,500 random features, chi2 p < 0.01",
+            "ET 1.000, RF 1.000 (348 chi2)",
+            "Clean ET 0.48 to 0.53 (Kappa 0.00)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pure noise at CTX ratio (145 : 24)",
+            "2,500 random features, chi2 p < 0.01",
+            "ET 0.998, RF 0.996 (130 chi2)",
+            "Clean ET 0.476, RF 0.457"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pure noise at GEN ratio (120 : 41)",
+            "2,500 random features, chi2 p < 0.01",
+            "ET 0.967, RF 0.961 (25 chi2)",
+            "Clean ET 0.530, RF 0.518"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pure noise at AMC ratio (57 : 48)",
+            "2,500 random features, chi2 p < 0.01",
+            "ET 0.705, RF 0.707 (1 chi2)",
+            "Clean ET 0.510, RF 0.510"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Same lab's 2021 mSystems script",
+            "tan0101/Saureus-mSytems-2021 L188-190",
+            "Not leaky (SMOTE inside Pipeline)",
+            "Clean control: ('sampling', SMOTE())"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "50/50 balanced test-fold identities (118 of 119 published rows)",
+      "expression": "Accuracy = (Sensitivity + Specificity) / 2   (within 0.0015 on 118/119 rows)\nCohen's Kappa = 2 * Accuracy - 1             (within 0.006 on 118/119 rows)"
+    },
+    {
+      "name": "SMOTE synthetic sample share driving published AUC",
+      "expression": "synthetic_share = (n_majority - n_minority) / (2 * n_majority)\nSul (157:13): (157 - 13) / 314 = 45.9%  ->  ET AUC = 0.993 (RF 0.997)\nAMC  (57:48): (57 - 48)  / 114 =  7.9%  ->  ET AUC = 0.699 (RF 0.702)"
+    },
+    {
+      "name": "Rank correlation across all 17 modeled antibiotics",
+      "expression": "Spearman rho(synthetic_share, published_AUC) = 0.9724 (Linear SVM) to 0.9828 (RF)\nExtra Tree (Figure 3a): rho = 0.9761 across n = 17 antibiotics"
+    }
+  ],
+  "pythonScript": "import math\nrows = [\n    ('Sul', 157, 13, 0.993, 0.971, 0.993, 0.949, 0.942),\n    ('NAL', 156, 14, 0.986, 0.962, 0.974, 0.950, 0.924),\n    ('STR', 155, 14, 0.989, 0.959, 0.963, 0.954, 0.918),\n    ('CHL', 151, 16, 0.992, 0.958, 0.963, 0.952, 0.915),\n    ('CFX', 21, 129, 0.979, 0.936, 0.908, 0.964, 0.872),\n    ('CTX', 145, 24, 0.970, 0.923, 0.927, 0.919, 0.846),\n    ('AMI', 27, 141, 0.938, 0.880, 0.836, 0.925, 0.760),\n    ('AZM', 134, 26, 0.958, 0.897, 0.906, 0.888, 0.794),\n    ('KAN', 142, 28, 0.941, 0.877, 0.858, 0.896, 0.754),\n    ('SXT', 142, 28, 0.925, 0.870, 0.844, 0.896, 0.740),\n    ('MIN', 23, 116, 0.880, 0.793, 0.639, 0.948, 0.587),\n    ('FEP', 99, 32, 0.879, 0.811, 0.868, 0.754, 0.621),\n    ('GEN', 120, 41, 0.856, 0.794, 0.864, 0.724, 0.588),\n    ('CAZ-C', 58, 112, 0.750, 0.697, 0.498, 0.897, 0.395),\n    ('CTX-C', 109, 61, 0.757, 0.704, 0.806, 0.603, 0.409),\n    ('CAZ', 65, 84, 0.611, 0.576, 0.274, 0.877, 0.151),\n    ('AMC', 57, 48, 0.699, 0.651, 0.353, 0.950, 0.303),\n]\ndef avg_ranks(vals):\n    order = sorted(range(len(vals)), key=lambda i: vals[i])\n    ranks = [0.0] * len(vals)\n    i = 0\n    while i < len(vals):\n        j = i\n        while j + 1 < len(vals) and vals[order[j + 1]] == vals[order[i]]:\n            j += 1\n        r = (i + j) / 2.0 + 1.0\n        for k in range(i, j + 1):\n            ranks[order[k]] = r\n        i = j + 1\n    return ranks\nshares, aucs = [], []\nfor ab, r_c, s_c, auc, acc, se, sp, kap in rows:\n    maj, mn = max(r_c, s_c), min(r_c, s_c)\n    shares.append((maj - mn) / (2.0 * maj))\n    aucs.append(auc)\n    assert abs(acc - 0.5 * (se + sp)) <= 0.00051\n    assert abs(kap - (2.0 * acc - 1.0)) <= 0.0021\nrx, ry = avg_ranks(shares), avg_ranks(aucs)\nmx, my = sum(rx) / len(rx), sum(ry) / len(ry)\nrho = sum((a - mx) * (b - my) for a, b in zip(rx, ry)) / math.sqrt(sum((a - mx) ** 2 for a in rx) * sum((b - my) ** 2 for b in ry))\nprint(f'Extra Tree 50/50 test-fold identity verified on 17/17 antibiotics (max |Acc - (Se+Sp)/2| <= 0.0005)')\nprint(f'Spearman rho(SMOTE synthetic share, Extra Tree AUC) across n=17 = {rho:.4f}')\ntop10_auc = {ab for ab, _, _, auc, *_ in rows if auc > 0.90}\ntop10_imb = {ab for ab, *_ in sorted(rows, key=lambda x: -(max(x[1], x[2]) - min(x[1], x[2])) / (2.0 * max(x[1], x[2])))[:10]}\nprint(f'Overlap between top 10 AUC>0.90 models and top 10 most imbalanced drugs: {len(top10_auc & top10_imb)}/10')\n",
+  "pythonVerificationStdout": "Extra Tree 50/50 test-fold identity verified on 17/17 antibiotics (max |Acc - (Se+Sp)/2| <= 0.0005)\nSpearman rho(SMOTE synthetic share, Extra Tree AUC) across n=17 = 0.9761\nOverlap between top 10 AUC>0.90 models and top 10 most imbalanced drugs: 10/10"
+}

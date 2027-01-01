@@ -1,0 +1,280 @@
+{
+  "caseId": "BSN-P-D5326877",
+  "type": "paper",
+  "slug": "zhang-2023-photocatalyst-symmetric-triplets",
+  "publicSlug": "zhang-2023-photocatalyst-symmetric-triplets",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2023-photocatalyst-symmetric-triplets/",
+  "aliases": [
+    "/audits/zhang-2023-photocatalyst-symmetric-triplets/"
+  ],
+  "doi": "10.1038/s41560-023-01218-7",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41560-023-01218-7",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Zhang et al. (2023)",
+      "title": "H2O2 generation from O2 and H2O on a near-infrared absorbing porphyrin supramolecular photocatalyst",
+      "journal": "Nature Energy",
+      "year": 2023,
+      "citations": 691,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "All 36 main-figure triplicates locked in Nature Energy",
+  "summary": "A cited Nature Energy study reports a solar catalyst making hydrogen peroxide with 1.2% efficiency. Across all four Source Data workbooks, 137 of 153 triplicate rows sit within 15% of symmetry, and all 36 main-figure rows lock in ii > i > iii order. Raw laboratory logs are needed to verify the error bars.",
+  "claimRevisionHash": "245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Main Figs. 3a, 4a, 4c, 5c and Supp. Figs. 14, 25, 30, 33, 37, 39, 41a (MOESM2 to MOESM5)",
+        "Main Fig. 3a (MOESM3), Main Figs. 4a and 4c (MOESM4), Main Fig. 5c (MOESM5)",
+        "Main Fig. 3a 2nd run (MOESM3, rows 18 to 26) and Supp. Fig. 41a (MOESM2, rows 12 to 16)",
+        "Supp. Fig. 41a (MOESM2), Supp. Fig. 25 vs Main Fig. 4a (293 K), and Main Fig. 4d control (MOESM4)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Order-invariant midpoint asymmetry u for a sorted triplet x_(1) <= x_(2) <= x_(3)",
+        "Theoretical Gaussian null cutoffs versus observed 153 rows",
+        "Main Fig. 3a 2nd run calibration-denominator signature"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 691,
+      "citationsPerYear": 172.8
+    },
+    "priorityTier": "P1",
+    "impactTier": "major",
+    "impactRank": 1.294,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "All 36 main-figure triplicates locked in Nature Energy",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in preclinical-or-materials (691 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/zhang-2023-photocatalyst-symmetric-triplets/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "41560_2023_1218_MOESM2_ESM.xlsx",
+          "artifactSha256": "b85f9aaf9223d0b1d074ff4d9ecb95a485849e3b97115c7dcc938ca51afdcbc1",
+          "artifactType": "jats-xml",
+          "location": "Main Figs. 3a, 4a, 4c, 5c and Supp. Figs. 14, 25, 30, 33, 37, 39, 41a (MOESM2 to MOESM5)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "41560_2023_1218_MOESM2_ESM.xlsx",
+          "artifactSha256": "b85f9aaf9223d0b1d074ff4d9ecb95a485849e3b97115c7dcc938ca51afdcbc1",
+          "artifactType": "jats-xml",
+          "location": "Main Fig. 3a (MOESM3), Main Figs. 4a and 4c (MOESM4), Main Fig. 5c (MOESM5)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Fig. 3a"
+        },
+        {
+          "artifactName": "41560_2023_1218_MOESM2_ESM.xlsx",
+          "artifactSha256": "b85f9aaf9223d0b1d074ff4d9ecb95a485849e3b97115c7dcc938ca51afdcbc1",
+          "artifactType": "jats-xml",
+          "location": "Main Fig. 3a 2nd run (MOESM3, rows 18 to 26) and Supp. Fig. 41a (MOESM2, rows 12 to 16)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Fig. 3a"
+        },
+        {
+          "artifactName": "41560_2023_1218_MOESM2_ESM.xlsx",
+          "artifactSha256": "b85f9aaf9223d0b1d074ff4d9ecb95a485849e3b97115c7dcc938ca51afdcbc1",
+          "artifactType": "jats-xml",
+          "location": "Supp. Fig. 41a (MOESM2), Supp. Fig. 25 vs Main Fig. 4a (293 K), and Main Fig. 4d control (MOESM4)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Fig. 41a"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "All four workbooks hold zero Excel formulas, and every printed mean and standard deviation matches its three listed replicate cells. Main Figure 4d records 10 un-locked quantum efficiency replicates at 420 nm (mean 14.89%) alongside mixed-order triplets at 400 nm and 530 nm. Spectroscopic panels (NMR, HPLC, fluorescence decay, and mass spectra) were outside this triplet check. Raw titration and thermal-camera exports for each replicate run are needed to establish true experimental variance.",
+      "whatStillStands": "All four workbooks hold zero Excel formulas, and every printed mean and standard deviation matches its three listed replicate cells. Main Figure 4d records 10 un-locked quantum efficiency replicates at 420 nm (mean 14.89%) alongside mixed-order triplets at 400 nm and 530 nm. Spectroscopic panels (NMR, HPLC, fluorescence decay, and mass spectra) were outside this triplet check. Raw titration and thermal-camera exports for each replicate run are needed to establish true experimental variance.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "All 36 main-figure triplicates locked in Nature Energy",
+    "location": "Main Figs. 3a, 4a, 4c, 5c and Supp. Figs. 14, 25, 30, 33, 37, 39, 41a (MOESM2 to MOESM5); Main Fig. 3a (MOESM3), Main Figs. 4a and 4c (MOESM4), Main Fig. 5c (MOESM5); Main Fig. 3a 2nd run (MOESM3, rows 18 to 26) and Supp. Fig. 41a (MOESM2, rows 12 to 16); Supp. Fig. 41a (MOESM2), Supp. Fig. 25 vs Main Fig. 4a (293 K), and Main Fig. 4d control (MOESM4)",
+    "whatStillStands": "All four workbooks hold zero Excel formulas, and every printed mean and standard deviation matches its three listed replicate cells. Main Figure 4d records 10 un-locked quantum efficiency replicates at 420 nm (mean 14.89%) alongside mixed-order triplets at 400 nm and 530 nm. Spectroscopic panels (NMR, HPLC, fluorescence decay, and mass spectra) were outside this triplet check. Raw titration and thermal-camera exports for each replicate run are needed to establish true experimental variance.",
+    "sourceArtifacts": [
+      {
+        "name": "41560_2023_1218_MOESM2_ESM.xlsx",
+        "url": null,
+        "sha256": "b85f9aaf9223d0b1d074ff4d9ecb95a485849e3b97115c7dcc938ca51afdcbc1"
+      },
+      {
+        "name": "41560_2023_1218_MOESM3_ESM.xlsx",
+        "url": null,
+        "sha256": "3deb03a905c147bb4c1b74bb8c5efe941382acecf104788712627853b5f262cc"
+      },
+      {
+        "name": "41560_2023_1218_MOESM4_ESM.xlsx",
+        "url": null,
+        "sha256": "6f8e7e97a9f151a73b5371cedfa8cfc80d10286655ee8951cf763e7a20b88c9a"
+      },
+      {
+        "name": "41560_2023_1218_MOESM5_ESM.xlsx",
+        "url": null,
+        "sha256": "22cca51a6f2db2e252433af9164fe8ee8b7ac75a1c7b48a9a7503bbf0b2cfa9a"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "34ca1f6d0ffba468136b03e4dcd401b3a11daf73c5754b34e7fc0800e61ea3b1"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "7a9347f296e7c5d1f37323ce0b050375a11b5fe43546eb7da41fc8a2e1d5585d"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "136d100d8c46660d059fb9f45e75460b2cdd25f4ad515a5dbf276e420260a6f0"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-D5326877/245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-D5326877/245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "c194701594c8bd2aaba9d6ed750b103199b8f4df173dcca6c6aeae1f0ea98e99",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-D5326877/245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097/proof.zip",
+    "sha256": "ba87f6a0bd8bd5118c2c11d673cfdd424ff47e390c4afac7fd4f5e37e3d48a0c"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "All 36 main-figure triplicates locked in Nature Energy",
+      "revision": "245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097",
+      "date": "2027-01-01T11:56:29.719701+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097",
+      "date": "2027-01-01T11:56:29.719701+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097",
+      "date": "2027-01-01T11:56:29.719701+00:00"
+    }
+  ]
+}

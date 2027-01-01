@@ -1,0 +1,278 @@
+{
+  "caseId": "BSN-P-E2F19C69",
+  "type": "paper",
+  "slug": "luo-2023-liver-cancer-succinylacetone-source-data",
+  "publicSlug": "luo-2023-liver-cancer-succinylacetone-source-data",
+  "canonicalUrl": "https://bunsen.science/audits/luo-2023-liver-cancer-succinylacetone-source-data/",
+  "aliases": [
+    "/audits/luo-2023-liver-cancer-succinylacetone-source-data/"
+  ],
+  "doi": "10.1172/jci.insight.164968",
+  "pmcid": "PMC10896004",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1172/jci.insight.164968",
+      "pmcid": "PMC10896004",
+      "pmid": "37906252",
+      "shortCitation": "Luo et al. (2023)",
+      "title": "Signaling metabolite succinylacetone activates HIF-1α and promotes angiogenesis in GSTZ1-deficient hepatocellular carcinoma",
+      "journal": "JCI Insight",
+      "year": 2023,
+      "citations": 224,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10896004/",
+        "https://pubmed.ncbi.nlm.nih.gov/37906252/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "Exact-integer shifts across 4 assays in JCI Insight",
+  "summary": "Luo et al. (2023) propose that succinylacetone binds PHD2 to activate HIF-1alpha and drive liver cancer blood vessels. Across the published Source Data workbook, exact-integer shifts repeat across four distinct assays, including 1,614 SPR binding points and eight cell growth curves, while clinical Figure 8B prints p < 0.05 for exact p = 0.1327.",
+  "claimRevisionHash": "1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Figure 6E (SA + PHD2, sheet Fig6) versus Supplementary Figure 6B (alpha-KG + PHD2, sheet FigS6)",
+        "Figures 2C, 2E, 3F, 3J and Supplementary Figures 2B, 2C, 3B, 4A (sheets Fig2, Fig3, FigS2, FigS3, FigS4)",
+        "Figure 6D CETSA thermal shift assay (sheet Fig6, HepG2 rows 3 to 12 vs Huh7 rows 16 to 25)",
+        "Figure 8B human HCC expression (sheet Fig8, rows 3 to 4, n = 36; PDF pp. 10 and 16)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "SPR exact-integer overlap (Fig 6E SA vs Fig S6B alpha-KG)",
+        "Figure 2C exact-integer growth curve shift (24 h triplicates)",
+        "Figure 8B Pearson correlation t-statistic (n = 36, df = 34)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 224,
+      "citationsPerYear": 56
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.397,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Exact-integer shifts across 4 assays in JCI Insight",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (224 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/luo-2023-liver-cancer-succinylacetone-source-data/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "fa1aeb37214b4e91bbd0465c1978a129e63c6c67385e8857ac84a4b63aa886d0",
+          "artifactType": "jats-xml",
+          "location": "Figure 6E (SA + PHD2, sheet Fig6) versus Supplementary Figure 6B (alpha-KG + PHD2, sheet FigS6)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 6E"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "fa1aeb37214b4e91bbd0465c1978a129e63c6c67385e8857ac84a4b63aa886d0",
+          "artifactType": "jats-xml",
+          "location": "Figures 2C, 2E, 3F, 3J and Supplementary Figures 2B, 2C, 3B, 4A (sheets Fig2, Fig3, FigS2, FigS3, FigS4)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Fig2"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "fa1aeb37214b4e91bbd0465c1978a129e63c6c67385e8857ac84a4b63aa886d0",
+          "artifactType": "jats-xml",
+          "location": "Figure 6D CETSA thermal shift assay (sheet Fig6, HepG2 rows 3 to 12 vs Huh7 rows 16 to 25)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 6D"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "fa1aeb37214b4e91bbd0465c1978a129e63c6c67385e8857ac84a4b63aa886d0",
+          "artifactType": "jats-xml",
+          "location": "Figure 8B human HCC expression (sheet Fig8, rows 3 to 4, n = 36; PDF pp. 10 and 16)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 8B"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Six companion sheets (Figures 1, 4, 5, and Supplementary Figures 1, 5, and 7) hold zero shared four-decimal tails, and Figure 8D on the same sheet as Figure 8B shows zero exact-integer differences across 40 paired mass-spectrometry liver tissues. The TCGA survival curves (Figures 8C and 8E) and public RNA-seq dataset (GSE192760) stand apart from these four assays. Raw SPR sensorgram exports, cell counter logs, CETSA blot scans, and clinical immunohistochemistry sheets are needed to verify the affected panels.",
+      "whatStillStands": "Six companion sheets (Figures 1, 4, 5, and Supplementary Figures 1, 5, and 7) hold zero shared four-decimal tails, and Figure 8D on the same sheet as Figure 8B shows zero exact-integer differences across 40 paired mass-spectrometry liver tissues. The TCGA survival curves (Figures 8C and 8E) and public RNA-seq dataset (GSE192760) stand apart from these four assays. Raw SPR sensorgram exports, cell counter logs, CETSA blot scans, and clinical immunohistochemistry sheets are needed to verify the affected panels.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Exact-integer shifts across 4 assays in JCI Insight",
+    "location": "Figure 6E (SA + PHD2, sheet Fig6) versus Supplementary Figure 6B (alpha-KG + PHD2, sheet FigS6); Figures 2C, 2E, 3F, 3J and Supplementary Figures 2B, 2C, 3B, 4A (sheets Fig2, Fig3, FigS2, FigS3, FigS4); Figure 6D CETSA thermal shift assay (sheet Fig6, HepG2 rows 3 to 12 vs Huh7 rows 16 to 25); Figure 8B human HCC expression (sheet Fig8, rows 3 to 4, n = 36; PDF pp. 10 and 16)",
+    "whatStillStands": "Six companion sheets (Figures 1, 4, 5, and Supplementary Figures 1, 5, and 7) hold zero shared four-decimal tails, and Figure 8D on the same sheet as Figure 8B shows zero exact-integer differences across 40 paired mass-spectrometry liver tissues. The TCGA survival curves (Figures 8C and 8E) and public RNA-seq dataset (GSE192760) stand apart from these four assays. Raw SPR sensorgram exports, cell counter logs, CETSA blot scans, and clinical immunohistochemistry sheets are needed to verify the affected panels.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10896004/fullTextXML",
+        "sha256": "fa1aeb37214b4e91bbd0465c1978a129e63c6c67385e8857ac84a4b63aa886d0"
+      },
+      {
+        "name": "jci.insight.164968.sdval.xlsx",
+        "url": null,
+        "sha256": "524c41091cd36f7103f47cdfac3442a3886fc019f7b445f51c47d526a6383f89"
+      },
+      {
+        "name": "jci.insight.164968.v2.pdf",
+        "url": null,
+        "sha256": "2cad18cf67befbc864284713220ff94bdb251e1e8d22df4c225f5639b78d15d7"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "d5eb1a5cd7c45d4dcf03aca163a575ea5e97697d8d929fbf19ad46b96fe6acd1"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "d9e6fa6fea6d390e4b7c8b4b9fa19deaf48a2bec27cde6726f3a951fb5f93612"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "684298b8c4c92778c5e22f24cbdd55a9af0dd881c106687638b0bb7b5c45b041"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-E2F19C69/1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-E2F19C69/1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "7933fa770374719353a5714613b42489b98a5c3291c832a743e6b4406e62422a",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-E2F19C69/1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23/proof.zip",
+    "sha256": "979a0d73b73bcdfa8369c175785de7f6ceb4632db8107ca44b2748302d5885be"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Exact-integer shifts across 4 assays in JCI Insight",
+      "revision": "1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23",
+      "date": "2027-01-01T12:55:40.145477+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23",
+      "date": "2027-01-01T12:55:40.145477+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23",
+      "date": "2027-01-01T12:55:40.145477+00:00"
+    }
+  ]
+}

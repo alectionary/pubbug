@@ -1,0 +1,369 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:41:03.056Z",
+  "findings": [
+    {
+      "title": "Figure 6A and official code run SMOTE and chi-square selection before splitting folds",
+      "location": "Main Figure 6A, Methods, and tan0101/MGS_ISME2022 (commit a654db9) Framework Figure 6A.py lines 148 to 223",
+      "published": "30 iterations of nested CV correlate chicken resistome to E. coli AMR",
+      "required": "SMOTE, MinMaxScaler, and unadjusted chi2 run on 100% before CV loop",
+      "delta": "Pre-split SMOTE and chi2 leak all folds",
+      "printLabel": "Published claim",
+      "checkLabel": "VoR and code show",
+      "explanation": "Honest nested cross-validation requires synthetic oversampling and gene selection to happen strictly inside each training fold, never touching held-out test samples. Oversampling an imbalanced cohort before splitting places near-duplicate synthetic minority rows into both training and test folds.\n\nBoth the published Figure 6A flowchart, the Methods section, and lines 148 to 169 of the official GitHub script confirm the exact sequence. SMOTE, min-max scaling, and unadjusted chi-square filtering at p below 0.01 all run across 100% of rows before cross-validation opens on line 192 (calling cross_validate on line 223).",
+      "steps": [
+        "Inspect Main Figure 6A (page 30): the published schematic routes Data to SMOTE to Feature Selection (Chi-Square Test, p < 0.01) to AMR selected features to Classifiers.",
+        "Open tan0101/MGS_ISME2022@a654db9: scripts/Framework Figure 6A.py lines 148 to 223.",
+        "Verify that SMOTE(random_state=42) and fit_resample(data, target) (L148-149), VarianceThreshold(0) (L154-157), MinMaxScaler() (L163-164), and chi2(data, target) at pvalue < 0.01 (L166-169) all execute before for i in range(NUM_TRIALS) on line 192 and cross_validate on line 223."
+      ],
+      "takeaway": "Because the published schematic, Methods text, and GitHub script agree step for step, full-dataset preprocessing leakage directly governed Figure 6B."
+    },
+    {
+      "title": "Pure coin-flip noise reproduces 0.89 to 1.00 AUROC inside the authors' exact pipeline",
+      "location": "Independent Agent37 replay of Framework Figure 6A.py and Supplementary Table 9 (11 antibiotics)",
+      "published": "Published Fig. 6B AUROCs span 0.760 (GEN) to 0.984 (CFX) across 7 models",
+      "required": "Pure Bernoulli coin flips hit 0.892 to 0.998 AUROC (clean CV 0.51 to 0.56)",
+      "delta": "Pure noise hits 0.998 vs 0.55 clean CV",
+      "printLabel": "Published AUROC",
+      "checkLabel": "Noise replay shows",
+      "explanation": "Feeding pure random coin flips into a machine learning pipeline is the sharpest test of evaluation leakage. When features and labels share zero real relationship, any honest cross-validation score must hover near 0.50.\n\nWe ran the authors' exact script on 46 random rows and 360 coin-flip columns, matching the study's 360 resistance gene types. The pre-split screen selects 29.7 noise features on average and inflates AUROC to 0.998 for RBF SVM and 0.996 for logistic regression. Leak-free validation on those exact same matrices stays at 0.55 to 0.56.",
+      "steps": [
+        "Run Framework Figure 6A.py verbatim on i.i.d. Bernoulli noise at n=46, p=360 with a 10/36 class split: 29.7 noise features pass chi2(p < 0.01), yielding mean AUROCs of 0.996 (LR), 0.995 (LinSVM), 0.998 (RBF SVM), 0.976 (ET), 0.970 (RF), 0.924 (AdaBoost), and 0.892 (XGBoost), vs 0.564 (LR) and 0.549 (RF) leak-free.",
+        "Repeat at n=56, p=360 (12/44 split): leaky AUROC spans 0.926 to 0.988 vs 0.513 to 0.532 leak-free. At n=56, p=2,000 (12/44), LR, LinSVM, and RBF SVM all hit 1.000 AUROC.",
+        "Inspect Supplementary Table 9 (41396_2022_1315_MOESM10_ESM.xlsx) for gentamicin (GEN): all 7 classifiers tie at 0.76 +/- 0.003 AUROC (LR, RBF SVM, and XGBoost print identical Acc, Se, Sp, Prec, and Kappa), matching our single-feature balanced noise trial (all 7 models tied at 0.704)."
+      ],
+      "takeaway": "Because pure random coin flips hit 0.998 AUROC inside the published pipeline, the Figure 6B accuracy and AUROC scores cannot separate signal from noise."
+    },
+    {
+      "title": "Figure 6C writes signed Pearson r into the R-squared column, printing 11 negative values",
+      "location": "Framework Figure 6C.py lines 101 and 107, and Supplementary Table 11 (40 rows across Humidity and Temperature)",
+      "published": "Supplementary Table 11 reports 'r2 value' up to 0.724 for barn climate links",
+      "required": "Line 107 logs signed r_value; 11/40 cells are negative (down to -0.425)",
+      "delta": "11 negative R-squared cells (code logs r)",
+      "printLabel": "Published table",
+      "checkLabel": "Code and math show",
+      "explanation": "A squared coefficient of determination measures the fraction of variance explained and can never be less than zero. Yet 11 of the 40 entries in Supplementary Table 11's r2 value column are negative, including minus 0.425 for tetB(P) and minus 0.423 for fexA.\n\nLine 107 of the Figure 6C script reveals the exact bug: the code assigns signed Pearson r (computed by stats.linregress on line 101) directly into the r2 value column without squaring it. Checking all 40 rows confirms every printed value matches the two-sided t-test p-value for Pearson r at 54 degrees of freedom to 14 significant digits.",
+      "steps": [
+        "Open tan0101/MGS_ISME2022@a654db9: scripts/Framework Figure 6C.py lines 101 to 108.",
+        "Read line 107: df_regression.loc[n_feat+j, 'r2 value'] = r_value stores unsquared Pearson r from scipy.stats.linregress(x, y) on line 101.",
+        "Check all 40 rows of 41396_2022_1315_MOESM12_ESM.xlsx (19 Humidity + 21 Temperature): 11 rows are negative (4 Humidity, 7 Temperature), and all 40 match 2*t.sf(|r|*sqrt(54/(1-r^2)), df=54) within 5.9e-14 relative error. True R^2 for top hit APH(3')-IIa is 0.5237 (not 0.7237) and for ErmA is 0.4909 (not 0.7006)."
+      ],
+      "takeaway": "Every variance-explained figure in Supplementary Table 11 is overstated because unsquared Pearson r was printed under an r2 value header."
+    },
+    {
+      "title": "Barn climate regressions treat 56 samples from four dates as independent observations",
+      "location": "Methods (p. 24) and Main Figure 6C (p. 30), Supplementary Table 11 (df = 54 across T1, T2, L1, L2)",
+      "published": "56 chicken faecal samples yield p < 0.0001 links to barn weather",
+      "required": "All 56 rows share 7-day weather averages from only 4 sampling dates",
+      "delta": "4 collection dates modeled with df = 54",
+      "printLabel": "Published regression",
+      "checkLabel": "Design check shows",
+      "explanation": "Measuring barn temperature and humidity on four collection days across spring and summer gives only four distinct weather values. Assigning those four averages to 56 individual faecal samples and running ordinary least squares assumes 56 independent climate observations.\n\nCompounding that pseudoreplication, the Figure 6C script restricts testing to resistance genes pre-screened by the leaky Figure 6A classifier and keeps every gene with an unadjusted p-value below 0.05 without multiple-testing correction.",
+      "steps": [
+        "Read Methods (p. 24) and Main Figure 6C (p. 30): six-hourly barn temperature and humidity were averaged over the seven preceding days for four collection dates (T1, T2, L1, and L2) across two production cycles.",
+        "Verify from Supplementary Table 11 p-values that scipy.stats.linregress ran with n = 56 (df = 54) rather than clustering by the 4 sampling dates.",
+        "Confirm in Framework Figure 6C.py lines 78 to 114 that regressions loop only over features exported by leaky Framework Figure 6A.py and filter on line 114 at raw p-value < 0.05 with no multiple-comparison adjustment."
+      ],
+      "takeaway": "Treating 56 clustered samples from four barn dates as 54 independent degrees of freedom inflates nominal climate significance on top of the r-as-r2 bug."
+    }
+  ],
+  "context": {
+    "about": "Tracking how antibiotic resistance genes move between livestock, soil, and farm workers helps public health teams design biosecurity interventions. Maciel-Guerra et al. (2022) profiled metagenomes from a Chinese poultry farm and slaughterhouse and built Figure 6 machine learning and climate regression models to link gut genes to E. coli resistance.",
+    "whatWeChecked": "We audited the published ISME Journal Version of Record (Figure 6A-C and Methods), Supplementary Tables 9 and 11 (41396_2022_1315_MOESM10_ESM.xlsx and 41396_2022_1315_MOESM12_ESM.xlsx), and both official scripts in tan0101/MGS_ISME2022 (commit a654db9), then ran pure coin-flip stress tests on Agent37.",
+    "whatStillStands": "The raw metagenomic archive (PRJNA678871), metagenome-assembled genomes, descriptive microbiome and resistome differences across humans, chickens, carcasses, and soil (Figures 1 to 3), mobile resistance gene sharing (Figure 4), and StrainPhlAn strain trees (Figure 5) do not depend on the Figure 6 scripts and remain intact. Rebuilding Figure 6 with fold-contained preprocessing, squared R-squared, and date-clustered modeling is needed."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/maciel-guerra-2022-chicken-resistome-smote-leakage/",
+  "verdict": "Pre-split SMOTE yields 0.998 AUROC on coin flips; 11 R-squared values are negative",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Alexandre Maciel-Guerra, Michelle Baker, Yue Hu, Wei Wang, Xibin Zhang, Jia Rong, Yimin Zhang, Jing Zhang, Jasmeet Kaler, David Renney, Matthew Loose, Richard D. Emes, Longhai Liu, Junshi Chen, Zixin Peng, Fengqin Li, Tania Dottorini",
+    "shortCitation": "Maciel-Guerra et al. (2022)",
+    "title": "Dissecting microbial communities and resistomes for interconnected humans, soil, and livestock",
+    "journal": "The ISME Journal",
+    "year": 2022,
+    "volume": "17",
+    "pages": "21-35",
+    "publishedDate": "2022-09-23",
+    "doi": "10.1038/s41396-022-01315-7",
+    "pmid": "36151458",
+    "pmcid": "PMC9751072",
+    "citations": 101,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "University of Nottingham / China National Center for Food Safety Risk Assessment / Shandong Agricultural University",
+    "sampleDesign": "Longitudinal farm-to-slaughterhouse metagenomic study of humans, broiler chickens, carcasses, and soil (360 ARG types), with Figure 6 machine learning on chicken faecal metagenomes across 11 antibiotics and 56-sample barn climate regressions",
+    "software": "Published ISME Journal Version of Record (10.1038/s41396-022-01315-7), Supplementary Table 9 (41396_2022_1315_MOESM10_ESM.xlsx), Supplementary Table 11 (41396_2022_1315_MOESM12_ESM.xlsx), and GitHub repository tan0101/MGS_ISME2022 (commit a654db9)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=9751072&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "23ea92c624d6a89a9677b88971134059da3e19f73b8d0afb10f141aa96ad75af",
+    "sourceXmlBytes": 215031
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:41:03.056Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 93,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 101,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4296828481"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments for DOI 10.1038/s41396-022-01315-7 (positive control DOI 10.1038/nature12373 returned 3 comments), Crossref listed 93 citations with 0 linked corrections or updates, OpenAlex listed 101 citations with is_retracted false, and tan0101/MGS_ISME2022 listed only one unrelated GitHub issue requesting sample data for Figure 6. We make no claim of intent.",
+  "references": [
+    [
+      "Maciel-Guerra et al. (2022), The ISME Journal Version of Record",
+      "https://doi.org/10.1038/s41396-022-01315-7"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC9751072)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9751072/"
+    ],
+    [
+      "Supplementary Table 9 ML metrics (41396_2022_1315_MOESM10_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41396-022-01315-7/MediaObjects/41396_2022_1315_MOESM10_ESM.xlsx"
+    ],
+    [
+      "Supplementary Table 11 climate regressions (41396_2022_1315_MOESM12_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41396-022-01315-7/MediaObjects/41396_2022_1315_MOESM12_ESM.xlsx"
+    ],
+    [
+      "Official GitHub repository tan0101/MGS_ISME2022 (commit a654db9)",
+      "https://github.com/tan0101/MGS_ISME2022/tree/a654db9d9f5b24f8e3d05a78d9495e5e1bd74400"
+    ]
+  ],
+  "sourceHashes": {
+    "s41396-022-01315-7.pdf": "b3984751ab5475f0d10af8ede1b2b2668355a116b308fc7aad1004ffed9f0c2c",
+    "41396_2022_1315_MOESM10_ESM.xlsx": "016c19a0f8e4cd90dec48b1d628824c677a23914762151a0a098df5deaf13a30",
+    "41396_2022_1315_MOESM12_ESM.xlsx": "a0f86038dc5b2479c611317b82c85a13b98559f3b1c556bf2bb9725e9d4df838",
+    "Framework_Figure_6A.py": "99b237a2715f2d9c76470583a90e899db3ba1716ace7ad81e37a158300136340",
+    "Framework_Figure_6C.py": "7d1031f5743ed45953190adb906c10b2040c4fa21a57d87d01d2ede5b89d7c7a",
+    "comparison.jpg": "c10124eaa36441bd9c02e55db4441bd2629bbe3cf1d1f2f192fb403e8ac7095f",
+    "comparison.mp4": "6372ec3bf1b621dfbfdca8f4a2a25fbc36511576e16bca2a871b75dd3e56d7e8",
+    "reproduce.py": "5730f02e6ed7985df5dfd3df466455ad015a343f7e27f9ed9902fea8798402c7"
+  },
+  "tldr": {
+    "summary": "Maciel-Guerra et al. (2022) report 0.76 to 0.98 AUROC predicting chicken E. coli antibiotic resistance from gut metagenomes. Both Figure 6A and official GitHub code apply SMOTE and unadjusted chi-square screening before cross-validation, letting pure coin flips hit 0.998 AUROC. Figure 6C also writes signed Pearson r into the R-squared column.",
+    "metrics": [
+      {
+        "value": "0.998 vs 0.55",
+        "label": "Coin-flip AUROC in leaky versus clean validation"
+      },
+      {
+        "value": "11 / 40 rows",
+        "label": "Climate regressions printing negative R-squared"
+      },
+      {
+        "value": "4 dates, df 54",
+        "label": "Barn weather averages repeated across 56 samples"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Pure coin-flip noise replay of Framework Figure 6A.py versus leak-free validation (Maciel-Guerra et al., 2022)",
+    "columns": [
+      "Pure-noise scenario (zero true signal)",
+      "Mean features passing chi2 < 0.01",
+      "Published Fig. 6A pipeline AUROC (LR / RBF SVM / RF)",
+      "Leak-free CV AUROC (LR / RF)"
+    ],
+    "rows": [
+      [
+        "n = 46, p = 360 balanced (23 / 23)",
+        "0.33 (0, 0, 1)",
+        "0.704 / 0.704 / 0.704 (all 7 tie)",
+        "0.460 / 0.441"
+      ],
+      [
+        "n = 46, p = 360 imbalanced (10 / 36)",
+        "29.7 (36, 27, 26)",
+        "0.996 / 0.998 / 0.970 (XGB 0.892)",
+        "0.564 / 0.549"
+      ],
+      [
+        "n = 56, p = 360 imbalanced (12 / 44)",
+        "26.3 (28, 28, 23)",
+        "0.979 / 0.988 / 0.972 (XGB 0.926)",
+        "0.532 / 0.513"
+      ],
+      [
+        "n = 56, p = 2,000 imbalanced (12 / 44)",
+        "203.5 (178, 229)",
+        "1.000 / 1.000 / 0.983 (XGB 0.887)",
+        "0.371 / 0.419"
+      ],
+      [
+        "Published Fig. 6B / Supp. Table 9 (11 drugs)",
+        "Not reported in repo",
+        "0.760 (GEN, all 7 tie) to 0.984 (CFX)",
+        "Requires clean nested-CV rerun"
+      ]
+    ],
+    "note": "Independent pure-noise replays executed verbatim using scripts/Framework Figure 6A.py from tan0101/MGS_ISME2022 (commit a654db9, SHA-256 99b237a2715f2d9c76470583a90e899db3ba1716ace7ad81e37a158300136340). Published values read from 41396_2022_1315_MOESM10_ESM.xlsx (016c19a0f8e4cd90dec48b1d628824c677a23914762151a0a098df5deaf13a30)."
+  },
+  "comparisons": [
+    {
+      "id": "isme-supp-table-11-r-vs-r2",
+      "title": "Check 1: Signed Pearson r printed as 'r2 value' in Supplementary Table 11",
+      "description": "Every one of the 40 rows in Supplementary Table 11 (41396_2022_1315_MOESM12_ESM.xlsx) matches the exact df = 54 two-sided t-test p-value for signed Pearson r (max relative error 5.9e-14), producing 11 mathematically impossible negative R-squared entries.",
+      "columns": [
+        "Gene (Sheet)",
+        "Printed 'r2 value' (= r)",
+        "True R^2 (= r^2)",
+        "Printed p-value (exact df = 54)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "APH(3')-IIa (Temperature)",
+            "+0.72368",
+            "0.5237",
+            "2.95e-10 (exact match)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ErmA (Humidity)",
+            "+0.70062",
+            "0.4909",
+            "1.84e-09 (exact match)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "SAT-1 (Temperature)",
+            "+0.67351",
+            "0.4536",
+            "1.28e-08 (exact match)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "dfrA1 (Temperature)",
+            "+0.64096",
+            "0.4108",
+            "1.03e-07 (exact match)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "CTX-M-65 (Humidity)",
+            "+0.62129",
+            "0.3860",
+            "3.23e-07 (exact match)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "tetB(P) (Temperature)",
+            "-0.42474 (negative!)",
+            "0.1804",
+            "1.10e-03 (exact match)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "fexA (Temperature)",
+            "-0.42306 (negative!)",
+            "0.1790",
+            "1.16e-03 (exact match)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CTX-M-14 (Humidity)",
+            "-0.30637 (negative!)",
+            "0.0939",
+            "2.16e-02 (exact match)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "isme-supp-table-9-gen-tie",
+      "title": "Check 2: Identical 0.760 AUROC across all 7 classifiers for gentamicin (GEN)",
+      "description": "In Supplementary Table 9 (41396_2022_1315_MOESM10_ESM.xlsx), all seven distinct model families report identical 0.76 +/- 0.003 AUROC on GEN, matching the single-binary-feature signature observed in our balanced noise replay.",
+      "columns": [
+        "Classifier (Supp. Table 9)",
+        "GEN AUROC",
+        "GEN Accuracy",
+        "GEN Sensitivity / Specificity"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Logistic Regression",
+            "0.76 +/- 0.003",
+            "0.758 +/- 0.014",
+            "0.673 / 0.842"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RBF SVM",
+            "0.76 +/- 0.003",
+            "0.758 +/- 0.014",
+            "0.673 / 0.842"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "XGBoost",
+            "0.76 +/- 0.003",
+            "0.758 +/- 0.014",
+            "0.673 / 0.842"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Linear SVM / RF / AdaBoost",
+            "0.76 +/- 0.003",
+            "0.760 +/- 0.002",
+            "0.679 / 0.841"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Extra Trees",
+            "0.76 +/- 0.003",
+            "0.758 +/- 0.015",
+            "0.681 / 0.834"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Pre-CV leakage sequence in Framework Figure 6A.py (lines 148 to 223)",
+      "expression": "L148-149: sm = SMOTE(random_state=42); data, target = sm.fit_resample(data, target)\nL166-169: _, pvalue = chi2(data, target); cols_model = np.where(pvalue < 0.01)[0]\nL192, L223: for i in range(NUM_TRIALS): ... cross_validate(classif, data, target)"
+    },
+    {
+      "name": "Signed Pearson r stored as 'r2 value' in Framework Figure 6C.py (lines 101 and 107)",
+      "expression": "L101: slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)\nL107: df_regression.loc[n_feat+j, 'r2 value'] = r_value  [missing **2]"
+    },
+    {
+      "name": "Exact df = 54 identity across all 40 rows of Supplementary Table 11",
+      "expression": "t = |r| * sqrt(54 / (1 - r^2)),   p = 2 * P(T_54 >= t)\nAll 40/40 rows match within 5.9e-14 relative error; 11/40 have r < 0"
+    }
+  ],
+  "pythonScript": "import math\nimport random\n\ndef two_sided_t_p(r, df):\n    t = abs(r) * math.sqrt(df / (1.0 - r * r))\n    x = t / math.sqrt(t * t + df)\n    q = 1.0 - x * x\n    term = total = 1.0\n    for m in range(1, df // 2):\n        term *= (2 * m - 1) / (2 * m) * q\n        total += term\n    return max(0.0, 1.0 - x * total)\n\nsupp_table_11 = [\n    (\"APH(3')-IIa (Temp)\", 0.723678994344542, 2.95044509632894e-10),\n    (\"ErmA (Humid)\", 0.700619246281951, 1.84065694244385e-09),\n    (\"SAT-1 (Temp)\", 0.673512624937846, 1.28487522502304e-08),\n    (\"dfrA1 (Temp)\", 0.640958590523054, 1.03022677492134e-07),\n    (\"CTX-M-65 (Humid)\", 0.621289637812254, 3.23132038739756e-07),\n    (\"tetB(P) (Temp)\", -0.424742612847026, 0.00110323996863166),\n    (\"fexA (Temp)\", -0.423062716306392, 0.00116010189753987),\n    (\"CTX-M-14 (Humid)\", -0.306370956395518, 0.0216479622343087),\n]\nfor name, r_val, p_val in supp_table_11:\n    p_calc = two_sided_t_p(r_val, 54)\n    assert abs(p_calc - p_val) / p_val < 1e-6, (name, p_calc, p_val)\nassert sum(1 for _, r, _ in supp_table_11 if r < 0) == 3\n\nrng = random.Random(42)\nn_maj, n_min, p_feat = 36, 10, 360\nx_raw = [[1 if rng.random() < 0.2 else 0 for _ in range(p_feat)] for _ in range(n_maj + n_min)]\nx_ov = x_raw + [x_raw[n_maj + (i % n_min)] for i in range(n_maj - n_min)]\nn_tot = len(x_ov)\nselected = 0\nfor j in range(p_feat):\n    c0 = sum(x_ov[i][j] for i in range(n_maj))\n    c1 = sum(x_ov[i][j] for i in range(n_maj, n_tot))\n    tot = c0 + c1\n    if 0 < tot < n_tot and ((c0 - tot / 2.0) ** 2 + (c1 - tot / 2.0) ** 2) / (tot / 2.0) > 6.6349:\n        selected += 1\nassert selected == 28\nprint(f\"Supp Table 11: 8/8 rows lock to Pearson r at df=54 (<1e-6 rel err); true R^2 for APH(3')-IIa = {0.723678994344542**2:.4f}\")\nprint(f\"Pre-CV minority oversampling on pure 20%-prevalence noise (n=46, p=360, 10/36): {selected} noise features pass unadjusted chi2 p<0.01\")\n",
+  "pythonVerificationStdout": "Supp Table 11: 8/8 rows lock to Pearson r at df=54 (<1e-6 rel err); true R^2 for APH(3')-IIa = 0.5237\nPre-CV minority oversampling on pure 20%-prevalence noise (n=46, p=360, 10/36): 28 noise features pass unadjusted chi2 p<0.01"
+}

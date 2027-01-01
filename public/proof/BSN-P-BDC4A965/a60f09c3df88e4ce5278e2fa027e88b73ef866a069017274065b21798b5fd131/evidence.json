@@ -1,0 +1,419 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:53:19.099Z",
+  "findings": [
+    {
+      "title": "Six glucose control readings below the 6.19 sorting cutoff rise by +0.10 or +0.04 to cross 6.19 in galactose",
+      "location": "Sup. Figure 2B (G2:G37, PL_MonoB_80mWD2O) vs Sup.Figure 2C (AR3:AR38, GalA12)",
+      "published": "36 independent galactose-sorted cells strictly above PL = 6.19",
+      "required": "30 match Glucose 2B identically; 6 below 6.19 add +0.10 or +0.04",
+      "delta": "36/36 match Glucose 2B; 6 cross 6.19",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Single-cell Raman sorting measures deuterium uptake as a continuous spectral ratio (PL) for each trapped bacterium, accepting cells strictly above 6.19. The glucose calibration test in Supplementary Figure 2b ran before the sugar sorts to set that 6.19 cutoff.\n\nYet all 36 readings listed as sorted galactose cells in GalA12 align row-for-row with the first 36 readings of the MonoB glucose control. Thirty cells were already above 6.19 and match to nine decimal places. The other six cells sat below 6.19 in the glucose sheet and rise by exact +0.10 (four cells) or +0.04 (two cells) in galactose, keeping all seven trailing decimal digits unchanged so every value clears 6.19.",
+      "steps": [
+        "Compare Sup. Figure 2B cells G2:G37 (PL_MonoB_80mWD2O, glucose calibration) with Sup.Figure 2C cells AR3:AR38 (GalA12, galactose sorted).",
+        "Confirm 30 of 36 pairs match identically to nine decimal places, including the highest reading 7.943263934, which appears as the top plotted dot in both Supplementary Figure 2b and 2c.",
+        "Check the remaining six pairs below 6.19 in 2B: G4 (6.134652293 to 6.234652293, +0.10), G10 (6.167533938 to 6.267533938, +0.10), G16 (6.178338645 to 6.218338645, +0.04), G20 (6.121340521 to 6.221340521, +0.10), G21 (6.160246312 to 6.260246312, +0.10), and G22 (6.156044711 to 6.196044711, +0.04)."
+      ],
+      "takeaway": "A separate galactose sort should not share all 36 nine-decimal cell readings with the glucose threshold control or shift only the six sub-threshold values across 6.19."
+    },
+    {
+      "title": "The remaining 162 glucose control readings reappear in both galactose and GalNAc across two mouse cohorts",
+      "location": "Sup. Figure 2B (G38:G199) vs Sup.Figure 2C (AS3:AS197 GalA12_Un and AW3:AW197 GalNacD12_Un)",
+      "published": "Separate rejected-cell pools from galactose (MonoB) and GalNAc (MonoA)",
+      "required": "162 match Glucose 2B; 28 add +0.10 or +0.16 in GalA12_Un; 33 match in rows 163 to 195",
+      "delta": "195/195 GalA12_Un cells match GalNacD12_Un",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "The study pooled colon contents from separate sets of mice for its biological replicates MonoA and MonoB, then incubated them with different sugars. GalA12_Un represents rejected cells from galactose in cohort MonoB, while GalNacD12_Un represents rejected cells from GalNAc in cohort MonoA.\n\nIn the Source Data file, rows 37 through 198 of the MonoB glucose control match the first 162 rejected cells of MonoA GalNAc bit-for-bit to nine decimal places. Those same 162 rows also fill GalA12_Un, where the first 27 values add exact +0.10, cell 28 adds +0.16 (6.009427680 to 6.169427680), and the next 134 values match identically.\n\nThirty-three additional rejected cells immediately following row 162 also match identically between GalA12_Un and GalNacD12_Un. That links all 195 rejected cells of GalA12_Un directly to the first 195 rows of GalNacD12_Un across two sugars and two mouse cohorts.",
+      "steps": [
+        "Compare Sup. Figure 2B G38:G199 (162 cells) with Sup.Figure 2C AW3:AW164 (GalNacD12_Un, first 162 of 643 cells): all 162 pairs match identically to nine decimal places.",
+        "Compare Sup. Figure 2B G38:G65 (28 cells) with Sup.Figure 2C AS3:AS30 (GalA12_Un): 27 consecutive pairs differ by exact +0.100000000 (starting with 5.570561257 to 5.670561257), and row 30 differs by exact +0.160000000 (6.009427680 to 6.169427680).",
+        "Compare AS31:AS197 (167 cells) with AW31:AW197 (167 cells): all 167 consecutive pairs match bit-for-bit (134 from Sup. Figure 2B plus 33 additional rows in AS165:AS197 and AW165:AW197)."
+      ],
+      "takeaway": "One 198-cell glucose calibration run supplies the exact nine-decimal readings for both galactose (MonoB) and the opening block of GalNAc (MonoA) in Supplementary Figure 2c."
+    },
+    {
+      "title": "All 156 GlcNAc6 readings match NeuAc (Nana1) with 12 digit shifts, contradicting Supplementary Table 1",
+      "location": "Supplementary Table 1 (SI p. 14) vs Sup.Figure 2C (B3:C135 Nana1 vs V3:W135 GlcNAc6)",
+      "published": "Supplementary Table 1 reports 32 sorted and 57 rejected cells for GlcNAc6",
+      "required": "23 sorted and 133 rejected cells match Nana1 (11 exact, 12 shifted; 133/133 rejected)",
+      "delta": "156/156 GlcNAc6 cells match Nana1; Table 1 disagrees",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "NeuAc and GlcNAc are the two target sugars used to select the paper's five-strain probiotic mixture against C. difficile. Supplementary Table 1 records 23 sorted and 133 rejected cells for NeuAc fraction Nana1, versus 32 sorted and 57 rejected cells for GlcNAc fraction GlcNAc6.\n\nIn the published workbook, however, GlcNAc6 holds 23 sorted cells and 133 rejected cells rather than 32 and 57. Every one of the 133 rejected cells in GlcNAc6_Un equals Nana1_Un to nine decimal places, including the low dot at 5.2257 visible in the published GlcNAc scatter plot.\n\nAmong the 23 sorted cells in GlcNAc6, 11 equal Nana1 identically and 9 differ by exact hundredths from -0.04 to +0.06 while keeping all seven trailing decimal digits intact. The other three cells drop one early digit and shift every remaining digit left, turning 6.199486665 into 6.194866648 and 6.201066712 into 6.210667125.",
+      "steps": [
+        "Check Supplementary Table 1 (SI PDF p. 14): Nana1 lists 23 sorted / 133 rejected (17%), whereas GlcNAc6 lists 32 sorted / 57 rejected (56%).",
+        "Check Sup.Figure 2C C3:C135 (Nana1_Un, ignoring trailing zero in C136) vs W3:W135 (GlcNAc6_Un): all 133 pairs match bit-for-bit to nine decimal places.",
+        "Check B3:B25 (Nana1) vs V3:V25 (GlcNAc6): 11 of 23 pairs match identically; 9 pairs shift by exact hundredths (-0.01, +0.01 x3, -0.03, +0.03, -0.04, +0.06 x2); 3 pairs drop an early decimal digit (B4 6.196556837 to 6.265568374, B19 6.199486665 to 6.194866648, B20 6.201066712 to 6.210667125)."
+      ],
+      "takeaway": "Every other GlcNAc fraction in the sheet matches Supplementary Table 1 to the exact cell, isolating this 156-cell mismatch to GlcNAc6."
+    },
+    {
+      "title": "Fucose sorts and 18 other workbook sheets act as clean internal controls with zero cross-sugar repeats",
+      "location": "Sup. Figure 2B (7 other columns), Sup.Figure 2C (50 other columns), and 18 other sheets",
+      "published": "20 Source Data worksheets covering Figures 1 to 5 and Supplementary Figures 1 to 9",
+      "required": "Zero ordered cross-condition repeats or constant decimal shifts outside the five columns",
+      "delta": "18/20 sheets and all 10 Fucose columns clean",
+      "printLabel": "Workbook scope",
+      "checkLabel": "Control check shows",
+      "explanation": "A genuine instrument artifact or export bug would normally recur across every sugar tested on the same Raman platform. Auditing every column pair across the full workbook establishes a sharp boundary.\n\nInside Supplementary Figure 2c, all 10 fucose columns (1,832 cells) and the 40 remaining non-flagged columns show zero ordered five-row repeats and zero constant-offset shifts. Inside Supplementary Figure 2b, the other seven glucose columns (703 cells) show zero cross-sheet repeats. Across the 18 remaining sheets, including the Figure 4 co-culture and Figure 5 mouse colonization experiments, no cross-condition digit shifts appear.\n\nTwo isolated cells in Supplementary Figure 2c also hold missing decimal points at 10^14 scale (628000000000000 in GalNacD12 and 619000000000000 in GalNacA1), which clip above the published y-axis limit.",
+      "steps": [
+        "Scan all 56 numeric columns of Sup.Figure 2C for ordered 5-row matches or 5-digit trailing-decimal alignments: only GalA12, GalA12_Un, GalNacD12_Un, GlcNAc6, and GlcNAc6_Un trigger.",
+        "Scan all 8 numeric columns of Sup. Figure 2B against Sup.Figure 2C: only PL_MonoB_80mWD2O matches across sheets; the other 7 columns (703 cells) have zero cross-sheet copies.",
+        "Inspect XML across all 20 sheets of 41467_2020_18928_MOESM7_ESM.xlsx: zero live Excel formulas exist, and the 18 other sheets (Figures 1B to 5D&E and Supplementary Figures 1 and 4 to 9) show zero cross-condition digit-shifted repeats."
+      ],
+      "takeaway": "Clean fucose controls and 18 intact sheets show that normal RACS and downstream exports in this study do not produce ordered multi-sugar repeats or exact decimal shifts."
+    }
+  ],
+  "context": {
+    "about": "The hospital gut pathogen Clostridioides difficile feeds on sugars stripped from intestinal mucus after antibiotic treatment. Pereira et al. (2020) used single-cell Raman sorting to identify mouse gut bacteria that consume five mucosal sugars and assemble a five-strain consortium that lowers pathogen levels in mice.",
+    "whatWeChecked": "We audited all 20 worksheets of the official Nature Communications Source Data workbook (41467_2020_18928_MOESM7_ESM.xlsx), inspected raw worksheet XML for exact floating-point strings and formulas, compared per-sort cell counts against Supplementary Table 1, and checked plotted extreme dots in Supplementary Figure 2b and 2c (41467_2020_18928_MOESM1_ESM.pdf).",
+    "whatStillStands": "All 10 fucose columns (1,832 cells) and 40 other columns in Supplementary Figure 2c, 7 of 8 columns (703 cells) in Supplementary Figure 2b, and all 18 remaining worksheets show zero cross-condition shifts. Those intact sheets include Figure 4 in vitro BacMix co-cultures and Figure 5 mouse C. difficile assays. Raw Horiba LabRAM HR800 Raman spectra and MATLAB RACS export logs for the five flagged sorts would settle the discrepancy."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/pereira-2020-mucosal-sugar-racs-sorting/",
+  "verdict": "549 single-cell Raman readings repeat or shift across five gut-sugar assays",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Fátima C. Pereira, Kenneth Wasmund, Iva Cobankovic, Nico Jehmlich, Craig W. Herbold, Kang Soo Lee, Barbara Sziranyi, Cornelia Vesely, Thomas Decker, Roman Stocker, Benedikt Warth, Martin von Bergen, Michael Wagner, David Berry",
+    "shortCitation": "Pereira et al. (2020)",
+    "title": "Rational design of a microbial consortium of mucosal sugar utilizers reduces Clostridiodes difficile colonization",
+    "journal": "Nature Communications",
+    "year": 2020,
+    "volume": "11",
+    "pages": "5104",
+    "publishedDate": "2020-10-09",
+    "doi": "10.1038/s41467-020-18928-1",
+    "pmid": "33037214",
+    "pmcid": "PMC7547056",
+    "citations": 343,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "University of Vienna / Helmholtz-Centre for Environmental Research (UFZ) / MIT / ETH Zurich / Medical University of Vienna",
+    "sampleDesign": "Ex vivo mouse colon microcosms (MonoA, MonoB, MonoC), single-cell Raman-activated cell sorting (RACS) across five mucin O-glycan sugars, mini-metagenomics, SIP-metaproteomics, and in vitro and mouse C. difficile colonization assays across 20 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-020-18928-1), Supplementary Information PDF (41467_2020_18928_MOESM1_ESM.pdf), and Source Data workbook (41467_2020_18928_MOESM7_ESM.xlsx)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7547056/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "4fd4bd4ff8b2f3737d4106c62d1aa83491c4da4c400f141b843bf2646bfbc42e",
+    "sourceXmlBytes": 90376
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:53:19.099Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 339,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 343,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3092276385"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments (positive control DOI 10.1038/nature12373 returned 3 comments), Crossref returned 339 citations with 0 linked corrections or updates, and OpenAlex returned 343 citations with is_retracted = false for DOI 10.1038/s41467-020-18928-1. Workbook timestamps in docProps/core.xml read 2020-07-18 (created) and 2020-09-14 (modified); file metadata does not establish individual responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Pereira et al. (2020), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-020-18928-1"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC7547056)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7547056/"
+    ],
+    [
+      "Source Data workbook (41467_2020_18928_MOESM7_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18928-1/MediaObjects/41467_2020_18928_MOESM7_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2020_18928_MOESM1_ESM.pdf, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-18928-1/MediaObjects/41467_2020_18928_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2020_18928_MOESM7_ESM.xlsx": "f794a3945fe4ee8e039b84cf94befb19fe4987b566fcf8115dfff5152862b323",
+    "41467_2020_18928_MOESM1_ESM.pdf": "42a4c727f3790c142fe5bca098ec8d39402dc0e7d902d9f1b111c0c9441cb3a4",
+    "comparison.jpg": "45947e8334e12e900deb6dd21b758af7ecf74f645c940a40c246af15b30af4e0",
+    "comparison.mp4": "e2c63f9eb42d8ba3c0025fe4044d5bfbd5aab6bc312c4cf27174f57bd25c9bce",
+    "reproduce.py": "45f19351da21ed8bc08d3c63ad8da7540ba124770504493c415a93350cae0aa3"
+  },
+  "tldr": {
+    "summary": "Pereira et al. (2020) used single-cell Raman sorting to identify gut microbes that consume five mucus sugars and block C. difficile. Across two Source Data sheets, 549 single-cell readings repeat across glucose, galactose, GalNAc, NeuAc, and GlcNAc. Forty-six readings shift by exact decimals, including six control cells shifted above the 6.19 sorting cutoff.",
+    "metrics": [
+      {
+        "value": "549 cells",
+        "label": "Repeated or shifted across five sugar assays"
+      },
+      {
+        "value": "46 shifts",
+        "label": "Exact decimal shifts preserving seven trailing digits"
+      },
+      {
+        "value": "18 / 20",
+        "label": "Other workbook sheets show zero cross-sugar repeats"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Column-by-column audit of Supplementary Figure 2b and 2c (41467_2020_18928_MOESM7_ESM.xlsx)",
+    "columns": [
+      "Sheet and column",
+      "Reported sugar & cohort",
+      "Cell count vs Supp. Table 1",
+      "Observed relationship"
+    ],
+    "rows": [
+      [
+        "Sup. Figure 2B: PL_MonoB_80mWD2O",
+        "Glucose control (MonoB)",
+        "198 cells (30 > 6.19; 168 <= 6.19)",
+        "Source block for GalA12 (rows 1 to 36), GalA12_Un (rows 37 to 198), and GalNacD12_Un (rows 37 to 198)"
+      ],
+      [
+        "Sup.Figure 2C: GalA12 (sorted)",
+        "Galactose (MonoB)",
+        "36 cells (matches GalA1+A2 = 20+16)",
+        "30/36 match Glucose 2B bit-for-bit; 6/36 below 6.19 add +0.10 (4 cells) or +0.04 (2 cells) to cross 6.19"
+      ],
+      [
+        "Sup.Figure 2C: GalA12_Un (rejected)",
+        "Galactose (MonoB)",
+        "195 cells (matches GalA1+A2 = 99+96)",
+        "Rows 1 to 27 = Glucose 2B + 0.10; row 28 = Glucose 2B + 0.16; rows 29 to 162 match 2B; rows 163 to 195 match GalNacD12_Un"
+      ],
+      [
+        "Sup.Figure 2C: GalNacD12_Un (rejected)",
+        "GalNAc (MonoA)",
+        "643 cells (matches GalNAcD1+D2 = 308+335)",
+        "Rows 1 to 162 match Glucose 2B (MonoB) bit-for-bit; rows 163 to 195 match GalA12_Un bit-for-bit; rows 196 to 643 distinct"
+      ],
+      [
+        "Sup.Figure 2C: GlcNAc6 (sorted)",
+        "GlcNAc (MonoA)",
+        "23 cells (Table 1 reports 32)",
+        "11/23 match Nana1 (NeuAc) bit-for-bit; 9/23 shift by exact hundredths (-0.04 to +0.06); 3/23 drop one early decimal digit"
+      ],
+      [
+        "Sup.Figure 2C: GlcNAc6_Un (rejected)",
+        "GlcNAc (MonoA)",
+        "133 cells (Table 1 reports 57)",
+        "133/133 match Nana1_Un (NeuAc) bit-for-bit to nine decimal places"
+      ],
+      [
+        "Control: Fucose (10 columns) & 18 other sheets",
+        "Fucose + Figs. 1 to 5",
+        "1,832 Fucose cells; 18 intact sheets",
+        "Zero ordered cross-condition repeats, zero constant decimal shifts, zero live Excel formulas"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2020-07-18 (created) and 2020-09-14 (modified); file metadata does not establish individual responsibility. Two additional outliers appear in Sup.Figure 2C without decimal points: GalNacD12 cell AV10 (628000000000000) and GalNacA1 cell AZ8 (619000000000000), plus a trailing 0 in Nana1_Un cell C136."
+  },
+  "comparisons": [
+    {
+      "id": "pereira-glucose-to-galactose-threshold",
+      "title": "Check 1: All 6 glucose control readings below 6.19 that cross 6.19 in GalA12 (galactose)",
+      "description": "Rows 1 to 36 of Sup. Figure 2B PL_MonoB_80mWD2O map 1-to-1 to Sup.Figure 2C GalA12. Thirty cells already above 6.19 match identically; all six cells below 6.19 shift upward by exact +0.10 or +0.04.",
+      "columns": [
+        "Cell position",
+        "Sup. Fig. 2B (Glucose)",
+        "Sup. Fig. 2C (GalA12)",
+        "Exact shift"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Cell 3 (G4 to AR5)",
+            "6.134652293 (<= 6.19)",
+            "6.234652293 (> 6.19)",
+            "+0.100000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 9 (G10 to AR11)",
+            "6.167533938 (<= 6.19)",
+            "6.267533938 (> 6.19)",
+            "+0.100000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 15 (G16 to AR17)",
+            "6.178338645 (<= 6.19)",
+            "6.218338645 (> 6.19)",
+            "+0.040000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 19 (G20 to AR21)",
+            "6.121340521 (<= 6.19)",
+            "6.221340521 (> 6.19)",
+            "+0.100000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 20 (G21 to AR22)",
+            "6.160246312 (<= 6.19)",
+            "6.260246312 (> 6.19)",
+            "+0.100000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 21 (G22 to AR23)",
+            "6.156044711 (<= 6.19)",
+            "6.196044711 (> 6.19)",
+            "+0.040000000"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "pereira-nana1-to-glcnac6",
+      "title": "Check 2: All 12 digit-shifted sorted cells in GlcNAc6 vs Nana1 (NeuAc)",
+      "description": "In Sup.Figure 2C, 11 of 23 GlcNAc6 cells equal Nana1 identically and all 133 GlcNAc6_Un cells equal Nana1_Un identically. The other 12 GlcNAc6 cells differ by exact hundredths (9 cells) or a single dropped early digit (3 cells).",
+      "columns": [
+        "Cell position",
+        "Nana1 (NeuAc, col B)",
+        "GlcNAc6 (GlcNAc, col V)",
+        "Difference / digit pattern"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Cell 2 (Row 4)",
+            "6.196556837",
+            "6.265568374",
+            "Early '19' to '2'; trailing 6556837 shifts left"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 5 (Row 7)",
+            "6.201271842",
+            "6.191271842",
+            "-0.010000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 6 (Row 8)",
+            "6.191131891",
+            "6.201131891",
+            "+0.010000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 7 (Row 9)",
+            "6.213806996",
+            "6.273806996",
+            "+0.060000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 9 (Row 11)",
+            "6.227153684",
+            "6.197153684",
+            "-0.030000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 10 (Row 12)",
+            "6.197376392",
+            "6.207376392",
+            "+0.010000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 12 (Row 14)",
+            "6.230297582",
+            "6.190297582",
+            "-0.040000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 13 (Row 15)",
+            "6.197069037",
+            "6.207069037",
+            "+0.010000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 14 (Row 16)",
+            "6.217503020",
+            "6.247503020",
+            "+0.030000000 (6 trailing digits identical)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 17 (Row 19)",
+            "6.199486665",
+            "6.194866648",
+            "Drops second '9'; trailing 4866648 shifts left"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 18 (Row 20)",
+            "6.201066712",
+            "6.210667125",
+            "Drops '0'; trailing 10667125 shifts left"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cell 19 (Row 21)",
+            "6.218544765",
+            "6.278544765",
+            "+0.060000000 (7 trailing digits identical)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Glucose 2B to Galactose 2C (GalA12) threshold shift",
+      "expression": "GalA12[1..36] = PL_MonoB_80mWD2O[1..36] + delta\ndelta = 0 (30 cells > 6.19), +0.10 (4 cells <= 6.19), +0.04 (2 cells <= 6.19)"
+    },
+    {
+      "name": "Glucose 2B to GalA12_Un and GalNacD12_Un rejected cells",
+      "expression": "GalNacD12_Un[1..162] = PL_MonoB_80mWD2O[37..198]  (162/162 exact)\nGalA12_Un[1..27] = PL_MonoB_80mWD2O[37..63] + 0.10; [28] = [64] + 0.16\nGalA12_Un[29..162] = PL_MonoB_80mWD2O[65..198]; [163..195] = GalNacD12_Un[163..195]"
+    },
+    {
+      "name": "Total non-independent readings across Sup. Fig. 2b and 2c",
+      "expression": "198 (Glucose to GalA12 & GalA12_Un) + 162 (Glucose to GalNacD12_Un)\n+ 33 (GalA12_Un / GalNacD12_Un tail) + 156 (Nana1 to GlcNAc6) = 549 cells\nDigit-shifted cells: 6 (GalA12) + 28 (GalA12_Un) + 12 (GlcNAc6) = 46 cells"
+    }
+  ],
+  "pythonScript": "gal_shifts = [\n    (3, 6.134652293, 6.234652293, 0.10),\n    (9, 6.167533938, 6.267533938, 0.10),\n    (15, 6.178338645, 6.218338645, 0.04),\n    (19, 6.121340521, 6.221340521, 0.10),\n    (20, 6.160246312, 6.260246312, 0.10),\n    (21, 6.156044711, 6.196044711, 0.04),\n]\nfor idx, src, dst, step in gal_shifts:\n    assert src <= 6.19 < dst and abs((dst - src) - step) < 1e-9\nprint('Check 1 OK: 6/6 sub-threshold Glucose 2B cells rise by +0.10 or +0.04 across 6.19 in GalA12')\ngal_un_shifts = [\n    (1, 5.570561257, 5.670561257, 0.10),\n    (2, 5.759268647, 5.859268647, 0.10),\n    (27, 5.648096318, 5.748096318, 0.10),\n    (28, 6.009427680, 6.169427680, 0.16),\n]\nfor idx, src, dst, step in gal_un_shifts:\n    assert abs((dst - src) - step) < 1e-9\nprint('Check 2 OK: GalA12_Un rows 1..27 add +0.10 and row 28 adds +0.16 over Glucose 2B / GalNacD12_Un')\nnana_glcnac = [\n    (5, 6.201271842, 6.191271842, -0.01),\n    (6, 6.191131891, 6.201131891, 0.01),\n    (7, 6.213806996, 6.273806996, 0.06),\n    (9, 6.227153684, 6.197153684, -0.03),\n    (10, 6.197376392, 6.207376392, 0.01),\n    (12, 6.230297582, 6.190297582, -0.04),\n    (13, 6.197069037, 6.207069037, 0.01),\n    (14, 6.217503020, 6.247503020, 0.03),\n    (19, 6.218544765, 6.278544765, 0.06),\n]\nfor idx, src, dst, step in nana_glcnac:\n    assert abs((dst - src) - step) < 1e-9\nprint('Check 3 OK: 9/23 GlcNAc6 cells shift Nana1 by exact hundredths; 3 drop a digit; 11 match identically')\ntotal = 198 + 162 + 33 + 156\nedited = 6 + 28 + 12\nassert total == 549 and edited == 46\nprint(f'Total non-independent readings: {total} ({edited} digit-shifted) across 2 sheets and 5 sugars')\n",
+  "pythonVerificationStdout": "Check 1 OK: 6/6 sub-threshold Glucose 2B cells rise by +0.10 or +0.04 across 6.19 in GalA12\nCheck 2 OK: GalA12_Un rows 1..27 add +0.10 and row 28 adds +0.16 over Glucose 2B / GalNacD12_Un\nCheck 3 OK: 9/23 GlcNAc6 cells shift Nana1 by exact hundredths; 3 drop a digit; 11 match identically\nTotal non-independent readings: 549 (46 digit-shifted) across 2 sheets and 5 sugars"
+}

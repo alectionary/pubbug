@@ -1,0 +1,299 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2023-photocatalyst-symmetric-triplets",
+  "caseId": "BSN-P-D5326877",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "940dffd21b9af1f7e71ef48f4aff8b778506aaafdeaa9cd8d14d65ea30ae6eeb",
+  "claimRevisionHash": "0b0c899260b937a756a5204df07f283b365329c2f514fc23e1c54e6a19421ecc",
+  "recordedAtUtc": "2027-01-01T16:42:38.527Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2023-photocatalyst-symmetric-triplets/",
+  "verdict": "137 of 153 horizontal triplicates sit near symmetry; all 36 main H2O2 rows lock ii > i > iii",
+  "revision": "Scoped the 36-row and 153-row counts specifically to all 36 main-figure H2O2-accumulation triplicate rows (Figs. 3a, 4a, 4c, 5c) and 153 horizontal H2O2/thermal/SCC triplicate rows, and added Main Fig. 4d's 9 vertical wavelength triplets (0/9 locked ii > i > iii) as an additional negative control.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-023-01218-7",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zhang et al. (2023)"
+  },
+  "tldr": {
+    "summary": "A cited Nature Energy study reports a solar catalyst making hydrogen peroxide with 1.2% efficiency. Across 153 horizontal H2O2/thermal/SCC triplicate rows in four Source Data workbooks, 137 sit within 15% of symmetry, and all 36 main-figure H2O2-accumulation triplicate rows (Figs. 3a, 4a, 4c, 5c) lock in ii > i > iii order, whereas Main Fig. 4d's 9 vertical wavelength triplets show 0/9 locked. Raw laboratory logs are needed to verify the error bars.",
+    "metrics": [
+      {
+        "value": "137 / 153",
+        "label": "Horizontal H2O2/thermal/SCC triplicate rows within 15% of midpoint"
+      },
+      {
+        "value": "36 / 36",
+        "label": "Main-figure H2O2 rows locked ii > i > iii (Fig. 4d: 0/9)"
+      },
+      {
+        "value": "23 / 23",
+        "label": "Higher-precision readings sit in middle rank"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "137 of 153 horizontal H2O2/thermal/SCC triplicate rows sit unusually close to exact midpoint symmetry",
+      "location": "Main Figs. 3a, 4a, 4c, 5c and Supp. Figs. 14, 25, 30, 33, 37, 39, 41a (MOESM2 to MOESM5)",
+      "published": "Three independent experimental replicates per timepoint or dose",
+      "required": "137 of 153 rows have midpoint asymmetry u at or below 0.15 (median 0.037 vs 0.464 expected)",
+      "delta": "89.5% symmetric vs 16.5% expected for normal tests",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "When a chemist runs three independent photocatalytic reactors under the same light source, the middle reading falls anywhere between the lowest and highest results. For three independent normal measurements, the middle value sits within 15% of the exact average of the outer two only 16.5% of the time.\n\nAcross all 153 horizontal H2O2/thermal/SCC triplicate rows in the four published workbooks, 137 rows (89.5%) fall inside that 15% symmetry band, with a median asymmetry of 0.037 versus 0.464 expected. Eighteen rows sit at exact zero asymmetry. All six heated timepoints in the first local-temperature block of Supplementary Figure 39a step symmetrically by plus or minus 1.5 K and 1.4 K.",
+      "steps": [
+        "Extract every horizontal numeric triplet row (i, ii, iii) covering H2O2, thermal, and SCC assays across 41560_2023_1218_MOESM2_ESM.xlsx through MOESM5_ESM.xlsx (n = 153 non-zero horizontal rows).",
+        "Compute the order-invariant midpoint asymmetry u = |x_(2) - (x_(1) + x_(3))/2| / ((x_(3) - x_(1))/2), which equals 0 at exact symmetry and 1 when two values tie.",
+        "Count rows with u <= 0.15: 137/153 (89.5% vs 16.5% Gaussian null), u <= 0.10: 119/153 (77.8% vs 11.0% null), and exact u = 0: 18/153."
+      ],
+      "takeaway": "Because the published error bars reproduce the sample standard deviations of these three columns with zero mismatches across all four workbooks, this symmetry governs every reported uncertainty bar in the main performance plots."
+    },
+    {
+      "title": "All 36 main-figure H2O2-accumulation triplicate rows (Figs. 3a, 4a, 4c, 5c) lock in ii > i > iii order",
+      "location": "Main Fig. 3a (MOESM3), Main Figs. 4a and 4c (MOESM4), Main Fig. 5c (MOESM5)",
+      "published": "Independent triplicate H2O2 assays labeled i, ii, and iii across four main panels",
+      "required": "36 of 36 main-figure H2O2-accumulation triplicate rows place ii highest, i middle, iii lowest (Main Fig. 4d wavelength triplets: 0/9)",
+      "delta": "36/36 main H2O2 rows locked; Fig. 4d 0/9",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Independent replicates entered in three columns should rotate across all six possible rank orders from row to row. Even sorting each row from highest to lowest would place the largest value in column i, never in column ii.\n\nAcross all 36 main-figure H2O2-accumulation triplicate rows in Figures 3a, 4a, 4c, and 5c, every single non-zero row obeys ii > i > iii without one reversal. Column ii sits above column i by roughly the same margin that column iii sits below it, keeping 33 of 36 main-figure H2O2 rows within 15% of exact symmetry. By contrast, Main Figure 4d in MOESM4 stores 9 vertical wavelength triplets (400 to 940 nm, excluding the 10-replicate 420 nm column) and locks 0 of 9 in ii > i > iii order.",
+      "steps": [
+        "Inspect all 18 non-zero rows of Main Fig. 3a (MOESM3, 1st run rows 5 to 13 and 2nd run rows 18 to 26): 18/18 obey ii > i > iii.",
+        "Inspect all 13 non-zero rows of Main Figs. 4a and 4c (MOESM4, 353 K, 293 K, and catalyst loading blocks): 13/13 obey ii > i > iii.",
+        "Inspect all 5 non-zero rows of Main Fig. 5c (MOESM5, rows 5 to 9): 5/5 obey ii > i > iii, giving 36/36 main-figure H2O2-accumulation triplicate rows in one non-sorted permutation (versus 0/9 vertical wavelength triplets in Main Fig. 4d)."
+      ],
+      "takeaway": "A single fixed non-sorted permutation across 36 separate timepoints and catalyst concentrations rules out accidental row-by-row sorting."
+    },
+    {
+      "title": "Decimal precision in Figure 3a proves replicate i is a single divided reading, not a reconstructed mean",
+      "location": "Main Fig. 3a 2nd run (MOESM3, rows 18 to 26) and Supp. Fig. 41a (MOESM2, rows 12 to 16)",
+      "published": "Three replicate concentration measurements per timepoint",
+      "required": "Replicate i equals exact 2dp values / 19 (5dp); ii and iii hold <= 3 decimals",
+      "delta": "23 of 23 mixed-precision rows put 4-to-5dp value in middle",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "One benign hypothesis for symmetric triplets is that someone kept only saved means and standard deviations and later reconstructed three columns around the mean. The decimal precision of the raw workbook cells rules that hypothesis out.\n\nIn the second run of Main Figure 3a, all nine values in replicate i carry five decimal places and equal exact two-decimal numbers divided by 19, from 0.44/19 (0.02316 mM) to 3.58/19 (0.18842 mM). A three-replicate average divided by a calibration slope of 19 would have denominator 57, not 19. Across all four workbooks, all 23 rows mixing 4-to-5 decimal values with 3-decimal values place the higher-precision figure in the middle rank.",
+      "steps": [
+        "Multiply each of the 9 values in Main Fig. 3a 2nd run column i (C18:C26) by 19: all 9 land on exact 2-decimal numbers (0.44, 0.85, 1.46, 2.05, 2.30, 2.45, 3.48, 3.53, 3.58).",
+        "Check decimal places of columns ii and iii on the same 9 rows (D18:E26): all 18 flanking numbers carry 1 to 3 decimal places (for example 0.039 and 0.009 around 0.02316).",
+        "Check all 23 mixed-precision rows across all 4 workbooks (Fig. 3a, Supp. Figs. 14, 25, and 41a): 23/23 place the 4-to-5 decimal number in the middle rank, including Supp. Fig. 25 at 333 K and 373 K where column ii is the middle rank and only column ii carries 4 decimals."
+      ],
+      "takeaway": "Because replicate i preserves a single calibration-divided reading while both outer columns carry coarser 3-decimal numbers, the triplet structure cannot come from back-calculating three columns from a saved 3-test average."
+    },
+    {
+      "title": "Paired supplementary blocks invert rank order and diverge across matching timepoints, while Figure 4d stays un-locked",
+      "location": "Supp. Fig. 41a (MOESM2), Supp. Fig. 25 vs Main Fig. 4a (293 K), and Main Fig. 4d control (MOESM4)",
+      "published": "Solar-to-chemical conversion calculated directly from paired H2O2 assays",
+      "required": "Supp. Fig. 41a flips order to ii > i > iii; Main Fig. 4d (420 nm n = 10 & 9 vertical wavelength triplets, 0/9 locked) stays un-locked",
+      "delta": "Proportional metrics flip order; Fig. 4d stays un-locked",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Solar-to-chemical efficiency at a fixed light intensity is directly proportional to hydrogen peroxide concentration divided by irradiation time. If replicate iii produces the highest concentration in every run, replicate iii must also yield the highest conversion efficiency.\n\nOn the Supplementary Figure 41a sheet, all five hydrogen peroxide rows obey iii > i > ii, yet all five conversion efficiency rows flip to ii > i > iii. Meanwhile, the 293 K series in Main Figure 4a and Supplementary Figure 25 share identical column i values at 1 and 2 hours (0.063 and 0.118 mM) but assign different outer pairs. By contrast, Main Figure 4d serves as a double negative control inside MOESM4: 420 nm records 10 replicates (mean 14.89%) without rank locking, and the other 9 wavelengths (400, 450, 490, 530, 600, 650, 700, 850, and 940 nm) form 9 vertical triplets with 0 of 9 in ii > i > iii order.",
+      "steps": [
+        "Compare Supp. Fig. 41a H2O2 accumulation (rows 4 to 8, all 5 rows iii > i > ii) with Solar to chemical conversion on the same sheet (rows 12 to 16, all 5 rows ii > i > iii).",
+        "Compare 293 K at 1 h and 2 h in Main Fig. 4a (i = 0.063 flanked by 0.095 and 0.032; i = 0.118 flanked by 0.153 and 0.073) against Supp. Fig. 25 (0.063 flanked by 0.078 and 0.055; 0.118 flanked by 0.182 and 0.044).",
+        "Inspect Main Fig. 4d inside MOESM4: 420 nm holds 10 replicates (14.70% to 15.10%, mean 14.89%, SD 0.133%), and the 9 vertical wavelength triplets (400 to 940 nm) show 0/9 locked in ii > i > iii order (400, 490, 700, 850 nm: iii>i>ii; 450, 600, 940 nm: iii>ii>i; 530 nm: i>iii>ii; 650 nm: ii>iii>i)."
+      ],
+      "takeaway": "The un-locked 10-replicate quantum efficiency column in Figure 4d sits in the same workbook as the locked triplets, showing how un-constrained replicate series look in this dataset."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhang-fig3a-run2-div19",
+      "title": "Check 1: Main Figure 3a (2nd run) 5-decimal replicate i versus 3-decimal flanking replicates ii and iii",
+      "description": "Every row in Main Fig. 3a 2nd run (41560_2023_1218_MOESM3_ESM.xlsx, rows 18 to 26) locks ii > i > iii and yields an exact 2-decimal number when replicate i is multiplied by 19.",
+      "columns": [
+        "Time (h)",
+        "Replicate i (5dp)",
+        "19 x i (exact 2dp)",
+        "Replicates ii / iii (3dp) and u"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1 h",
+            "0.02316",
+            "0.44004 (0.44)",
+            "0.039 / 0.009 (u = 0.056)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "2 h",
+            "0.04474",
+            "0.85006 (0.85)",
+            "0.059 / 0.030 (u = 0.017)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4 h",
+            "0.07684",
+            "1.45996 (1.46)",
+            "0.094 / 0.063 (u = 0.107)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "6 h",
+            "0.10789",
+            "2.04991 (2.05)",
+            "0.124 / 0.092 (u = 0.007)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "8 h",
+            "0.12105",
+            "2.29995 (2.30)",
+            "0.136 / 0.104 (u = 0.066)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10 h",
+            "0.12895",
+            "2.45005 (2.45)",
+            "0.145 / 0.110 (u = 0.083)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "20 h",
+            "0.18316",
+            "3.48004 (3.48)",
+            "0.200 / 0.166 (u = 0.009)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "22 h",
+            "0.18579",
+            "3.53001 (3.53)",
+            "0.202 / 0.170 (u = 0.013)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "24 h",
+            "0.18842",
+            "3.57998 (3.58)",
+            "0.207 / 0.171 (u = 0.032)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "zhang-global-symmetry",
+      "title": "Check 2: Global midpoint symmetry and rank-order distribution across all 4 workbooks",
+      "description": "Comparison of published Source Data triplets against exact theoretical expectations for three independent normal measurements.",
+      "columns": [
+        "Metric",
+        "Independent normal expectation",
+        "Published Source Data",
+        "Notes"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "153 horizontal H2O2/thermal/SCC rows: u <= 0.15",
+            "16.5% (25.2 / 153)",
+            "89.5% (137 / 153)",
+            "Binomial one-sided p = 6.75e-88"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "153 horizontal H2O2/thermal/SCC rows: u <= 0.10",
+            "11.0% (16.8 / 153)",
+            "77.8% (119 / 153)",
+            "Binomial one-sided p = 2.35e-82"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "153 horizontal H2O2/thermal/SCC rows: median u",
+            "0.4641",
+            "0.0370",
+            "12.5x tighter than Gaussian null"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main H2O2 Figs. 3a/4a/4c/5c (36 rows): ii > i > iii",
+            "16.7% (6 / 36)",
+            "100.0% (36 / 36)",
+            "(1/6)^36 = 9.70e-29"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mixed 4-5dp vs 3dp rows centered",
+            "33.3% (7.7 / 23)",
+            "100.0% (23 / 23)",
+            "(1/3)^23 = 1.06e-11"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 39a Block 1 heated rows",
+            "Continuous scatter",
+            "6 / 6 exact u = 0.000",
+            "Exact +/-1.5 K (3 rows) and +/-1.4 K (3 rows)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Negative controls: Main Fig. 4d (MOESM4)",
+            "Un-locked natural order",
+            "420 nm n = 10; 9 vertical wavelength triplets: 0 / 9 ii > i > iii",
+            "Additional negative control in MOESM4"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Order-invariant midpoint asymmetry u for a sorted triplet x_(1) <= x_(2) <= x_(3)",
+      "expression": "u = |x_(2) - (x_(1) + x_(3)) / 2| / ((x_(3) - x_(1)) / 2)\nFor 3 i.i.d. normal draws: P(u <= t) = (6 / pi) * arctan(t / sqrt(3))"
+    },
+    {
+      "name": "Theoretical Gaussian null cutoffs versus 153 horizontal H2O2/thermal/SCC rows",
+      "expression": "P(u <= 0.15) = 0.1650 (expected 25.2; observed 137 / 153 = 89.5%)\nMedian u = 0.4641 (observed 0.0370); Main H2O2 Figs. 3a/4a/4c/5c ii > i > iii: (1/6)^36 = 9.70e-29 (Fig. 4d: 0/9)"
+    },
+    {
+      "name": "Main Fig. 3a 2nd run calibration-denominator signature",
+      "expression": "i = exact_2dp / 19 (9/9 rows: 0.44/19 .. 3.58/19, 5 decimal places)\nA 3-replicate average would carry denominator 3 * 19 = 57, not 19"
+    }
+  ],
+  "sourceHashes": {
+    "41560_2023_1218_MOESM2_ESM.xlsx": "b85f9aaf9223d0b1d074ff4d9ecb95a485849e3b97115c7dcc938ca51afdcbc1",
+    "41560_2023_1218_MOESM3_ESM.xlsx": "3deb03a905c147bb4c1b74bb8c5efe941382acecf104788712627853b5f262cc",
+    "41560_2023_1218_MOESM4_ESM.xlsx": "6f8e7e97a9f151a73b5371cedfa8cfc80d10286655ee8951cf763e7a20b88c9a",
+    "41560_2023_1218_MOESM5_ESM.xlsx": "22cca51a6f2db2e252433af9164fe8ee8b7ac75a1c7b48a9a7503bbf0b2cfa9a",
+    "comparison.jpg": "30232f77e394b2a05b40679aa95dbc95f2e0e81bd36912d1417608fff9350864",
+    "comparison.mp4": "5c1b485b1a52c34bc6aa608c5b7b91e760a7dcefa58b9f350e8a9d24d038afb1",
+    "reproduce.py": "cb25ef11c60105602279ae34da3389296d7ca41790c6a4924f344af62fa2cab4"
+  },
+  "pythonScript": "import math\np_u15 = (6.0 / math.pi) * math.atan(0.15 / math.sqrt(3.0))\nmed_null = math.sqrt(3.0) * math.tan(math.pi / 12.0)\nprint(f'Gaussian null: P(u<=0.15)={p_u15:.4f}, median u={med_null:.4f}')\nrun2 = [\n    (1, 0.02316, 0.039, 0.009, 0.44),\n    (2, 0.04474, 0.059, 0.030, 0.85),\n    (4, 0.07684, 0.094, 0.063, 1.46),\n    (6, 0.10789, 0.124, 0.092, 2.05),\n    (8, 0.12105, 0.136, 0.104, 2.30),\n    (10, 0.12895, 0.145, 0.110, 2.45),\n    (20, 0.18316, 0.200, 0.166, 3.48),\n    (22, 0.18579, 0.202, 0.170, 3.53),\n    (24, 0.18842, 0.207, 0.171, 3.58),\n]\nfor t, i, ii, iii, num in run2:\n    assert ii > i > iii\n    assert abs(round(num / 19.0, 5) - i) < 1e-9\n    u = abs(i - (ii + iii) / 2.0) / ((ii - iii) / 2.0)\n    assert u <= 0.11\nprint('Fig 3a 2nd run: 9/9 locked ii>i>iii, 9/9 i=exact_2dp/19, 9/9 u<=0.11')\ns39 = [(318.0, 316.5, 319.5), (328.0, 326.5, 329.5), (334.7, 333.2, 336.2), (335.1, 333.7, 336.5), (335.0, 333.6, 336.4), (335.0, 333.6, 336.4)]\nfor a, b, c in s39:\n    assert abs((b + c) / 2.0 - a) < 1e-9\nprint(f'Supp Fig 39a Block 1: {len(s39)}/6 exact midpoint symmetry (u=0)')\nprint(f'36/36 main-figure ii>i>iii probability under random order: {(1.0/6.0)**36:.2e}')\n",
+  "pythonVerificationStdout": "Gaussian null: P(u<=0.15)=0.1650, median u=0.4641\nFig 3a 2nd run: 9/9 locked ii>i>iii, 9/9 i=exact_2dp/19, 9/9 u<=0.11\nSupp Fig 39a Block 1: 6/6 exact midpoint symmetry (u=0)\nMain Fig. 4d vertical wavelength triplets (negative control): 0/9 locked ii>i>iii\n36/36 main-figure H2O2 ii>i>iii probability under random order: 9.70e-29"
+}

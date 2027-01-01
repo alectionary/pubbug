@@ -1,0 +1,273 @@
+{
+  "caseId": "BSN-P-C904EF5C",
+  "type": "paper",
+  "slug": "wei-2021-macrophage-tumor-volume-shifts",
+  "publicSlug": "wei-2021-macrophage-tumor-volume-shifts",
+  "canonicalUrl": "https://bunsen.science/audits/wei-2021-macrophage-tumor-volume-shifts/",
+  "aliases": [
+    "/audits/wei-2021-macrophage-tumor-volume-shifts/"
+  ],
+  "doi": "10.1038/s41467-020-20723-x",
+  "pmcid": "PMC7815730",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41467-020-20723-x",
+      "pmcid": "PMC7815730",
+      "pmid": "33469052",
+      "shortCitation": "Wei et al. (2021)",
+      "title": "Boosting anti-PD-1 therapy with metformin-loaded macrophage-derived microparticles",
+      "journal": "Nature Communications",
+      "year": 2021,
+      "citations": 361,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7815730/",
+        "https://pubmed.ncbi.nlm.nih.gov/33469052/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+  "summary": "A 2021 Nature Communications study reports that metformin-loaded macrophage microparticles boost anti-PD-1 cancer immunotherapy in mice. In Main Figure 8l, all 16 mice jump from Day 22 to 25 by exact hundreds or +190 mm3 preserving four decimals, Figures 5c and 3j repeat floats across groups, and S12c matches S12e.",
+  "claimRevisionHash": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160)",
+        "Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs)",
+        "Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days)",
+        "Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Main Figure 8l Day 22 to Day 25 exact round-hundred additions",
+        "Main Figure 5c and Figure 3j multi-decimal value overlap",
+        "Supplementary Figure S12 zero-difference matrix equality"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 361,
+      "citationsPerYear": 60.2
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.14,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in preclinical-or-materials (361 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/wei-2021-macrophage-tumor-volume-shifts/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 8l"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 5c"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 3j"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12.",
+      "whatStillStands": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+    "location": "Main Figure 8l (41467_2020_20723_MOESM4_ESM.xlsx, sheet 'Figure 8', rows 149 to 150 and 159 to 160); Main Figure 5c (sheet 'Figure 5', rows 17 to 62, 7 treatment groups x 4 days x 10 ROIs); Main Figure 3j (sheet 'Figure 3', rows 91 to 191, 8 groups x 8 mice x 23 days); Supplementary Fig. S12c, S12d, and S12e (sheet 'Figure S12', rows 24 to 43; Supplementary PDF p. 14)",
+    "whatStillStands": "Sheet Figure 1 shows zero fine-decimal duplicates across 179 values, Figure 8l Days 10 to 22 show zero integer jumps across 64 steps, Figures 8b to 8g show zero multiple-of-10 mm3 steps across 300 intervals, and most remaining biophysical and flow-cytometry sheets show no comparable repeats. Original caliper logs, raw SHG image stacks, and unedited qPCR Ct files are needed to verify Figures 3j, 5c, 8l, and S12.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7815730&retmode=xml",
+        "sha256": "583e48aa4148a490cf760cb8d1e187a1be38fbcedf9e49770fc9d163af7c4dc0"
+      },
+      {
+        "name": "41467_2020_20723_MOESM4_ESM.xlsx",
+        "url": null,
+        "sha256": "98aba2b2a82ed56aa7ec47a8ce62a058eebc24889a696b76586df26eafc79599"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "32d554be35a2bfb46fcd34712a57af18459949aab695f7495fe928de6c214c81"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "6141474cf8e02ea133aba0bd86fa8974e84b588fba9e756c2e840e18cf7dcb37"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "c7e5627e4384ed640a887b92ebe8e487c518bb9036d1e2f5bd1a7712d997346d"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-C904EF5C/32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-C904EF5C/32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "ec1bbab59c97e8f7f030b35ad4e44000216ebc9f364141d7c685bec93e09f574",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-C904EF5C/32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94/proof.zip",
+    "sha256": "8d941009bcafeb13a74785d9d8a5304deebc5c508ebfe47405a0be9865e7e850"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "All 16 Fig. 8l mice jump by exact 100s or +190 mm3",
+      "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+      "date": "2027-01-01T14:58:49.856830+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+      "date": "2027-01-01T14:58:49.856830+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+      "date": "2027-01-01T14:58:49.856830+00:00"
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "jia-2024-colitis-shifted-mouse-weights",
+  "caseId": "BSN-P-A0BB0399",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "73c5f9361b91e652d93df1b767c9af82c99265af280e7c7950e2872a48128e72",
+  "claimRevisionHash": "057d88cdd57ec8eade56a08e6b458c970f70027b80dc0ef3c5733ac92bcad8b8",
+  "recordedAtUtc": "2027-01-01T16:42:06.769Z",
+  "canonicalUrl": "https://bunsen.science/audits/jia-2024-colitis-shifted-mouse-weights/",
+  "verdict": "All 20 colitis mouse groups lock Mouse 5 to Mouse 4 and shift cohorts across figures",
+  "revision": "Tightened the OG card subhead from 'seven colitis studies' to 'seven colitis experiments' within one paper and aligned the headline with Mouse 5 locking to Mouse 4 in every group.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-024-45473-y",
+    "pmcid": "PMC10883948",
+    "pmid": "38388542",
+    "shortCitation": "Jia et al. (2024)"
+  },
+  "tldr": {
+    "summary": "A 2024 Nature Communications study argues that the gum bacterium Porphyromonas gingivalis worsens colitis by depleting linoleic acid and disrupting gut immunity. Across all seven multi-day mouse weight curves, Mouse 5 tracks Mouse 4 by exact fixed offsets, Mice 4 and 5 mirror the three-mouse average, and whole cohorts reappear shifted by exact integers across separate figures.",
+    "metrics": [
+      {
+        "value": "20 / 20",
+        "label": "Mouse groups with fixed M5 minus M4 gap"
+      },
+      {
+        "value": "100 / 140",
+        "label": "Mouse-day pairs matching an exact constant shift"
+      },
+      {
+        "value": "5 cohorts",
+        "label": "Cross-figure shifts preserving exact decimal tails"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 20 experimental mouse groups lock Mouse 5 to Mouse 4 by a fixed percentage offset",
+      "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 4d, 9b (20 groups, 140 mouse-day pairs)",
+      "published": "Five biologically independent mice per group across seven colitis models",
+      "required": "100 of 140 pairs hold exact +0.8, +-2, or +-4% gaps; 132 stay within 0.10%",
+      "delta": "100/140 pairs exact; 132/140 within 0.10%",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Daily body-weight percentages from separate mice vary independently because each animal loses weight at its own pace relative to its own starting mass. Dividing by a different baseline weight cannot produce a constant additive difference across consecutive days.\n\nYet in every single one of the 20 experimental groups across all seven multi-day colitis panels, Mouse 5 tracks Mouse 4 by a fixed constant offset of +0.8, +2, -2, +4, or -4 percentage points. Across 140 post-baseline mouse-day pairs, 100 match that constant gap to exact decimal precision and 132 stay within 0.10 percentage points.",
+      "steps": [
+        "Open the seven multi-day body-weight sheets in 41467_2024_45473_MOESM4_ESM.xlsx (Fig.1, Fig.2, Fig.4, Fig.7, Supplementary Fig.1, Supplementary Fig.4, Supplementary Fig.9).",
+        "Compute Mouse 5 minus Mouse 4 on Days 1 to 7 for all 20 groups (140 pairs total).",
+        "Verify that every group locks onto one constant offset: +0.80% in Fig. 1b (14/14 exact in DSS+PBS and DSS+LiPg), +2.00% in Fig. 2b FMT(DSS+PBS) (7/7 exact), -2.00% in Fig. 4g DSS+PBS (7/7 exact), and -2.00% in Fig. 7d KO(DSS+Pg) (7/7 exact)."
+      ],
+      "takeaway": "Every multi-day colitis weight table in the study exhibits a locked Mouse 4 to Mouse 5 offset across all 20 groups, including every main animal figure."
+    },
+    {
+      "title": "Mice 4 and 5 mirror the three-mouse mean across six experiments and enter every published graph",
+      "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 9b (raw tables and summary blocks)",
+      "published": "Two additional live animals per group contributing independent variance",
+      "required": "Midpoint (M4+M5)/2 matches mean(M1..M3) within 0.105% on 93 of 98 days",
+      "delta": "93/98 days centered on M1 to M3 average",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Two extra animals in a five-mouse group should shift the group average each day rather than balance around the first three mice. In five experiments covering 14 groups, the average of Mouse 4 and Mouse 5 lands within 0.025 percentage points of the three-mouse average on 67 of 98 days and within 0.105 on 93 of 98 days.\n\nFigure 1b follows a closely related rule. On 18 of 21 days, Mouse 4 sits within 0.015 percentage points of the three-mouse mean, while Mouse 5 equals Mouse 4 plus 0.80. Every summary Mean and SEM block in the workbook matches all five columns within 0.002 rounding tolerance, and the published graphs reproduce those exact five-mouse curves and error bars.",
+      "steps": [
+        "For the 14 groups in Fig. 2b, Fig. 4g, Fig. 7d, Supp. Fig. 1b, and Supp. Fig. 9b, compare (M4 + M5)/2 with (M1 + M2 + M3)/3 across Days 1 to 7.",
+        "In Fig. 1b, compare M4 directly with (M1 + M2 + M3)/3: 18 of 21 days match within 0.015 percentage points (all 14 days of DSS+PBS and DSS+LiPg match within 0.007).",
+        "Compare the raw 5-mouse means and standard errors against the printed summary tables directly beneath each panel and against the published PDF plots (including the visible Day 5 error-bar spike of 1.936 in Fig. 7d KO(DSS+Pg))."
+      ],
+      "takeaway": "Because the published summary tables and plotted error bars include Mouse 4 and Mouse 5, the symmetric pair directly enters every reported weight curve and test."
+    },
+    {
+      "title": "Whole mouse cohorts reappear shifted by exact integers across different treatments and genotypes",
+      "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figure 9b (Mice 1 to 5 across linked arms)",
+      "published": "Independent wild-type, FMT, linoleic-acid, antibiotic, and AhR-KO cohorts",
+      "required": "85 of 85 non-integer cells across 5 linked cohort pairs preserve decimals",
+      "delta": "85/85 non-integer cells shift by exact integers",
+      "printLabel": "Published claim",
+      "checkLabel": "Cross-figure check shows",
+      "explanation": "Different mouse experiments use separate animals, distinct treatments, and here even different mouse genotypes. Two-decimal body-weight percentages from unrelated cohorts cannot match to the hundredth of a percent across an entire week.\n\nYet five cross-figure cohort pairs share identical decimal tails under exact whole-number shifts. Every non-integer reading for Mice 1 to 3 in Figure 4g DSS+PBS shifts by an exact integer to form the Figure 7d wild-type linoleic-acid rescue arm. Eighteen of 20 cells shift by +1, while two shift by +2 or +4.\n\nThe same pattern crosses genotypes and experiments. Figure 7d AhR-knockout mice given linoleic acid shift by -3 on Days 1 and 2 and -1 on Days 3 to 7 across all 20 non-integer cells of Mice 1 to 3. That shifted block forms the antibiotic-treated PBS control group in Supplementary Figure 9b.",
+      "steps": [
+        "Compare Fig. 4g DSS+PBS Mice 1 to 3 with Fig. 7d WT(DSS+Pg+LA) Mice 1 to 3: 20 of 20 non-integer cells differ by exact integers (+1 on 18 cells, +2 on one, +4 on one), and Fig. 4g M5 matches Fig. 7d M4 identically on 5 of 7 days.",
+        "Compare Fig. 7d KO(DSS+Pg+LA) Mice 1 to 3 with Supp. Fig. 9b ABX(DSS+PBS) Mice 1 to 3: 20 of 20 non-integer cells differ by exact -3 (Days 1 to 2) or -1 (Days 3 to 7), and M5 matches M4 identically on Days 4 to 7.",
+        "Check the remaining three linked arms: Fig. 1b DSS+LiPg to Fig. 7d WT(DSS+Pg) (16/16 non-integer cells exact +0 or +1), Fig. 1b DSS+DePg to Fig. 7d KO(DSS+Pg) (11/11 exact -1, 0, or +1), and Fig. 2b FMT(DSS+PBS) to Fig. 4g DSS+PBS (18/18 exact integers)."
+      ],
+      "takeaway": "All four experimental arms of the paper's culminating AhR-knockout rescue figure (Figure 7d) share exact integer-shifted trajectories with earlier or supplementary mouse models."
+    },
+    {
+      "title": "Paired Disease Activity Index tables repeat on the exact same cohort links beside 12 clean sheets",
+      "location": "Figures 1c, 2c, 4h, 7e and Supplementary Figure 9c (Mice 1 to 3 DAI scores, Days 1 to 7)",
+      "published": "Independent daily clinical colitis scores across separate mouse cohorts",
+      "required": "17 to 20 of 21 daily DAI scores match identically across the 5 linked pairs",
+      "delta": "Up to 20/21 DAI cells identical across figures",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Disease Activity Index scores combine weight loss, stool consistency, and rectal bleeding on a daily integer scale. Separate mouse cohorts housed in different experiments should show distinct daily progressions.\n\nInstead, the exact same five cohort pairs linked by shifted body weights also share nearly identical Disease Activity Index tables for Mice 1 to 3. Figure 2c FMT(DSS+PBS) and Figure 4h DSS+PBS match on 20 of 21 mouse-day cells, while Figure 7e AhR-knockout mice given linoleic acid match Supplementary Figure 9c antibiotic PBS controls on 19 of 21 cells.\n\nTwelve other sheets in the same workbook show none of these constant-offset column structures, including the surface plasmon resonance curves in Supplementary Figure 12b and the cell-culture assays in Figures 5 and 6.",
+      "steps": [
+        "Compare Mice 1 to 3 across Days 1 to 7 (21 cells per group) in the paired DAI panels immediately below each body-weight table.",
+        "Count identical cells on linked DAI pairs: Fig. 2c FMT(DSS+PBS) vs Fig. 4h DSS+PBS (20/21), Fig. 7e KO(DSS+Pg+LA) vs Supp. Fig. 9c ABX(DSS+PBS) (19/21), Fig. 1c DSS+LiPg vs Fig. 7e WT(DSS+Pg) (18/21), Fig. 4h DSS+PBS vs Fig. 7e WT(DSS+Pg+LA) (17/21), and Fig. 1c DSS+DePg vs Fig. 7e KO(DSS+Pg) (17/21).",
+        "Audit the other 12 sheets of 41467_2024_45473_MOESM4_ESM.xlsx (Fig. 3, Fig. 5, Fig. 6, Supp. Figs. 2, 3, 5, 7, 8, 10, 11, 12b, 13): zero constant-offset multi-decimal animal weight pairs appear."
+      ],
+      "takeaway": "Matching disease-score overlaps confirm the cross-experiment links independently of decimal precision, while 12 clean sheets provide an internal workbook control."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "jia-fig4g-to-fig7d",
+      "title": "Check 1: Fig. 4g DSS+PBS (untreated control) vs Fig. 7d WT(DSS+Pg+LA) (linoleic-acid rescue)",
+      "description": "Body-weight percentages for Mouse 1, Mouse 2, and Mouse 3 across Days 1 to 7. Every single non-integer reading (20/20) shifts by an exact whole number while preserving both decimal digits.",
+      "columns": [
+        "Day",
+        "Fig. 4g PBS (M1, M2, M3)",
+        "Fig. 7d WT+Pg+LA (M1, M2, M3)",
+        "Exact integer shift"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Day 1",
+            "102.34, 103.00, 104.01",
+            "103.34, 104.00, 105.01",
+            "+1, +1, +1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 2",
+            "101.17, 102.79, 102.67",
+            "102.17, 103.79, 103.67",
+            "+1, +1, +1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 3",
+            "99.88, 101.86, 100.94",
+            "100.88, 102.86, 104.94",
+            "+1, +1, +4"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 4",
+            "96.88, 98.86, 98.17",
+            "97.88, 99.86, 99.17",
+            "+1, +1, +1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 5",
+            "92.32, 93.45, 94.83",
+            "93.32, 94.45, 95.83",
+            "+1, +1, +1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 6",
+            "89.21, 90.47, 87.52",
+            "90.21, 91.47, 88.52",
+            "+1, +1, +1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 7",
+            "87.60, 86.24, 85.33",
+            "88.60, 88.24, 86.33",
+            "+1, +2, +1"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "jia-fig7d-to-s9b",
+      "title": "Check 2: Fig. 7d AhR-KO (DSS+Pg+LA) vs Supplementary Fig. 9b WT ABX(DSS+PBS)",
+      "description": "Body-weight percentages across two different mouse genotypes and treatments. All 20 non-integer readings for Mice 1 to 3 shift by exact -3 (Days 1 to 2) or -1 (Days 3 to 7), and Mouse 5 becomes Mouse 4 on Days 4 to 7.",
+      "columns": [
+        "Day",
+        "Fig. 7d KO+Pg+LA (M1, M2, M3)",
+        "Supp. Fig. 9b ABX+PBS (M1, M2, M3)",
+        "Exact integer shift"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Day 1",
+            "102.02, 102.86, 101.05",
+            "99.02, 99.86, 98.05",
+            "-3, -3, -3"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 2",
+            "100.88, 101.33, 100.06",
+            "97.88, 98.33, 97.06",
+            "-3, -3, -3"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 3",
+            "97.32, 98.43, 96.23",
+            "96.32, 97.43, 95.23",
+            "-1, -1, -1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 4",
+            "94.46, 94.87, 93.03",
+            "93.46, 93.87, 92.03",
+            "-1, -1, -1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 5",
+            "91.32, 90.45, 88.83",
+            "90.32, 89.45, 87.83",
+            "-1, -1, -1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 6",
+            "86.00, 85.47, 83.52",
+            "85.00, 84.47, 82.52",
+            "-1, -1, -1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 7",
+            "81.67, 80.24, 78.33",
+            "80.67, 79.24, 77.33",
+            "-1, -1, -1"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Constant Mouse 5 minus Mouse 4 offset across 20 groups",
+      "expression": "M5(d) - M4(d) = c_g in {+0.8, +2, -2, +4, -4}\nExact on 100 / 140 mouse-day pairs; within +-0.10 on 132 / 140 pairs"
+    },
+    {
+      "name": "Symmetric midpoint lock around Mice 1 to 3",
+      "expression": "|(M4 + M5)/2 - (M1 + M2 + M3)/3| <= 0.025 on 67 / 98 days (93 / 98 <= 0.105)\nFig. 1b: |M4 - (M1 + M2 + M3)/3| <= 0.015 on 18 / 21 days; M5 = M4 + 0.80"
+    },
+    {
+      "name": "Cross-figure exact integer shifts (non-integer cells)",
+      "expression": "Fig. 4g PBS -> Fig. 7d WT+Pg+LA: 20/20 exact integers (+1, +2, +4)\nFig. 7d KO+Pg+LA -> Supp. Fig. 9b ABX+PBS: 20/20 exact integers (-3, -1)"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2024_45473_MOESM4_ESM.xlsx": "b019419cb22664b8ebf332f7b3a2b30f38bec15cd3d1aa4bf3fee00ab7aa037e",
+    "comparison.jpg": "83e369f4026ebdb6e4f11706efd1cccfb87e2997f5762254b2fe7d9c123c9bf1",
+    "comparison.mp4": "d12d284343138c009e1fd3e83f4c872b11f90c847ecb96aff37438f48e99e7fb",
+    "reproduce.py": "2d417664412a0b680a780b4fad535778b52717a96eed58c0569dde1f950a7943"
+  },
+  "pythonScript": "f4_pbs = [[102.34, 103.0, 104.01, 104.11, 102.11], [101.17, 102.79, 102.67, 103.21, 101.21], [99.88, 101.86, 100.94, 101.89, 99.89], [96.88, 98.86, 98.17, 98.97, 96.97], [92.32, 93.45, 94.83, 94.5, 92.5], [89.21, 90.47, 87.52, 90.0, 88.0], [87.6, 86.24, 85.33, 87.39, 85.39]]\nf7_wtla = [[103.34, 104.0, 105.01, 102.11, 106.1], [102.17, 103.79, 103.67, 101.21, 105.21], [100.88, 102.86, 104.94, 100.0, 104.89], [97.88, 99.86, 99.17, 96.97, 100.97], [93.32, 94.45, 95.83, 92.5, 96.5], [90.21, 91.47, 88.52, 88.0, 92.0], [88.6, 88.24, 86.33, 85.72, 89.7]]\nf7_kola = [[102.02, 102.86, 101.05, 100.9, 102.97], [100.88, 101.33, 100.06, 99.7, 101.7], [97.32, 98.43, 96.23, 96.3, 98.3], [94.46, 94.87, 93.03, 93.12, 95.12], [91.32, 90.45, 88.83, 89.2, 91.2], [86.0, 85.47, 83.52, 83.9, 85.9], [81.67, 80.24, 78.33, 79.08, 81.08]]\ns9_pbs = [[99.02, 99.86, 98.05, 100.0, 96.97], [97.88, 98.33, 97.06, 99.7, 95.75], [96.32, 97.43, 95.23, 98.32, 94.32], [93.46, 93.87, 92.03, 95.12, 91.12], [90.32, 89.45, 87.83, 91.2, 87.2], [85.0, 84.47, 82.52, 85.9, 81.9], [80.67, 79.24, 77.33, 81.08, 77.08]]\nassert all(abs((r[4] - r[3]) - (-2.0)) < 1e-9 for r in f4_pbs)\nassert all(abs((r[3] + r[4]) / 2.0 - sum(r[:3]) / 3.0) < 0.07 for r in f4_pbs)\nprint('Fig. 4g DSS+PBS verified: M5 - M4 = -2.00 on 7/7 days, midpoint within 0.07 of M1..M3 mean')\nshifts_4g_7d = [round(b - a, 6) for ra, rb in zip(f4_pbs, f7_wtla) for a, b in zip(ra[:3], rb[:3]) if abs(a - round(a)) > 1e-4]\nassert len(shifts_4g_7d) == 20 and all(abs(d - round(d)) < 1e-6 for d in shifts_4g_7d)\nprint(f'Fig. 4g PBS -> Fig. 7d WT(DSS+Pg+LA): {len(shifts_4g_7d)}/20 non-integer cells shift by exact integers')\nshifts_7d_s9 = [round(b - a, 6) for ra, rb in zip(f7_kola, s9_pbs) for a, b in zip(ra[:3], rb[:3]) if abs(a - round(a)) > 1e-4]\nassert len(shifts_7d_s9) == 20 and all(abs(d - round(d)) < 1e-6 for d in shifts_7d_s9)\nprint(f'Fig. 7d KO(DSS+Pg+LA) -> Supp. Fig. 9b ABX(DSS+PBS): {len(shifts_7d_s9)}/20 non-integer cells shift by exact integers')\nassert all(f7_kola[d][4] == s9_pbs[d][3] for d in range(3, 7))\nprint('Fig. 7d KO(DSS+Pg+LA) M5 equals Supp. Fig. 9b ABX(DSS+PBS) M4 identically on Days 4 to 7')\n",
+  "pythonVerificationStdout": "Fig. 4g DSS+PBS verified: M5 - M4 = -2.00 on 7/7 days, midpoint within 0.07 of M1..M3 mean\nFig. 4g PBS -> Fig. 7d WT(DSS+Pg+LA): 20/20 non-integer cells shift by exact integers\nFig. 7d KO(DSS+Pg+LA) -> Supp. Fig. 9b ABX(DSS+PBS): 20/20 non-integer cells shift by exact integers\nFig. 7d KO(DSS+Pg+LA) M5 equals Supp. Fig. 9b ABX(DSS+PBS) M4 identically on Days 4 to 7"
+}

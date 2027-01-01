@@ -1,0 +1,267 @@
+{
+  "caseId": "BSN-P-3D883943",
+  "type": "paper",
+  "slug": "zhang-2025-guanxi-hrm-randbetween-formulas",
+  "publicSlug": "zhang-2025-guanxi-hrm-randbetween-formulas",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2025-guanxi-hrm-randbetween-formulas/",
+  "aliases": [
+    "/audits/zhang-2025-guanxi-hrm-randbetween-formulas/"
+  ],
+  "doi": "10.3389/fpsyg.2025.1620530",
+  "pmcid": "PMC12213701",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.3389/fpsyg.2025.1620530",
+      "pmcid": "PMC12213701",
+      "pmid": "40606904",
+      "shortCitation": "Zhang et al. (2025)",
+      "title": "Achieving sustainable development in China: a moderated mediation model of guanxi HRM practices",
+      "journal": "Frontiers in Psychology",
+      "year": 2025,
+      "citations": 6,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12213701/",
+        "https://pubmed.ncbi.nlm.nih.gov/40606904/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "100 live random Excel formulas in a published employee survey",
+  "summary": "Zhang et al. (2025) surveyed 243 Chinese employees across three waves to test how ethical leadership moderates workplace favoritism. Inspecting the official Figshare spreadsheet shows 100 live Excel RANDBETWEEN formulas sitting in ten respondents' leadership scores. Pressing F9 flips the headline moderation test above p = 0.05 on half of recalculations.",
+  "claimRevisionHash": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Figshare file 55457390 (xl/worksheets/sheet1.xml, sheet '数据1(1)', cols G to P on 10 rows)",
+        "Table 1 (Descriptive statistics) versus cached values in sheet '数据1(1)'",
+        "Table 2 (Model 4 interaction) and Table 3 (Moderated mediation intervals)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Live XML random formulas stored in xl/worksheets/sheet1.xml",
+        "Expected Ethical Leadership drift range under F9 recalculation (10,000 draws)",
+        "Model 4 interaction sensitivity across F9 recalculations"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "other",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 6,
+      "citationsPerYear": 3
+    },
+    "priorityTier": "P2",
+    "impactTier": "bounded",
+    "impactRank": 0.435,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "100 live random Excel formulas in a published employee survey",
+    "xEligible": false,
+    "rationale": "panel-or-table-integrity in other (6 citations) -> P2"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/zhang-2025-guanxi-hrm-randbetween-formulas/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "0323e27867f84f0613e106a9f17b12c7fd84345ae6c0e433dfe61743e53b2c47",
+          "artifactType": "jats-xml",
+          "location": "Figshare file 55457390 (xl/worksheets/sheet1.xml, sheet '数据1(1)', cols G to P on 10 rows)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "0323e27867f84f0613e106a9f17b12c7fd84345ae6c0e433dfe61743e53b2c47",
+          "artifactType": "jats-xml",
+          "location": "Table 1 (Descriptive statistics) versus cached values in sheet '数据1(1)'",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "0323e27867f84f0613e106a9f17b12c7fd84345ae6c0e433dfe61743e53b2c47",
+          "artifactType": "jats-xml",
+          "location": "Table 2 (Model 4 interaction) and Table 3 (Moderated mediation intervals)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_prng",
+      "detectorVersion": "1.1.0",
+      "benchmarkCorpusId": "bunsen-supp-xlsx-clean-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 500,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.00735,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "The remaining 233 employee rows contain zero random formulas, zero full-row duplicates, and normal Ethical Leadership item correlations. Excluding all 10 formula rows strengthens the headline interaction (b = -0.200, p = 0.0063) and keeps both moderated mediation intervals away from zero. Original timestamped Wenjuanxing exports for those 10 IDs are needed to verify the full 243-person sample.",
+      "whatStillStands": "The remaining 233 employee rows contain zero random formulas, zero full-row duplicates, and normal Ethical Leadership item correlations. Excluding all 10 formula rows strengthens the headline interaction (b = -0.200, p = 0.0063) and keeps both moderated mediation intervals away from zero. Original timestamped Wenjuanxing exports for those 10 IDs are needed to verify the full 243-person sample.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "100 live random Excel formulas in a published employee survey",
+    "location": "Figshare file 55457390 (xl/worksheets/sheet1.xml, sheet '数据1(1)', cols G to P on 10 rows); Table 1 (Descriptive statistics) versus cached values in sheet '数据1(1)'; Table 2 (Model 4 interaction) and Table 3 (Moderated mediation intervals)",
+    "whatStillStands": "The remaining 233 employee rows contain zero random formulas, zero full-row duplicates, and normal Ethical Leadership item correlations. Excluding all 10 formula rows strengthens the headline interaction (b = -0.200, p = 0.0063) and keeps both moderated mediation intervals away from zero. Original timestamped Wenjuanxing exports for those 10 IDs are needed to verify the full 243-person sample.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12213701/fullTextXML",
+        "sha256": "0323e27867f84f0613e106a9f17b12c7fd84345ae6c0e433dfe61743e53b2c47"
+      },
+      {
+        "name": "Table 1_Achieving sustainable development in China: a moderated mediation model of guanxi HRM practices.xlsx",
+        "url": null,
+        "sha256": "caaa7f2cc3ce57e69101af96b6cd2e917432cacf01c4bc3a046a75516d703984"
+      },
+      {
+        "name": "PMC12213701_epmc.xml",
+        "url": null,
+        "sha256": "0323e27867f84f0613e106a9f17b12c7fd84345ae6c0e433dfe61743e53b2c47"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "7d36afe03947b4302c3db293728cd18b211be8f116837e21e9e408c165ff1ed5"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "4093c337f1e1ba03c52ca8385e31aed5ff82b107e6bf887888704095ac392876"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "fbda30f5801258851439230e2186fbfaca01e5fc0d4f5d6696b25c8e4a09c51d"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-3D883943/776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-3D883943/776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "92c8d487a0f5dd1745b1211440be1c39ac0b76f9ec0d02bfc5f7327b2d62ce13",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-3D883943/776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03/proof.zip",
+    "sha256": "1fb35df0861920d1183eb5c2c75614ad4b92967abea61f1968a4cdfaae6d1b10"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "100 live random Excel formulas in a published employee survey",
+      "revision": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
+      "date": "2027-01-01T11:56:29.721207+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
+      "date": "2027-01-01T11:56:29.721207+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
+      "date": "2027-01-01T11:56:29.721207+00:00"
+    }
+  ]
+}

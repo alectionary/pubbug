@@ -1,0 +1,293 @@
+{
+  "caseId": "BSN-P-0409F3FE",
+  "type": "paper",
+  "slug": "zhang-2022-global-marine-arg-ml-leakage",
+  "publicSlug": "zhang-2022-global-marine-arg-ml-leakage",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2022-global-marine-arg-ml-leakage/",
+  "aliases": [
+    "/audits/zhang-2022-global-marine-arg-ml-leakage/"
+  ],
+  "doi": "10.1038/s41467-022-29283-8",
+  "pmcid": "PMC8943045",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41467-022-29283-8",
+      "pmcid": "PMC8943045",
+      "pmid": "35322038",
+      "shortCitation": "Zhang et al. (2022)",
+      "title": "Assessment of global health risk of antibiotic resistance genes",
+      "journal": "Nature Communications",
+      "year": 2022,
+      "citations": 1120,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8943045/",
+        "https://pubmed.ncbi.nlm.nih.gov/35322038/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Pre-split fitting drives 76% marine resistance scores",
+  "summary": "Zhang et al. (2022) report over 75% accuracy mapping global marine antibiotic resistance. Their official GitHub code fits the random forest on 100% of rows before 10-fold scoring, and the marine table holds 400 repeated station profiles plus 110 ArcGIS missing-value sentinels. Leak-free cross-validation falls below the majority baseline.",
+  "claimRevisionHash": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "GitHub ZhenyanZhang/ARG-global (commit b574fec), Machine learning model building and assessing.py lines 44 to 55",
+        "Figure 4b, Abstract (over 75% accuracy), and Supplementary Data 12 (712 marine samples)",
+        "Supplementary Information PDF page 15, Supplementary Fig. 14 confusion matrix",
+        "Supplementary Data 12 (712 rows across 21 columns, sheet Sheet1)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Pre-loop leakage in Machine learning model building and assessing.py",
+        "Supplementary Fig. 14 exact sample-count reconstruction",
+        "Leak-free accuracy versus majority-class baseline (k-means 10 ranks)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 1120,
+      "citationsPerYear": 224
+    },
+    "priorityTier": "P1",
+    "impactTier": "major",
+    "impactRank": 1.372,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Pre-split fitting drives 76% marine resistance scores",
+    "xEligible": true,
+    "rationale": "headline-reversing in preclinical-or-materials (1120 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/zhang-2022-global-marine-arg-ml-leakage/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "56b3bbccabed1dd87587348f08f13e4451739172a896f0a0ff8d4cc89726d797",
+          "artifactType": "jats-xml",
+          "location": "GitHub ZhenyanZhang/ARG-global (commit b574fec), Machine learning model building and assessing.py lines 44 to 55",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "56b3bbccabed1dd87587348f08f13e4451739172a896f0a0ff8d4cc89726d797",
+          "artifactType": "jats-xml",
+          "location": "Figure 4b, Abstract (over 75% accuracy), and Supplementary Data 12 (712 marine samples)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 4b"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "56b3bbccabed1dd87587348f08f13e4451739172a896f0a0ff8d4cc89726d797",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Information PDF page 15, Supplementary Fig. 14 confusion matrix",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Supplementary Fig. 14"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "56b3bbccabed1dd87587348f08f13e4451739172a896f0a0ff8d4cc89726d797",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Data 12 (712 rows across 21 columns, sheet Sheet1)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "The metagenomic catalog of 4,572 samples across six habitats, the detection of 2,561 resistance genes across 24 antibiotic classes, and the four-indicator risk framework (23.78% high-risk genes, Figures 1 to 3) do not depend on the Figure 4 machine learning code and remain intact. Cleaned environmental layers and out-of-fold validation scripts would be needed to test whether global marine risk is predictable from these stressors.",
+      "whatStillStands": "The metagenomic catalog of 4,572 samples across six habitats, the detection of 2,561 resistance genes across 24 antibiotic classes, and the four-indicator risk framework (23.78% high-risk genes, Figures 1 to 3) do not depend on the Figure 4 machine learning code and remain intact. Cleaned environmental layers and out-of-fold validation scripts would be needed to test whether global marine risk is predictable from these stressors.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Pre-split fitting drives 76% marine resistance scores",
+    "location": "GitHub ZhenyanZhang/ARG-global (commit b574fec), Machine learning model building and assessing.py lines 44 to 55; Figure 4b, Abstract (over 75% accuracy), and Supplementary Data 12 (712 marine samples); Supplementary Information PDF page 15, Supplementary Fig. 14 confusion matrix; Supplementary Data 12 (712 rows across 21 columns, sheet Sheet1)",
+    "whatStillStands": "The metagenomic catalog of 4,572 samples across six habitats, the detection of 2,561 resistance genes across 24 antibiotic classes, and the four-indicator risk framework (23.78% high-risk genes, Figures 1 to 3) do not depend on the Figure 4 machine learning code and remain intact. Cleaned environmental layers and out-of-fold validation scripts would be needed to test whether global marine risk is predictable from these stressors.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8943045&retmode=xml",
+        "sha256": "56b3bbccabed1dd87587348f08f13e4451739172a896f0a0ff8d4cc89726d797"
+      },
+      {
+        "name": "41467_2022_29283_MOESM15_ESM.xlsx",
+        "url": null,
+        "sha256": "d4cb7e0bc7f35a9a1b639c453480fc09635777f6b0053efac9ad522482720667"
+      },
+      {
+        "name": "41467_2022_29283_MOESM1_ESM.pdf",
+        "url": null,
+        "sha256": "92d7ff0aec6bffbf3c3e3949bd4d96838ca5192fb7749309f2a38bd917d91988"
+      },
+      {
+        "name": "s41467-022-29283-8.pdf",
+        "url": null,
+        "sha256": "97fae466226db07c98e3f29c1bb5029ba124178386fa41c38dfac246b5c79acf"
+      },
+      {
+        "name": "Machine_learning_model_building_and_assessing.py",
+        "url": null,
+        "sha256": "d72d1d762cb90b096f83071591934cc561c980df36030553c8ed50c51e5ddece"
+      },
+      {
+        "name": "Machine_learning_confusion_matrix.py",
+        "url": null,
+        "sha256": "b888cce04ede5c4563e7fc4f90a415da5a3405ee0c0bfc17a1bce000a4f8188d"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "e6d8020e8f23bfa5847d1780c8c58384ca28d16fdc746d652bdd2d70809f8c57"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "d733480fd7dd3e4831e61b89ca45ba106549a27bcab29f5af6364d2425760bdd"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "6932ada9f84e63bd5aaeaff7df751ce9d966e5b0d2e869a86001f125915a350e"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-0409F3FE/8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-0409F3FE/8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "e89b41d46802a06d09c1b1ebb4e20a3ffa916a570984cf43fd63db5e25f52cc8",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-0409F3FE/8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee/proof.zip",
+    "sha256": "93b0496d47bcab0d832694070bd1b740a19c86eb554ec827d28954f5ef18074f"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Pre-split fitting drives 76% marine resistance scores",
+      "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
+      "date": "2027-01-01T12:55:40.156437+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
+      "date": "2027-01-01T12:55:40.156437+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
+      "date": "2027-01-01T12:55:40.156437+00:00"
+    }
+  ]
+}

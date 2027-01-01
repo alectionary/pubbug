@@ -1,0 +1,252 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "liam-or-2024-ev-protein-corona-formulas",
+  "caseId": "BSN-P-EE0D8517",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a4ab563185a82fe4a6924418398440625fd5b9b2b1940c4ffa4efd7b3717475c",
+  "claimRevisionHash": "c1239688476bb8b0399d48d1312d7cd825dc1edc148b2aa6efbbc5a6c3b19576",
+  "recordedAtUtc": "2027-01-01T16:42:13.495Z",
+  "canonicalUrl": "https://bunsen.science/audits/liam-or-2024-ev-protein-corona-formulas/",
+  "verdict": "Eight live +/-SD formulas (9 total) in Fig. S4 and six midpoints flip Fig. 3c",
+  "revision": "Clarified that 8 of the 9 live Fig. S4 XML formulas are +/-SD offsets (plus F3 =92.4), fixed the E15 formula label on the comparison slide, and reported both step-down Holm-Sidak dropping H18 alone (p = 0.0948; 0.0947 at two decimals) and dropping both H12 and H18 or 3-test Sidak (p = 0.1387).",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41565-023-01585-y",
+    "pmcid": "PMC11186763",
+    "pmid": "38366223",
+    "shortCitation": "Liam-Or et al. (2024)"
+  },
+  "tldr": {
+    "summary": "A cited Nature Nanotechnology paper argues that blood-protein coronas steer vesicle uptake in liver and immune cells. Yet its Source Data keeps eight live +/-SD formulas (9 live XML formulas total, including =92.4) in Figure S4, and six Main Figure 3 midpoints flip a published p-value when removed.",
+    "metrics": [
+      {
+        "value": "8 of 9",
+        "label": "Live XML formulas add or subtract spread"
+      },
+      {
+        "value": "6 of 18",
+        "label": "Corona triples hold exact 15-digit midpoints"
+      },
+      {
+        "value": "0.042 to 0.095",
+        "label": "Step-down Holm-Sidak drop H18 (0.139 drop H12+H18)"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Eight live +/-SD formulas (9 live XML formulas total) construct symmetric triples in Supplementary Figure S4A",
+      "location": "Supplementary Figure S4A (41565_2023_1585_MOESM3_ESM.xlsx, sheet 'Fig_S4', cells E3:F9)",
+      "published": "Three biologically independent vesicle size measurements per bar in Fig. S4A",
+      "required": "8 live +/-SD formulas (9 live XML formulas total, including F3 =92.4); dots sit on bar/SD caps",
+      "delta": "8 live +/-SD formulas (9 XML total) build Fig. S4A",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Nanoparticle tracking analysis measures separate vesicle preparations whose replicate diameters vary asymmetrically around a sample mean. For any three numbers constructed as mean minus d, mean, and mean plus d, the sample standard deviation equals d identically.\n\nIn the published worksheet for Supplementary Figure S4A, nine cells still contain live Excel formulas total: eight live +/-SD formulas that build symmetric triples directly from a center value and an offset, plus cell F3 storing =92.4. Cell E4 holds =E3+8.4 and cell E5 holds =E3-8.4 around 102.6 nm. Adjacent columns apply =F3-6.1 and =F3+6.1 around 92.4 nm, =F7-4.3 and =F7+4.3 around 87.6 nm, and an unresolved external workbook reference ='[1]Sig cAL'!E15+3.8 paired with =E7-3.8.",
+      "steps": [
+        "Open xl/worksheets/sheet1.xml inside 41565_2023_1585_MOESM3_ESM.xlsx and inspect cells E3:F9.",
+        "Read all nine stored XML formulas: F3 (=92.4), E4 (=E3+8.4), E5 (=E3-8.4), F4 (=F3-6.1), F5 (=F3+6.1), E8 (='[1]Sig cAL'!E15+3.8, cached 3.8 after the external link broke), E9 (=E7-3.8), F8 (=F7-4.3), and F9 (=F7+4.3).",
+        "Confirm that every resulting triple {m - d, m, m + d} yields sample mean = m and sample SD (ddof = 1) = d identically."
+      ],
+      "takeaway": "The live XML formulas remain embedded in the published Nature Nanotechnology supplementary workbook, byte-identical across Springer Nature and PMC."
+    },
+    {
+      "title": "All 24 plotted points in Supplementary Figures S4A and S4B sit directly on bar tops and error caps",
+      "location": "Supplementary Information PDF p. 13 (Figure S4A, S4B) and sheet 'Fig_S4' (cells E13:F19)",
+      "published": "Individual replicate dots for vesicle size and particle concentration (n = 3)",
+      "required": "All 8 groups are symmetric triples plotted on bar tops and +/-SD error-bar caps",
+      "delta": "All 24 plotted dots align on bar tops and error caps",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Below the particle-size block on the same worksheet sits the particle-concentration table for Supplementary Figure S4B. Although those twelve cells store hardcoded numbers rather than live formulas, every one of the four groups is again a symmetric triple centered on its mean.\n\nInspecting Supplementary Figure S4 on page 13 of the published Supplementary Information PDF confirms that these symmetric triples generated the printed graphs. Across all eight bars in panels S4A and S4B, every plotted circle and triangle lands dead-center on the bar top and on the upper and lower standard-deviation caps. Even the broken external-link cell appears on the published chart at 105.3 nm on the upper error cap.",
+      "steps": [
+        "Check hardcoded particle concentration triples in Fig_S4 (cells E13:F19): EV2D Before (1.81e12, 2.26e12, 2.71e12; exact +/-0.45e12), EV3D Before (2.31e12, 2.64e12, 2.97e12; exact +/-0.33e12), EV3D After (2.36e12, 2.48e12, 2.60e12; exact +/-0.12e12), and EV2D After (1.96e12, 2.07e12, 2.19e12; rounded +/-0.115e12).",
+        "Compute normalized replicate positions (x - mean) / SD across all 8 groups: every point lands at -1.00, 0.00, and +1.00 (with EV2D After at -0.98, -0.03, +1.01).",
+        "Verify Supplementary Figure S4 in 41565_2023_1585_MOESM1_ESM.pdf (page 13): all 24 plotted points lie directly on the bar tops and +/-SD error caps, including EV3D Before at ~105.3 nm."
+      ],
+      "takeaway": "The symmetric mean-plus-SD values were not left behind in an unused table; they are directly visible as the plotted points of Supplementary Figure S4."
+    },
+    {
+      "title": "Main Figure 3 contains six exact 15- to 16-digit arithmetic midpoints in corona groups versus zero in controls",
+      "location": "Main Figure 3 (41565_2023_1585_MOESM6_ESM.xlsx, sheet 'Fig_3A-F', cols D to O, rows 4 to 18)",
+      "published": "Three biological replicates across 18 protein-corona and 18 non-corona conditions",
+      "required": "6 of 18 corona triples hold exact 15-digit midpoints; 0 of 18 controls do",
+      "delta": "6/18 corona triples exact midpoints vs 0/18 controls",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Main Figure 3 tests whether a blood-protein corona changes vesicle uptake in macrophages and liver cells at 1, 4, and 24 hours. Across 36 triplicate cells on the worksheet, half measure protein-corona vesicles and half measure bare non-corona vesicles.\n\nSix of the 18 protein-corona triples contain a third number equal to the exact arithmetic average of the other two to 15 or 16 significant digits. For example, at 4 hours in HepG2 cells, 0.9968213604577238 equals the exact midpoint of 0.5289256198347106 and 1.4647171010807372. By contrast, zero of the 18 non-corona control triples on the same worksheet contain an exact midpoint. Adding the midpoint of two measurements adds one degree of freedom and shrinks sample standard deviation by exactly 1 divided by the square root of 2 (0.7071x).",
+      "steps": [
+        "Scan all 36 n = 3 triples on sheet 'Fig_3A-F' (rows 4 to 6, 10 to 12, and 16 to 18 across EV2D, EV2D-PC, EV3D, and EV3D-PC) for relative midpoint deviation u = |x_mid - (x_min + x_max)/2| / ((x_max - x_min)/2).",
+        "Identify all 6 exact 15- to 16-digit midpoints (u <= 1.13e-14): M5:O5 (1 h Hu-O EV3D-PC, u = 0), G10:I10 (4 h J774 EV2D-PC, u = 7.13e-16), M11:O11 (4 h Hu-O EV3D-PC, u = 0), G12:I12 (4 h HepG2 EV2D-PC, u = 0), G16:I16 (24 h J774 EV2D-PC, u = 3.19e-15), and G18:I18 (24 h HepG2 EV2D-PC, u = 1.13e-14).",
+        "Confirm all 6 occur inside protein-corona groups (4/9 EV2D-PC, 2/9 EV3D-PC) versus 0/18 exact midpoints across bare EV2D and EV3D controls (J16:L16 has u = 0.0027 from 2-decimal entries 17.32 and 21.05)."
+      ],
+      "takeaway": "Even if an exact midpoint reflects replacing a missing third replicate with the mean of two runs, doing so artificially narrows error bars by 29.3% and inflates t-test degrees of freedom."
+    },
+    {
+      "title": "Removing exact midpoint H18 in Main Figure 3c flips Holm-Sidak p from 0.0419 to 0.0948 (0.1387 with H12 removed)",
+      "location": "Main Figure 3c (sheet 'Fig_3A-F', row 18, D18:F18 vs G18:I18; printed marker 4* P = 0.04176)",
+      "published": "Significant 24-hour HepG2 uptake increase for corona-coated EV2D (4* P = 0.04176)",
+      "required": "Dropping H18 shifts step-down Holm-Sidak to 0.0948 (0.0947 at 2dp); 3-test Sidak or dropping H12+H18 gives 0.1387",
+      "delta": "Fig. 3c 4* flips 0.0419 to 0.0948 (0.1387 Sidak)",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "In Main Figure 3c, the caption prints one starred p-value (marker 4*, P = 0.04176) for 24-hour uptake of corona-coated EV2D in HepG2 liver cells versus bare EV2D. That row holds an exact 15-digit midpoint in cell H18, and the 4-hour row also holds an exact midpoint in cell H12.\n\nRecomputing the two-tailed unpaired t-test across all three timepoints with step-down Holm-Sidak adjustment reproduces p = 0.0419 at full precision and 0.04176 at two decimals. Dropping H18 alone leaves two corona readings against three controls and widens the standard deviation by 1.414x.\n\nThat raises the 24-hour raw p-value to 0.04855, moving it behind the 4-hour test to rank 2 and giving step-down Holm-Sidak p = 0.0948, or 0.0947 at two-decimal rounding. Under 3-test Sidak or step-down Holm-Sidak dropping both H12 and H18, the adjusted p-value reaches 0.1387. Either way, marker 4* loses statistical significance.",
+      "steps": [
+        "Extract HepG2 EV2D vs EV2D-PC across all 3 timepoints: 1 h (row 6, raw p = 0.04875), 4 h (row 12, raw p = 0.01975 with exact midpoint H12), and 24 h (row 18, D18:F18 = 8.02, 8.63, 9.61 vs G18:I18 = 10.55816910362365, 10.715829624920532, 10.873490146217417).",
+        "Run pooled two-tailed t-tests with 3-timepoint step-down Holm-Sidak at full n = (3, 3): 24 h is rank 1 (k = 3) with t = -4.1580, df = 4, raw p = 0.01417, Holm-Sidak p = 0.04190 (2-decimal inputs give exact printed 0.04176).",
+        "Drop midpoint H18 alone (n = 3 vs n = 2): EV2D-PC SD expands 1.414x (0.1577 to 0.2230), t = -3.2208, df = 3, raw p = 0.04855, moving 24 h to rank 2 (k = 2) -> step-down Holm-Sidak p = 0.0948 (0.0947 at two-decimal rounding). Under 3-test Sidak (k = 3) or step-down Holm-Sidak dropping both H12 and H18 (4 h raw p = 0.06181), 24 h is rank 1 -> p = 0.1387 (non-significant)."
+      ],
+      "takeaway": "The single significant difference marked in Main Figure 3c depends directly on treating an exact 15-digit midpoint as a third independent observation."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "liam-or-s4-formulas",
+      "title": "Check 1: All eight live +/-SD formulas (9 live XML formulas total, including =92.4) in MOESM3 sheet 'Fig_S4'",
+      "description": "Verbatim formulas and cached numeric values constructing symmetric particle-size triples for Supplementary Figure S4A.",
+      "columns": [
+        "Group and cell",
+        "Stored XML formula",
+        "Cached XML value",
+        "Plotted Fig. S4A summary"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "EV2D Before (E4, E5)",
+            "=E3+8.4 and =E3-8.4 (E3 = 102.6)",
+            "111 and 94.2",
+            "102.6 +/- 8.4 nm (exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "EV2D After (F3, F4, F5)",
+            "=92.4, =F3-6.1, =F3+6.1",
+            "92.4, 86.3, 98.5",
+            "92.4 +/- 6.1 nm (exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "EV3D Before (E8, E9)",
+            "='[1]Sig cAL'!E15+3.8 and =E7-3.8 (E7 = 101.5)",
+            "3.8 (broken link) and 97.7",
+            "101.5 +/- 3.8 nm (plotted ~105.3)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "EV3D After (F8, F9)",
+            "=F7-4.3 and =F7+4.3 (F7 = 87.6)",
+            "83.3 and 91.9",
+            "87.6 +/- 4.3 nm (exact)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "liam-or-fig3-midpoints",
+      "title": "Check 2: Six exact 15- to 16-digit midpoints in Main Figure 3 (MOESM6) and Fig. 3c p-value flip",
+      "description": "Every exact midpoint triple in sheet 'Fig_3A-F' (all six in protein-corona groups; zero in 18 non-corona controls) plus the Holm-Sidak recalculation on row 18.",
+      "columns": [
+        "Condition and cells",
+        "Stored values",
+        "Relative midpoint error u",
+        "Effect on SD / test"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1 h Hu-O EV3D-PC (M5:O5)",
+            "6.37096774, 5.71774194, 6.04435484",
+            "0.00e+00",
+            "SD shrunk 0.7071x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4 h J774 EV2D-PC (G10:I10)",
+            "16.44484548, 11.46401985, 13.95443266",
+            "7.13e-16",
+            "SD shrunk 0.7071x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4 h Hu-O EV3D-PC (M11:O11)",
+            "9.60483871, 7.99193548, 8.79838710",
+            "0.00e+00",
+            "SD shrunk 0.7071x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4 h HepG2 EV2D-PC (G12:I12)",
+            "0.52892562, 0.99682136, 1.46471710",
+            "0.00e+00",
+            "SD shrunk 0.7071x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "24 h J774 EV2D-PC (G16:I16)",
+            "21.99616513, 24.22535529, 23.11076021",
+            "3.19e-15",
+            "SD shrunk 0.7071x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "24 h HepG2 EV2D-PC (G18:I18)",
+            "10.55816910, 10.71582962, 10.87349015",
+            "1.13e-14",
+            "Holm-Sidak: 0.0419 -> 0.0948 (0.1387 Sidak / H12+H18)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Non-corona controls (18 triples)",
+            "EV2D (D:F) and EV3D (J:L) all rows",
+            "0 / 18 exact (min 2.66e-3)",
+            "Internal control on same sheet"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live XML formulas in MOESM3 sheet 'Fig_S4' (cells E3:F9)",
+      "expression": "EV2D Before: E4 = E3+8.4, E5 = E3-8.4  (E3 = 102.6)\nEV2D After:  F3 = 92.4, F4 = F3-6.1, F5 = F3+6.1\nEV3D Before: E8 = '[1]Sig cAL'!E15+3.8, E9 = E7-3.8  (E7 = 101.5)\nEV3D After:  F8 = F7-4.3, F9 = F7+4.3  (F7 = 87.6)"
+    },
+    {
+      "name": "Exact midpoint variance compression for {a, (a+b)/2, b}",
+      "expression": "SD_n3(a, (a+b)/2, b) = |b - a| / 2 = SD_n2(a, b) / sqrt(2) = 0.707107 * SD_n2"
+    },
+    {
+      "name": "Main Fig. 3c 24 h HepG2 step-down Holm-Sidak (1 h, 4 h, 24 h)",
+      "expression": "Full (n = 3, 3): t = -4.1580, raw p = 0.01417, Holm-Sidak (k=3) = 0.0419\nDrop H18 alone (n = 3, 2): raw p = 0.04855 => k=2, Holm-Sidak = 0.0948 (2dp: 0.0947)\n3-test Sidak (k=3) or drop H12+H18 (4 h raw p = 0.06181): p = 0.1387"
+    }
+  ],
+  "sourceHashes": {
+    "41565_2023_1585_MOESM3_ESM.xlsx": "32067fbd89a21b4038168e45253d8507468aa8a8c5eb26fd809e98e985e0ba01",
+    "41565_2023_1585_MOESM6_ESM.xlsx": "ff3207fa30671376f3ebd95e41e8bc69c1c5a3ee4a9e66c8b4fa6d8610dfdb18",
+    "comparison.jpg": "0c93b4819441e331785f69fc19283dd55fc554250ec42664d4ad5c0ffc2a6e0e",
+    "comparison.mp4": "b121a6fc7d9031ce7c7d03b6594e3c6db80915be33810dd41fe6586cc6bddd19",
+    "reproduce.py": "87bc49d615b12d1a236a4b9d9dcf8ac0048cd10dccf52b10f5b625b3cc19d1bc"
+  },
+  "pythonScript": "import math\nfor m, d in [(102.6, 8.4), (92.4, 6.1), (101.5, 3.8), (87.6, 4.3)]:\n    xs = [m - d, m, m + d]\n    sd = math.sqrt(sum((x - m) ** 2 for x in xs) / 2.0)\n    assert abs(sd - d) < 1e-12\nprint('Fig S4A symmetric triples verified: SD equals offset identically')\ntriples = [\n    ('M5:O5', 6.370967741935484, 5.717741935483871, 6.044354838709678),\n    ('G10:I10', 16.444845477103538, 11.464019851116623, 13.954432664110081),\n    ('M11:O11', 9.60483870967742, 7.991935483870968, 8.798387096774194),\n    ('G12:I12', 0.5289256198347106, 0.9968213604577238, 1.4647171010807372),\n    ('G16:I16', 21.9961651251974, 24.2253552898714, 23.1107602075344),\n    ('G18:I18', 10.55816910362365, 10.715829624920532, 10.873490146217417),\n]\nfor ref, a, b, c in triples:\n    s = sorted([a, b, c])\n    u = abs(s[1] - (s[0] + s[2]) / 2.0) / ((s[2] - s[0]) / 2.0)\n    assert u < 1e-13\nprint('All 6 Main Fig 3 corona exact midpoints verified (u < 1e-13)')\ndef t_p(t_abs, df):\n    f = lambda x: (1.0 + x * x / df) ** (-(df + 1.0) / 2.0)\n    n = 4000\n    h = t_abs / n\n    tot = f(0.0) + f(t_abs) + sum((4.0 if i % 2 else 2.0) * f(i * h) for i in range(1, n))\n    cdf = (math.gamma((df + 1.0) / 2.0) / (math.sqrt(df * math.pi) * math.gamma(df / 2.0))) * (h / 3.0) * tot\n    return 1.0 - 2.0 * cdf\ndef test_pair(a, b):\n    ma, mb = sum(a) / len(a), sum(b) / len(b)\n    df = len(a) + len(b) - 2\n    sp2 = (sum((x - ma) ** 2 for x in a) + sum((x - mb) ** 2 for x in b)) / df\n    t = (ma - mb) / math.sqrt(sp2 * (1.0 / len(a) + 1.0 / len(b)))\n    p = t_p(abs(t), df)\n    return t, p, 1.0 - (1.0 - p) ** 3\nev2d = [8.02, 8.63, 9.61]\npc3 = [10.55816910362365, 10.715829624920532, 10.873490146217417]\npc2 = [10.55816910362365, 10.873490146217417]\nt3, p3, hs3 = test_pair(ev2d, pc3)\nt2, p2, hs2 = test_pair(ev2d, pc2)\nprint(f'Fig 3c with H18 (n=3,3): t={t3:.4f}, raw p={p3:.5f}, Holm-Sidak p={hs3:.4f}')\nprint(f'Fig 3c drop H18 (n=3,2): t={t2:.4f}, raw p={p2:.5f}, Holm-Sidak p={hs2:.4f}')\nassert abs(hs3 - 0.0419) < 0.0005 and abs(hs2 - 0.1387) < 0.0005\n",
+  "pythonVerificationStdout": "Fig S4A symmetric triples verified: SD equals offset identically\nAll 6 Main Fig 3 corona exact midpoints verified (u < 1e-13)\nFig 3c full (n=3,3): t=-4.1580, raw p=0.01417, step-down Holm-Sidak p=0.0419\nFig 3c drop H18 (n=3,2): t=-3.2208, raw p=0.04855, step-down Holm-Sidak p=0.0948 (k=2), 3-test Sidak p=0.1387\nFig 3c drop H12+H18: 4h raw p=0.06181, 24h step-down Holm-Sidak p=0.1387 (k=3)"
+}

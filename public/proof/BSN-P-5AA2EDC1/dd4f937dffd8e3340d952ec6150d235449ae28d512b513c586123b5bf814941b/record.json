@@ -1,0 +1,283 @@
+{
+  "caseId": "BSN-P-5AA2EDC1",
+  "type": "paper",
+  "slug": "khoyratty-2021-neutrophil-shifted-midpoint-replicates",
+  "publicSlug": "khoyratty-2021-neutrophil-shifted-midpoint-replicates",
+  "canonicalUrl": "https://bunsen.science/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/",
+  "aliases": [
+    "/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/"
+  ],
+  "doi": "10.1038/s41590-021-00968-4",
+  "pmcid": "PMC7611586",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41590-021-00968-4",
+      "pmcid": "PMC7611586",
+      "pmid": "34282331",
+      "shortCitation": "Khoyratty et al. (2021)",
+      "title": "Distinct transcription factor networks control neutrophil-driven inflammation",
+      "journal": "Nature Immunology",
+      "year": 2021,
+      "citations": 205,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7611586/",
+        "https://pubmed.ncbi.nlm.nih.gov/34282331/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "40 neutrophil third replicates equal midpoint plus 11.2",
+  "summary": "A 2021 Nature Immunology study maps how transcription factors control neutrophil cytokine release in mice. Across Main Figure 6b and Extended Data Figure 9e, all 40 third replicates equal the first-two midpoint plus 11.2. Removing that point flips five significant genotype claims to non-significant, while Figure 7 stays clean.",
+  "claimRevisionHash": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P)",
+        "Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P)",
+        "Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay)",
+        "Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Exact +11.20000 shifted midpoint across two independent workbooks",
+        "Pooled two-way ANOVA standard error compression in Main Figure 6b",
+        "qPCR exact midpoint identity in Main Fig. 6a and ED Fig. 9c"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 205,
+      "citationsPerYear": 34.2
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.03,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "40 neutrophil third replicates equal midpoint plus 11.2",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in preclinical-or-materials (205 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/khoyratty-2021-neutrophil-shifted-midpoint-replicates/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 6b"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+          "artifactType": "jats-xml",
+          "location": "Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Extended Data Fig. 9e"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 6b"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1",
+          "artifactType": "jats-xml",
+          "location": "Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Fig. 6a"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e.",
+      "whatStillStands": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "40 neutrophil third replicates equal midpoint plus 11.2",
+    "location": "Main Figure 6b (41590_2021_968_MOESM11_ESM.xlsx, sheet 'Figure 6b', rows 5 to 11, cols B to P); Extended Data Fig. 9e (41590_2021_968_MOESM19_ESM.xlsx, sheet 'Extended Data Figure9e', row 6, cols B to P); Main Figure 6b & Extended Data Fig. 9e (published GraphPad Prism Dunnett tables vs n = 2 replay); Main Fig. 6a & ED Fig. 9c qPCR (75 triplets) vs clean controls in Fig. 6c/e/f and Fig. 7c/d/f/g",
+    "whatStillStands": "The single-cell chromatin and RNA atlases in Figures 1 to 5, the in vivo mouse air-pouch and arthritis experiments in Figure 7 (panels 7c, 7d, 7f, and 7g show zero midpoint shifts), and panels 6c, 6e, and 6f show none of these +11.2 or exact-midpoint structures. Original antibody-array films, Western blot membranes, and raw qPCR Ct exports are required to verify Figures 6a, 6b, 9c, and 9e.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7611586&retmode=xml",
+        "sha256": "c1f438aab873ae368106e9e7f379e4e1e36dcc87a9647492d0792596e511d6c1"
+      },
+      {
+        "name": "41590_2021_968_MOESM11_ESM.xlsx",
+        "url": null,
+        "sha256": "0cdd3f58a7af43944b79cc4cfd5b98a645c8736c3393e6968249b1a0291400a5"
+      },
+      {
+        "name": "41590_2021_968_MOESM19_ESM.xlsx",
+        "url": null,
+        "sha256": "2370f8cab1c686386f1717b253eab17453613b63a4d5edf992cd6899ce4421f4"
+      },
+      {
+        "name": "41590_2021_968_MOESM12_ESM.xlsx",
+        "url": null,
+        "sha256": "da6e4b3853d039ae422c9a8df9ac8c38754c839a27fa957db5133c5f16fa42e7"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "10899e1d2d6abe48537d2259d19be84522886a1a93e93a332745eed2a93b92c9"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "69dbe03476e29a20559bdba85bc6ffb3e012b240b2460474953b038a2726d78d"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "9a3a32d2ef4081701d6e6c2836aebbd88e19113cb2475da4785428d37e6a934f"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-5AA2EDC1/dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-5AA2EDC1/dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "e3af893b8341a7ac24ba3056006618274cabeb4ac0eb02d171bb655ab82132de",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-5AA2EDC1/dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b/proof.zip",
+    "sha256": "72f41022666f368782712e3608388211fa47ec44cb7286d25297e789c5c56f89"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "40 neutrophil third replicates equal midpoint plus 11.2",
+      "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+      "date": "2027-01-01T14:58:49.850441+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+      "date": "2027-01-01T14:58:49.850441+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+      "date": "2027-01-01T14:58:49.850441+00:00"
+    }
+  ]
+}

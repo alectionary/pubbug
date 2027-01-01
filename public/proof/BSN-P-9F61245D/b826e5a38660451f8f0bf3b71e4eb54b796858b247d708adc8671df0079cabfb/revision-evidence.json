@@ -1,0 +1,321 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "li-2020-elderly-covid-nutrition-tables",
+  "caseId": "BSN-P-9F61245D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "1d82fa7ef006a8c9715ced57f512835bb651f05e47dc0a776c00f28227c91e80",
+  "claimRevisionHash": "b826e5a38660451f8f0bf3b71e4eb54b796858b247d708adc8671df0079cabfb",
+  "recordedAtUtc": "2027-01-01T16:42:10.869Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2020-elderly-covid-nutrition-tables/",
+  "verdict": "All 9 pooled means, 15 Table 1 tests, and 3 regressions break basic math",
+  "revision": "Tightened the OG card subhead from 'group totals' and 'risk ratios' to 'cohort averages' and 'odds ratios' to match Tables 1 and 2.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41430-020-0642-3",
+    "pmcid": "PMC7175450",
+    "pmid": "32322046",
+    "shortCitation": "Li et al. (2020)"
+  },
+  "tldr": {
+    "summary": "In a Nature Portfolio study of 182 elderly COVID-19 patients, all 9 Table 1 pooled means and standard deviations contradict their three subgroup columns. All 9 ANOVAs, all 6 chi-square tests, and all 3 Table 2 logistic regressions also fail exact formulas, with diabetes crossing above p = 0.05.",
+    "metrics": [
+      {
+        "value": "9 / 9",
+        "label": "Table 1 pooled means fail subgroup math"
+      },
+      {
+        "value": "15 / 15",
+        "label": "Table 1 group tests fail exact checks"
+      },
+      {
+        "value": "3 / 3",
+        "label": "Table 2 logistic rows fail every identity"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Table 1, Results (PDF p. 873)",
+      "title": "All 9 pooled means and standard deviations contradict the three subgroup columns",
+      "printLabel": "Published claim",
+      "published": "All patients (n = 182): MNA 22.9 +/- 2.8, Albumin 34.1 +/- 6.8, BMI 24.8 +/- 4.1",
+      "checkLabel": "Math requires",
+      "required": "Exact n = 182 pooled: MNA 19.09 +/- 4.98, Albumin 29.44 +/- 7.29, BMI 22.59 +/- 3.85",
+      "delta": "9 of 9 pooled means and dispersions fail",
+      "explanation": "When a hospital cohort splits cleanly into three non-overlapping groups, the overall average must equal the weighted sum of those three subgroup means. Over half of the 182 patients in this Wuhan cohort (96 patients, or 52.7%) fall in the malnourished group with an average nutrition score of 15.1. Another 50 patients average 21.5, and only 36 average 26.4.\n\nWeighting those three groups locks the overall average score at 19.09, yet Table 1 and Results print 22.9. Serum albumin prints 34.1 g/L when the true weighted average is 29.44 g/L. Every single one of the nine continuous variables fails exact pooling under both standard deviation and standard error assumptions, even across full rounding bounds.",
+      "steps": [
+        "Verify subgroup sizes sum exactly to the full cohort: 36 + 50 + 96 = 182.",
+        "Compute exact weighted MNA mean: (36 * 26.4 + 50 * 21.5 + 96 * 15.1) / 182 = 19.093 vs printed 22.9 (gap +3.81 points); exact pooled SD = 4.979 vs printed 2.8.",
+        "Check all remaining 8 continuous rows under both SD and SEM dispersion modes: Age (69.38 vs 68.5), BMI (22.59 vs 24.8), Triceps (15.50 vs 15.6), Mid-arm (27.24 vs 28.2), Calf (30.32 vs 31.8), Albumin (29.44 vs 34.1), Hemoglobin (107.54 vs 113.2), and Lymphocyte (1.14 vs 1.4). All 9/9 fail rounding bounds."
+      ],
+      "takeaway": "A cohort where 80% of elderly patients average 21.5 or 15.1 cannot have an overall average of 22.9."
+    },
+    {
+      "location": "Table 1, Results (PDF p. 873)",
+      "title": "All 9 ANOVA F-statistics fail exact subgroup math and disagree with their own P-values",
+      "printLabel": "Published claim",
+      "published": "MNA F = 6.135 (P = 0.018); Calf F = 2.518 (P = 0.047); Mid-arm F = 2.679 (P = 0.379)",
+      "checkLabel": "Math requires",
+      "required": "Exact SD ANOVA: MNA F = 449.50; Calf F = 10.65 (P at 2.518 = 0.0835); Mid-arm P = 0.0014",
+      "delta": "9 of 9 ANOVAs fail data and internal P",
+      "explanation": "A one-way ANOVA F-statistic is fixed directly by the three group sizes, group means, and group standard deviations. Because the three groups were literally sliced by nutrition score cutoffs, their score separation is huge, yielding an exact F of 449.50. Table 1 prints F = 6.135 with P = 0.018.\n\nEven ignoring the subgroup numbers altogether, every single printed F-value contradicts its own printed P-value at degrees of freedom 2 and 179. Printed F = 6.135 gives P = 0.00265 rather than 0.018. For calf circumference, printed F = 2.518 gives P = 0.0835, above the 0.05 cutoff. The Table 1 header on page 873 also retains an untranslated Chinese character beside F and chi-square.",
+      "steps": [
+        "Compute exact one-way ANOVA F from published subgroup means and SDs (df = 2, 179): MNA gives 449.50 (rounding bounds [420.34, 481.08]) vs printed 6.135; Albumin gives 73.04 vs 10.217; Hemoglobin gives 57.43 vs 9.754; Lymphocyte gives 47.19 vs 11.237.",
+        "Check anthropometric rows: BMI exact F = 23.91 vs 4.106; Calf exact F = 10.65 vs 2.518; Mid-arm exact F = 6.82 (P = 0.0014) vs printed 2.679 (P = 0.379, called non-significant in Results).",
+        "Check SEM-mode ANOVA and internal F(2, 179) lookup: all 9/9 fail under SEM mode too, and all 9/9 printed (F, P) pairs fail the F(2, 179) distribution."
+      ],
+      "takeaway": "None of the nine continuous test statistics in Table 1 can arise from the printed subgroup means under SD or SEM."
+    },
+    {
+      "location": "Table 1, Results (PDF p. 873)",
+      "title": "All 6 categorical chi-square tests fail, and diabetes crosses above p = 0.05",
+      "printLabel": "Published claim",
+      "published": "Diabetes mellitus (6/36, 11/50, 34/96): chi2 = 6.527, P = 0.015 (6/6 rows listed)",
+      "checkLabel": "Math requires",
+      "required": "Exact 2x3 Pearson chi2 = 5.8031, P = 0.0549 (G-test P = 0.0502); all 6/6 rows fail",
+      "delta": "6 of 6 chi-square rows fail; diabetes P = 0.055",
+      "explanation": "Categorical table rows contain exact integer patient counts, leaving zero rounding ambiguity. Across the three nutrition groups, 6 of 36, 11 of 50, and 34 of 96 patients had diabetes. Running an exact 2-by-3 Pearson chi-square test on those counts yields 5.803 with a P-value of 0.0549, crossing above the 0.05 threshold that Table 1 prints as 0.015.\n\nThe other five categorical rows diverge even more sharply from their own counts, with exact statistics between 0.005 and 0.226 versus printed values up to 2.337. Every single one of the six printed test statistics also disagrees with its own printed P-value at two degrees of freedom. By contrast, all 20 categorical percentages and every Figure 1 enrollment count divide cleanly.",
+      "steps": [
+        "Run exact 2x3 Pearson chi-square on Diabetes (6/36, 11/50, 34/96): chi2 = 5.8031, P = 0.0549 (G-test P = 0.0502) vs printed chi2 = 6.527, P = 0.015 (internal P for 6.527 at df = 2 is 0.0383).",
+        "Check remaining 5 rows: Sex (0.226, P = 0.893 vs 1.182, 0.638), Hypertension (0.151, P = 0.927 vs 1.036, 0.725), Cerebrovascular (0.069, P = 0.966 vs 2.337, 0.532), Cardiovascular (0.028, P = 0.986 vs 1.028, 0.768), Chronic lung (0.005, P = 0.997 vs 0.683, 0.825).",
+        "Verify clean internal controls: Figure 1 enrollment (435 - 213 - 15 - 4 - 4 - 17 = 182), sex totals (14 + 17 + 34 = 65 male; 22 + 33 + 62 = 117 female), and all 20 categorical percentages match exact integer ratios."
+      ],
+      "takeaway": "Exact integer counts in Table 1 push comorbid diabetes above p = 0.05 while confirming that the descriptive counts themselves add up cleanly."
+    },
+    {
+      "location": "Table 2, Results (PDF p. 873)",
+      "title": "All 3 Table 2 logistic regressions break exp(B), Wald, P-value, and CI symmetry",
+      "printLabel": "Published claim",
+      "published": "Diabetes OR 2.12 [1.92-3.21]; Calf OR 2.42 [2.29-3.53]; Albumin OR 2.98 [2.43-5.19]",
+      "checkLabel": "Math requires",
+      "required": "From B and SE: Diabetes 1.08 [1.01-1.16]; Calf 1.98 (P=0.104); Albumin 1.86 (P=0.240)",
+      "delta": "3 of 3 Table 2 regressions fail every identity",
+      "explanation": "In any SPSS logistic regression table, each row obeys four exact identities regardless of which covariates enter the model. Exponentiating B must equal the odds ratio, and squaring B over its standard error must equal the Wald statistic. That Wald value fixes P, while the 95% confidence interval must sit symmetrically around B on the log scale.\n\nEvery row in Table 2 breaks all four identities at once. For albumin, B = 0.618 and SE = 0.526 give an odds ratio of 1.86 and a Wald value of 1.38 with P = 0.24. Yet Table 2 prints Wald 7.367, OR 2.98, and P = 0.005. Calf circumference likewise falls to P = 0.104, and all three printed confidence intervals are skewed 2.7 to 6.8 times on the log scale.",
+      "steps": [
+        "Diabetes (B = 0.076, SE = 0.036): exp(B) = 1.079 vs printed OR 2.12; (B/SE)^2 = 4.457 (P = 0.0348) vs printed Wald 8.322 (P = 0.0039, printed 0.006); exact CI [1.005, 1.158] vs printed [1.92, 3.21] (4.19x log-asymmetry).",
+        "Calf circumference (B = 0.682, SE = 0.419): exp(B) = 1.978 vs printed OR 2.42; (B/SE)^2 = 2.649 (P = 0.1036) vs printed Wald 6.352 (P = 0.0117, printed 0.027); exact CI [0.870, 4.496] crosses 1.0 vs printed [2.29, 3.53] (6.84x log-asymmetry).",
+        "Albumin (B = 0.618, SE = 0.526): exp(B) = 1.855 vs printed OR 2.98; (B/SE)^2 = 1.380 (P = 0.2400) vs printed Wald 7.367 (P = 0.0066, printed 0.005); exact CI [0.662, 5.201] crosses 1.0 vs printed [2.43, 5.19] (2.72x log-asymmetry)."
+      ],
+      "takeaway": "No choice of adjustment covariates or predictor coding can reconcile Table 2's B, SE, Wald, OR, P, and 95% confidence interval columns."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "table1-pooled-and-anova",
+      "title": "Check 1: Table 1 pooled means, SDs, and ANOVA F-values across all 9 continuous rows",
+      "description": "Every continuous row fails exact pooling for n = 36, 50, 96 (N = 182) and fails one-way ANOVA F under both SD and SEM modes, plus internal F(2, 179) P-value lookup.",
+      "columns": [
+        "Variable",
+        "Printed All (n = 182)",
+        "Exact Pooled (SD)",
+        "Printed F (P)",
+        "Exact SD F",
+        "Internal P(F, 2, 179)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "MNA score",
+            "22.9 +/- 2.8",
+            "19.09 +/- 4.98",
+            "6.135 (0.018)",
+            "449.50",
+            "0.00265"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Albumin (g/L)",
+            "34.1 +/- 6.8",
+            "29.44 +/- 7.29",
+            "10.217 (<0.001)",
+            "73.04",
+            "0.00006"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Hemoglobin (g/L)",
+            "113.2 +/- 18.7",
+            "107.54 +/- 17.48",
+            "9.754 (<0.001)",
+            "57.43",
+            "0.00010"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Lymphocyte (x10^9/L)",
+            "1.4 +/- 0.57",
+            "1.14 +/- 0.52",
+            "11.237 (<0.001)",
+            "47.19",
+            "0.00003"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BMI (kg/m2)",
+            "24.8 +/- 4.1",
+            "22.59 +/- 3.85",
+            "4.106 (0.035)",
+            "23.91",
+            "0.01805"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Calf circ (cm)",
+            "31.8 +/- 6.1",
+            "30.32 +/- 5.73",
+            "2.518 (0.047)",
+            "10.65",
+            "0.08347"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mid-arm circ (cm)",
+            "28.2 +/- 3.7",
+            "27.24 +/- 3.25",
+            "2.679 (0.379)",
+            "6.82",
+            "0.07138"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Triceps skin-fold (mm)",
+            "15.6 +/- 8.1",
+            "15.50 +/- 7.17",
+            "1.632 (0.126)",
+            "0.95",
+            "0.19843"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Age (years)",
+            "68.5 +/- 8.8",
+            "69.38 +/- 7.93",
+            "1.368 (0.137)",
+            "0.61",
+            "0.25726"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table1-chi2-and-table2-logreg",
+      "title": "Check 2: Table 1 categorical chi-square (6/6 fail) and Table 2 logistic regression (3/3 fail)",
+      "description": "All 6 categorical tests fail exact 2x3 Pearson chi-square and df = 2 P lookup, while all 3 multivariable logistic regression rows fail exp(B) = OR, (B/SE)^2 = Wald, and log-CI symmetry.",
+      "columns": [
+        "Table / Variable",
+        "Printed Result",
+        "Exact Calculation",
+        "Key Contradiction"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1: Diabetes mellitus",
+            "chi2 = 6.527, P = 0.015",
+            "Pearson chi2 = 5.803, P = 0.0549",
+            "Crosses above P = 0.05 (G = 0.0502)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: Cerebrovascular",
+            "chi2 = 2.337, P = 0.532",
+            "Pearson chi2 = 0.069, P = 0.9661",
+            "34x larger than exact chi2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: Sex (M/F)",
+            "chi2 = 1.182, P = 0.638",
+            "Pearson chi2 = 0.226, P = 0.8933",
+            "Internal P(1.182, df=2) = 0.5538"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: Diabetes mellitus",
+            "B=0.076, SE=0.036, Wald 8.322, OR 2.12 [1.92-3.21], P=0.006",
+            "exp(B)=1.079, (B/SE)^2=4.457, CI [1.005-1.158], P=0.0348",
+            "4.19x log-CI skew; OR != exp(B)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: Calf circumference",
+            "B=0.682, SE=0.419, Wald 6.352, OR 2.42 [2.29-3.53], P=0.027",
+            "exp(B)=1.978, (B/SE)^2=2.649, CI [0.870-4.496], P=0.1036",
+            "6.84x log-CI skew; exact P = 0.104"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: Albumin",
+            "B=0.618, SE=0.526, Wald 7.367, OR 2.98 [2.43-5.19], P=0.005",
+            "exp(B)=1.855, (B/SE)^2=1.380, CI [0.662-5.201], P=0.2400",
+            "2.72x log-CI skew; exact P = 0.240"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Control: Fig. 1 & Table 1 %",
+            "435 - 253 = 182; 36 + 50 + 96 = 182; 20/20 %",
+            "All counts and categorical % exact",
+            "Clean internal descriptive control"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact pooled mean and SD from subgroup summaries (n = 36, 50, 96)",
+      "expression": "mean_all = sum(n_i * m_i) / 182\nMNA: (36*26.4 + 50*21.5 + 96*15.1) / 182 = 19.093 (printed 22.9)\nSD_all = sqrt((sum((n_i - 1)*s_i^2) + sum(n_i*(m_i - mean_all)^2)) / 181)"
+    },
+    {
+      "name": "One-way ANOVA F-statistic (df1 = 2, df2 = 179)",
+      "expression": "MS_B = sum(n_i * (m_i - mean_all)^2) / 2\nMS_W = sum((n_i - 1) * s_i^2) / 179\nF = MS_B / MS_W   (MNA = 449.50 vs printed 6.135)"
+    },
+    {
+      "name": "Exact 2x3 Pearson chi-square and df = 2 survival function",
+      "expression": "chi2 = sum((O - E)^2 / E),  P(df = 2) = exp(-chi2 / 2)\nDiabetes (6/36, 11/50, 34/96): chi2 = 5.8031, P = 0.0549 (printed 6.527, 0.015)"
+    },
+    {
+      "name": "Covariate-invariant logistic regression identities (Table 2)",
+      "expression": "OR = exp(B),  Wald = (B / SE)^2,  CI = exp(B +/- 1.96 * SE)\nAlbumin: exp(0.618) = 1.855 (vs 2.98), (0.618/0.526)^2 = 1.380 (vs 7.367)"
+    }
+  ],
+  "sourceHashes": {
+    "PMC7175450.1.pdf": "c866f675c7fe5a757af5121b38f42cc02f9a37b932fb11bdba618e3c39c279b1",
+    "PMC7175450.1.xml": "6495ab3d806793325b6b8d660373c05b4e4305920631f40829d980819d725356",
+    "comparison.jpg": "eebfbbca48aa5217a3fc203bf6fbf79615c660ef4a019736df037d3ac1f730e5",
+    "comparison.mp4": "66baf418773dd6163fa1aa78d8d044cfdb42373081d6c3551c15b7b4ce98b559",
+    "reproduce.py": "8b0c91122729735f4867e97b0001751a2ab95551415fc3fee23b04e802727627"
+  },
+  "pythonScript": "import math\nNS = (36, 50, 96)\nN = sum(NS)\nCONT = [\n    ('MNA score', 22.9, 2.8, (26.4, 21.5, 15.1), (1.4, 1.3, 2.5), 6.135),\n    ('Age', 68.5, 8.8, (68.1, 69.5, 69.8), (8.1, 7.3, 8.2), 1.368),\n    ('BMI', 24.8, 4.1, (25.6, 23.3, 21.1), (3.0, 3.4, 3.6), 4.106),\n    ('Triceps', 15.6, 8.1, (16.8, 15.7, 14.9), (7.2, 6.9, 7.3), 1.632),\n    ('Mid-arm', 28.2, 3.7, (28.7, 27.6, 26.5), (2.8, 3.3, 3.2), 2.679),\n    ('Calf', 31.8, 6.1, (33.4, 31.2, 28.7), (5.6, 4.8, 5.7), 2.518),\n    ('Albumin', 34.1, 6.8, (38.5, 30.1, 25.7), (4.2, 6.4, 5.3), 10.217),\n    ('Hemoglobin', 113.2, 18.7, (126.4, 111.5, 98.4), (12.3, 15.2, 13.4), 9.754),\n    ('Lymphocyte', 1.4, 0.57, (1.7, 1.2, 0.9), (0.52, 0.43, 0.38), 11.237),\n]\nfor name, pm, ps, ms, sds, pf in CONT:\n    gm = sum(n * m for n, m in zip(NS, ms)) / N\n    ssb = sum(n * (m - gm) ** 2 for n, m in zip(NS, ms))\n    ssw = sum((n - 1) * s ** 2 for n, s in zip(NS, sds))\n    psd = math.sqrt((ssb + ssw) / (N - 1))\n    f_val = (ssb / 2.0) / (ssw / (N - 3))\n    print(f'{name:10s} pooled={gm:.2f}+/-{psd:.2f} (pub {pm}+/-{ps}) F={f_val:.2f} (pub {pf})')\nCAT = [\n    ('Sex', (14, 17, 34), 1.182, 0.638),\n    ('Hyperten', (5, 8, 16), 1.036, 0.725),\n    ('Diabetes', (6, 11, 34), 6.527, 0.015),\n    ('Cerebro', (3, 5, 9), 2.337, 0.532),\n    ('Cardio', (4, 5, 10), 1.028, 0.768),\n    ('Lung', (3, 4, 8), 0.683, 0.825),\n]\nfor name, ks, pc, pp in CAT:\n    tot = sum(ks)\n    chi2 = sum((k - n * tot / N) ** 2 / (n * tot / N) + ((n - k) - n * (N - tot) / N) ** 2 / (n * (N - tot) / N) for k, n in zip(ks, NS))\n    print(f'{name:10s} chi2={chi2:.4f} p={math.exp(-chi2 / 2):.4f} (pub {pc}, p={pp}, p_int={math.exp(-pc / 2):.4f})')\nLOG = [\n    ('Diabetes', 0.076, 0.036, 8.322, 2.12, 0.006, 1.92, 3.21),\n    ('Calf', 0.682, 0.419, 6.352, 2.42, 0.027, 2.29, 3.53),\n    ('Albumin', 0.618, 0.526, 7.367, 2.98, 0.005, 2.43, 5.19),\n]\nfor name, b, se, pw, por, pp, lo, hi in LOG:\n    w = (b / se) ** 2\n    p = math.erfc(abs(b / se) / math.sqrt(2.0))\n    asym = (math.log(hi) - math.log(por)) / (math.log(por) - math.log(lo))\n    print(f'{name:10s} expB={math.exp(b):.3f}(pub {por}) W={w:.3f}(pub {pw}) p={p:.4f}(pub {pp}) skew={asym:.2f}x')",
+  "pythonVerificationStdout": "MNA score  pooled=19.09+/-4.98 (pub 22.9+/-2.8) F=449.50 (pub 6.135)\nAge        pooled=69.38+/-7.93 (pub 68.5+/-8.8) F=0.61 (pub 1.368)\nBMI        pooled=22.59+/-3.85 (pub 24.8+/-4.1) F=23.91 (pub 4.106)\nTriceps    pooled=15.50+/-7.17 (pub 15.6+/-8.1) F=0.95 (pub 1.632)\nMid-arm    pooled=27.24+/-3.25 (pub 28.2+/-3.7) F=6.82 (pub 2.679)\nCalf       pooled=30.32+/-5.73 (pub 31.8+/-6.1) F=10.65 (pub 2.518)\nAlbumin    pooled=29.44+/-7.29 (pub 34.1+/-6.8) F=73.04 (pub 10.217)\nHemoglobin pooled=107.54+/-17.48 (pub 113.2+/-18.7) F=57.43 (pub 9.754)\nLymphocyte pooled=1.14+/-0.52 (pub 1.4+/-0.57) F=47.19 (pub 11.237)\nSex        chi2=0.2257 p=0.8933 (pub 1.182, p=0.638, p_int=0.5538)\nHyperten   chi2=0.1510 p=0.9273 (pub 1.036, p=0.725, p_int=0.5957)\nDiabetes   chi2=5.8031 p=0.0549 (pub 6.527, p=0.015, p_int=0.0383)\nCerebro    chi2=0.0689 p=0.9661 (pub 2.337, p=0.532, p_int=0.3108)\nCardio     chi2=0.0278 p=0.9862 (pub 1.028, p=0.768, p_int=0.5981)\nLung       chi2=0.0053 p=0.9973 (pub 0.683, p=0.825, p_int=0.7107)\nDiabetes   expB=1.079(pub 2.12) W=4.457(pub 8.322) p=0.0348(pub 0.006) skew=4.19x\nCalf       expB=1.978(pub 2.42) W=2.649(pub 6.352) p=0.1036(pub 0.027) skew=6.84x\nAlbumin    expB=1.855(pub 2.98) W=1.380(pub 7.367) p=0.2400(pub 0.005) skew=2.72x"
+}

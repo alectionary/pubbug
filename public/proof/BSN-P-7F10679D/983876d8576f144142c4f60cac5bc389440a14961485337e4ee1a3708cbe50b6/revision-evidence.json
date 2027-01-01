@@ -1,0 +1,400 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yue-2022-sepsis-aki-impossible-specificity-roc",
+  "caseId": "BSN-P-7F10679D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "ba01ac768d2bb72fe1c7118444a6cd7e0d691cb50220489035bebd9b07c700a0",
+  "claimRevisionHash": "983876d8576f144142c4f60cac5bc389440a14961485337e4ee1a3708cbe50b6",
+  "recordedAtUtc": "2027-01-01T16:42:32.548Z",
+  "canonicalUrl": "https://bunsen.science/audits/yue-2022-sepsis-aki-impossible-specificity-roc/",
+  "verdict": "Headline sepsis AI specificity is 49.6%, not 91.3%, and 5 of 9 models break ROC math",
+  "revision": "Re-rendered Slide 1 of the comparison visual so the 50% reference line sits cleanly behind white-backed bar labels, and tightened the OG card wording to non-AKI septic ICU specificity.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s12967-022-03364-0",
+    "pmcid": "PMC9101823",
+    "pmid": "35562803",
+    "shortCitation": "Yue et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Yue et al. (2022) report XGBoost as the best sepsis kidney-injury predictor with 91.3% specificity. Table 2's Recall column matches precision across all 7 ML models, locking true XGBoost specificity at 49.6%. Five of 9 models also violate the unconditional ROC lower bound AUC >= Se * Sp.",
+    "metrics": [
+      {
+        "value": "49.6% vs 91.3%",
+        "label": "XGBoost true versus printed specificity"
+      },
+      {
+        "value": "5 / 9",
+        "label": "Models breaking unconditional ROC area floor"
+      },
+      {
+        "value": "9 / 9",
+        "label": "Models breaking proper ROC area floor"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Table 2, Results",
+      "title": "Headline XGBoost true specificity is 49.6%, not 91.3%, and all 7 ML models overstate specificity by 42 to 78 points",
+      "printLabel": "Published claim",
+      "published": "XGBoost Specificity = 0.913 (all 7 ML models: 0.857 to 0.926)",
+      "checkLabel": "Math requires",
+      "required": "XGBoost true Specificity = 0.4962 (all 7 ML models: 0.122 to 0.496)",
+      "delta": "Specificity +41.7 to +77.7 pp above true value",
+      "explanation": "In a cohort where 75.5% of septic patients develop acute kidney injury, a model that flags nearly everyone still achieves high accuracy. Checking Table 2 at the cohort prevalence of 2,397 out of 3,176 reveals that the column labeled Recall behaves mathematically as Positive Predictive Value across all seven machine learning models.\n\nSolving the F1 identity with Recall as precision reproduces Table 2 Accuracy within 0.001 to 0.003 on every ML model. For XGBoost, decision tree, and KNN, it also matches printed Sensitivity within 0.0008. That four-way lock forces XGBoost's true specificity on non-AKI patients down to 49.6%, a coin flip rather than 91.3%.",
+      "steps": [
+        "Set cohort prevalence pi = 2,397 / 3,176 = 0.754723 and treat Table 2 Recall as precision (PPV).",
+        "For XGBoost (PPV = 0.852, F1 = 0.895): TPR = F1 * PPV / (2 * PPV - F1) = 0.9426, matching printed Sensitivity 0.943 within 0.0004.",
+        "Then FPR = pi * TPR * (1 - PPV) / ((1 - pi) * PPV) = 0.5038, fixing true Specificity = 1 - FPR = 0.4962 (49.6%) and Accuracy = 0.8331 (printed 0.832). Across all 7 ML models, true Specificity spans 12.2% (ANN) to 49.6% (XGBoost), 41.7 to 77.7 percentage points below Table 2."
+      ],
+      "takeaway": "On non-AKI septic patients, headline XGBoost performs like a coin flip rather than ruling out kidney injury 91.3% of the time."
+    },
+    {
+      "location": "Table 2, Results",
+      "title": "Five of nine models violate the unconditional ROC lower bound AUC >= Se * Sp",
+      "printLabel": "Published claim",
+      "published": "XGBoost AUC = 0.817 (Se 0.943, Sp 0.913); RF AUC = 0.779 (Se 0.935, Sp 0.923)",
+      "checkLabel": "Math requires",
+      "required": "Any ROC curve requires AUC >= Se*Sp: >= 0.8610 (XGBoost), >= 0.8630 (RF)",
+      "delta": "5 of 9 models break unconditional AUC >= Se*Sp",
+      "explanation": "A receiver operating characteristic curve plots sensitivity against the false positive rate from zero to one as the decision cutoff moves. Because the curve can never fall as the false positive rate rises, any operating point at sensitivity Se and specificity Sp encloses a rectangle of area Se times Sp beneath the curve.\n\nThat rectangle bound holds at every cutoff and even for non-concave curves. Five of the nine models in Table 2 print an AUC strictly below Se times Sp beyond rounding. The gap reaches 0.044 on headline XGBoost, 0.084 on random forest, and 0.095 on KNN.",
+      "steps": [
+        "XGBoost: Se * Sp = 0.943 * 0.913 = 0.8610, exceeding printed AUC 0.817 by 0.0440 (and Abstract AUC 0.821 by 0.0400).",
+        "Random forest: Se * Sp = 0.935 * 0.923 = 0.8630 vs printed AUC 0.779 (-0.0840). KNN: 0.886 * 0.857 = 0.7593 vs AUC 0.664 (-0.0953).",
+        "Decision tree (0.8026 vs 0.749, -0.0536) and SVM (0.7714 vs 0.735, -0.0364) also fail strictly outside +/-0.0005 rounding intervals."
+      ],
+      "takeaway": "No threshold rule, Youden cutoff, or curve shape can make Table 2's published sensitivity, specificity, and AUC coexist on the same ROC curve."
+    },
+    {
+      "location": "Table 2, Results",
+      "title": "All nine models break the proper ROC bound AUC >= (Se + Sp)/2, and fixed score SOFA breaks F1",
+      "printLabel": "Published claim",
+      "published": "All 9 models sit below (Se+Sp)/2; SOFA prints F1 = 0.781 (Rec 0.755, Se 0.633)",
+      "checkLabel": "Math requires",
+      "required": "Proper ROC requires AUC >= (Se+Sp)/2; F1 must lie in [min(P,R), max(P,R)]",
+      "delta": "9 of 9 break (Se+Sp)/2; SOFA fails F1 bracket",
+      "explanation": "A single operating point connected to the two corners of an ROC plot forms a trapezoid with area equal to the average of sensitivity and specificity. Any concave ROC curve must lie on or above that trapezoid. Every single row in Table 2 falls below that floor by 0.027 to 0.208.\n\nTwo of those failing rows are SOFA and SAPS II, which are fixed bedside scoring rules with no machine learning training or cross-validation tuning. SOFA also prints an F1 score of 0.781 against a 0.633 Sensitivity, exceeding even the 0.775 ceiling achievable at 100% precision.",
+      "steps": [
+        "All 9 models fail AUC >= (Se + Sp)/2 beyond +/-0.0005 rounding: deficits range from -0.0265 on SOFA and -0.1110 on XGBoost to -0.1260 on SAPS II and -0.2075 on KNN.",
+        "For fixed score SOFA, printed F1 is 0.781, while printed Recall is 0.755 and Sensitivity is 0.633.",
+        "At Sensitivity = 0.633, even 100% precision caps F1 at 2*0.633/1.633 = 0.7753 < 0.781 (and PPV = 0.755 caps F1 at 0.755)."
+      ],
+      "takeaway": "Because fixed clinical scores with zero trained parameters also fail Table 2's bounds, model resampling or training leakage cannot explain the table contradictions."
+    },
+    {
+      "location": "Abstract, Results, and Table 2",
+      "title": "Five text-versus-table mismatches appear alongside 42 exact Table 1 baseline controls",
+      "printLabel": "Published claim",
+      "published": "Abstract XGBoost AUC 0.821, 36 vars; Results Se 0.945, LR AUC 0.7265; 6138-2961=3176",
+      "checkLabel": "Math requires",
+      "required": "Table 2 AUC 0.817, Se 0.943, LR 0.737; Results 35 vars; 6138 - 2961 = 3177",
+      "delta": "5 internal mismatches vs 42/42 clean Table 1 cells",
+      "explanation": "Baseline demographic counts in Table 1 pass exact arithmetic checks, confirming that the cohort denominators of 3,176 total, 2,397 AKI, and 779 non-AKI patients are internally consistent. Every one of the 42 categorical percentages across 14 rows in Table 1 matches integer division to one decimal place.\n\nOutside Table 1, five self-contradictions appear across the Abstract and Results prose. The Abstract reports XGBoost AUC as 0.821 and 36 selected features, whereas Results and Table 2 report 0.817 and 35 features. Results also prints logistic regression AUC as 0.7265 while claiming SVM at 0.735 performed worse than logistic regression.",
+      "steps": [
+        "Table 1 clean controls: all 14 categorical rows (42/42 total, non-AKI, and AKI cells) match k/3176, k/779, and k/2397 to 0.1% (for example, Male 1,756/3,176 = 55.3%).",
+        "Cohort count: 6,138 diagnosed sepsis patients minus 2,961 excluded equals 3,177 rather than the 3,176 analyzed.",
+        "Model values: Abstract XGBoost AUC 0.821 vs Table 2 0.817; Results XGBoost Se 0.945 vs Table 2 0.943; Abstract 36 variables vs Results 35; Results LR AUC 0.7265 vs Abstract 0.7365 and Table 2 0.737."
+      ],
+      "takeaway": "Exact Table 1 baseline ratios establish the cohort prevalence cleanly while five prose mismatches show Table 2 and the text were not reconciled against a single R output."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "recall-as-ppv-specificity-collapse",
+      "title": "Check 1: Recall-as-PPV reconstruction across all 7 ML models at pi = 2,397 / 3,176",
+      "description": "Treating Table 2 Recall as Positive Predictive Value reproduces printed Accuracy within 0.001 to 0.003 across all 7 ML models and matches Sensitivity within 0.0008 on XGBoost, decision tree, and KNN, locking true Specificity 41.7 to 77.7 points below Table 2.",
+      "columns": [
+        "ML Model",
+        "Implied TPR vs Pub Se",
+        "Implied Acc vs Pub Acc",
+        "True Sp",
+        "Printed Sp",
+        "Specificity Gap"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "XGBoost",
+            "0.9426 vs 0.943 (-0.0004)",
+            "0.8331 vs 0.832 (+0.0011)",
+            "49.6%",
+            "91.3%",
+            "+41.7 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Decision tree",
+            "0.9092 vs 0.910 (-0.0008)",
+            "0.7949 vs 0.793 (+0.0019)",
+            "44.3%",
+            "88.2%",
+            "+43.9 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KNN",
+            "0.8867 vs 0.886 (+0.0007)",
+            "0.7451 vs 0.742 (+0.0031)",
+            "30.9%",
+            "85.7%",
+            "+54.8 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Random forest",
+            "0.9551 vs 0.935 (+0.0201)",
+            "0.7959 vs 0.794 (+0.0019)",
+            "30.6%",
+            "92.3%",
+            "+61.7 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LR",
+            "0.9305 vs 0.834 (+0.0965)",
+            "0.7676 vs 0.765 (+0.0026)",
+            "26.6%",
+            "87.8%",
+            "+61.2 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "SVM",
+            "0.9675 vs 0.833 (+0.1345)",
+            "0.7895 vs 0.788 (+0.0015)",
+            "24.2%",
+            "92.6%",
+            "+68.4 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ANN",
+            "0.9996 vs 0.824 (+0.1756)",
+            "0.7844 vs 0.783 (+0.0014)",
+            "12.2%",
+            "89.9%",
+            "+77.7 pp"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "roc-lower-bounds-all-9",
+      "title": "Check 2: Unconditional AUC >= Se * Sp and proper AUC >= (Se + Sp)/2 across all 9 models",
+      "description": "Every monotonic ROC curve through (1 - Sp, Se) must satisfy AUC >= Se * Sp (threshold- and concavity-immune). Five of 9 models break Se * Sp, and all 9 break (Se + Sp)/2 beyond +/-0.0005 rounding.",
+      "columns": [
+        "Model",
+        "Printed AUC",
+        "Se * Sp Floor",
+        "Gap vs Se*Sp",
+        "(Se+Sp)/2 Floor",
+        "Gap vs (Se+Sp)/2"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "KNN",
+            "0.664",
+            "0.7593",
+            "-0.0953 (Impossible)",
+            "0.8715",
+            "-0.2075 (Fail)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Random forest",
+            "0.779",
+            "0.8630",
+            "-0.0840 (Impossible)",
+            "0.9290",
+            "-0.1500 (Fail)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Decision tree",
+            "0.749",
+            "0.8026",
+            "-0.0536 (Impossible)",
+            "0.8960",
+            "-0.1470 (Fail)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "XGBoost",
+            "0.817",
+            "0.8610",
+            "-0.0440 (Impossible)",
+            "0.9280",
+            "-0.1110 (Fail)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "SVM",
+            "0.735",
+            "0.7714",
+            "-0.0364 (Impossible)",
+            "0.8795",
+            "-0.1445 (Fail)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LR",
+            "0.737",
+            "0.7323",
+            "+0.0047",
+            "0.8560",
+            "-0.1190 (Fail)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "ANN",
+            "0.755",
+            "0.7408",
+            "+0.0142",
+            "0.8615",
+            "-0.1065 (Fail)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "SAPS II (clinical)",
+            "0.702",
+            "0.6853",
+            "+0.0167",
+            "0.8280",
+            "-0.1260 (Fail)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "SOFA (clinical)",
+            "0.646",
+            "0.4507",
+            "+0.1953",
+            "0.6725",
+            "-0.0265 (Fail)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "table1-clean-controls",
+      "title": "Check 3: Clean internal controls in Table 1 (14 categorical rows, 42 of 42 exact)",
+      "description": "Every categorical baseline count in Table 1 divides cleanly by N = 3,176, Non-AKI = 779, and AKI = 2,397, confirming the cohort prevalence pi = 0.754723 used in Check 1.",
+      "columns": [
+        "Baseline Variable",
+        "Total (n = 3,176)",
+        "Non-AKI (n = 779)",
+        "AKI (n = 2,397)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Male",
+            "1,756 (55.3%)",
+            "465 (59.7%)",
+            "1,291 (53.9%)",
+            "Exact (3/3)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "White",
+            "2,391 (75.3%)",
+            "566 (72.7%)",
+            "1,825 (76.1%)",
+            "Exact (3/3)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Congestive heart failure",
+            "1,034 (32.6%)",
+            "193 (24.8%)",
+            "841 (35.1%)",
+            "Exact (3/3)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Mechanical ventilation",
+            "1,840 (57.9%)",
+            "262 (33.6%)",
+            "1,578 (65.8%)",
+            "Exact (3/3)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Vasopressor",
+            "1,990 (62.7%)",
+            "352 (45.2%)",
+            "1,638 (68.3%)",
+            "Exact (3/3)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Unconditional non-concave ROC lower bound",
+      "expression": "AUC >= Se * Sp  (rectangle [1 - Sp, 1] x [0, Se] under any monotonic ROC)\nXGBoost: 0.943 * 0.913 = 0.8610 > printed AUC 0.817 (-0.0440)"
+    },
+    {
+      "name": "Proper / single-point trapezoid ROC lower bound",
+      "expression": "AUC >= (Se + Sp) / 2\nXGBoost: (0.943 + 0.913) / 2 = 0.9280 > printed AUC 0.817 (-0.1110)"
+    },
+    {
+      "name": "Recall-as-PPV confusion matrix reconstruction (pi = 2397 / 3176)",
+      "expression": "TPR = F1 * PPV / (2 * PPV - F1)\nFPR = pi * TPR * (1 - PPV) / ((1 - pi) * PPV)\nTrue_Sp = 1 - FPR\nAcc = pi * TPR + (1 - pi) * True_Sp"
+    },
+    {
+      "name": "Fixed clinical score SOFA harmonic-mean violation",
+      "expression": "min(P, R) <= F1 <= max(P, R)\nSOFA printed: F1 = 0.781 > max(Recall = 0.755, Sensitivity = 0.633)"
+    }
+  ],
+  "sourceHashes": {
+    "PMC9101823.xml": "43bf0473f72743f69b8be833206df607bade119d28083ec5b37e9b77835f8b2c",
+    "comparison.jpg": "8dd2e6653ca18377770aa43d9c1fc6a4287adabf11bd958dd1dcfe57c40812e3",
+    "comparison.mp4": "27d5a077649b15ff5c5df43a9812735337c83c7bda9688c352fedb48e2f61c26",
+    "reproduce.py": "c51018ccebf18aaa3dfd2a85e393eafdf906f83bdd92339de831f1a0ce90dfc3"
+  },
+  "pythonScript": "PI = 2397 / 3176\nTABLE2 = [\n    ('LR', 0.737, 0.796, 0.765, 0.858, 0.834, 0.878),\n    ('KNN', 0.664, 0.798, 0.742, 0.840, 0.886, 0.857),\n    ('SVM', 0.735, 0.797, 0.788, 0.874, 0.833, 0.926),\n    ('Decision tree', 0.749, 0.834, 0.793, 0.870, 0.910, 0.882),\n    ('Random forest', 0.779, 0.809, 0.794, 0.876, 0.935, 0.923),\n    ('XGBoost', 0.817, 0.852, 0.832, 0.895, 0.943, 0.913),\n    ('ANN', 0.755, 0.778, 0.783, 0.875, 0.824, 0.899),\n    ('SOFA', 0.646, 0.755, 0.723, 0.781, 0.633, 0.712),\n    ('SAPS II', 0.702, 0.774, 0.762, 0.814, 0.811, 0.845),\n]\nrect_fail = avg_fail = 0\nfor name, auc, rec, acc, f1, se, sp in TABLE2:\n    ss = se * sp\n    av = (se + sp) / 2.0\n    rf = (auc + 0.0005) < (se - 0.0005) * (sp - 0.0005)\n    af = (auc + 0.0005) < ((se - 0.0005) + (sp - 0.0005)) / 2.0\n    rect_fail += int(rf)\n    avg_fail += int(af)\n    print(f'{name:14s} AUC={auc:.3f} Se*Sp={ss:.4f} (fail={rf}) (Se+Sp)/2={av:.4f} (fail={af})')\nprint(f'Summary: {rect_fail}/9 fail AUC >= Se*Sp; {avg_fail}/9 fail AUC >= (Se+Sp)/2')\nfor name, auc, ppv, acc, f1, se, sp in TABLE2[:7]:\n    tpr = f1 * ppv / (2.0 * ppv - f1)\n    fpr = PI * tpr * (1.0 - ppv) / ((1.0 - PI) * ppv)\n    tnr = 1.0 - fpr\n    acc_imp = PI * tpr + (1.0 - PI) * tnr\n    print(f'{name:14s} TPR={tpr:.4f} (Se={se:.3f}) Acc={acc_imp:.4f} (pub={acc:.3f}) TrueSp={tnr*100:.1f}% vs {sp*100:.1f}%')\nprint(f'SOFA F1={TABLE2[7][4]:.3f} > max(Rec={TABLE2[7][2]:.3f}, Se={TABLE2[7][5]:.3f})')",
+  "pythonVerificationStdout": "LR             AUC=0.737 Se*Sp=0.7323 (fail=False) (Se+Sp)/2=0.8560 (fail=True)\nKNN            AUC=0.664 Se*Sp=0.7593 (fail=True) (Se+Sp)/2=0.8715 (fail=True)\nSVM            AUC=0.735 Se*Sp=0.7714 (fail=True) (Se+Sp)/2=0.8795 (fail=True)\nDecision tree  AUC=0.749 Se*Sp=0.8026 (fail=True) (Se+Sp)/2=0.8960 (fail=True)\nRandom forest  AUC=0.779 Se*Sp=0.8630 (fail=True) (Se+Sp)/2=0.9290 (fail=True)\nXGBoost        AUC=0.817 Se*Sp=0.8610 (fail=True) (Se+Sp)/2=0.9280 (fail=True)\nANN            AUC=0.755 Se*Sp=0.7408 (fail=False) (Se+Sp)/2=0.8615 (fail=True)\nSOFA           AUC=0.646 Se*Sp=0.4507 (fail=False) (Se+Sp)/2=0.6725 (fail=True)\nSAPS II        AUC=0.702 Se*Sp=0.6853 (fail=False) (Se+Sp)/2=0.8280 (fail=True)\nSummary: 5/9 fail AUC >= Se*Sp; 9/9 fail AUC >= (Se+Sp)/2\nLR             TPR=0.9305 (Se=0.834) Acc=0.7676 (pub=0.765) TrueSp=26.6% vs 87.8%\nKNN            TPR=0.8867 (Se=0.886) Acc=0.7451 (pub=0.742) TrueSp=30.9% vs 85.7%\nSVM            TPR=0.9675 (Se=0.833) Acc=0.7895 (pub=0.788) TrueSp=24.2% vs 92.6%\nDecision tree  TPR=0.9092 (Se=0.910) Acc=0.7949 (pub=0.793) TrueSp=44.3% vs 88.2%\nRandom forest  TPR=0.9551 (Se=0.935) Acc=0.7959 (pub=0.794) TrueSp=30.6% vs 92.3%\nXGBoost        TPR=0.9426 (Se=0.943) Acc=0.8331 (pub=0.832) TrueSp=49.6% vs 91.3%\nANN            TPR=0.9996 (Se=0.824) Acc=0.7844 (pub=0.783) TrueSp=12.2% vs 89.9%\nSOFA F1=0.781 > max(Rec=0.755, Se=0.633)"
+}

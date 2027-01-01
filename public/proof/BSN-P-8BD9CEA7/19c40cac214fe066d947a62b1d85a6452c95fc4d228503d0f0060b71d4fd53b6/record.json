@@ -1,0 +1,268 @@
+{
+  "caseId": "BSN-P-8BD9CEA7",
+  "type": "paper",
+  "slug": "sundarasen-2020-student-anxiety-contradictions",
+  "publicSlug": "sundarasen-2020-student-anxiety-contradictions",
+  "canonicalUrl": "https://bunsen.science/audits/sundarasen-2020-student-anxiety-contradictions/",
+  "aliases": [
+    "/audits/sundarasen-2020-student-anxiety-contradictions/"
+  ],
+  "doi": "10.3390/ijerph17176206",
+  "pmcid": "PMC7504527",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.3390/ijerph17176206",
+      "pmcid": "PMC7504527",
+      "pmid": "32867024",
+      "shortCitation": "Sundarasen et al. (2020)",
+      "title": "Psychological Impact of COVID-19 and Lockdown among University Students in Malaysia: Implications and Policy Recommendations",
+      "journal": "International Journal of Environmental Research and Public Health",
+      "year": 2020,
+      "citations": 956,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7504527/",
+        "https://pubmed.ncbi.nlm.nih.gov/32867024/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+  "summary": "Sundarasen et al. (2020) report 29.8% anxiety across 983 Malaysian university students in the Abstract, Results, Discussion, and Conclusions, while Table 2 reports 8.0% (92.0% normal). The text also prints female OR = 21.456 outside its [1.061, 1.998] interval, all six text predictors disagree with Table 4, and three Table 3 blocks break cohort totals.",
+  "claimRevisionHash": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Headline prevalence contradiction (N = 983)",
+        "Logistic odds ratio symmetry and Wald p-value",
+        "Pearson chi-square for r x 3 contingency tables (even df = 2(r - 1))",
+        "Living Arrangement exact reconstruction"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 956,
+      "citationsPerYear": 136.6
+    },
+    "priorityTier": "P0",
+    "impactTier": "major",
+    "impactRank": 1.714,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (956 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/sundarasen-2020-student-anxiety-contradictions/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+          "artifactType": "jats-xml",
+          "location": "Abstract, Section 3.2, Discussion, Conclusions, and Table 2 (p. 6)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+          "artifactType": "jats-xml",
+          "location": "Abstract, Section 3.3.2, and Table 4 (p. 7)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 4",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+          "artifactType": "jats-xml",
+          "location": "Table 3 (pp. 6 to 7) versus Table 1 (p. 5) and Table 2 (p. 6)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118",
+          "artifactType": "jats-xml",
+          "location": "Table 1 (p. 5), Table 3 (pp. 6 to 7), and Table 4 (p. 7)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios.",
+      "whatStillStands": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+    "location": "Abstract, Section 3.2, Discussion, Conclusions, and Table 2 (p. 6); Abstract, Section 3.3.2, and Table 4 (p. 7); Table 3 (pp. 6 to 7) versus Table 1 (p. 5) and Table 2 (p. 6); Table 1 (p. 5), Table 3 (pp. 6 to 7), and Table 4 (p. 7)",
+    "whatStillStands": "The qualitative student feedback in Appendix Table A1 and the demographic breakdown of 983 respondents in Table 1 (excluding 29 unnoted missing virtual-learning responses) remain intact. Seven of ten Table 3 chi-square blocks reproduce Pearson statistics to three decimal places, and all 13 non-reference rows of Table 4 obey OR = exp(B). The directional risk factors (female sex, younger age, management studies, living alone) also point the same way in both outputs. Releasing the raw SPSS dataset and Zung scoring syntax would settle both the true anxiety prevalence and exact odds ratios.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7504527/fullTextXML",
+        "sha256": "469627bb3a64ea173d560c284abe7987a67a21e67b3a2f8bb29552d8d3d98118"
+      },
+      {
+        "name": "PMC7504527.1.pdf",
+        "url": null,
+        "sha256": "b0bd6d352bf90b6b9e3c5c5b3d9afe9cae7c675df369e10c65b2023661e71027"
+      },
+      {
+        "name": "PMC7504527.1.xml",
+        "url": null,
+        "sha256": "d7b813c4e8423a4a1337087dd425380b973fc352960ce6bcb94eac6a4cee16f0"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "7ec3171576801876b71cddb0350bfccf723f2f56f80ba210be0209a8c885af1a"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "743eb30c0cdf922cd19cdf937e0c1db5bcddd4d7bf98737bcd72c2adb58e8930"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "e963ac04a348c9469d6c7c5df83378f3db83f44f77d6fd1d2809a34c20537b28"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-8BD9CEA7/19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-8BD9CEA7/19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "78857d11b007c598f4a9e11f799f6463b8022e965c438455b2f01ea89b5e5574",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-8BD9CEA7/19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6/proof.zip",
+    "sha256": "fd7fb59a6c458e244eb5914f8b86001277ffb278fdda95ce6c6eccbeae731a2b"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Student anxiety is 29.8% in text vs 8.0% in Table 2",
+      "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+      "date": "2027-01-01T14:03:32.874571+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+      "date": "2027-01-01T14:03:32.874571+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
+      "date": "2027-01-01T14:03:32.874571+00:00"
+    }
+  ]
+}

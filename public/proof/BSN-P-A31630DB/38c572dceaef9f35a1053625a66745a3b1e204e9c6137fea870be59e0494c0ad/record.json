@@ -1,0 +1,283 @@
+{
+  "caseId": "BSN-P-A31630DB",
+  "type": "paper",
+  "slug": "baker-2023-chicken-amr-ml-leakage",
+  "publicSlug": "baker-2023-chicken-amr-ml-leakage",
+  "canonicalUrl": "https://bunsen.science/audits/baker-2023-chicken-amr-ml-leakage/",
+  "aliases": [
+    "/audits/baker-2023-chicken-amr-ml-leakage/"
+  ],
+  "doi": "10.1038/s43016-023-00814-w",
+  "pmcid": "PMC10444626",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s43016-023-00814-w",
+      "pmcid": "PMC10444626",
+      "pmid": "37563495",
+      "shortCitation": "Baker et al. (2023)",
+      "title": "Machine learning and metagenomics reveal shared antimicrobial resistance profiles across multiple chicken farms and abattoirs in China",
+      "journal": "Nature Food",
+      "year": 2023,
+      "citations": 95,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10444626/",
+        "https://pubmed.ncbi.nlm.nih.gov/37563495/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Pre-split SMOTE leakage drives 0.99 AUCs in Nature Food",
+  "summary": "Baker et al. (2023) train machine learning models on chicken gut microbiomes and report areas under the curve above 0.90 for ten antibiotics. Their official code runs SMOTE oversampling, scaling, and chi-square feature selection on 100% of samples before cross-validation. Moving those steps inside cross-validation collapses the top-scoring antibiotics below coin flip.",
+  "claimRevisionHash": "38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "GitHub tan0101/Commercial_MGS2023 (commit bcb827c), Scripits/classification_script.py lines 21 and 204 to 269",
+        "Supplementary Table 8 (43016_2023_814_MOESM3_ESM.xlsx) across 17 antibiotics and 7 classifiers",
+        "Supplementary Tables 7 and 8; Figure 3a, 3c, and Figure 4 (pp. 710 to 716)",
+        "Reanalysis of published faecal species abundance matrix (Supplementary Tables 1 and 3)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "50/50 balanced test-fold identities (118 of 119 published rows)",
+        "SMOTE synthetic sample share driving published AUC",
+        "Rank correlation across all 17 modeled antibiotics"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 95,
+      "citationsPerYear": 23.8
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 0.909,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Pre-split SMOTE leakage drives 0.99 AUCs in Nature Food",
+    "xEligible": true,
+    "rationale": "headline-reversing in preclinical-or-materials (95 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/baker-2023-chicken-amr-ml-leakage/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139",
+          "artifactType": "jats-xml",
+          "location": "GitHub tan0101/Commercial_MGS2023 (commit bcb827c), Scripits/classification_script.py lines 21 and 204 to 269",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Table 8 (43016_2023_814_MOESM3_ESM.xlsx) across 17 antibiotics and 7 classifiers",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 8",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Tables 7 and 8; Figure 3a, 3c, and Figure 4 (pp. 710 to 716)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 3a"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139",
+          "artifactType": "jats-xml",
+          "location": "Reanalysis of published faecal species abundance matrix (Supplementary Tables 1 and 3)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "The raw metagenomic sequencing deposits (PRJNA678871 and PRJNA841806), community diversity comparisons (NMDS and PERMANOVA), mobile resistance-gene contig catalogs, blaNDM-1 evolutionary phylogeny (Figure 5), and farm antibiotic-use comparisons do not depend on the leaky ML pipeline. Re-running the combined species-plus-ARG model inside nested CV requires the unpublished sample-by-ARG count matrix.",
+      "whatStillStands": "The raw metagenomic sequencing deposits (PRJNA678871 and PRJNA841806), community diversity comparisons (NMDS and PERMANOVA), mobile resistance-gene contig catalogs, blaNDM-1 evolutionary phylogeny (Figure 5), and farm antibiotic-use comparisons do not depend on the leaky ML pipeline. Re-running the combined species-plus-ARG model inside nested CV requires the unpublished sample-by-ARG count matrix.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Pre-split SMOTE leakage drives 0.99 AUCs in Nature Food",
+    "location": "GitHub tan0101/Commercial_MGS2023 (commit bcb827c), Scripits/classification_script.py lines 21 and 204 to 269; Supplementary Table 8 (43016_2023_814_MOESM3_ESM.xlsx) across 17 antibiotics and 7 classifiers; Supplementary Tables 7 and 8; Figure 3a, 3c, and Figure 4 (pp. 710 to 716); Reanalysis of published faecal species abundance matrix (Supplementary Tables 1 and 3)",
+    "whatStillStands": "The raw metagenomic sequencing deposits (PRJNA678871 and PRJNA841806), community diversity comparisons (NMDS and PERMANOVA), mobile resistance-gene contig catalogs, blaNDM-1 evolutionary phylogeny (Figure 5), and farm antibiotic-use comparisons do not depend on the leaky ML pipeline. Re-running the combined species-plus-ARG model inside nested CV requires the unpublished sample-by-ARG count matrix.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10444626/fullTextXML",
+        "sha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139"
+      },
+      {
+        "name": "43016_2023_814_MOESM3_ESM.xlsx",
+        "url": null,
+        "sha256": "1b214de437130b2cd5a618e78e5ca274614c9d78b3a2c169ade2e45be282541a"
+      },
+      {
+        "name": "PMC10444626.xml",
+        "url": null,
+        "sha256": "3d887051f2bc19acb336a249a474b2e0790e0d6a74a10945a2cf6a7b9d0ea139"
+      },
+      {
+        "name": "classification_script.py",
+        "url": null,
+        "sha256": "b580246481f4cf37971bd0b1ea0cbc83d2f619cbaa37c0b84134ed67bb6614b1"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "9945ec67649257a06b9322ccf2f1f920d310b82424083a3a92a37c1f10cfa12d"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "4dde92d2995703f063a12b6e9d42a1b5f4440fc99ecf9319265869931cc99b57"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "d27a4772d08df72e4ac856f28b3a253632620e335e29dd8e9f67c0a8b5baf1a2"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-A31630DB/38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-A31630DB/38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "e6d6affa2b9a803d2527667c4066231d570db971cb69a3a4017bb008fc1cb1fe",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-A31630DB/38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad/proof.zip",
+    "sha256": "cd5537916ce6ef0ffe05a92401a1fe792314c8e3cf709d531a5d772fe46c6006"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Pre-split SMOTE leakage drives 0.99 AUCs in Nature Food",
+      "revision": "38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad",
+      "date": "2027-01-01T11:56:29.707609+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad",
+      "date": "2027-01-01T11:56:29.707609+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad",
+      "date": "2027-01-01T11:56:29.707609+00:00"
+    }
+  ]
+}

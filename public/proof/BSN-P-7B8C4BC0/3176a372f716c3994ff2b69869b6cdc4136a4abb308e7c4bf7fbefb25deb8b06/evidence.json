@@ -1,0 +1,367 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:41:17.365Z",
+  "findings": [
+    {
+      "title": "Four Main Figure 4a gate curves collapse onto the 0 V sweep with a simultaneous 4x jump at row 95",
+      "location": "Main Figures 4a (cols C to G, rows 4 to 224) and 4d (cols B to I)",
+      "published": "Five distinct OER sweeps from -40 V to +40 V driving Tafel slopes from 104 to 64 mV/dec",
+      "required": "+20 V equals 2/3 of 0 V; -20 V and -40 V both jump 4x at row 95 from 0 V",
+      "delta": "Four Fig. 4a curves derive from 0 V and feed Fig. 4d",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "On-chip microcells apply a vertical back-gate voltage across an insulator to test whether an electric field speeds up oxygen evolution on cobalt single atoms supported on WSe2. Main Figure 4a is the centerpiece oxygen-evolution panel. Main Figure 4d then turns those sweeps into a progressive Tafel-slope drop from 104 to 64 mV per decade.\n\nIn the Figure 4a table, four of the five curves reduce to exact formulas of the 0 V trace across 221 potentials. The +20 V column equals two-thirds of 0 V within 0.00001 mA per square centimeter on 220 of 221 rows, matching all 10 direction flips. Only row 104 differs, by 0.00047.\n\nBoth negative-gate curves switch scaling simultaneously between row 94 at 1.2269 V and row 95 at 1.2294 V. On rows 4 to 94, -20 V equals 10/23 of 0 V and -40 V equals 0 V minus 0.0375. On rows 95 to 224, both jump by an exact factor of four to 40/23 of 0 V and 4 times 0 V minus 0.15 across 129 of 130 rows.\n\nMain Figure 4d evaluates log10 current directly from those rescaled columns within 0.000005 log units over a fixed current window (16.2 to 25.3 mA cm-2). Shifting one curve upward moves that sampling window to lower overpotentials where the same 0 V trace is steeper. On the same sheet, the +40 V baseline across rows 4 to 94 stays uncorrelated, with a second-difference correlation of -0.0058.",
+      "steps": [
+        "Load all 221 rows (rows 4 to 224, 1.0019 to 1.5519 V) of sheet 'Figure 4a' for cols C (-40 V), D (-20 V), E (0 V), F (+20 V), and G (+40 V).",
+        "Check F (+20 V) vs (2/3)*E: max |res| = 1.00e-5 mA/cm2 on 220/221 rows (row 104 = 4.67e-4), d2_r = 0.999996, 10/10 flips.",
+        "Check breakpoint at rows 94 to 95 (1.2269 to 1.2294 V): on rows 4 to 94 (n = 91), D = (10/23)*E (max |res| = 9.13e-6) and C = E - 0.0375 (max |res| = 1.00e-5); on rows 95 to 224 (n = 130), D = (40/23)*E (max |res| = 1.96e-5 on 129/130) and C = 4*E - 0.15 (max |res| = 3.00e-5 on 129/130; row 104 deviates). Confirm +40 V baseline control (rows 4 to 94) gives d2_r = -0.0058.",
+        "Check Main Figure 4d log10(jOER) rows against log10 of the rescaled Figure 4a columns at matching overpotentials (E = 1.23 + eta): all four gate series (16.2 to 25.3 mA cm-2) match within 5e-6 log units (<= 5.1e-6 vs raw 0 V formula)."
+      ],
+      "takeaway": "The paper's headline oxygen-evolution boost and progressive Tafel slope drop from 90 to 64 mV per decade rely directly on three algebraic rescalings of a single 0 V curve."
+    },
+    {
+      "title": "Main Figure 2f scales the -40 V hydrogen-evolution sweep by exact 13/12 of -60 V",
+      "location": "Main Figure 2f (sheet 'Figure 2f', cols C to I, rows 4 to 139)",
+      "published": "Seven distinct HER gate sweeps for Pt SAs-graphene from -60 V to +60 V",
+      "required": "-40 V equals exact (13/12) times -60 V across all 136 potentials beside 5 controls",
+      "delta": "136 HER points lock at 13/12; 5 companion sweeps clean",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Linear sweep voltammetry steps electrode voltage across a fine grid to measure how fast platinum single atoms on graphene evolve hydrogen under different back-gate fields. Main Figure 2f argues that electric fields still modulate catalysis on metallic graphene where carrier-injection gating is small.\n\nAcross all 136 voltages in the Figure 2f table, every current reading at -40 V equals 13/12 of the -60 V reading within 0.000021 mA per square centimeter. All five direction flips match, with a second-difference correlation of 0.999999. The five other gate voltages on the same worksheet behave cleanly. Their second-difference correlations sit between 0.090 and 0.259, and their linear residuals span 2.40 to 7.25 mA per square centimeter.",
+      "steps": [
+        "Load all 136 rows (rows 4 to 139, 0.1031 to -0.3019 V) of sheet 'Figure 2f' for cols C (-60 V) through I (+60 V).",
+        "Test D (-40 V) minus (13/12)*C (-60 V): max |res| = 2.08e-5 mA/cm2 across all 136 rows, d2_r = 0.999999, 5/5 shared flips.",
+        "Verify clean controls on the same sheet: cols E (-20 V), F (0 V), G (+20 V), H (+40 V), and I (+60 V) against col C yield d2_r = 0.0897 to 0.2585 and linear-fit max residuals of 2.40 to 7.25 mA/cm2."
+      ],
+      "takeaway": "Five companion sweeps on the exact same graphene sheet establish the normal variation between gate runs, isolating the exact 13/12 lock between -60 V and -40 V."
+    },
+    {
+      "title": "Main Figure 4c scales the +20 V Co SAs-graphene curve by exact 5/6 of 0 V",
+      "location": "Main Figure 4c (sheet 'Figure 4c', cols C to G, rows 4 to 224)",
+      "published": "Five distinct OER gate sweeps for Co SAs-graphene from -40 V to +40 V",
+      "required": "+20 V equals exact (5/6) times 0 V across all 221 potentials within 5e-6 mA/cm2",
+      "delta": "221 OER points lock at 5/6 (209 exact to 5 decimals)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "To test whether electric-field oxygen evolution extends beyond semiconducting WSe2 or MoS2, the study repeats the five-voltage gate series on cobalt single atoms anchored on graphene in Main Figure 4c.\n\nIn the Figure 4c table, multiplying every 0 V current reading by 5/6 reproduces the +20 V column across all 221 potentials from 1.1019 to 1.6519 V. That ratio hits 209 of 221 entries to the exact fifth decimal place, with a maximum residual of 0.000005 mA per square centimeter. Companion sweeps on the same sheet (-40 V, -20 V, and +40 V) diverge nonlinearly, with linear residuals from 0.33 to 18.96 mA per square centimeter.",
+      "steps": [
+        "Load all 221 rows (rows 4 to 224, 1.1019 to 1.6519 V) of sheet 'Figure 4c' for Co SAs-graphene cols C (-40 V) through G (+40 V).",
+        "Test F (+20 V) minus (5/6)*E (0 V): max |res| = 5.00e-6 mA/cm2 across all 221 rows, 209/221 exact at five decimal places, d2_r = 1.000000.",
+        "Verify companion curves on the same sheet: cols C (-40 V), D (-20 V), and G (+40 V) against col E give linear-fit max residuals of 18.96, 1.75, and 0.33 mA/cm2."
+      ],
+      "takeaway": "A second graphene catalyst panel repeats the exact rational-multiplier pattern seen in Figures 4a and 2f."
+    },
+    {
+      "title": "Main Figure 5f scales the 100-cycle stability curve by 0.828x + 0.00432 while its leakage inset stays clean",
+      "location": "Main Figure 5f (sheet 'Figure 5f', cols C/D and inset cols G/H, rows 4 to 204)",
+      "published": "Before and after 100-cycle OER durability sweeps for Co SAs-WSe2 at -40 V",
+      "required": "After equals 0.828 x Before + 0.00432 across all 201 rows; inset stays uncorrelated",
+      "delta": "201 durability rows lock 12/12 flips; inset d2_r = 0.088",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Durability testing cycles a working catalyst 100 times and re-measures its polarization curve to verify that performance survives prolonged operation. Main Figure 5f reports that Co SAs-WSe2 retains strong oxygen evolution activity after 100 cycles at -40 V.\n\nAcross all 201 potentials spanning 0 to 347.57 mA per square centimeter, the post-cycling curve equals 0.828 times the initial curve plus 0.00432 within 0.000018 mA per square centimeter, reproducing all 12 direction reversals identically (second-difference correlation 1.000000). On the exact same worksheet, the simultaneously recorded gate leakage current inset shows near-zero correlation between before and after sweeps (first-difference -0.0121, second-difference 0.0881).",
+      "steps": [
+        "Load all 201 rows (rows 4 to 204, 1.0019 to 1.5019 V) of sheet 'Figure 5f' for OER current before (col C) and after (col D) 100 CV cycles.",
+        "Test D minus (0.828*C + 0.00432): max |res| = 1.76e-5 mA/cm2 across 347.57 mA/cm2 range, d2_r = 1.000000, 12/12 shared direction flips.",
+        "Verify the simultaneous inset leakage current on the exact same sheet (cols G and H, rows 4 to 204, n = 201): d1_r = -0.0121 and d2_r = 0.0881. Companion stability panel Main Figure 5b (Pt SAs-MoS2, n = 86) shows linear-fit max residual 0.647 mA/cm2."
+      ],
+      "takeaway": "The simultaneously recorded gate-leakage inset on the same worksheet confirms that before-and-after runs carry distinct instrument fluctuations, whereas the main OER durability curve follows one linear equation."
+    }
+  ],
+  "context": {
+    "about": "Water electrolyzers need efficient hydrogen and oxygen catalysts, and dynamic electric-field tuning offers an alternative to permanent chemical doping. Pan et al. (2022) build on-chip four-electrode microcells to modulate platinum and cobalt single atoms on two-dimensional WSe2, MoS2, and graphene sheets.",
+    "whatWeChecked": "We audited all 34 sheets of the published Source Data workbook (41467_2022_30766_MOESM3_ESM.xlsx), confirmed byte-for-byte SHA-256 equality between Springer Nature and PMC OA S3, inspected published figures in the Version of Record PDF, and tested exact rational scaling, breakpoints, Tafel propagation, and second-difference controls across voltammetry sheets.",
+    "whatStillStands": "Material synthesis and structural characterization in Figure 1, hydrogen-evolution panels in Main Figures 2c and 2e, oxygen-evolution curves in Main Figure 4b, Pt SAs-MoS2 durability in Main Figure 5b, and the density functional theory models in Figures 3 and 4h-k did not show exact rational scaling in this audit. Raw potentiostat exports for Figures 2f, 4a, 4c, 4d, and 5f are needed to verify the electric-field modulation claims."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/pan-2022-single-atom-catalyst-scaled-curves/",
+  "verdict": "Exact rational scaling links polarization curves across four main catalyst figures",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yanghang Pan, Xinzhu Wang, Weiyang Zhang, Lingyu Tang, Zhangyan Mu, Cheng Liu, Bailin Tian, Muchun Fei, Yamei Sun, Huanhuan Su, Libo Gao, Peng Wang, Xiangfeng Duan, Jing Ma, Mengning Ding",
+    "shortCitation": "Pan et al. (2022)",
+    "title": "Boosting the performance of single-atom catalysts via external electric field polarization",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "volume": "13",
+    "pages": "3063",
+    "publishedDate": "2022-06-02",
+    "doi": "10.1038/s41467-022-30766-x",
+    "pmid": "35654804",
+    "pmcid": "PMC9163078",
+    "citations": 203,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Nanjing University / University of Warwick / University of California, Los Angeles",
+    "sampleDesign": "Linear sweep voltammetry polarization curves for oxygen and hydrogen evolution under back-gate electric fields (221 steps in Main Figs. 4a and 4c, 136 steps in Main Fig. 2f, 201 steps in Main Fig. 5f, plus Tafel plots in Main Fig. 4d) across 34 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-022-30766-x) and Source Data workbook 41467_2022_30766_MOESM3_ESM.xlsx",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9163078/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "2e4404c21cd297ffcb0fafc0204fa59b798d0bf762ab9181cc4d3b3285bb9f8e",
+    "sourceXmlBytes": 191215
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:41:17.365Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 184,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 204,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4281663901"
+    }
+  },
+  "record": "On 1 January 2027, PubPeer returned 0 comments for DOI 10.1038/s41467-022-30766-x (positive control DOI 10.1038/nature12373 returned 3 comments with status good), Crossref listed 184 citations with 0 linked corrections or updates, and OpenAlex listed 203 citations with is_retracted false. Source Data workbook 41467_2022_30766_MOESM3_ESM.xlsx matched byte-for-byte between Springer Nature and PMC OA S3. Workbook timestamps read 2017-11-15 (created) and 2022-05-08 (modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Pan et al. (2022), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-022-30766-x"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC9163078)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9163078/"
+    ],
+    [
+      "Source Data workbook (41467_2022_30766_MOESM3_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-30766-x/MediaObjects/41467_2022_30766_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Source Data workbook mirror (PMC OA S3, identical SHA-256)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC9163078.1/41467_2022_30766_MOESM3_ESM.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2022_30766_MOESM3_ESM.xlsx": "50d6133f41ac416ed727cce3b494a4842b0dd8f9bd0a0a5c13270b1e1ab25fb1",
+    "s41467-022-30766-x.pdf": "b00032bdeb8685492232faadcafcfcea11bf020833b0d2d4e8886299fa90b336",
+    "comparison.jpg": "7e98595795209afa993f7547beee94c1fae7da2d115988fac36ae1f0836d6022",
+    "comparison.mp4": "2144db8eed47fe2b7c6d641013d5dc742bb1c08d06d99d269651940d6c7aae84",
+    "reproduce.py": "658f4ed70219672be3d6e87aa25503fcac7a97547209c78e06eec2ebacbd8cb5"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications study uses back-gate electric fields to boost single-atom water-splitting catalysts. In the Source Data workbook, four Main Fig. 4a gate curves rescale one 0 V trace with a 4x jump, feeding Main Fig. 4d Tafel slopes, while Main Figs. 2f, 4c, and 5f share exact linear ratios.",
+    "metrics": [
+      {
+        "value": "4 of 5 curves",
+        "label": "Main Fig. 4a curves collapse to 0 V"
+      },
+      {
+        "value": "13/12 & 5/6",
+        "label": "Exact rational scaling in Main Figs. 2f and 4c"
+      },
+      {
+        "value": "0.828x + 0.00432",
+        "label": "Main Fig. 5f stability trace beside clean inset"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Four-figure Source Data audit of 41467_2022_30766_MOESM3_ESM.xlsx (Pan et al., 2022)",
+    "columns": [
+      "Panel and sheet",
+      "Points checked",
+      "Observed relation and internal controls"
+    ],
+    "rows": [
+      [
+        "Main Fig. 4a: +20 V vs 0 V (Co SAs-WSe2)",
+        "221 (rows 4 to 224)",
+        "F = (2/3)*E; max|res| = 1.00e-5 on 220/221 (R104: 4.67e-4); d2_r = 0.999996; 10/10 flips"
+      ],
+      [
+        "Main Fig. 4a: -20 V vs 0 V (piecewise 4x step)",
+        "91 + 130 (rows 4 to 224)",
+        "R4..94: (10/23)*E (max 9.13e-6); R95..224: (40/23)*E (max 1.96e-5 on 129/130)"
+      ],
+      [
+        "Main Fig. 4a: -40 V vs 0 V (piecewise 4x step)",
+        "91 + 130 (rows 4 to 224)",
+        "R4..94: E - 0.0375 (max 1.00e-5); R95..224: 4*E - 0.15 (max 3.00e-5 on 129/130); +40 V ctrl d2_r = -0.006"
+      ],
+      [
+        "Main Fig. 4d: Tafel plots (-40 V to +20 V)",
+        "4 gate series",
+        "Matches log10 of rescaled Fig. 4a columns within 5e-6 log units (16.2-25.3 mA cm-2; 64 to 90 mV/dec)"
+      ],
+      [
+        "Main Fig. 2f: -40 V vs -60 V (Pt SAs-graphene)",
+        "136 (rows 4 to 139)",
+        "D = (13/12)*C; max|res| = 2.08e-5; d2_r = 0.999999; 5 controls d2_r = 0.090 to 0.259"
+      ],
+      [
+        "Main Fig. 4c: +20 V vs 0 V (Co SAs-graphene)",
+        "221 (rows 4 to 224)",
+        "F = (5/6)*E; max|res| = 5.00e-6 (209/221 exact 5 dp); 3 controls lin res 0.33 to 18.96"
+      ],
+      [
+        "Main Fig. 5f: after vs before 100 CV cycles",
+        "201 (rows 4 to 204)",
+        "D = 0.828*C + 0.00432; max|res| = 1.76e-5; 12/12 flips; inset Ids ctrl d2_r = 0.088"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2017-11-15 (created) and 2022-05-08 (modified); file metadata does not establish authorship or responsibility. All 34 sheets contain zero Excel formulas, and SHA-256 matches byte-for-byte between Springer Nature and PMC OA S3."
+  },
+  "comparisons": [
+    {
+      "id": "pan-fig4a-tafel",
+      "title": "Check 1: Main Fig. 4a piecewise scaling, +40 V control, and Main Fig. 4d Tafel link",
+      "description": "Exact scaling residuals for Co SAs-WSe2 OER polarization curves relative to the 0 V sweep (col E) and their downstream propagation into Main Fig. 4d.",
+      "columns": [
+        "Panel and gate series",
+        "Observed relation to 0 V (col E)",
+        "Max |residual|",
+        "Second-diff r / flips"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4a +20 V (col F, n = 221)",
+            "F = (2/3)*E",
+            "1.00e-5 (220/221; R104 4.67e-4)",
+            "0.999996 (10/10 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a -20 V pre-step (R4 to R94, n = 91)",
+            "D = (10/23)*E",
+            "9.13e-6 mA/cm2",
+            "0.999989 (6/6 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a -20 V post-step (R95 to R224, n = 130)",
+            "D = (40/23)*E (exact 4x step)",
+            "1.96e-5 (129/130; R104 1.50e-4)",
+            "1.000000 (4/4 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a -40 V pre-step (R4 to R94, n = 91)",
+            "C = E - 0.0375",
+            "1.00e-5 mA/cm2",
+            "0.999996 (6/6 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a -40 V post-step (R95 to R224, n = 130)",
+            "C = 4*E - 0.15 (exact 4x step)",
+            "3.00e-5 (129/130; R104 1.30e-2)",
+            "Exact on 129/130 rows"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a Control +40 V (R4 to R94 baseline)",
+            "No linear scaling",
+            "0.786 mA/cm2 (full sweep)",
+            "-0.0058 (baseline d2_r)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4d Tafel (-40, -20, 0, +20 V)",
+            "log10 of Fig. 4a rescaled cols",
+            "<= 5.0e-6 log units",
+            "64, 74, 82, 90 mV/dec"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "pan-2f-4c-5f-controls",
+      "title": "Check 2: Main Figs. 2f, 4c, and 5f exact ratios versus same-sheet controls",
+      "description": "Comparison of flagged rational/affine curve pairs against distinct companion curves on the same worksheets.",
+      "columns": [
+        "Panel and sample pair",
+        "Observed relation",
+        "Max |residual|",
+        "Second-diff r / flips"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2f: Pt SAs-gr -40 V vs -60 V (n = 136)",
+            "D = (13/12)*C",
+            "2.08e-5 mA/cm2",
+            "0.999999 (5/5 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2f Controls: -20 V to +60 V vs -60 V",
+            "No linear scaling",
+            "2.40 to 7.25 mA/cm2",
+            "0.0897 to 0.2585"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4c: Co SAs-gr +20 V vs 0 V (n = 221)",
+            "F = (5/6)*E",
+            "5.00e-6 mA/cm2 (209/221 exact)",
+            "1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4c Controls: -40 V, -20 V, +40 V vs 0 V",
+            "No linear scaling",
+            "0.33 to 18.96 mA/cm2",
+            "Nonlinear divergence"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5f: Co SAs-WSe2 after vs before 100 CV (n = 201)",
+            "D = 0.828*C + 0.00432",
+            "1.76e-5 mA/cm2",
+            "1.000000 (12/12 flips)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5f Control: simultaneous inset Ids (cols G, H)",
+            "No linear scaling",
+            "Distinct leakage noise",
+            "0.0881 (d1_r = -0.0121)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 4a Co SAs-WSe2 piecewise scaling (n = 221)",
+      "expression": "F (+20 V) = (2/3) * E (0 V)                     [220/221 within 1.0e-5 mA/cm2]\nRows 4..94:   D (-20 V) = (10/23) * E,   C (-40 V) = E - 0.0375\nRows 95..224: D (-20 V) = (40/23) * E,   C (-40 V) = 4*E - 0.15  [exact 4x step]"
+    },
+    {
+      "name": "Main Figs. 2f and 4c rational ratios (n = 136 and n = 221)",
+      "expression": "Fig. 2f D (-40 V) = (13 / 12) * C (-60 V)       [max |res| = 2.08e-5, 5/5 flips]\nFig. 4c F (+20 V) = (5 / 6)   * E (0 V)         [max |res| = 5.00e-6, 209/221 exact]"
+    },
+    {
+      "name": "Main Fig. 5f 100-cycle durability affine relation (n = 201)",
+      "expression": "D (after 100 cycles) = 0.828 * C (before) + 0.00432   [max |res| = 1.76e-5, 12/12 flips]"
+    }
+  ],
+  "pythonScript": "import math\n\nfig4a_pre = [\n    (-0.80551, -0.84301, -0.35022, -0.53700),\n    (-0.66529, -0.70279, -0.28926, -0.44353),\n    (-0.04276, -0.08026, -0.01859, -0.02850),\n]\nfor e, c, d, f in fig4a_pre:\n    assert abs(c - (e - 0.0375)) <= 1e-5\n    assert abs(d - (10.0 / 23.0) * e) <= 1e-5\n    assert abs(f - (2.0 / 3.0) * e) <= 1e-5\n\nfig4a_post = [\n    (-0.02722, -0.25889, -0.04734, -0.01815),\n    (0.16536, 0.51145, 0.28758, 0.11024),\n    (26.94399, 107.62596, 46.85912, 17.96266),\n    (181.90470, 727.46878, 316.35599, 121.26980),\n]\nfor e, c, d, f in fig4a_post:\n    assert abs(c - (4.0 * e - 0.15)) <= 3e-5\n    assert abs(d - (40.0 / 23.0) * e) <= 2e-5\n    assert abs(f - (2.0 / 3.0) * e) <= 1e-5\nprint(\"Fig 4a verified: pre/post 4x step on -40V and -20V plus 2/3 on +20V\")\n\nfig4d_row4 = [(1.20868, 16.16874), (1.22369, 16.73735), (1.24795, 17.69893), (1.25437, 17.96266)]\nfor lj, j4a in fig4d_row4:\n    assert abs(lj - math.log10(j4a)) <= 5e-6\nprint(f\"Fig 4d verified: log10(j) matches Fig 4a within 5e-6 log units across {10**1.20868:.1f}-{10**1.40275:.1f} mA cm-2\")\n\nfig2f = [\n    (0.09287, 0.10060),\n    (-1.07363, -1.16312),\n    (-14.17773, -15.35922),\n    (-41.70907, -45.18482),\n    (-86.24248, -93.42935),\n]\nfor c, d in fig2f:\n    assert abs(d - (13.0 / 12.0) * c) <= 2.1e-5\nprint(\"Fig 2f verified: D(-40V) = (13/12)*C(-60V) within 2.1e-5 mA/cm2\")\n\nfig4c = [(-2.07599, -1.72999), (-0.24743, -0.20619), (0.44300, 0.36917), (31.39065, 26.15887), (195.50554, 162.92128)]\nfor e, f in fig4c:\n    assert abs(f - (5.0 / 6.0) * e) <= 5.1e-6\nprint(\"Fig 4c verified: F(+20V) = (5/6)*E(0V) within 5.1e-6 mA/cm2\")\n\nfig5f = [(-2.04177, -1.68626), (-1.01829, -0.83882), (0.75010, 0.62540), (8.77928, 7.27357), (347.57323, 287.79496)]\nfor before, after in fig5f:\n    assert abs(after - (0.828 * before + 0.00432)) <= 1.8e-5\nprint(\"Fig 5f verified: after = 0.828*before + 0.00432 within 1.8e-5 mA/cm2\")\n",
+  "pythonVerificationStdout": "Fig 4a verified: pre/post 4x step on -40V and -20V plus 2/3 on +20V\nFig 4d verified: log10(j) matches Fig 4a within 5e-6 log units across 16.2-25.3 mA cm-2\nFig 2f verified: D(-40V) = (13/12)*C(-60V) within 2.1e-5 mA/cm2\nFig 4c verified: F(+20V) = (5/6)*E(0V) within 5.1e-6 mA/cm2\nFig 5f verified: after = 0.828*before + 0.00432 within 1.8e-5 mA/cm2"
+}

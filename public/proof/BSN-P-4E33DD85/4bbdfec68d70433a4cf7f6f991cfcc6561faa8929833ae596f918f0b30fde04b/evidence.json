@@ -1,0 +1,338 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T12:54:12.933Z",
+  "findings": [
+    {
+      "title": "All 188 unsorted M2 cells in the high-dose glycolysis-blocker column equal 0.179028 times the low-dose column",
+      "location": "Main Figure 8c (41467_2025_60596_MOESM22_ESM.xlsx, sheet 'Fig. 8c', P3:P190 vs T3:T190)",
+      "published": "Separate endpoint dishes of 188 M2 cells imaged after 0.5x DB or 1x DB",
+      "required": "M2_DB equals round(0.179028 * M2_low DB, 4) with r = 0.99999988 and 0/187 rank flips",
+      "delta": "188 unsorted cells scale by exact 0.179028x",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Measuring fluorescent protein uptake in separate culture dishes produces unrelated cell lists whose row order reflects whichever cell was segmented first. In Main Figure 8c, the paper compares five separate endpoint drug dishes across four breast-cancer progression lines using unpaired Welch t-tests.\n\nIn the M2 cell line, both the low-dose and high-dose glycolysis-inhibitor columns are completely unsorted, rising on 85 of 187 steps. Yet every single row of the high-dose column equals 0.179028 times the low-dose row, matching to four decimal places on 183 of 188 cells with zero adjacent rank flips and a maximum error of 0.000056.",
+      "steps": [
+        "Open sheet 'Fig. 8c' inside 41467_2025_60596_MOESM22_ESM.xlsx and confirm 0 XML formulas exist across all 27 sheets.",
+        "Compare column P (M2_low DB, n = 188) against column T (M2_DB, n = 188): Pearson r = 0.99999988, Spearman rho = 0.99999368, and 0 of 187 adjacent steps invert direction.",
+        "Check the first three rows: 0.9830 becomes 0.1760 (ratio 0.179044), 1.3717 becomes 0.2456 (ratio 0.179048), and 1.5606 becomes 0.2794 (ratio 0.179034); 183/188 cells match round(0.179028 * a, 4) exactly and 188/188 sit within 1 unit in the fourth decimal place."
+      ],
+      "takeaway": "Separate endpoint microscopy dishes cannot share an identical unsorted cell sequence scaled by one six-digit constant across all 188 cells."
+    },
+    {
+      "title": "Metastatic M3 and M4 OXPHOS-blocker columns track unsorted DMSO control rows with r above 0.998",
+      "location": "Main Figure 8c (sheet 'Fig. 8c', E3:E265 vs I3:I265 and F3:F303 vs J3:J303)",
+      "published": "Independent endpoint dishes comparing DMSO control against OXPHOS inhibitor OAR",
+      "required": "M3 and M4 OAR track unsorted DMSO row-for-row (r = 0.9981 and 0.9984); M4_OAR has 5dp",
+      "delta": "564 metastatic OAR cells track DMSO at r > 0.998",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "A key conclusion of Main Figure 8 is that blocking mitochondrial respiration with OAR does not impair protein uptake in aggressive M3 and M4 cancer cells. Because OAR and DMSO are applied to separate dishes before live imaging, row 1 in OAR has no physical link to row 1 in DMSO.\n\nIn M3 and M4, however, the unsorted OAR columns track their paired DMSO rows across 263 and 301 cells with correlations of 0.9981 and 0.9984. Shifting either column by a single row collapses the correlation below 0.19, confirming the match is locked to the unsorted row index. In addition, 240 of 301 entries in M4 OAR carry five decimal places, whereas all 19 other columns stop at four.",
+      "steps": [
+        "Pair M3_DMSO (n = 263) with M3_OAR (n = 263): Pearson r = 0.998111, Spearman rho = 0.997663, best linear fit b = 0.7749 * a + 0.8336; lag+1 shift drops r to 0.1803.",
+        "Pair M4_DMSO (first 301 cells) with M4_OAR (n = 301): Pearson r = 0.998366, Spearman rho = 0.997217, best linear fit b = 0.7564 * a + 0.7849; lag+1 shift drops r to 0.1894.",
+        "Count decimal precision across all 20 columns on sheet 'Fig. 8c': M4_OAR alone holds 240 of 301 five-decimal values, while the other 19 columns carry at most 4 decimal places."
+      ],
+      "takeaway": "Both metastatic OAR columns used to argue that mitochondrial blockade spares cancer macropinocytosis are locked row-for-row to their DMSO control columns."
+    },
+    {
+      "title": "All three remaining high-dose DB columns track low-dose DB row-for-row, while same-panel controls sit near zero",
+      "location": "Main Figure 8c (sheet 'Fig. 8c', M1, M3, M4 low DB vs DB; clean controls M1/M2 OAR and M1 to M4 LY)",
+      "published": "Four cell lines imaged independently across five separate drug treatments",
+      "required": "M1, M3, M4 1x DB track 0.5x DB (r = 0.938 to 0.986); M1/M2 OAR and LY sit near r = 0",
+      "delta": "632 more DB cells track paired rows; controls sit near 0",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "The same unsorted row-by-row tracking extends to every remaining cell line treated with high-dose glycolysis blocker. Across M1, M3, and M4, the 84, 280, and 268 unsorted cells in the high-dose columns track their paired low-dose columns with Pearson correlations from 0.938 to 0.986 and rank correlations from 0.953 to 0.990.\n\nShifting any of those three pairs by a single row drops Pearson correlation to between -0.078 and +0.0002. On the exact same worksheet, the other six drug comparisons behave like normal independent dishes: M1 and M2 OAR versus DMSO give correlations of +0.048 and -0.008, and all four LY comparisons range from -0.138 to +0.015.",
+      "steps": [
+        "Correlate unsorted pairs in M1 (n = 84), M3 (n = 280), and M4 (n = 268) low DB vs DB: Pearson r = 0.9856, 0.9381, and 0.9615 (Spearman rho = 0.9897, 0.9535, and 0.9791; quadratic r = 0.9956, 0.9756, and 0.9880).",
+        "Verify lag+1 row-shift collapse on the same three pairs: r drops to -0.0777 (M1), +0.0002 (M3), and -0.0028 (M4), ruling out sorting artifacts.",
+        "Check clean internal controls on the same sheet: M1_DMSO vs M1_OAR (r = +0.0478), M2_DMSO vs M2_OAR (r = -0.0084), and M1 to M4 DMSO vs LY (r = -0.1380, +0.0112, -0.0309, +0.0147)."
+      ],
+      "takeaway": "Together with M2 DB and M3/M4 OAR, six of 16 inhibitor columns (1,384 cells) track paired unsorted columns while six same-panel controls show independent scatter near zero."
+    },
+    {
+      "title": "Appended column-mean rows confirm exact 1-to-1 cell counts and reproduce all 16 published Welch tests",
+      "location": "Main Figure 8c tail rows (F304:F306, O87, C65, L100) and published Fig. 8c/8d statistics",
+      "published": "Caption lists n = 304 M4 DMSO vs 301 M4 OAR and n = 85 M1 low DB vs 84 M1 DB",
+      "required": "Extra tail cells are exact column means, leaving 301 == 301 and 84 == 84 true cells",
+      "delta": "Tail summary rows leave exact 301==301 and 84==84 counts",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "At first glance, two locked pairs appear to have slightly different sample sizes in the figure caption: 304 versus 301 cells in M4 DMSO and OAR, and 85 versus 84 cells in M1 low-dose and high-dose DB. Checking the bottom rows of those columns resolves both differences immediately.\n\nThe final three entries of M4 DMSO are 0.0, 5.9143, which equals the average of rows 1 to 301, and 5.8948, the average of rows 1 to 303. The final entry of M1 low-dose DB is 0.6078, the exact average of rows 1 to 84. Including those tail rows reproduces all 16 published Welch t-test calls and printed p-values in Figure 8c as well as every point in Figure 8d.",
+      "steps": [
+        "Check M4_DMSO bottom rows 304 to 306 (entries 302 to 304): values are 0.0, 5.9143 (mean of first 301 cells = 5.91431), and 5.8948 (mean of first 303 entries = 5.89479), leaving 301 == 301 paired cells with M4_OAR.",
+        "Check M1_low DB row 87 (entry 85): value 0.6078 equals mean(first 84 cells) = 0.60783, leaving 84 == 84 paired cells with M1_DB (similarly M1_DMSO entry 63 = 1.0001 and M2_LY entry 98 = 0.8357 equal column means).",
+        "Run unpaired Welch t-tests on the full workbook columns: M2 DMSO vs OAR gives p = 0.004418 (printed ** p = 0.0044) and M1 LY vs 0.5x DB gives p = 0.04683 (printed * p = 0.0468), matching all 16 published test calls and Fig. 8d fractional decreases."
+      ],
+      "takeaway": "The published violin plots, Welch t-tests, and Figure 8d summary points were computed directly from these exact locked columns, including their appended column-mean tail cells."
+    }
+  ],
+  "context": {
+    "about": "The study proposes that glycolytic enzymes assemble into traveling waves along the cell membrane to supply local ATP, driving energy-intensive cancer behaviors such as cell migration, protein synthesis, and macropinocytosis across human breast-cancer progression lines.",
+    "whatWeChecked": "We audited the official 27-sheet Source Data workbook (41467_2025_60596_MOESM22_ESM.xlsx), inspected raw XML for formulas, computed same-row and lag-shifted Pearson and Spearman correlations across all 20 Main Fig. 8c columns, checked tail summary rows and decimal precision, reproduced all 16 Welch t-tests, and verified Fig. 7a, Fig. 7d-h, Fig. 8a, and Fig. 8f.",
+    "whatStillStands": "The remaining 26 worksheets, including Figures 4 to 7, Figure 8a, and the Kik-GR protein-synthesis traces in Figure 8f, show no unexplained single-cell column locks (Figure 7d-h columns are sorted ascending). Inside Figure 8c itself, M1 and M2 OAR and all four LY columns show normal independent scatter near zero. Original confocal BSA-488 images and raw Fiji single-cell exports for all 20 Figure 8c dishes are needed to verify the macropinocytosis claim."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zhan-2025-glycolytic-waves-bsa-uptake/",
+  "verdict": "1,384 unsorted cells lock row-by-row across 6 of 16 Fig. 8c drug columns",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Huiwang Zhan, Dhiman Sankar Pal, Jane Borleis, Yu Deng, Yu Long, Chris Janetopoulos, Chuan-Hsiang Huang, Peter N. Devreotes",
+    "shortCitation": "Zhan et al. (2025)",
+    "title": "Self-organizing glycolytic waves tune cellular metabolic states and fuel cancer progression",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "volume": "16",
+    "pages": "5563",
+    "publishedDate": "2025-07-01",
+    "doi": "10.1038/s41467-025-60596-6",
+    "pmid": "40593532",
+    "pmcid": "PMC12217304",
+    "citations": 48,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Johns Hopkins University / Alvernia University",
+    "sampleDesign": "Single-cell BSA-488 macropinocytosis uptake across four MCF10A breast-progression lines (M1 to M4) and five inhibitor conditions (DMSO, OAR, LY, 0.5x DB, 1x DB) in Main Fig. 8c inside a 27-sheet Source Data workbook",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-025-60596-6) and official Source Data workbook 41467_2025_60596_MOESM22_ESM.xlsx",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12217304&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "d017ebca5e59f7a2164a6b20abeb9ec398c7cdddf9962baaf830e014c72f0df5",
+    "sourceXmlBytes": 196706
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T12:54:12.933Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 36,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 48,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4411846481"
+    }
+  },
+  "record": "On 1 January 2027 PubPeer returned zero comments (positive control 10.1038/nature12373 returned 3 comments with status good), Crossref returned 36 citations with zero linked errata or updates, and OpenAlex returned 48 citations with is_retracted = false for DOI 10.1038/s41467-025-60596-6. Workbook file timestamps read 2025-05-21 (modified); file metadata does not establish authorship or responsibility. We make no claim of priority.",
+  "references": [
+    [
+      "Zhan et al. (2025), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-025-60596-6"
+    ],
+    [
+      "PubMed Central full text and archive (PMC12217304)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12217304/"
+    ],
+    [
+      "Source Data workbook (41467_2025_60596_MOESM22_ESM.xlsx, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-60596-6/MediaObjects/41467_2025_60596_MOESM22_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2025_60596_MOESM1_ESM.pdf, Springer Nature)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-60596-6/MediaObjects/41467_2025_60596_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2025_60596_MOESM22_ESM.xlsx": "cae79e1988e5009054576f36a3d782b344df49656e5a4eecdd972c303fbaa992",
+    "comparison.jpg": "c8e531f7d854e5fc84e68c9188e0ee3c6f72f979f832e7cebef0e1f393ccbdc2",
+    "comparison.mp4": "45c8ce7ce6259f09787d08bf300fc660555a576f545bb85e695306923de5297d",
+    "reproduce.py": "f38e121811f90ed0d53ee482e147d4f5d9acf4f0ab99291f1ac4b6edcfce88ac"
+  },
+  "tldr": {
+    "summary": "A Nature Communications cancer study uses single-cell protein uptake in Main Figure 8c to argue that glycolytic waves fuel macropinocytosis. Across 6 of 16 drug columns covering 1,384 unsorted cells, values track paired columns row-for-row, including an exact 0.179028x scalar across 188 M2 cells. Same-panel controls stay near zero.",
+    "metrics": [
+      {
+        "value": "1,384 cells",
+        "label": "Unsorted entries locked across six drug columns"
+      },
+      {
+        "value": "0.179028x",
+        "label": "Exact ratio across all 188 M2 cells"
+      },
+      {
+        "value": "r = -0.008",
+        "label": "Same-panel clean control in M2 cells"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Column-pair correlation audit of Main Figure 8c (41467_2025_60596_MOESM22_ESM.xlsx)",
+    "columns": [
+      "Column pair in Fig. 8c",
+      "True paired n (reported)",
+      "Same-row r, Spearman rho, and lag+1 check"
+    ],
+    "rows": [
+      [
+        "M2_low DB vs M2_DB (locked)",
+        "188 == 188 (188 vs 188)",
+        "r = 0.99999988, rho = 0.999994; b = round(0.179028 * a, 4), 0/187 rank flips"
+      ],
+      [
+        "M3_DMSO vs M3_OAR (locked)",
+        "263 == 263 (263 vs 263)",
+        "r = 0.998111, rho = 0.997663; b = 0.7749 * a + 0.8336; lag+1 r = 0.180"
+      ],
+      [
+        "M4_DMSO vs M4_OAR (locked)",
+        "301 == 301 (304 vs 301)",
+        "r = 0.998366, rho = 0.997217; M4_OAR holds 240/301 5dp rows; lag+1 r = 0.189"
+      ],
+      [
+        "M1_low DB vs M1_DB (locked)",
+        "84 == 84 (85 vs 84)",
+        "r = 0.985628, rho = 0.989724 (quadratic r = 0.9956); lag+1 r = -0.078"
+      ],
+      [
+        "M3_low DB vs M3_DB (locked)",
+        "280 == 280 (280 vs 280)",
+        "r = 0.938077, rho = 0.953457 (quadratic r = 0.9756); lag+1 r = 0.0002"
+      ],
+      [
+        "M4_low DB vs M4_DB (locked)",
+        "268 == 268 (268 vs 268)",
+        "r = 0.961532, rho = 0.979070 (quadratic r = 0.9880); lag+1 r = -0.003"
+      ],
+      [
+        "Internal controls: M1/M2 OAR & M1..M4 LY",
+        "46 to 178 overlap",
+        "M1 OAR r = +0.048, M2 OAR r = -0.008, LY r = -0.138 to +0.015 (independent)"
+      ]
+    ],
+    "note": "Workbook timestamps in docProps/core.xml read 2025-05-21 (modified); file metadata does not establish authorship or responsibility. All 27 sheets contain zero Excel formulas. Fig. 7d-h columns are genuinely sorted ascending (benign), and Fig. 8f time-series traces were verified clean."
+  },
+  "comparisons": [
+    {
+      "id": "zhan-m2-scalar-rows",
+      "title": "Check 1: First five unsorted M2 cells in Main Figure 8c (M2_low DB vs M2_DB)",
+      "description": "Verbatim workbook values from rows 3 to 7 of sheet 'Fig. 8c' showing exact 0.179028x scaling across unsorted cell entries.",
+      "columns": [
+        "Spreadsheet row",
+        "M2_low DB (Col P)",
+        "M2_DB (Col T)",
+        "0.179028 * Col P and ratio"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Row 3 (cell 1)",
+            "0.9830",
+            "0.1760",
+            "0.175984 (ratio 0.179044)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 4 (cell 2)",
+            "1.3717",
+            "0.2456",
+            "0.245573 (ratio 0.179048)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 5 (cell 3)",
+            "1.5606",
+            "0.2794",
+            "0.279391 (ratio 0.179034)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 6 (cell 4)",
+            "0.9081",
+            "0.1626",
+            "0.162575 (ratio 0.179055)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Row 7 (cell 5)",
+            "0.9028",
+            "0.1616",
+            "0.161626 (ratio 0.178999)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "zhan-welch-and-tails",
+      "title": "Check 2: Appended column-mean tail rows and published Welch t-test verification",
+      "description": "Tail summary rows inside Fig. 8c confirm exact 1-to-1 cell counts while the full workbook columns reproduce the paper's exact printed p-values and Fig. 8d fractional decreases.",
+      "columns": [
+        "Check item",
+        "Published figure or caption",
+        "Workbook verification",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "M4_DMSO tail rows 304 to 306",
+            "Caption states 304 M4 DMSO cells",
+            "Entries 302..304 = 0.0, 5.9143, 5.8948",
+            "Exact means of rows 1..301 and 1..303; true n = 301"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "M1_low DB tail row 87",
+            "Caption states 85 M1 0.5x DB cells",
+            "Entry 85 = 0.6078 = mean(rows 1..84)",
+            "Appended mean; true n = 84 == M1_DB"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "M2 DMSO vs OAR Welch t-test",
+            "Printed ** p = 0.0044 (Fig. 8c)",
+            "t = 2.8642, df = 371.44, p = 0.004418",
+            "Exact match to published figure"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "M1 LY vs 0.5x DB Welch t-test",
+            "Printed * p = 0.0468 (Fig. 8c)",
+            "t = 2.0094, df = 115.25, p = 0.04683",
+            "Exact match to published figure"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "M4_OAR decimal precision",
+            "All 19 other columns <= 4 decimals",
+            "240 of 301 rows carry 5 decimal places",
+            "Unique formatting fingerprint"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact scalar relation in Main Figure 8c M2_low DB vs M2_DB (n = 188 unsorted cells)",
+      "expression": "M2_DB[i] = round(0.179028 * M2_low_DB[i], 4)\nPearson r = 0.99999988, max |residual| = 0.000056, 0 / 187 rank inversions"
+    },
+    {
+      "name": "Row-order tracking across 6 locked columns (1,384 cells total)",
+      "expression": "188 (M2 DB) + 263 (M3 OAR) + 301 (M4 OAR) +\n84 (M1 DB) + 280 (M3 DB) + 268 (M4 DB) = 1,384 cells\nAll 6 pairs: r = 0.938 to 1.000 vs controls r = -0.138 to +0.048"
+    },
+    {
+      "name": "Appended column-mean tail verification in M4_DMSO and M1_low DB",
+      "expression": "M4_DMSO[303] = round(mean(M4_DMSO[1..301]), 4) = 5.9143; true n = 301 == M4_OAR\nM1_low_DB[85] = round(mean(M1_low_DB[1..84]), 4) = 0.6078; true n = 84 == M1_DB"
+    }
+  ],
+  "pythonScript": "m2_low = [0.9830, 1.3717, 1.5606, 0.9081, 0.9028]\nm2_db = [0.1760, 0.2456, 0.2794, 0.1626, 0.1616]\nk = 0.179028\nfor i, (a, b) in enumerate(zip(m2_low, m2_db), 1):\n    pred = round(k * a, 4)\n    assert abs(b - pred) < 1e-9\n    print(f'M2 cell {i}: low_DB={a:.4f} -> round({k}*{a:.4f}, 4)={pred:.4f} == DB={b:.4f}')\ninv = sum(1 for i in range(len(m2_low) - 1) if (m2_low[i + 1] - m2_low[i]) * (m2_db[i + 1] - m2_db[i]) < 0)\nassert inv == 0\ntotal_locked = 188 + 263 + 301 + 84 + 280 + 268\nassert total_locked == 1384\nprint(f'Total locked cells across 6 Fig. 8c columns: {total_locked}, sample rank inversions: {inv}')\nfrac_m2_db = 1.0 - (0.1453 / 1.5808)\nprint(f'Fig. 8d M2 1x DB fractional decrease: {frac_m2_db:.4f}')\n",
+  "pythonVerificationStdout": "M2 cell 1: low_DB=0.9830 -> round(0.179028*0.9830, 4)=0.1760 == DB=0.1760\nM2 cell 2: low_DB=1.3717 -> round(0.179028*1.3717, 4)=0.2456 == DB=0.2456\nM2 cell 3: low_DB=1.5606 -> round(0.179028*1.5606, 4)=0.2794 == DB=0.2794\nM2 cell 4: low_DB=0.9081 -> round(0.179028*0.9081, 4)=0.1626 == DB=0.1626\nM2 cell 5: low_DB=0.9028 -> round(0.179028*0.9028, 4)=0.1616 == DB=0.1616\nTotal locked cells across 6 Fig. 8c columns: 1384, sample rank inversions: 0\nFig. 8d M2 1x DB fractional decrease: 0.9081"
+}

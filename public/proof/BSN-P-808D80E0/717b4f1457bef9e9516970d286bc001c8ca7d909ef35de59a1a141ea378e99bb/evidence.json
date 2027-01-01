@@ -1,0 +1,550 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T11:52:10.530Z",
+  "findings": [
+    {
+      "location": "Table 7, p. 10",
+      "title": "All 9 models lock uniquely to 64 test cases, yet 8 of 9 F1 scores break the harmonic mean",
+      "printLabel": "Published claim",
+      "published": "RF F1 = 84%, CatBoost F1 = 80% (both P = 84%, R = 93%, J = 0.79)",
+      "checkLabel": "Math requires",
+      "required": "Both lock to (27, 5, 2, 30) and F1 = 88.52% (89%)",
+      "delta": "8 of 9 rows fail F1 beyond rounding",
+      "explanation": "Every model in Table 7 classifies the same 64 test patients as benign or malignant. Across all nine rows, seven separate columns lock onto a single integer 2x2 confusion matrix on 29 malignant and 35 benign cases. Even the Log loss column confirms exact error counts through errors divided by 64 times 36.04, showing hard binary labels went into scikit-learn log_loss.\n\nYet eight of nine F1 scores miss both 2PR/(P+R) and 2J/(1+J) strictly beyond full half-point rounding intervals. Random Forest and CatBoost share the exact same confusion matrix of 27 true positives, 5 false positives, 2 false negatives, and 30 true negatives. That fixes F1 at 88.52% for both, yet Table 7 prints 84% for Random Forest and 80% for CatBoost.",
+      "steps": [
+        "Binary log loss in scikit-learn equals (FP + FN) / N * (-ln(2.22e-16)) = (FP + FN) / N * 36.04365. At N = 64, 7 errors give 3.94, 9 give 5.07, 10 give 5.63, 11 give 6.20, 13 give 7.32, and 14 give 7.88.",
+        "For Random Forest and CatBoost, TP = 27, FP = 5, FN = 2, and TN = 30 match Accuracy 89%, Precision 84%, Recall 93%, Jaccard 0.79, Log loss 3.94, and MCC 0.78 simultaneously.",
+        "Both models therefore have binary F1 = 2 * 27 / (2 * 27 + 5 + 2) = 88.52% (89%). Printed F1 values are 84% and 80%."
+      ],
+      "takeaway": "Because Random Forest and CatBoost share the exact same 2x2 predictions, Random Forest cannot hold a 4-point F1 lead over CatBoost on this test split."
+    },
+    {
+      "location": "Table 7, p. 10",
+      "title": "Three models print F1 outside precision and recall, and 7 of 9 fail every F1 definition",
+      "printLabel": "Published claim",
+      "published": "KNN: P = 76%, R = 76%, F1 = 83%; Logistic Reg: P = 87%, R = 90%, F1 = 83%",
+      "checkLabel": "Math requires",
+      "required": "KNN F1 <= 80.0% under every definition; Logistic Reg F1 >= 88.1%",
+      "delta": "3 rows outside [min(P,R), max(P,R)]",
+      "explanation": "The Discussion explicitly defines F1 as the harmonic mean of precision and recall. A harmonic mean always sits between its two inputs, yet three rows in Table 7 fall strictly outside that bracket even with full integer rounding allowances.\n\nKNN prints 76% precision and 76% recall, yet claims an 83% F1 score. That 7.14-point jump lifts the weakest model by accuracy and MCC into a three-way tie for second place. Checking all five possible F1 formulas on the exact 64-patient matrices shows seven of nine models fail every variant.",
+      "steps": [
+        "KNN locks to TP = 22, FP = 7, FN = 7, TN = 28. Its five F1 variants are 75.86% positive, 80.00% negative, 77.93% macro, 78.13% weighted, and 78.13% micro. None reaches 83%.",
+        "Logistic Regression locks to TP = 26, FP = 4, FN = 3, TN = 31. All five F1 variants lie between 88.14% and 89.86%, strictly above the printed 83%.",
+        "CatBoost locks to TP = 27, FP = 5, FN = 2, TN = 30. All five F1 variants lie between 88.52% and 89.55%, strictly above the printed 80%."
+      ],
+      "takeaway": "No choice of positive, negative, macro, weighted, or micro averaging can reconcile seven of the nine printed F1 scores with the rest of Table 7."
+    },
+    {
+      "location": "Table 7 and Fig. 9, p. 10; Discussion, p. 13",
+      "title": "The sole F1-consistent row, STACK, contradicts its own confusion matrix directly below it",
+      "printLabel": "Published claim",
+      "published": "Table 7 STACK: 84% Acc, 86% Rec, 0.93 AUC (10 errors, 29 malignant)",
+      "checkLabel": "Math requires",
+      "required": "Fig. 9 STACK: 87.5% Acc, 92.0% Rec, 0.95 AUC (8 errors, 25 malignant)",
+      "delta": "9 of 9 STACK metrics contradict Fig. 9",
+      "explanation": "STACK is the only row in Table 7 whose printed F1 of 83% matches its precision of 81% and recall of 86%. That row locks uniquely to 25 true positives, 6 false positives, 4 false negatives, and 29 true negatives across 29 malignant and 35 benign patients.\n\nDirectly beneath Table 7 on page 10, Fig. 9(c) plots a different STACK matrix: 33 true negatives, 2 false negatives, 6 false positives, and 23 true positives. That matrix contains 25 malignant patients and 8 errors rather than 29 malignant patients and 10 errors. Beside it, Fig. 9(a) prints an AUC of 0.95 against 0.93 in Table 7.",
+      "steps": [
+        "Sum Fig. 9(c) counts: 33 + 2 + 6 + 23 = 64 test cases, with 25 actual malignant cases and 39 actual benign cases.",
+        "Recompute Fig. 9(c): Accuracy = 56/64 = 87.5% vs 84%, Precision = 23/29 = 79.3% vs 81%, Recall = 23/25 = 92.0% vs 86%, F1 = 85.2% vs 83%, Jaccard = 0.742 vs 0.71, MCC = 0.751 vs 0.69.",
+        "On page 13, Discussion reports 'two and six, respectively (out of 65 test cases)' for false positives and false negatives, miscounting 64 as 65 and swapping FP = 6 with FN = 2."
+      ],
+      "takeaway": "Table 7 and Fig. 9 cannot come from the same test split of the dataset, leaving the headline stacking evaluation internally inconsistent on the same printed page."
+    },
+    {
+      "location": "Table 7, p. 10; Evaluation prose, p. 8",
+      "title": "CatBoost bolds an impossible Hamming-loss win, and Results prose misstates Table 7",
+      "printLabel": "Published claim",
+      "published": "CatBoost Hamming loss = 0.1; prose: RF, CatBoost, LightGBM recall = 84%",
+      "checkLabel": "Math requires",
+      "required": "CatBoost Hamming loss = 7/64 = 0.1094 (0.11); Table 7 recalls = 93%, 93%, 90%",
+      "delta": "Sole bolded Hamming win contradicts 7/64 errors",
+      "explanation": "In binary classification, Hamming loss equals 1 minus accuracy, or total errors divided by test cases. Table 7 bolds CatBoost at 0.1 as the sole best Hamming loss across all nine models.\n\nYet CatBoost prints 89% accuracy and 3.94 Log loss, which fixes 7 errors out of 64 cases and a Hamming loss of 0.1094. Rounded to two decimals, that is 0.11, tied with Random Forest and Logistic Regression. Two pages earlier, the Evaluation text also misstates Table 7 recall and average precision values.",
+      "steps": [
+        "CatBoost Log loss 3.94 fixes 7/64 errors (7/64 * 36.04365 = 3.942), giving Hamming loss = 7/64 = 0.109375, which rounds to 0.11 rather than 0.10.",
+        "Page 8 prose states 'Random forest, catboost, lightgbm had a recall of 84%', while Table 7 lists 93%, 93%, and 90% (no model has 84% recall).",
+        "Page 8 prose states 'average precision of 0.94 was achieved by logistic regression and catboost', while Table 7 prints 0.94 for Logistic Regression and 0.91 for CatBoost."
+      ],
+      "takeaway": "Even outside the F1 column, Table 7's bolded Hamming-loss winner and the Results narrative disagree with the printed error counts."
+    }
+  ],
+  "context": {
+    "about": "Breast cancer screening tools need trustworthy error rates because missed tumors delay care while false alarms lead to unneeded biopsies. Arravalli et al. (2025) trained nine machine learning models and five explainable AI tools on 213 breast tumor records from a Nigerian teaching hospital, reporting Random Forest as the top performer in a Scientific Reports paper cited 78 times in OpenAlex.",
+    "whatWeChecked": "We checked all 9 classifier rows in Table 7, the stacking plots in Fig. 9(a) and Fig. 9(c), the descriptive and t-test statistics in Tables 3 and 4, and the Results and Discussion prose across both the official Nature PDF (s41598-025-12644-w.pdf, pp. 4, 8, 10, 13) and the archived PMC XML (PMC12290098.xml).",
+    "whatStillStands": "Tables 3 and 4 reproduce Jamovi Student's t-tests on all 213 patients within two-decimal rounding. Inside Table 7, every non-F1 binary metric across all nine rows satisfies one exact 2x2 confusion matrix on 64 test cases, except CatBoost's bolded 0.1 Hamming loss. Sharing the training script, split seed, and test predictions would confirm whether Random Forest and CatBoost tied at 89% F1 and which split produced Fig. 9."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/arravalli-2025-breast-cancer-f1-confusion-matrix/",
+  "verdict": "8 of 9 breast cancer AI rows fail F1 math and STACK breaks Fig. 9",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Tharunya Arravalli, Krishnaraj Chadaga, H Muralikrishna, Niranjana Sampathila, D. Cenitta, Rajagopala Chadaga, K. S. Swathi",
+    "shortCitation": "Arravalli et al. (2025)",
+    "title": "Detection of breast cancer using machine learning and explainable artificial intelligence",
+    "journal": "Scientific Reports",
+    "year": 2025,
+    "volume": "15",
+    "pages": "26931",
+    "publishedDate": "2025-07-24",
+    "doi": "10.1038/s41598-025-12644-w",
+    "pmid": "40707590",
+    "pmcid": "PMC12290098",
+    "citations": 78,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Manipal Institute of Technology, Manipal Academy of Higher Education, Manipal, Karnataka, India",
+    "sampleDesign": "213 breast tumor records (120 benign, 93 malignant) from the University of Calabar Teaching Hospital dataset split 70:30 into training and 64 test cases across 9 binary classifiers",
+    "software": "Jamovi for baseline t-tests and Python scikit-learn classifiers with Borderline-SMOTE and five explainability libraries (SHAP, LIME, ELI5, QLattice, Anchor)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12290098/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "ada0b42464dc3785f1ca102b7aa84b160372ebb31543eb1854557dcf20389d51",
+    "sourceXmlBytes": 117032
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T11:52:10.530Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 56,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 78,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4412637184"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 56 citations and 0 linked corrections or retractions, OpenAlex listed 78 citations with is_retracted false, and PubPeer returned 0 posts for DOI 10.1038/s41598-025-12644-w. Nature's Change history records one affiliation-only revision on 17 January 2026 for coauthor D. Cenitta, leaving all tables, figures, and numbers unchanged. This check covers the current official Nature PDF, live Nature HTML Table 7, and PMC XML. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Scientific Reports)",
+      "https://doi.org/10.1038/s41598-025-12644-w"
+    ],
+    [
+      "Official Nature PDF (s41598-025-12644-w.pdf)",
+      "https://www.nature.com/articles/s41598-025-12644-w.pdf"
+    ],
+    [
+      "PubMed Central (PMC12290098)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12290098/"
+    ],
+    [
+      "UCTH Breast Cancer Dataset (Mendeley Data v2)",
+      "https://data.mendeley.com/datasets/63fpbc9cm4/2"
+    ]
+  ],
+  "sourceHashes": {
+    "s41598-025-12644-w.pdf": "76208e351796af68c00461b1d984ec98169a68e82ad28284a63f8d6629b82d6b",
+    "PMC12290098.xml": "a77f190b8c1f09f64a28f1b84bb399b019865604abc5bb2dd9bbccf44196b488",
+    "comparison.jpg": "3746e3180d163cfec10fe11e972e5fefe03b547b9800022a8a806d5c90dfc23c",
+    "comparison.mp4": "4465f71b419952e3f65e95b7bd5e27556b94c71d77b46f1b1da0346857f7e53d",
+    "reproduce.py": "036432526ad3edff1b6b9fdfea1b6c40b91d4b4cdd9b9d676f8bb665d77ac4cc"
+  },
+  "tldr": {
+    "summary": "Arravalli et al. (2025) compare nine breast cancer classifiers on 64 test cases and highlight Random Forest at 84% F1. Seven non-F1 columns lock every row to one exact 2x2 table, yet eight F1 scores disagree with 2PR/(P+R) beyond rounding. The sole matching row, STACK, contradicts Fig. 9(a) and 9(c) directly below it.",
+    "metrics": [
+      {
+        "value": "8 / 9",
+        "label": "Models disagreeing with the F1 formula"
+      },
+      {
+        "value": "7 / 9",
+        "label": "Models failing all five F1 definitions"
+      },
+      {
+        "value": "9 / 9",
+        "label": "STACK metrics contradicting Fig. 9 below"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 7 from Arravalli et al. (2025)",
+    "note": "Reproduced verbatim from Scientific Reports (2025) 15:26931 (s41598-025-12644-w.pdf, p. 10) and verified against live Nature HTML Table 7 and PMC12290098.xml.",
+    "columns": [
+      "Algorithm",
+      "Accuracy (%)",
+      "Precision (%)",
+      "Recall (%)",
+      "F1-score (%)",
+      "AUC",
+      "Avg Prec",
+      "Hamming",
+      "Jaccard",
+      "Log loss",
+      "MCC"
+    ],
+    "rows": [
+      [
+        "Random Forest",
+        "89",
+        "84",
+        "93",
+        "84",
+        "0.96",
+        "0.93",
+        "0.11",
+        "0.79",
+        "3.94",
+        "0.78"
+      ],
+      [
+        "Logistic Regression",
+        "89",
+        "87",
+        "90",
+        "83",
+        "0.94",
+        "0.94",
+        "0.11",
+        "0.79",
+        "3.94",
+        "0.78"
+      ],
+      [
+        "Decision Tree",
+        "80",
+        "71",
+        "93",
+        "79",
+        "0.92",
+        "0.9",
+        "0.2",
+        "0.68",
+        "7.32",
+        "0.63"
+      ],
+      [
+        "KNN",
+        "78",
+        "76",
+        "76",
+        "83",
+        "0.78",
+        "0.8",
+        "0.22",
+        "0.61",
+        "7.88",
+        "0.56"
+      ],
+      [
+        "Adaboost",
+        "86",
+        "81",
+        "90",
+        "81",
+        "0.93",
+        "0.9",
+        "0.14",
+        "0.74",
+        "5.06",
+        "0.72"
+      ],
+      [
+        "Catboost",
+        "89",
+        "84",
+        "93",
+        "80",
+        "0.95",
+        "0.91",
+        "0.1",
+        "0.79",
+        "3.94",
+        "0.78"
+      ],
+      [
+        "Lightgbm",
+        "83",
+        "76",
+        "90",
+        "80",
+        "0.93",
+        "0.91",
+        "0.17",
+        "0.7",
+        "6.2",
+        "0.67"
+      ],
+      [
+        "Xgboost",
+        "86",
+        "79",
+        "93",
+        "81",
+        "0.94",
+        "0.92",
+        "0.14",
+        "0.75",
+        "5.07",
+        "0.73"
+      ],
+      [
+        "STACK",
+        "84",
+        "81",
+        "86",
+        "83",
+        "0.93",
+        "0.92",
+        "0.16",
+        "0.71",
+        "5.63",
+        "0.69"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table7-cm-reconstruction",
+      "title": "Check 1: Exact N = 64 confusion matrices (29 malignant, 35 benign) vs printed F1 scores",
+      "description": "Every row locks uniquely across Accuracy, Precision, Recall, Jaccard, binary Log loss, and MCC. Eight of nine printed F1 values fail 2PR/(P+R) and 2J/(1+J) beyond +/-0.5 rounding, and seven fail all five F1 definitions.",
+      "columns": [
+        "Algorithm",
+        "Exact (TP, FP, FN, TN)",
+        "Printed F1",
+        "Exact Pos F1",
+        "All 5 F1 Range",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Random Forest",
+            "(27, 5, 2, 30)",
+            "84%",
+            "88.52%",
+            "88.52% to 89.55%",
+            "Fails all 5 (-4.52 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Logistic Regression",
+            "(26, 4, 3, 31)",
+            "83%",
+            "88.14%",
+            "88.14% to 89.86%",
+            "Below P & R (-5.14 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Decision Tree",
+            "(27, 11, 2, 24)",
+            "79%",
+            "80.60%",
+            "78.69% to 80.60%",
+            "Fails 2PR/(P+R) (-1.60 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KNN",
+            "(22, 7, 7, 28)",
+            "83%",
+            "75.86%",
+            "75.86% to 80.00%",
+            "Above P & R (+7.14 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Adaboost",
+            "(26, 6, 3, 29)",
+            "81%",
+            "85.25%",
+            "85.25% to 86.57%",
+            "Fails all 5 (-4.25 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Catboost",
+            "(27, 5, 2, 30)",
+            "80%",
+            "88.52%",
+            "88.52% to 89.55%",
+            "Below P & R; same CM as RF"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Lightgbm",
+            "(26, 8, 3, 27)",
+            "80%",
+            "82.54%",
+            "82.54% to 83.08%",
+            "Fails all 5 (-2.54 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Xgboost",
+            "(27, 7, 2, 28)",
+            "81%",
+            "85.71%",
+            "85.71% to 86.15%",
+            "Fails all 5 (-4.71 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "STACK",
+            "(25, 6, 4, 29)",
+            "83%",
+            "83.33%",
+            "83.33% to 85.29%",
+            "Matches F1; breaks Fig. 9(c)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "stack-table7-vs-fig9",
+      "title": "Check 2: Same-page STACK contradiction between Table 7 and Fig. 9(a)-(c) on page 10",
+      "description": "Every STACK metric in Table 7 disagrees with the confusion matrix (TN=33, FN=2, FP=6, TP=23) and ROC legend (AUC 0.95) printed directly beneath Table 7.",
+      "columns": [
+        "STACK Metric",
+        "Table 7 (p. 10)",
+        "Fig. 9(a) & 9(c) (p. 10)",
+        "Delta"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Test split (Malignant / Benign)",
+            "29 / 35 (N = 64)",
+            "25 / 39 (N = 64)",
+            "-4 malignant cases"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total errors (FP + FN)",
+            "10 (FP = 6, FN = 4)",
+            "8 (FP = 6, FN = 2)",
+            "-2 false negatives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Accuracy",
+            "84% (54/64)",
+            "87.50% (56/64)",
+            "+3.50 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Precision / Recall",
+            "81% / 86%",
+            "79.31% / 92.00%",
+            "-1.69 / +6.00 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "F1-score",
+            "83%",
+            "85.19%",
+            "+2.19 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "AUC (ROC)",
+            "0.93",
+            "0.95",
+            "+0.02"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Hamming / Jaccard / MCC",
+            "0.16 / 0.71 / 0.69",
+            "0.125 / 0.742 / 0.751",
+            "All three shift"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Binary Log loss",
+            "5.63 (10/64 errors)",
+            "4.51 (8/64 errors)",
+            "-1.13"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "clean-controls-tables3-4",
+      "title": "Check 3: Clean internal controls in Tables 3 and 4 (Jamovi Student's t-tests, p. 4)",
+      "description": "Recomputing independent-samples t-tests from the published Table 3 means, SDs, and sample sizes confirms baseline statistical reporting is internally consistent.",
+      "columns": [
+        "Variable",
+        "Benign (n, mean, SD)",
+        "Malignant (n, mean, SD)",
+        "Printed t (df)",
+        "Recomputed t (df)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Age (years)",
+            "120, 33.21, 13.04",
+            "93, 48.27, 10.44",
+            "-9.11 (211)",
+            "-9.10 (211)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Tumor size (cm)",
+            "120, 2.72, 1.34",
+            "92, 6.29, 2.38",
+            "-13.85 (210)",
+            "-13.83 (210)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Binary F1 and Jaccard exact identities",
+      "expression": "F1 = 2 * P * R / (P + R) = 2 * Jaccard / (1 + Jaccard)\nmin(P, R) <= F1 <= max(P, R) for all P, R > 0"
+    },
+    {
+      "name": "Binary-label scikit-learn Log loss fingerprint",
+      "expression": "LogLoss_binary = ((FP + FN) / N) * (-ln(2.220446e-16))\nLogLoss_binary = ((FP + FN) / 64) * 36.043653"
+    },
+    {
+      "name": "Integer rounding bounds (+/- 0.5 pp on P, R; +/- 0.005 on Jaccard)",
+      "expression": "F1_min = 2 * (P - 0.5) * (R - 0.5) / (P + R - 1.0)\nF1_max = 2 * (P + 0.5) * (R + 0.5) / (P + R + 1.0)"
+    },
+    {
+      "name": "Hamming loss identity",
+      "expression": "Hamming = (FP + FN) / N = 1 - Accuracy\nCatBoost: 7 / 64 = 0.109375 (rounds to 0.11, printed 0.1)"
+    }
+  ],
+  "pythonScript": "import math\nTABLE7 = [\n    ('Random Forest', 89, 84, 93, 84, 0.96, 0.93, 0.11, 0.79, 3.94, 0.78),\n    ('Logistic Regression', 89, 87, 90, 83, 0.94, 0.94, 0.11, 0.79, 3.94, 0.78),\n    ('Decision Tree', 80, 71, 93, 79, 0.92, 0.90, 0.20, 0.68, 7.32, 0.63),\n    ('KNN', 78, 76, 76, 83, 0.78, 0.80, 0.22, 0.61, 7.88, 0.56),\n    ('Adaboost', 86, 81, 90, 81, 0.93, 0.90, 0.14, 0.74, 5.06, 0.72),\n    ('Catboost', 89, 84, 93, 80, 0.95, 0.91, 0.10, 0.79, 3.94, 0.78),\n    ('Lightgbm', 83, 76, 90, 80, 0.93, 0.91, 0.17, 0.70, 6.20, 0.67),\n    ('Xgboost', 86, 79, 93, 81, 0.94, 0.92, 0.14, 0.75, 5.07, 0.73),\n    ('STACK', 84, 81, 86, 83, 0.93, 0.92, 0.16, 0.71, 5.63, 0.69),\n]\nN_TEST, POS, NEG = 64, 29, 35\nLN_EPS = -math.log(2.220446049250313e-16)\nf1_fail = out_b = fail5 = 0\nrebuilt = {}\nfor name, acc, p, r, f1, auc, ap, ham, jac, ll, mcc in TABLE7:\n    lo = 2 * (p - 0.5) * (r - 0.5) / (p + r - 1.0)\n    hi = 2 * (p + 0.5) * (r + 0.5) / (p + r + 1.0)\n    bad = (f1 + 0.5 < lo) or (f1 - 0.5 > hi)\n    out = (f1 + 0.5 < min(p, r) - 0.5) or (f1 - 0.5 > max(p, r) + 0.5)\n    f1_fail += int(bad)\n    out_b += int(out)\n    sols = []\n    for tp in range(POS + 1):\n        fn = POS - tp\n        for fp in range(NEG + 1):\n            tn = NEG - fp\n            if tp + fp == 0 or tn + fp == 0 or tn + fn == 0:\n                continue\n            if (\n                round((tp + tn) / N_TEST * 100) == acc\n                and round(tp / (tp + fp) * 100) == p\n                and round(tp / (tp + fn) * 100) == r\n                and abs(round(tp / (tp + fp + fn), 2) - jac) <= 0.005\n                and abs(round((tp * tn - fp * fn) / math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)), 2) - mcc) <= 0.005\n                and abs(round((fp + fn) / N_TEST * LN_EPS, 2) - ll) <= 0.015\n            ):\n                sols.append((tp, fp, fn, tn))\n    assert len(sols) == 1\n    tp, fp, fn, tn = sols[0]\n    rebuilt[name] = (tp, fp, fn, tn)\n    f_pos = 2 * tp / (2 * tp + fp + fn) * 100\n    f_neg = 2 * tn / (2 * tn + fp + fn) * 100\n    f_mac = (f_pos + f_neg) / 2\n    f_w = (POS * f_pos + NEG * f_neg) / N_TEST\n    f_mic = (tp + tn) / N_TEST * 100\n    a5 = all(abs(f1 - v) >= 0.5 for v in (f_pos, f_neg, f_mac, f_w, f_mic))\n    fail5 += int(a5)\n    print(f'{name:20s} CM={sols[0]} pub={f1}% exact={f_pos:.2f}% fail_PR={bad} fail_all5={a5}')\nprint(f'Summary: {f1_fail}/9 fail 2PR/(P+R), {out_b}/9 outside [P,R], {fail5}/9 fail all 5 F1 variants')\nprint('RF == CatBoost CM:', rebuilt['Random Forest'] == rebuilt['Catboost'])\ntn9, fn9, fp9, tp9 = 33, 2, 6, 23\nprint(f'Fig9c STACK (N={tn9+fn9+fp9+tp9}, Pos={tp9+fn9}): Acc={(tp9+tn9)/64*100:.2f}%, P={tp9/(tp9+fp9)*100:.2f}%, R={tp9/(tp9+fn9)*100:.2f}%, F1={2*tp9/(2*tp9+fp9+fn9)*100:.2f}%')",
+  "pythonVerificationStdout": "Random Forest        CM=(27, 5, 2, 30) pub=84% exact=88.52% fail_PR=True fail_all5=True\nLogistic Regression  CM=(26, 4, 3, 31) pub=83% exact=88.14% fail_PR=True fail_all5=True\nDecision Tree        CM=(27, 11, 2, 24) pub=79% exact=80.60% fail_PR=True fail_all5=False\nKNN                  CM=(22, 7, 7, 28) pub=83% exact=75.86% fail_PR=True fail_all5=True\nAdaboost             CM=(26, 6, 3, 29) pub=81% exact=85.25% fail_PR=True fail_all5=True\nCatboost             CM=(27, 5, 2, 30) pub=80% exact=88.52% fail_PR=True fail_all5=True\nLightgbm             CM=(26, 8, 3, 27) pub=80% exact=82.54% fail_PR=True fail_all5=True\nXgboost              CM=(27, 7, 2, 28) pub=81% exact=85.71% fail_PR=True fail_all5=True\nSTACK                CM=(25, 6, 4, 29) pub=83% exact=83.33% fail_PR=False fail_all5=False\nSummary: 8/9 fail 2PR/(P+R), 3/9 outside [P,R], 7/9 fail all 5 F1 variants\nRF == CatBoost CM: True\nFig9c STACK (N=64, Pos=25): Acc=87.50%, P=79.31%, R=92.00%, F1=85.19%"
+}

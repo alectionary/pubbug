@@ -1,0 +1,273 @@
+{
+  "caseId": "BSN-P-9BD2D1B5",
+  "type": "paper",
+  "slug": "yi-2021-microglia-pain-integer-shifts",
+  "publicSlug": "yi-2021-microglia-pain-integer-shifts",
+  "canonicalUrl": "https://bunsen.science/audits/yi-2021-microglia-pain-integer-shifts/",
+  "aliases": [
+    "/audits/yi-2021-microglia-pain-integer-shifts/"
+  ],
+  "doi": "10.1371/journal.pbio.3001154",
+  "pmcid": "PMC8011727",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1371/journal.pbio.3001154",
+      "pmcid": "PMC8011727",
+      "pmid": "33739978",
+      "shortCitation": "Yi et al. (2021)",
+      "title": "Optogenetic activation of spinal microglia triggers chronic pain in mice",
+      "journal": "PLOS Biology",
+      "year": 2021,
+      "citations": 87,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8011727/",
+        "https://pubmed.ncbi.nlm.nih.gov/33739978/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "198 of 200 Fig. 7B readings differ by exact integers",
+  "summary": "A PLOS Biology paper reports that blocking IL-1 reverses chronic pain triggered by light-activated spinal microglia in mice. In the published workbook for Main Figure 7B, 198 of 200 readings differ by exact integers across 11 to 14 decimal places, and 18 late rows match cohort averages. Same-sheet controls show zero matches.",
+  "claimRevisionHash": "945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Main Figure 7B (pbio.3001154.s001.xlsx, sheet '7BCD', C5:F54 vs L5:O54)",
+        "Main Figure 7B (sheet '7BCD', rows 37 to 54, t = 165 to 250 min, columns E and N)",
+        "Main Figure 5C (sheet '5CGI', Control + Light D6:G55 vs ReaChR + Light M6:P55)",
+        "Supplementary Figure 5B (sheet 'S5B', 1 hr, 7D, and 9D Sholl blocks, C16:N48)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Exact-integer offset test on Main Figure 7B (200 paired post-baseline cells)",
+        "Late-stage Mouse No.3 mean match and integer inheritance (rows 37 to 54)",
+        "Main Figure 5C Control+Light Mouse No.4 tracking of cohort mean"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 87,
+      "citationsPerYear": 14.5
+    },
+    "priorityTier": "P2",
+    "impactTier": "bounded",
+    "impactRank": 0.865,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "198 of 200 Fig. 7B readings differ by exact integers",
+    "xEligible": false,
+    "rationale": "panel-or-table-integrity in preclinical-or-materials (87 citations) -> P2"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/yi-2021-microglia-pain-integer-shifts/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "baf17ed0f16e21512fd6e098ddf267f40612d5bb67adc52e4dbaa9852c000dfa",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 7B (pbio.3001154.s001.xlsx, sheet '7BCD', C5:F54 vs L5:O54)",
+          "sheet": null,
+          "cellRange": "C5:F54",
+          "tableRef": null,
+          "figurePanel": "Figure 7B"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "baf17ed0f16e21512fd6e098ddf267f40612d5bb67adc52e4dbaa9852c000dfa",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 7B (sheet '7BCD', rows 37 to 54, t = 165 to 250 min, columns E and N)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 7B"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "baf17ed0f16e21512fd6e098ddf267f40612d5bb67adc52e4dbaa9852c000dfa",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 5C (sheet '5CGI', Control + Light D6:G55 vs ReaChR + Light M6:P55)",
+          "sheet": null,
+          "cellRange": "D6:G55",
+          "tableRef": null,
+          "figurePanel": "Figure 5C"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "baf17ed0f16e21512fd6e098ddf267f40612d5bb67adc52e4dbaa9852c000dfa",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Figure 5B (sheet 'S5B', 1 hr, 7D, and 9D Sholl blocks, C16:N48)",
+          "sheet": null,
+          "cellRange": "C16:N48",
+          "tableRef": null,
+          "figurePanel": "Supplementary Figure 5B"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Fifteen of 18 workbook sheets (Main Figs. 1D, 2CE, 3CDEFGH, 4BCEG, 6BDGH, and 10 supplementary sheets), the Control+IL-1ra group on sheet 7BCD, the ReaChR+Light group on sheet 5CGI, and the Control block on sheet S5B show zero exact-integer shifts or half-block repeats. Raw WinLTP electrophysiology exports and unedited Sholl morphology files for individual animals are needed to verify Figures 7B, 5C, and S5B.",
+      "whatStillStands": "Fifteen of 18 workbook sheets (Main Figs. 1D, 2CE, 3CDEFGH, 4BCEG, 6BDGH, and 10 supplementary sheets), the Control+IL-1ra group on sheet 7BCD, the ReaChR+Light group on sheet 5CGI, and the Control block on sheet S5B show zero exact-integer shifts or half-block repeats. Raw WinLTP electrophysiology exports and unedited Sholl morphology files for individual animals are needed to verify Figures 7B, 5C, and S5B.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "198 of 200 Fig. 7B readings differ by exact integers",
+    "location": "Main Figure 7B (pbio.3001154.s001.xlsx, sheet '7BCD', C5:F54 vs L5:O54); Main Figure 7B (sheet '7BCD', rows 37 to 54, t = 165 to 250 min, columns E and N); Main Figure 5C (sheet '5CGI', Control + Light D6:G55 vs ReaChR + Light M6:P55); Supplementary Figure 5B (sheet 'S5B', 1 hr, 7D, and 9D Sholl blocks, C16:N48)",
+    "whatStillStands": "Fifteen of 18 workbook sheets (Main Figs. 1D, 2CE, 3CDEFGH, 4BCEG, 6BDGH, and 10 supplementary sheets), the Control+IL-1ra group on sheet 7BCD, the ReaChR+Light group on sheet 5CGI, and the Control block on sheet S5B show zero exact-integer shifts or half-block repeats. Raw WinLTP electrophysiology exports and unedited Sholl morphology files for individual animals are needed to verify Figures 7B, 5C, and S5B.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8011727&retmode=xml",
+        "sha256": "baf17ed0f16e21512fd6e098ddf267f40612d5bb67adc52e4dbaa9852c000dfa"
+      },
+      {
+        "name": "pbio.3001154.s001.xlsx",
+        "url": null,
+        "sha256": "c0e94862eafc34b705691b7634e191592d5b056c39782a49ea45dbb0d01683d2"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "8f4068b5a944508359be150fb1e4a23ea1db41bdbf81208443025ffba032ff76"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "90f9f56cdabca7c6d536b3d0210aa811caf267550e6471a057028017cd76c91d"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "013103450f54f2d16f4d3d1948798506bf9914387b338d6d3a012db5eb5400c7"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-9BD2D1B5/945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-9BD2D1B5/945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "a913f5d001c8e89b86927594ae2eb0a89f65ecc884b51fd5324e551b0c29ba00",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-9BD2D1B5/945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e/proof.zip",
+    "sha256": "72191f79dba795e1a8535f710c3c17a8a28df50c076b50406dbd354febf0962b"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "198 of 200 Fig. 7B readings differ by exact integers",
+      "revision": "945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e",
+      "date": "2027-01-01T12:55:40.151353+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e",
+      "date": "2027-01-01T12:55:40.151353+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e",
+      "date": "2027-01-01T12:55:40.151353+00:00"
+    }
+  ]
+}

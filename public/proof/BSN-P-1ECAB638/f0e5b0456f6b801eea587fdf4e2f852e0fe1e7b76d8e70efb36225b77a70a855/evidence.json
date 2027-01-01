@@ -1,0 +1,424 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T16:41:23.618Z",
+  "findings": [
+    {
+      "location": "Abstract p. 1, Results 3.4 & Table 4 p. 6, Table 3 p. 5",
+      "title": "Three Cox hazard ratios sit above their own 95% CIs, led by headline Neutrophils at 13.44",
+      "printLabel": "Published claim",
+      "published": "Neutrophils >4.3: 13.44 (1.05-3.68); Hb: 3.27 (1.09-2.79); T3 Platelets: 1.05 (1.00-1.01)",
+      "checkLabel": "Math requires",
+      "required": "Point estimate inside CI: midpoints 1.97 (p=0.035), 1.74 (p=0.020), and 1.005",
+      "delta": "3 HRs strictly above their own 95% CI upper bounds",
+      "explanation": "A Cox proportional hazards confidence interval is centered symmetrically around the log hazard ratio, so the printed hazard ratio must lie inside its own 95% bounds. Three rows in Tables 3 and 4 break that rule in plain sight, led by the paper's eponymous primary marker.\n\nIn the Abstract, Results 3.4, and Table 4, postoperative neutrophils above 4.3 x 10^9/L print HR 13.44 with a 95% interval of 1.05 to 3.68 and p = 0.037. That point estimate sits 3.65 times above its own upper bound and 6.84 times above the interval midpoint of 1.97. Using the interval standard error, 1.97 gives p = 0.035, whereas 13.44 implies p below 10^-15.\n\nTwo more Cox rows show the same failure. Table 4 postoperative hemoglobin prints HR 3.27 above its 1.09 to 2.79 interval, where the midpoint is 1.74, and Table 3 Platelets prints 1.05 above 1.00 to 1.01. Postoperative creatinine prints HR 1.02 in Table 4 versus 1.2 in Results 3.4 against an asymmetric 1.01 to 10.4 interval. Even if 10.4 were a decimal typo for 1.04, no decimal shift rescues Neutrophils 13.44 or hemoglobin 3.27.\n\nSeparately, postoperative SIRI above 5.4 flips from univariable HR 2.05 to protective multivariable HR 0.29. That reversal fits collinearity alongside Neutrophils and NLR in the same model, making the Title and Conclusions claim of higher mortality misleading without qualification.",
+      "steps": [
+        "Table 4 Neutrophils > 4.3: printed HR = 13.44, 95% CI [1.05, 3.68], p = 0.037. Geometric midpoint sqrt(1.05 * 3.68) = 1.966; Wald SE = (log(3.68) - log(1.05)) / 3.92 = 0.320; midpoint Wald p = 0.0346 vs HR 13.44 p = 4.62e-16.",
+        "Table 4 postoperative Hb: printed HR = 3.27, 95% CI [1.09, 2.79], p = 0.018. Midpoint sqrt(1.09 * 2.79) = 1.744 (Wald p = 0.0204 vs HR 3.27 p = 7.75e-7). Neither 1.344 nor 0.327 matches these midpoints, ruling out a single decimal-point shift.",
+        "Table 4 postoperative creatinine prints HR = 1.02 (Results 3.4 prints 1.2) for [1.01, 10.4] (midpoint 3.241; a decimal typo for [1.01, 1.04] would give midpoint 1.025, unlike Neutrophils or Hb); Table 3 postoperative Platelets prints HR = 1.05 strictly above [1.00, 1.01]."
+      ],
+      "takeaway": "The paper's headline multivariable neutrophil effect size (HR 13.44) is nearly seven times higher than its own 95% confidence interval midpoint permits."
+    },
+    {
+      "location": "Methods p. 2, Table 1 p. 3, and Table 2 p. 4",
+      "title": "Table 1 places full-cohort totals in the Survivors column, and Table 2 puts PLR median below Q1",
+      "printLabel": "Published tables",
+      "published": "Table 1 Surv HTN 379 (71%), DM 175 (33%), Chol 298 (55%); Table 2 PLR 147 (227-338)",
+      "checkLabel": "Math requires",
+      "required": "379/487 = 77.8% (379/538 = 70.4%); quartiles require Q1 <= Median <= Q3",
+      "delta": "Full N = 538 totals in n = 487 + median 80 units below Q1",
+      "explanation": "Methods on page 2 list baseline comorbidities for all 538 patients: 379 with hypertension at 71%, 175 with diabetes at 33%, 298 with hypercholesterolemia at 55%, and 47 with COPD at 9%. Table 1 on page 3 prints those exact four counts and percentages inside the Survivors column of 487 patients beside 40, 16, 29, and 12 non-survivors. Peripheral artery disease at 80 cases and 15% adds a fifth /538 row.\n\nDividing by 487 instead of 538 yields 77.8%, 35.9%, 61.2%, and 9.7%, confirming that the printed percentages use the 538-patient denominator. Even after subtracting non-survivors from those totals, the Table 1 p-values fail exact recomputation. Hypertension prints p = 0.109 versus 0.258 by Fisher exact test, and hypercholesterolemia prints 0.173 versus 0.883.\n\nOn page 4, Table 2 prints survivor PLR as 147 with an interquartile range of 227 to 338, placing the median 80 units below its own first quartile. That exact 227 to 338 range appears one row above for survivor Platelets at median 274. Table 2's footnote also describes admission labs despite its postoperative caption.",
+      "steps": [
+        "Compare Methods p. 2 (N = 538) with Table 1 Survivors (n = 487): HTN 379/538 = 70.4% (printed 71%) vs 379/487 = 77.8%; DM 175/538 = 32.5% (33%) vs 35.9%; Hyperchol 298/538 = 55.4% (55%) vs 61.2%; COPD 47/538 = 8.7% (9%) vs 9.7%; plus PAD 80 (15%) as a 5th /538 row (80/538 = 14.9% vs 80/487 = 16.4%).",
+        "Recompute Table 1 comorbidity tests after subtracting non-survivors: HTN (339/487 vs 40/51) gives chi-square p = 0.189, Fisher p = 0.258 (printed 0.109); Hyperchol (269/487 vs 29/51) gives chi-square p = 0.824, Fisher p = 0.883 (printed 0.173).",
+        "Check Table 2 Survivors p. 4: Platelets = 274 (227-338); PLR = 147 (227-338), violating Q1 <= Median <= Q3 by 80 units."
+      ],
+      "takeaway": "Baseline counts in Table 1 mix whole-cohort totals with subgroup labels, while Table 2 prints an impossible quartile order for survivor PLR."
+    },
+    {
+      "location": "Figure 1 p. 5, Abstract p. 1, Results 3.6 p. 7, and Discussion p. 9",
+      "title": "Figure 1C repeats the SII ROC plot in place of AISI, and text values diverge from Table 5",
+      "printLabel": "Published exhibits",
+      "published": "Fig. 1C captioned AISI prints 'SII postoperative, AUC = 0.669'; Abstract prints p = 0.0136",
+      "checkLabel": "VoR cross-check",
+      "required": "Results 3.2 gives AISI AUC = 0.659; Table 5 lists NLR 61.7% / 81.86% (not 78.72%)",
+      "delta": "Duplicated ROC panel + mismatched prose accuracy claims",
+      "explanation": "Figure 1 on page 5 is captioned as showing three distinct postoperative ROC curves: SIRI in panel A, SII in panel B, and AISI in panel C. Results 3.2 report postoperative AISI at AUC = 0.659 (p = 0.0001) with 70% sensitivity and 56.7% specificity.\n\nIn the published MDPI PDF, however, panel C is an exact repeat of panel B. Both panels carry the header SII postoperative, the same step curve, and the identical box reading AUC = 0.669 and p < 0.001, leaving the AISI curve absent from the figure.\n\nThree more prose mismatches surround the multifactor models. The Abstract assigns an identical p = 0.0136 to all three combined models, a number that appears nowhere in Results or Table 5. Discussion page 9 compares postoperative neutrophils against NLR as 78.82% versus 78.72% sensitivity and 65.49% versus 64.49% specificity, comparing two Neutrophils transcriptions from Results 3.6 and Table 5 against each other instead of NLR at 61.7% and 81.86%.",
+      "steps": [
+        "Inspect official MDPI PDF p. 5: Figure 1B and Figure 1C both display title 'SII postoperative', identical ROC step coordinates, and 'AUC = 0.669, p < 0.001', despite Figure 1's caption labeling (C) as 'postoperative AISI'.",
+        "Compare Abstract p. 1 ('p = 0.0136' for Neutrophils, NLR, and SIRI models) against Results 3.6 (all 'p < 0.001', with SIRI Fig. 3C printed as AUC 0.787 vs 0.783 in Table 5 and Fig. 3C).",
+        "Compare Discussion p. 9 ('78.82% vs. 78.72%' and '65.49% vs. 64.49%') against Results 3.6 Neutrophils (78.82% / 64.49%), Table 5 Neutrophils (78.72% / 65.49%), and Table 5 NLR (61.7% / 81.86%)."
+      ],
+      "takeaway": "Figure 1 omits the AISI curve by repeating SII, and key Abstract and Discussion numbers do not match Table 5."
+    },
+    {
+      "location": "Table 1 p. 3, Table 3 pp. 5-6, and Table 4 p. 6",
+      "title": "Six Table 4 rows and 18 of 19 Table 3 rows pass exact Cox log-symmetry checks",
+      "printLabel": "Neighboring controls",
+      "published": "COPD 10.58 (2.42-46.36), Stroke 19.25, PAD 3.78, NLR 2.21, SIRI 0.29, preop PLR 0.98",
+      "checkLabel": "Exact replay",
+      "required": "6/9 Table 4 & 18/19 Table 3 match sqrt(lo * hi) within 0.01 log-scale error; Sex & CKD counts sum cleanly",
+      "delta": "Internal controls isolate the broken rows",
+      "explanation": "Checking every neighboring row in Tables 3 and 4 shows that standard Cox calculations produced most of the table. Six of nine Table 4 rows and 18 of 19 Table 3 rows place their hazard ratio at the geometric CI midpoint within 0.01 log-scale error. Peak log error stays at 0.008 in Table 4 and 0.005 on Table 3 creatinine.\n\nTable 1 carries a count-sum check too. Sex counts sum cleanly to 413 males from 371 plus 42, and Kidney failure sums cleanly to 32 from 29 plus 3. Those sums confirm that the Survivors column was meant to hold subgroup counts. Even there, Sex Survivors prints 77% rather than 76.2%, and both rows print unreproducible p-values.",
+      "steps": [
+        "Verify Table 4 log-midpoint controls: COPD sqrt(2.42*46.36) = 10.59 (pub 10.58); Stroke sqrt(5.54*66.94) = 19.26 (19.25); PAD sqrt(1.28*11.15) = 3.78 (3.78); NLR >3.5 sqrt(1.48*3.32) = 2.22 (2.21); SIRI >5.4 sqrt(0.09*0.92) = 0.29 (0.29).",
+        "Verify Table 3 univariable Cox: 18 of 19 rows satisfy lo <= HR <= hi and within 0.01 log-scale error (including preoperative creatinine 2.59 [1.04, 6.51], midpoint 2.602, log error 0.0046); only postoperative Platelets (1.05 vs [1.00, 1.01]) sits outside its interval.",
+        "Verify Table 1 count-sum controls: Sex males 371 + 42 = 413 (matching Methods 413 males, while Survivors 77% differs from 371/487 = 76.2% and p = 0.589 differs from chi-square 0.321 / Fisher 0.386); Kidney failure 29 + 3 = 32 (6.0% / 5.9%, printed p = 0.768 vs chi-square 0.983)."
+      ],
+      "takeaway": "Clean agreement on six Table 4 controls and two Table 1 rows confirms the statistical conventions used and isolates the mathematical breaks."
+    }
+  ],
+  "context": {
+    "about": "Cardiac surgery teams use routine blood counts after off-pump coronary artery bypass grafting to flag patients at higher risk of long-term death. Urbanowicz et al. (2022) followed 538 consecutive bypass patients in Poznan, Poland, and reported in Cells (131 OpenAlex citations) that postoperative neutrophils, NLR, and SIRI predict long-term survival.",
+    "whatWeChecked": "We audited the Abstract, Methods, Results, Discussion, Figures 1 to 3, and Tables 1 to 5 in both the official MDPI Version of Record PDF (cells-11-01124-v2.pdf) and the Europe PMC JATS XML (PMC8997598.xml).",
+    "whatStillStands": "Six of nine Table 4 rows (COPD, Stroke, PAD, preoperative PLR, SIRI > 5.4, and NLR > 3.5) and 18 of 19 Table 3 rows show exact Cox log symmetry within 0.01 log-scale error. Table 1 Sex (371 + 42 = 413) and Kidney failure (29 + 3 = 32) counts sum cleanly, though Sex Survivors prints 77% versus 76.2% and both p-values fail recomputation. Table 5 ROC bounds also fit MedCalc. What breaks are the Neutrophils and hemoglobin hazard ratios, Table 1 comorbidity counts, Table 2 PLR quartiles, and Figure 1C."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/urbanowicz-2022-opcab-neutrophil-cox-impossibilities/",
+  "verdict": "Bypass study prints Neutrophils HR 13.44 outside its own 95% CI",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Tomasz Urbanowicz, Michal Michalak, Anna Olasinska-Wisniewska, Michal Rodzki, Anna Witkowska, Aleksandra Gasecka, Piotr Buczkowski, Bartlomiej Perek, Marek Jemielity",
+    "shortCitation": "Urbanowicz et al. (2022)",
+    "title": "Neutrophil Counts, Neutrophil-to-Lymphocyte Ratio, and Systemic Inflammatory Response Index (SIRI) Predict Mortality after Off-Pump Coronary Artery Bypass Surgery",
+    "journal": "Cells",
+    "year": 2022,
+    "volume": "11(7)",
+    "pages": "1124",
+    "publishedDate": "2022-03-26",
+    "doi": "10.3390/cells11071124",
+    "pmid": "35406687",
+    "pmcid": "PMC8997598",
+    "citations": 131,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Cardiac Surgery and Transplantology Department, Poznan University of Medical Sciences, Poznan, Poland",
+    "sampleDesign": "Single-center retrospective cohort of 538 consecutive adults (487 survivors, 51 non-survivors) who underwent off-pump coronary artery bypass grafting between January 2015 and December 2018 (mean follow-up 4.7 +/- 1.7 years)",
+    "software": "Univariable and stepwise backward multivariable Cox proportional hazards regression, ROC curve analysis, and log-rank survival tests (software package not named in Methods)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8997598/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "c210e30a262232e52093eda1e1aea7097de9166e8eba12f10bf22128479f4702",
+    "sourceXmlBytes": 202991
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T16:41:23.618Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 102,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 131,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4220847909"
+    }
+  },
+  "record": "On 1 January 2027, OpenAlex listed 131 citations with is_retracted false, Crossref listed 102 citations and 0 linked corrections or retractions, and PubPeer returned 0 posts for DOI 10.3390/cells11071124. This check covers the official MDPI Version of Record PDF (cells-11-01124-v2.pdf) and Europe PMC JATS XML (PMC8997598.xml). We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Cells)",
+      "https://doi.org/10.3390/cells11071124"
+    ],
+    [
+      "PubMed Central (PMC8997598)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8997598/"
+    ],
+    [
+      "Publisher full text (MDPI)",
+      "https://www.mdpi.com/2073-4409/11/7/1124"
+    ],
+    [
+      "Europe PMC JATS XML (PMC8997598)",
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8997598/fullTextXML"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC8997598.xml": "c210e30a262232e52093eda1e1aea7097de9166e8eba12f10bf22128479f4702",
+    "cells-11-01124-v2.pdf": "85d5b1018a717ac783e6c1354626b5abf02de4f9a89532303f57fd5b04512935",
+    "comparison.jpg": "6298a7cda52964e2c3d4fe7358e0d992803630bb27444078a2a8b9404044af46",
+    "comparison.mp4": "9d3548e031bebc292c95a46da2ede73ff38b7dd58c00b999a9562673b081078e",
+    "reproduce.py": "2e8a20059291235e299b69289fc177c892e020c38ffdd5055aedf9ff82603f71"
+  },
+  "tldr": {
+    "summary": "Urbanowicz et al. (2022) prints its headline Neutrophils hazard ratio at 13.44 next to 95% CI 1.05 to 3.68, places postoperative hemoglobin and Table 3 platelets outside their intervals too, puts full-cohort totals inside Table 1 Survivors, places Table 2 PLR median below Q1, and repeats Figure 1B in Figure 1C.",
+    "metrics": [
+      {
+        "value": "13.44 vs [1.05, 3.68]",
+        "label": "Neutrophils hazard ratio versus own interval"
+      },
+      {
+        "value": "147 (227 to 338)",
+        "label": "Table 2 survivor PLR median below Q1"
+      },
+      {
+        "value": "6 / 9 exact",
+        "label": "Neighboring Table 4 log-symmetric Cox controls"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 4 multivariable Cox regression rows from Urbanowicz et al. (2022)",
+    "note": "Reproduced verbatim from Cells (2022) 11(7):1124 (cells-11-01124-v2.pdf, p. 6, and PMC8997598.xml, Table 4).",
+    "columns": [
+      "Parameter (Table 4)",
+      "Published HR",
+      "Published 95% CI",
+      "Published p-Value",
+      "CI Midpoint sqrt(lo*hi)"
+    ],
+    "rows": [
+      [
+        "COPD",
+        "10.58",
+        "2.42 to 46.36",
+        "0.002",
+        "10.59 (match)"
+      ],
+      [
+        "Stroke",
+        "19.25",
+        "5.54 to 66.94",
+        "<0.001",
+        "19.26 (match)"
+      ],
+      [
+        "PAD",
+        "3.78",
+        "1.28 to 11.15",
+        "0.016",
+        "3.78 (match)"
+      ],
+      [
+        "preoperative PLR",
+        "0.98",
+        "0.96 to 0.99",
+        "0.001",
+        "0.975 (match)"
+      ],
+      [
+        "postoperative Hb",
+        "3.27",
+        "1.09 to 2.79",
+        "0.018",
+        "1.74 (HR OUTSIDE CI)"
+      ],
+      [
+        "Neutrophils > 4.3 x 10^9/L",
+        "13.44",
+        "1.05 to 3.68",
+        "0.037",
+        "1.97 (HR 3.65x ABOVE CI)"
+      ],
+      [
+        "postoperative SIRI > 5.4",
+        "0.29",
+        "0.09 to 0.92",
+        "0.036",
+        "0.29 (flips vs T3 2.05)"
+      ],
+      [
+        "postoperative NLR > 3.5",
+        "2.21",
+        "1.48 to 3.32",
+        "<0.001",
+        "2.22 (match)"
+      ],
+      [
+        "postoperative creatinine",
+        "1.02",
+        "1.01 to 10.4",
+        "0.003",
+        "3.24 (Text prints 1.2)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "cox-hr-ci-audit",
+      "title": "Check 1: Table 4 and Table 3 Cox hazard ratios versus log-symmetric 95% CI midpoints",
+      "description": "Six Table 4 controls match sqrt(lo * hi) within 0.01 log-scale error and reproduce their printed Wald p-values. Neutrophils > 4.3, postoperative Hb, and Table 3 Platelets lie strictly above their upper 95% CI bounds.",
+      "columns": [
+        "Cox Row",
+        "Published HR (95% CI)",
+        "CI Midpoint (Wald p)",
+        "Published p",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T4: COPD",
+            "10.58 (2.42 to 46.36)",
+            "10.59 (0.0017)",
+            "0.002",
+            "PASS (log-symmetric control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T4: Stroke",
+            "19.25 (5.54 to 66.94)",
+            "19.26 (<0.0001)",
+            "<0.001",
+            "PASS (log-symmetric control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T4: PAD",
+            "3.78 (1.28 to 11.15)",
+            "3.78 (0.0161)",
+            "0.016",
+            "PASS (log-symmetric control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T4: NLR > 3.5",
+            "2.21 (1.48 to 3.32)",
+            "2.22 (0.0001)",
+            "<0.001",
+            "PASS (log-symmetric control)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T4: SIRI > 5.4",
+            "0.29 (0.09 to 0.92)",
+            "0.29 (0.0357)",
+            "0.036",
+            "NOTE: protective flip vs T3 2.05"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T4: Neutrophils > 4.3",
+            "13.44 (1.05 to 3.68)",
+            "1.97 (0.0346)",
+            "0.037",
+            "FAIL: HR 3.65x above CI upper bound"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T4: Postoperative Hb",
+            "3.27 (1.09 to 2.79)",
+            "1.74 (0.0204)",
+            "0.018",
+            "FAIL: HR strictly above CI upper bound"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T4: Postoperative Creat",
+            "1.02 (1.01 to 10.4)",
+            "3.24 (0.0481)",
+            "0.003",
+            "FAIL: asymmetric CI + text prints 1.2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T3: Postop Platelets",
+            "1.05 (1.00 to 1.01)",
+            "1.005 (0.0500)",
+            "0.002",
+            "FAIL: HR strictly above CI upper bound"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table1-table2-audit",
+      "title": "Check 2: Table 1 Survivors denominators (n = 487 vs N = 538) and Table 2 quartiles",
+      "description": "Five Table 1 comorbidities (including PAD 80 [15%]) use /538 denominators inside Survivors; Sex and Kidney failure counts sum cleanly to whole-cohort totals, though Sex 77% (vs 76.2%) and printed p-values still do not reconcile. Table 2 survivor PLR prints a median below Q1.",
+      "columns": [
+        "Table / Variable",
+        "Published Value",
+        "Exact Computation",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T1: Sex Male (count check)",
+            "371 (77%) / 42 (82%), p=0.589",
+            "371 + 42 = 413; 371/487 = 76.2%; chi2 p = 0.321",
+            "PARTIAL (counts sum; % & p differ)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T1: Kidney failure (count check)",
+            "29 (6%) / 3 (6%), p=0.768",
+            "29 + 3 = 32 (6.0% / 5.9%); chi2 p = 0.983",
+            "PARTIAL (counts & % match; p differs)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "T1: Hypertension",
+            "379 (71%) / 40 (78%), p=0.109",
+            "379/538 = 70.4%; 379/487 = 77.8%; sub Fisher p=0.258",
+            "FAIL: N=538 total + wrong p"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T1: Hypercholesterolemia",
+            "298 (55%) / 29 (57%), p=0.173",
+            "298/538 = 55.4%; 298/487 = 61.2%; sub Fisher p=0.883",
+            "FAIL: N=538 total + wrong p"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T1: Diabetes, COPD & PAD",
+            "175 (33%), 47 (9%), 80 (15%)",
+            "Match /538 (32.5%, 8.7%, 14.9%), not /487 (35.9%, 9.7%, 16.4%)",
+            "FAIL: N=538 denominators in Survivors"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T2: Survivors PLR",
+            "147 (227 to 338)",
+            "Median 147 < Q1 227; matches Platelets IQR (227-338)",
+            "FAIL: impossible quartile order"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Cox 95% CI geometric midpoint and implied Wald p-value",
+      "expression": "HR_mid = sqrt(CI_lo * CI_hi)\nSE = (log(CI_hi) - log(CI_lo)) / (2 * 1.96)\np_mid = erfc(|log(HR_mid)| / (SE * sqrt(2)))\nNeutrophils: HR 13.44 vs mid 1.97 (p_mid = 0.0346, p_HR = 4.6e-16)"
+    },
+    {
+      "name": "Table 1 Survivors denominator check (n = 487 vs N = 538)",
+      "expression": "HTN: 379 / 538 = 70.4% (printed 71%) vs 379 / 487 = 77.8%\nHyperchol: 298 / 538 = 55.4% (printed 55%) vs 298 / 487 = 61.2%\nSubtracted 2x2 Fisher p: HTN 0.258 (pub 0.109), Hyperchol 0.883 (pub 0.173)"
+    },
+    {
+      "name": "Quartile ordering invariant (Table 2 Survivors PLR)",
+      "expression": "Required: Q1 <= Median <= Q3\nPublished Table 2 Survivors PLR: Median 147 < Q1 227 (IQR 227 to 338)"
+    }
+  ],
+  "pythonScript": "import math\n\nT4 = [\n    (\"COPD\", 10.58, 2.42, 46.36, 0.002, \"CTRL\"),\n    (\"Stroke\", 19.25, 5.54, 66.94, 0.0001, \"CTRL\"),\n    (\"PAD\", 3.78, 1.28, 11.15, 0.016, \"CTRL\"),\n    (\"preop PLR\", 0.98, 0.96, 0.99, 0.001, \"CTRL\"),\n    (\"SIRI > 5.4\", 0.29, 0.09, 0.92, 0.036, \"CTRL\"),\n    (\"NLR > 3.5\", 2.21, 1.48, 3.32, 0.0001, \"CTRL\"),\n    (\"postop Hb\", 3.27, 1.09, 2.79, 0.018, \"OUT\"),\n    (\"Neut > 4.3\", 13.44, 1.05, 3.68, 0.037, \"OUT\"),\n    (\"postop Creat\", 1.02, 1.01, 10.40, 0.003, \"ASYM\"),\n]\nT3_PLT = (\"T3 Platelets\", 1.05, 1.00, 1.01, 0.002)\nZ = 1.95996398454\n\nfor name, hr, lo, hi, pp, kind in T4:\n    gm = math.sqrt(lo * hi)\n    se = (math.log(hi) - math.log(lo)) / (2 * Z)\n    p_gm = math.erfc(abs(math.log(gm)) / se / math.sqrt(2))\n    p_hr = math.erfc(abs(math.log(hr)) / se / math.sqrt(2))\n    err = abs(math.log(hr) - math.log(gm))\n    if kind == \"CTRL\":\n        assert lo <= hr <= hi and err < 0.01\n    elif kind == \"OUT\":\n        assert hr > hi\n    elif kind == \"ASYM\":\n        assert err > 1.0\n    print(f\"{name:13s} HR={hr:5.2f} [{lo:4.2f},{hi:5.2f}] gm={gm:5.2f} p_gm={p_gm:.4f} p_hr={p_hr:.2e}\")\n\nname, hr, lo, hi, pp = T3_PLT\nassert hr > hi\nprint(f\"{name:13s} HR={hr:5.2f} [{lo:4.2f},{hi:5.2f}] OUTSIDE CI\")\n\nT1 = [(\"HTN\", 379, 71, 40), (\"DM\", 175, 33, 16), (\"Hyperchol\", 298, 55, 29), (\"COPD\", 47, 9, 12), (\"PAD\", 80, 15, None)]\nfor name, cnt, pct, ns in T1:\n    p538, p487 = 100 * cnt / 538, 100 * cnt / 487\n    assert abs(p538 - pct) < 1.0 and abs(p487 - pct) > 0.6\n    sub = f\"sub={cnt-ns}/487 vs {ns}/51\" if ns is not None else \"5th /538 row\"\n    print(f\"T1 {name:9s} pub={cnt} ({pct}%) | /538={p538:.1f}% vs /487={p487:.1f}% | {sub}\")\n\nassert 371 + 42 == 413 and abs(100 * 371 / 487 - 76.2) < 0.1\nprint(\"T1 Sex counts: 371 + 42 = 413 (371/487 = 76.2% vs printed 77%, 413/538 = 76.8%)\")\n\nplr_med, plr_q1, plr_q3 = 147, 227, 338\nassert plr_med < plr_q1\nprint(f\"T2 Surv PLR: median {plr_med} < Q1 {plr_q1} (IQR [{plr_q1}, {plr_q3}] matches Platelets)\")\n",
+  "pythonVerificationStdout": "COPD          HR=10.58 [2.42,46.36] gm=10.59 p_gm=0.0017 p_hr=1.74e-03\nStroke        HR=19.25 [5.54,66.94] gm=19.26 p_gm=0.0000 p_hr=3.28e-06\nPAD           HR= 3.78 [1.28,11.15] gm= 3.78 p_gm=0.0161 p_hr=1.60e-02\npreop PLR     HR= 0.98 [0.96, 0.99] gm= 0.97 p_gm=0.0012 p_hr=1.01e-02\nSIRI > 5.4    HR= 0.29 [0.09, 0.92] gm= 0.29 p_gm=0.0357 p_hr=3.68e-02\nNLR > 3.5     HR= 2.21 [1.48, 3.32] gm= 2.22 p_gm=0.0001 p_hr=1.19e-04\npostop Hb     HR= 3.27 [1.09, 2.79] gm= 1.74 p_gm=0.0204 p_hr=7.75e-07\nNeut > 4.3    HR=13.44 [1.05, 3.68] gm= 1.97 p_gm=0.0346 p_hr=4.62e-16\npostop Creat  HR= 1.02 [1.01,10.40] gm= 3.24 p_gm=0.0481 p_hr=9.73e-01\nT3 Platelets  HR= 1.05 [1.00, 1.01] OUTSIDE CI\nT1 HTN       pub=379 (71%) | /538=70.4% vs /487=77.8% | sub=339/487 vs 40/51\nT1 DM        pub=175 (33%) | /538=32.5% vs /487=35.9% | sub=159/487 vs 16/51\nT1 Hyperchol pub=298 (55%) | /538=55.4% vs /487=61.2% | sub=269/487 vs 29/51\nT1 COPD      pub=47 (9%) | /538=8.7% vs /487=9.7% | sub=35/487 vs 12/51\nT1 PAD       pub=80 (15%) | /538=14.9% vs /487=16.4% | 5th /538 row\nT1 Sex counts: 371 + 42 = 413 (371/487 = 76.2% vs printed 77%, 413/538 = 76.8%)\nT2 Surv PLR: median 147 < Q1 227 (IQR [227, 338] matches Platelets)"
+}

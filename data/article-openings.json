@@ -1285,19 +1285,19 @@
     "lead": "Shrestha and colleagues reported that their prompt-tuned GPT-2 model, PTMGPT2, outperforms established tools across 19 protein post-translational modification benchmarks. Recalculating Tables 1 and 2 from the published precision and recall columns shows that 35 of 74 numeric rows disagree with the binary F1 formula by more than half a percentage point, 11 place F1 outside both of its own inputs, and seven exceed the unconditional ceiling on Matthews correlation."
   },
   "BSN-P-808D80E0": {
-    "revision": "7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8",
+    "revision": "717b4f1457bef9e9516970d286bc001c8ca7d909ef35de59a1a141ea378e99bb",
     "title": "8 of 9 breast cancer AI scores in a Scientific Reports paper break the F1 formula",
     "lead": "Arravalli and colleagues trained nine machine learning models on 213 breast tumor records and reported Random Forest as the top classifier with an 84% F1 score. Checking Table 7 against its own precision, recall, Jaccard, and log loss columns locks every classifier to one exact 64-patient confusion matrix, shows eight of nine F1 scores fail the harmonic-mean formula beyond rounding, and reveals that the sole matching row contradicts Fig. 9 directly beneath it on page 10."
   },
   "BSN-P-A31630DB": {
-    "revision": "38c572dceaef9f35a1053625a66745a3b1e204e9c6137fea870be59e0494c0ad",
-    "title": "Why 0.99 poultry antibiotic resistance models fell below coin flip when checked properly",
-    "lead": "In a 2023 Nature Food study of chicken farms, oversampling and feature selection ran on 100% of samples before cross-validation; class imbalance tracks reported AUCs at Spearman 0.972 to 0.983, and leak-free checks drop the top drug from 0.993 to 0.325."
+    "revision": "4e5abbc061d42dd5cf16cf0317a2b1b620226b0ea427c11e741c49b1f2ebf1e4",
+    "title": "Why species-only poultry antibiotic resistance models fell from 0.95 to 0.33 when checked properly",
+    "lead": "In a 2023 Nature Food study of chicken farms, oversampling and feature selection ran on 100% of samples before cross-validation; class imbalance tracks reported AUCs at Spearman 0.972 to 0.983, and apples-to-apples species-only clean CV drops sulphafurazole from 0.947 to 0.325 and streptomycin from 0.985 to 0.369."
   },
   "BSN-P-6FEF1E2D": {
-    "revision": "06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f",
+    "revision": "e48b425e3e13c6f5114890ffb901fd0cfdc98f01f788e7fcb16b8e9f41a5de74",
     "title": "A catalyst water-adsorption scan multiplies the dry CO2 scan by 1.21 across 2,075 points",
-    "lead": "In a 2023 Nature Communications paper on turning carbon dioxide into methane, three binary sulfide impedance curves in Figure 4d scale by 1.20 and 25/19, while the water-dosed infrared spectrum for In2S3 in Figure 5a equals 1.210001 times the dry CO2 scan."
+    "lead": "In a 2023 Nature Communications paper on turning carbon dioxide into methane, three binary sulfide impedance curves in Figure 4d scale by 1.20 and 25/19 (with SnS2 anchored at Z' = 75.4567 ohm), while the water-dosed infrared spectrum for In2S3 in Figure 5a equals 1.210001 times the dry CO2 scan."
   },
   "BSN-P-623C5D69": {
     "revision": "952783bc355aba775fc270a45a06d0e57676386cedb78ba88f159cd3ed66191e",
@@ -1310,14 +1310,14 @@
     "lead": "In Supplementary Fig. 22c of a 2022 Nature Biomedical Engineering ultrasound study, Replicate 3 equals 25 plus 1.25 times Replicate 1 minus 25 across every 10-millisecond reading, while Supplementary Fig. 7a repeats two of three particle-size runs across saline, serum, and 37 C."
   },
   "BSN-P-0B93D88F": {
-    "revision": "ac89a2a3dd99af1d82990461296b2a82a6bd669c65578fe213561047734568fd",
-    "title": "How an 8x standard-error mixup flipped three whey and vitamin D muscle pools",
-    "lead": "A 2023 Advances in Nutrition meta-analysis reported large muscle gains from whey protein plus vitamin D, yet entering standard errors as standard deviations on one hospital trial inflated five effects eightfold."
+    "revision": "904e0185191b05481f58c43c84cf7ca3bc0b1d6114b7d21613904a68c26d8600",
+    "title": "How an 8x standard-error mixup on one trial flipped three whey and vitamin D pools",
+    "lead": "A 2023 Advances in Nutrition meta-analysis reported large muscle gains from whey protein plus vitamin D, yet fixing primary-verified Rondanelli 2020 alone (an 8x SE-as-SD mixup plus a healthy-adult mislabel) flips Lean Mass, Healthy Strength, and Healthy Physical Function to null."
   },
   "BSN-P-BDC4A965": {
-    "revision": "73702a5fff5f75c82bec37853e29712600bdade22079cddea80b6f0dbbbc63e5",
+    "revision": "a60f09c3df88e4ce5278e2fa027e88b73ef866a069017274065b21798b5fd131",
     "title": "Six glucose control cells below 6.19 cross 6.19 in a gut-sugar sorting sheet",
-    "lead": "In a 2020 Nature Communications study that sorted gut bacteria across five mucus sugars, 198 glucose control readings reappear in galactose and GalNAc sorts, while 156 NeuAc readings reappear under GlcNAc."
+    "lead": "In a 2020 Nature Communications study that sorted gut bacteria across five mucus sugars, 198 glucose control readings reappear in galactose and GalNAc sorts, while 156 NeuAc readings reappear under GlcNAc with exact decimal and dropped-digit shifts."
   },
   "BSN-P-5AD82CF4": {
     "revision": "6344d36334a6253a6bb155b58c1e2e30ddc9cc944c22ca0f9def638eb7210952",
@@ -1325,14 +1325,14 @@
     "lead": "In Main Figure 5c and Supplementary Figure 9, the 0%, 3.0%, and 5.0% MoSe2 curves share all 1,659 point-to-point noise reversals, while four neighboring catalyst curves in the same experiment remain independent."
   },
   "BSN-P-D5326877": {
-    "revision": "245708ed01527a2d899b9296d3a6b706550279e8ce0eac39d7c7ad79829ec097",
-    "title": "All 36 main-figure triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
-    "lead": "Across four published Source Data workbooks, 137 of 153 triplicate rows sit within 15% of exact midpoint symmetry, and every main-figure row places replicate ii highest, i in the middle, and iii lowest."
+    "revision": "0b0c899260b937a756a5204df07f283b365329c2f514fc23e1c54e6a19421ecc",
+    "title": "All 36 main-figure H2O2 triplicate rows in a solar hydrogen peroxide study fall in exact ii > i > iii order",
+    "lead": "Across four published Source Data workbooks, 137 of 153 horizontal H2O2/thermal/SCC triplicate rows sit within 15% of exact midpoint symmetry, and all 36 main-figure H2O2-accumulation triplicate rows (Figs. 3a, 4a, 4c, 5c) place replicate ii highest, i in the middle, and iii lowest, while Main Fig. 4d's 9 vertical wavelength triplets show 0/9 locked."
   },
   "BSN-P-3D883943": {
-    "revision": "776dc032756715d8f7e59ba1d4c442803b5dbb87693e385acfe9470966d49f03",
+    "revision": "7ee86ebbc9cdd4d74f764ad5f38d2772a9890a003858f2e15fd69f58c984fad4",
     "title": "A published workplace survey still rolls live Excel dice inside ten rows",
-    "lead": "Ten of 243 employee rows in a 2025 Frontiers in Psychology dataset contain 100 live RANDBETWEEN formulas for Ethical Leadership, so pressing F9 flips the headline moderation test above p = 0.05 on half of recalculations."
+    "lead": "Ten of 243 employee rows in a 2025 Frontiers in Psychology dataset contain 100 live RANDBETWEEN formulas for Ethical Leadership, so pressing F9 flips the headline moderation test above p = 0.05 on 52.1% of recalculations."
   },
   "BSN-P-08F50136": {
     "revision": "f741642fc62b955fa99500f1dc336fec855ef4d2d2e20500159d0ff2e2ede0ec",
@@ -1340,22 +1340,22 @@
     "lead": "Goceri (2023) tested 11 image augmentation methods on ResNet101 across brain tumor MRI, lung CT, breast mammography, and retinal fundus scans. Checking all 41 rows across Tables 6 through 9 shows 17 of 20 two-class scores cannot come from any binary confusion matrix, while brain MRI rows match three-class eye scan rows to two decimal places."
   },
   "BSN-P-A0BB0399": {
-    "revision": "28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4",
+    "revision": "057d88cdd57ec8eade56a08e6b458c970f70027b80dc0ef3c5733ac92bcad8b8",
     "title": "Mouse body weights in a Nature Communications colitis study repeat across groups and separate figures",
     "lead": "Across every multi-day mouse experiment in Jia et al. (2024), the fifth animal tracks the fourth by a fixed percentage step, and entire cohorts reappear shifted by whole numbers under different treatments and genotypes."
   },
   "BSN-P-EE0D8517": {
-    "revision": "5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e",
-    "title": "Nine live Excel formulas and six exact main-text midpoints alter a Nature Nanotechnology vesicle dataset",
-    "lead": "The supplementary workbook for Figure S4 retains live =mean +/- SD formulas plotted directly on the bar tops and error caps, while six exact 15-digit midpoints in Main Figure 3 include a cell whose removal flips Figure 3c from p = 0.0419 to 0.1387."
+    "revision": "c1239688476bb8b0399d48d1312d7cd825dc1edc148b2aa6efbbc5a6c3b19576",
+    "title": "Eight live +/-SD Excel formulas (9 total) and six main-text midpoints alter a Nature Nanotechnology vesicle dataset",
+    "lead": "The supplementary workbook for Figure S4 retains 8 live +/-SD formulas (9 live XML formulas total, including =92.4) plotted directly on the bar tops and error caps, while six exact 15-digit midpoints in Main Figure 3 include cells whose removal flips Figure 3c from p = 0.0419 to 0.0948 (dropping H18 alone) or 0.1387 (dropping both H12 and H18)."
   },
   "BSN-P-E2F19C69": {
-    "revision": "1a71294825cfdb6c895935d9fbb8597966a35d7ce59d14ad216fee748d723a23",
+    "revision": "e0180f73a5130db4593c86c63e8791e5e2baf40f4082d67c2ba5b87dc4a6ebcb",
     "title": "Two liver-cancer binding assays share 1,614 exact-integer points across four curves",
     "lead": "In a 2023 JCI Insight study of succinylacetone and angiogenesis in hepatocellular carcinoma, four surface plasmon resonance curves across two different ligands share 1,614 exact-integer points, eight cell growth curves repeat five- and six-decimal tails, CETSA repeats four zero-SEM temperatures, and clinical Figure 8B prints p < 0.05 for exact p = 0.1327."
   },
   "BSN-P-2A95CCD6": {
-    "revision": "b69dbae1cf0ceb9fdda5f35e1d0448da6006bda0dafa70b5e27b2e806014638b",
+    "revision": "06839d4d33012db85639dd06d4f06916371e60c2c4fe162adbb22fef04133d60",
     "title": "An amaranth antioxidant correlation table breaks Euclidean geometry and flips 31 strong claims",
     "lead": "Table 6 of Sarker and Oba (2019) prints a 13x13 correlation matrix with minimum eigenvalue -2.9952, while recomputing correlations from the paper's own Tables 4 and 5 flips 31 of 71 strong claims to the opposite sign."
   },
@@ -1365,28 +1365,28 @@
     "lead": "Source Data files for Main Figures 2b, 3e, 4b, 5a, and 5b share exact linear ratios and constant axis offsets across electron spin resonance, XPS, voltammetry, and Raman runs while companion curves in each sheet remain distinct."
   },
   "BSN-P-9BD2D1B5": {
-    "revision": "945abd63b18bf9fed4a4e7e0135e5599241fffa39224437d4eee567875740f6e",
+    "revision": "b89cd26e3b14dc031b44f857091c21c179f9946c010695941c688333dd164424",
     "title": "198 of 200 mouse spinal-nerve readings in a PLOS Biology pain-rescue plot differ by exact whole numbers",
     "lead": "In the official Source Data workbook for Yi et al. (2021), two separate four-mouse groups in Main Figure 7B share identical 11-to-14-decimal fractional tails on 198 of 200 timepoints, while a third control group on the same sheet shows zero matches."
   },
   "BSN-P-7F10679D": {
-    "revision": "77f4817b27dace8ec77d96bfcdaaf06d66d8e86b1cf9cba356faa3c4fdd5e140",
+    "revision": "983876d8576f144142c4f60cac5bc389440a14961485337e4ee1a3708cbe50b6",
     "title": "Why a sepsis kidney-injury AI model's 91.3% specificity shrinks to a 49.6% coin flip",
     "lead": "Table 2 of Yue et al. (2022) credits XGBoost with 91.3% specificity on septic ICU patients, yet its own accuracy, F1, and precision fix true specificity at 49.6% and five models break the unconditional ROC area floor."
   },
   "BSN-P-4E33DD85": {
-    "revision": "45abb2c5df113904baf280ecb569476cff85f27115ea1178408206cfa8d48fc0",
+    "revision": "4bbdfec68d70433a4cf7f6f991cfcc6561faa8929833ae596f918f0b30fde04b",
     "title": "1,384 unsorted cells lock row-by-row across six drug columns in a Nature Communications cancer uptake panel",
     "lead": "In Main Figure 8c of Zhan et al. (2025), six of sixteen inhibitor columns covering separate live-imaged dishes track their paired DMSO or low-dose columns cell by cell, including an exact 0.179028x ratio across all 188 M2 cells."
   },
   "BSN-P-0409F3FE": {
-    "revision": "8c4c730ef185eb0fe78b3404660877d4b07eeb84fe3f4eebd3d759e12faaabee",
+    "revision": "d5502343e4a2005edb8b1892b1dd8472d0f9c289d4940f1dccf6622496fafc14",
     "title": "Why a global ocean antibiotic-resistance map fell below a constant baseline on clean validation",
     "lead": "In a 2022 Nature Communications study claiming over 75% accuracy predicting marine antibiotic resistance risk, the official GitHub code fits the random forest on all rows before 10-fold scoring, Supplementary Fig. 14 reconstructs all 712 samples instead of 10%, and leak-free cross-validation falls below guessing Rank 1 for every ocean site."
   },
   "BSN-P-8BD9CEA7": {
-    "revision": "19c40cac214fe066d947a62b1d85a6452c95fc4d228503d0f0060b71d4fd53b6",
-    "title": "Why a Malaysian student anxiety paper reports 29.8% in text and 8.0% in Table 2",
+    "revision": "5cc92518d7bc6deba5a92b3520db59b78916c9881d59559bcc1c3401a1d9d3d5",
+    "title": "Why a Malaysian student anxiety paper reports 29.9% in text and 8.0% in Table 2",
     "lead": "Across the Abstract, Results, Discussion, and Conclusions of Sundarasen et al. (2020), 294 of 983 university students score anxious on Zung's scale, while Table 2 puts 904 students in the normal range and only 79 in any anxiety band."
   },
   "BSN-P-438C43BC": {
@@ -1395,7 +1395,7 @@
     "lead": "In Hussain et al. (2021), four of six two-class rows place Accuracy above both Sensitivity and Specificity, five of nine class rows exceed the concave F1 ceiling, and the Fold 5 confusion matrix shows zero errors beside a table printing 91.2% sensitivity."
   },
   "BSN-P-9F61245D": {
-    "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+    "revision": "b826e5a38660451f8f0bf3b71e4eb54b796858b247d708adc8671df0079cabfb",
     "title": "All 9 pooled means, 15 Table 1 tests, and 3 logistic regressions fail math in an elderly COVID-19 nutrition paper",
     "lead": "In Li et al. (2020), every pooled continuous average, one-way ANOVA, categorical chi-square test, and multivariable regression row contradicts the published 182-patient subgroup numbers."
   },
@@ -1410,14 +1410,14 @@
     "lead": "In the official Source Data workbook for Lu et al. (2020), Main Figure 4e impedance curves scale by exact 128/95 and 23/18 ratios, bare graphene matches Co(OH)2-10%GR bit-for-bit across sheets, four CO2 desorption curves reduce to one 883-point trace, and six Cu(OH)2-GR diffraction scans differ by exact 1,400-count steps."
   },
   "BSN-P-7DA897D8": {
-    "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+    "revision": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
     "title": "Why a Scientific Reports heart-disease AI paper breaks F-score math and links a cat-image tutorial",
     "lead": "In Al-Alshaikh et al. (2024), the proposed ML-HDPM model prints a 91.5% training F-score beneath both 94.8% precision and 96.2% recall, misses the 100% sum of false positive rate and specificity in both splits, and links a GitHub repository whose Main.py loads missing 64-by-64 cat images."
   },
   "BSN-P-5F51046E": {
-    "revision": "a523e6277eba651d598011649ca053c7df5cb4ca1592223872b36d7cf5fec1e7",
-    "title": "Why all five conspiracy and awareness paths in a PLOS ONE COVID-19 vaccine survey turn null in the published CSV",
-    "lead": "Re-running SmartPLS on the 351-respondent S1_Data.csv file from Akther and Nur (2022) matches seven standard control paths to three decimal places, while all five conspiracy-belief and awareness claims fail significance and Subjective Norms variance explained drops from 0.682 to 0.087."
+    "revision": "55a75d40a3de84603a2cd517f784fffefcc0582bc8bac2655e1b4e5253191dc7",
+    "title": "Why five of six conspiracy and awareness paths in a PLOS ONE COVID-19 vaccine survey turn null in the published CSV",
+    "lead": "Re-running SmartPLS on the 351-respondent S1_Data.csv file from Akther and Nur (2022) matches seven paths to three decimal places (including awareness-to-norms H5 at T = 4.68), while five of six conspiracy-belief and awareness claims fail significance and Subjective Norms variance explained drops from 0.682 to 0.087."
   },
   "BSN-P-06ACBB32": {
     "revision": "fb3a0e0b845cb601b728a9f3377e8c7a1c40aa44c586da280abb836a6cf16f2f",
@@ -1435,14 +1435,14 @@
     "lead": "In Bai et al. (2022), six Table 4 rows match Table 1 patient counts within 0.01 rounding, yet two BMI odds ratios sit below their own 95% CI lower bounds, univariable oxygen therapy flips across 1.0 while violating the No-O2 variance floor, and adjusted low-high flow oxygen prints p = 0.44 next to [0.19, 0.82]."
   },
   "BSN-P-5AA2EDC1": {
-    "revision": "dd4f937dffd8e3340d952ec6150d235449ae28d512b513c586123b5bf814941b",
+    "revision": "53a122b0124a006c8f43e466a46380fb904966414e68b8e351487f6f7b07afef",
     "title": "All 40 third replicates across two neutrophil assays in a Nature Immunology study equal the two-point midpoint plus 11.2",
-    "lead": "In the official Source Data workbooks for Khoyratty et al. (2021), every third replicate in Main Figure 6b (35 of 35) and Extended Data Figure 9e (5 of 5) equals (Rep 1 + Rep 2)/2 + 11.20000, removing it flips five published genotype P values to non-significant, and 42 of 75 qPCR triplets in Figures 6a and 9c sit on exact midpoints."
+    "lead": "In the official Source Data workbooks for Khoyratty et al. (2021), every third replicate in Main Figure 6b (35 of 35) and Extended Data Figure 9e (5 of 5) equals (Rep 1 + Rep 2)/2 + 11.20000, removing it flips five Source Data Prism Dunnett table P values (while printed Main Figure 6b **** stars and Results knockout claims stay significant at n = 2), and 42 of 75 qPCR triplets in Figures 6a and 9c sit on exact midpoints."
   },
   "BSN-P-C904EF5C": {
-    "revision": "32336334060767845fd5a1f3ba932c8eece5989d74a69a6ade3ada4743401a94",
+    "revision": "c7a91b3070e8f2ca51871f854ac01fd51ef86fb69d0ea0e21a14c3849086d958",
     "title": "All 16 mice in a Nature Communications immunotherapy rechallenge figure jump by exact multiples of 100 or +190 mm3 on Day 25",
-    "lead": "In the official Source Data workbook for Wei et al. (2021), every mouse in Main Figure 8l shifts from Day 22 to Day 25 by exact multiples of 100 or +190 mm3 preserving four decimals, Main Figures 5c and 3j repeat multi-decimal floats across groups, and Supplementary Figure S12c Mrc1 matches S12e Mgl1 across all 28 cells."
+    "lead": "In the official Source Data workbook for Wei et al. (2021), every mouse in Main Figure 8l shifts from Day 22 to Day 25 by exact multiples of 100 or +190 mm3 preserving trailing decimals (within 0.005 mm3), Main Figures 5c and 3j repeat multi-decimal floats across groups, and Supplementary Figure S12c Mrc1 matches S12e Mgl1 across all 28 cells."
   },
   "BSN-P-1BAC1321": {
     "revision": "a4f91aaa96706842964f7e8f24590765ed1c8447c56eef75bc43ff9bcaa09e9d",
@@ -1450,12 +1450,12 @@
     "lead": "In Supplementary Data 2 of Li et al. (2022), every non-zero DIA-MS protein pair across 15 mouse samples has replicate 1 strictly above replicate 2, with 122,165 differing by exact positive even integers capped at 2,328 in all 15 samples."
   },
   "BSN-P-4336C511": {
-    "revision": "c355f71fd429dd7d17fe573b755cbf89364c44433ad30c17412f5698f1a94a74",
+    "revision": "5b233abeace597e42bc4a26445dd108c25d9614d4ca6e08bdb204e36c4e406a3",
     "title": "All 10 control mice in a Nature Communications heart-fibrosis plot shift by exact whole numbers into treatment",
     "lead": "In the official Source Data workbook for Zhuang et al. (2024), all 10 PBS mice in Main Figure 3D transfer their exact six-decimal fractional tails verbatim into angiotensin II cohorts via whole-number shifts, while three Main Figure 3B heart-weight outliers share 7 to 8 decimal digits with knockout PBS mice."
   },
   "BSN-P-FD4EE823": {
-    "revision": "2862462b62633cabe1479ff8b9f858ce58af6989969fcdf3d30d670b81579893",
+    "revision": "7bf99974c10e260548a56b9e0c2ebcdcb21370664f3ca9e06c342b2d484d6e44",
     "title": "Why every model row in a Sensors skin-disease AI benchmark breaks JSI, accuracy, and MCC bounds",
     "lead": "In Table 3 of Srinivasu et al. (2021), all seven skin-lesion models print Jaccard similarity above Sensitivity, Accuracy below both Sensitivity and Specificity, and MCC over binary caps by up to 14.39 points, while five prior baselines in Table 4 pass cleanly."
   },
@@ -1463,5 +1463,45 @@
     "revision": "a65de62d087771771a13b9612aa64ea49f73d5f14368a459d5eec86acd27b268",
     "title": "Why a COVID-19 chest X-ray AI paper prints 0.98 accuracy above 0.87 sensitivity, 0.94 specificity, and four confusion matrices",
     "lead": "In Table 4 of Brunese et al. (2020), the headline COVID-19 classifier prints 0.98 Accuracy above 0.87 Sensitivity and 0.94 Specificity, Model 1 prints an impossible 0.94 F-Measure, all four same-page confusion matrices disagree, and Table 3 splits 1,150 COVID-19 scans from 250."
+  },
+  "BSN-P-7B8C4BC0": {
+    "revision": "3176a372f716c3994ff2b69869b6cdc4136a4abb308e7c4bf7fbefb25deb8b06",
+    "title": "Exact rational scaling links four electrocatalysis figures in a Nature Communications single-atom catalyst study",
+    "lead": "In the official Source Data workbook for Pan et al. (2022), four Main Figure 4a gate curves collapse onto one 0 V trace with a simultaneous 4x jump at row 95, Main Figures 2f and 4c scale by exact 13/12 and 5/6 ratios, and Main Figure 5f scales its 100-cycle stability curve by 0.828x while its own leakage inset stays distinct."
+  },
+  "BSN-P-E97B4993": {
+    "revision": "a7ed19833662a1fde2c5d8e4ad4dfc2a1e4b35ae4e86871782df3685c498942d",
+    "title": "781 of 1,023 singlet-oxygen ESR points in a Nature Communications prostate-cancer nanozyme study match by two exact constants",
+    "lead": "In the official Source Data workbook for Wang et al. (2025), Main Figure 4c's ultrasound control spectrum equals the treated ZFP+US spectrum plus +0.05007 across all 399 left-wing points and +0.12337 across all 382 right-wing points, flanking a 242-point central triplet while companion ESR panels stay uncorrelated."
+  },
+  "BSN-P-31F19352": {
+    "revision": "d62a6f5a3b238e127b21cb16fbb1f181ec4337a2555b87958a3031df91643e5d",
+    "title": "Three effect ratios sit below their own CIs and 15 of 16 rates fail GRIM in an AI colonoscopy trial",
+    "lead": "In a 1,026-patient randomized trial of computer-aided polyp detection, 15 of 16 unadjusted primary and subgroup rates cannot come from integer counts, three effect estimates fall below their printed 95% confidence bounds, and withdrawal time p < 0.001 recomputes to p = 0.45."
+  },
+  "BSN-P-B3BE27B5": {
+    "revision": "e47a050de4fb01337e76f81b81daedf8cfbf197b3da7c1376ec19b607cc5c05e",
+    "title": "All 15 mean-SD rows print SPSS Levene's variance F instead of a t-test in a pediatric pneumonia study",
+    "lead": "Across all six descriptive tables of a 495-child Mycoplasma pneumonia cohort, every parametric comparison copies SPSS's variance-equality F columns instead of Student's t, flipping four clinical claims alongside a 450-million-fold ferritin Z error and an impossible odds ratio of zero."
+  },
+  "BSN-P-1ECAB638": {
+    "revision": "f0e5b0456f6b801eea587fdf4e2f852e0fe1e7b76d8e70efb36225b77a70a855",
+    "title": "Why a bypass surgery survival study prints Neutrophils HR 13.44 outside its own 95% CI and repeats Figure 1B",
+    "lead": "In Urbanowicz et al. (2022), six Table 4 Cox hazard ratios match their log-symmetric 95% confidence intervals within 0.01 log-scale error, yet the headline Neutrophils marker prints 13.44 above [1.05, 3.68], Table 1 puts whole-cohort totals inside Survivors, Table 2 PLR puts its median below Q1, and Figure 1C repeats the SII plot in place of AISI."
+  },
+  "BSN-P-BCD763E2": {
+    "revision": "d0e80dae0cf66efc9cb51c8f04a77f2699cef12bcf0cce4a4f53c7664be0720f",
+    "title": "Why all 14 liver-cancer safety hazard ratios lean against their upper bound and 50+ Stage B patients carry brain metastases",
+    "lead": "In Chen et al. (2022), every grade 3+ adverse-event hazard ratio in Table 3 sits closer to its upper 95% CI bound on the log scale (up to 28.8x asymmetry) while 13 of 14 p-values match asymptotic Mann-Whitney U to three decimals (footnote a), and Table 1 assigns 92 liver-confined BCLC Stage B patients alongside 100 brain-metastasis cases."
+  },
+  "BSN-P-48C3DF0B": {
+    "revision": "c424424e1dfffa6f36849307e425161cfaa99efb5c2bfbb2b70a632067aea5e8",
+    "title": "A one-word HTTP GET bug froze every ChEA3 benchmark score in a Nature Communications gene-regulation paper",
+    "lead": "In the official benchmark client for Zhang et al. (2025), chea3_run.py calls requests.get on ChEA3's POST-only web endpoint, causing all 1,140 KnockTF rows and all 123 Lisa benchmark rows to copy a single static fallback ranking while four companion tools vary across datasets."
+  },
+  "BSN-P-43EB893F": {
+    "revision": "12a601116fbef142e11bfac72c1c9b0c95c3348be055b421608121f3cb28d854",
+    "title": "Pure coin-flip noise scores 0.998 AUROC in an ISME Journal farm-resistome pipeline, while 11 printed R-squared values are negative",
+    "lead": "In Maciel-Guerra et al. (2022), both the published Figure 6A workflow and the official GitHub code run SMOTE oversampling and unadjusted chi-square selection on 100% of samples before cross-validation, while Framework Figure 6C.py writes signed Pearson r into the r2 value column across all 40 rows of Supplementary Table 11."
   }
 }

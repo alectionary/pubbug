@@ -1,0 +1,278 @@
+{
+  "caseId": "BSN-P-EE0D8517",
+  "type": "paper",
+  "slug": "liam-or-2024-ev-protein-corona-formulas",
+  "publicSlug": "liam-or-2024-ev-protein-corona-formulas",
+  "canonicalUrl": "https://bunsen.science/audits/liam-or-2024-ev-protein-corona-formulas/",
+  "aliases": [
+    "/audits/liam-or-2024-ev-protein-corona-formulas/"
+  ],
+  "doi": "10.1038/s41565-023-01585-y",
+  "pmcid": "PMC11186763",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41565-023-01585-y",
+      "pmcid": "PMC11186763",
+      "pmid": "38366223",
+      "shortCitation": "Liam-Or et al. (2024)",
+      "title": "Cellular uptake and in vivo distribution of mesenchymal-stem-cell-derived extracellular vesicles are protein corona dependent",
+      "journal": "Nature Nanotechnology",
+      "year": 2024,
+      "citations": 283,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11186763/",
+        "https://pubmed.ncbi.nlm.nih.gov/38366223/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "Nine live formulas and six exact midpoints in Nature Nanotech",
+  "summary": "A cited Nature Nanotechnology paper argues that blood-protein coronas govern how stem-cell extracellular vesicles enter liver and immune cells. Yet its Source Data retains nine live Excel formulas building symmetric triples in Figure S4, and six exact 15-digit midpoints in Main Figure 3 flip a published significance test when removed.",
+  "claimRevisionHash": "5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Supplementary Figure S4A (41565_2023_1585_MOESM3_ESM.xlsx, sheet 'Fig_S4', cells E3:F9)",
+        "Supplementary Information PDF p. 13 (Figure S4A, S4B) and sheet 'Fig_S4' (cells E13:F19)",
+        "Main Figure 3 (41565_2023_1585_MOESM6_ESM.xlsx, sheet 'Fig_3A-F', cols D to O, rows 4 to 18)",
+        "Main Figure 3c (sheet 'Fig_3A-F', row 18, D18:F18 vs G18:I18; printed marker 4* P = 0.04176)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Live XML formulas in MOESM3 sheet 'Fig_S4' (cells E3:F9)",
+        "Exact midpoint variance compression for {a, (a+b)/2, b}",
+        "Main Fig. 3c 24 h HepG2 Holm-Sidak (k = 3 time points)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "drug-or-diagnostics",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 283,
+      "citationsPerYear": 94.3
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.39,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Nine live formulas and six exact midpoints in Nature Nanotech",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in drug-or-diagnostics (283 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/liam-or-2024-ev-protein-corona-formulas/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "cb87cff22cfdf114886c365851382b60f6606ac590692386038042ea248f3e01",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Figure S4A (41565_2023_1585_MOESM3_ESM.xlsx, sheet 'Fig_S4', cells E3:F9)",
+          "sheet": null,
+          "cellRange": "E3:F9",
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "cb87cff22cfdf114886c365851382b60f6606ac590692386038042ea248f3e01",
+          "artifactType": "jats-xml",
+          "location": "Supplementary Information PDF p. 13 (Figure S4A, S4B) and sheet 'Fig_S4' (cells E13:F19)",
+          "sheet": null,
+          "cellRange": "E13:F19",
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "cb87cff22cfdf114886c365851382b60f6606ac590692386038042ea248f3e01",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 3 (41565_2023_1585_MOESM6_ESM.xlsx, sheet 'Fig_3A-F', cols D to O, rows 4 to 18)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Figure 3"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "cb87cff22cfdf114886c365851382b60f6606ac590692386038042ea248f3e01",
+          "artifactType": "jats-xml",
+          "location": "Main Figure 3c (sheet 'Fig_3A-F', row 18, D18:F18 vs G18:I18; printed marker 4* P = 0.04176)",
+          "sheet": null,
+          "cellRange": "D18:F18",
+          "tableRef": null,
+          "figurePanel": "Figure 3c"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "In vivo biodistribution (Fig. 4, MOESM7), proteomics and principal-component analyses (Fig. 5, MOESM8), albumin-doped dual-corona assays (Fig. 6, MOESM9), Extended Data Fig. 1 (MOESM10), and eight other sheets of MOESM3 contain zero formulas and zero exact-midpoint triples. Primary nanoparticle tracking exports and flow-cytometry FCS files are needed to establish true replicate counts and spread for Fig. S4 and the six Fig. 3 corona conditions.",
+      "whatStillStands": "In vivo biodistribution (Fig. 4, MOESM7), proteomics and principal-component analyses (Fig. 5, MOESM8), albumin-doped dual-corona assays (Fig. 6, MOESM9), Extended Data Fig. 1 (MOESM10), and eight other sheets of MOESM3 contain zero formulas and zero exact-midpoint triples. Primary nanoparticle tracking exports and flow-cytometry FCS files are needed to establish true replicate counts and spread for Fig. S4 and the six Fig. 3 corona conditions.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Nine live formulas and six exact midpoints in Nature Nanotech",
+    "location": "Supplementary Figure S4A (41565_2023_1585_MOESM3_ESM.xlsx, sheet 'Fig_S4', cells E3:F9); Supplementary Information PDF p. 13 (Figure S4A, S4B) and sheet 'Fig_S4' (cells E13:F19); Main Figure 3 (41565_2023_1585_MOESM6_ESM.xlsx, sheet 'Fig_3A-F', cols D to O, rows 4 to 18); Main Figure 3c (sheet 'Fig_3A-F', row 18, D18:F18 vs G18:I18; printed marker 4* P = 0.04176)",
+    "whatStillStands": "In vivo biodistribution (Fig. 4, MOESM7), proteomics and principal-component analyses (Fig. 5, MOESM8), albumin-doped dual-corona assays (Fig. 6, MOESM9), Extended Data Fig. 1 (MOESM10), and eight other sheets of MOESM3 contain zero formulas and zero exact-midpoint triples. Primary nanoparticle tracking exports and flow-cytometry FCS files are needed to establish true replicate counts and spread for Fig. S4 and the six Fig. 3 corona conditions.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11186763&retmode=xml",
+        "sha256": "cb87cff22cfdf114886c365851382b60f6606ac590692386038042ea248f3e01"
+      },
+      {
+        "name": "41565_2023_1585_MOESM3_ESM.xlsx",
+        "url": null,
+        "sha256": "32067fbd89a21b4038168e45253d8507468aa8a8c5eb26fd809e98e985e0ba01"
+      },
+      {
+        "name": "41565_2023_1585_MOESM6_ESM.xlsx",
+        "url": null,
+        "sha256": "ff3207fa30671376f3ebd95e41e8bc69c1c5a3ee4a9e66c8b4fa6d8610dfdb18"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "6ce59965c883e537ae34e63223ab0aaab175de35a4b2e2746a2fe9fc41a806a5"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "6069aba7966b6cbd3800f47dc662a6a4206cd280856dd897892e8640ab2e8fc4"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "2e5f44845408a6c3e9b41eb54cf6b948d70440d2082f4e53c46317c217bd6c13"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-EE0D8517/5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-EE0D8517/5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "eb494fc5bb99e6abfb001af483a515dd8e2b7806c62a71ddc1d160ff9c6fd043",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-EE0D8517/5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e/proof.zip",
+    "sha256": "2ce2f463dad088518ea96926cd80aaf80dc2c29cf334ec5771e6c9005dca83b6"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Nine live formulas and six exact midpoints in Nature Nanotech",
+      "revision": "5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e",
+      "date": "2027-01-01T12:55:40.143659+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e",
+      "date": "2027-01-01T12:55:40.143659+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "5f20e7389df2cb985961f7a2deb34a5ac47ffc149268d687c5ec8b841bc6845e",
+      "date": "2027-01-01T12:55:40.143659+00:00"
+    }
+  ]
+}

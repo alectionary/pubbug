@@ -1,0 +1,255 @@
+{
+  "caseId": "BSN-P-6FEF1E2D",
+  "type": "paper",
+  "slug": "chai-2023-sulfide-co2-photocatalysis-source-data",
+  "publicSlug": "chai-2023-sulfide-co2-photocatalysis-source-data",
+  "canonicalUrl": "https://bunsen.science/audits/chai-2023-sulfide-co2-photocatalysis-source-data/",
+  "aliases": [
+    "/audits/chai-2023-sulfide-co2-photocatalysis-source-data/"
+  ],
+  "doi": "10.1038/s41467-023-41943-x",
+  "pmcid": "PMC10550947",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41467-023-41943-x",
+      "pmcid": "PMC10550947",
+      "pmid": "37794001",
+      "shortCitation": "Chai et al. (2023)",
+      "title": "Metal to non-metal sites of metallic sulfides switching products from CO to CH4 for photocatalytic CO2 reduction",
+      "journal": "Nature Communications",
+      "year": 2023,
+      "citations": 296,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10550947/",
+        "https://pubmed.ncbi.nlm.nih.gov/37794001/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "Scaled EIS and water-dosed FTIR in 296-citation CO2 paper",
+  "summary": "A cited Nature Communications study explains how metal-sulfide catalysts turn carbon dioxide into methane instead of carbon monoxide. Yet in Figure 4d, three sulfide impedance curves scale by 1.20x and 25/19x, and in Figure 5a the water-dosed infrared spectrum equals 1.21x the dry CO2 scan across all 2,075 wavenumbers.",
+  "claimRevisionHash": "06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Figure 4d (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 4d', xl/worksheets/sheet14.xml, A2:H39)",
+        "Figure 5a (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 5a', xl/worksheets/sheet15.xml, A3:H2077)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Figure 4d EIS scaling (all 38 frequency points)",
+        "Figure 5a In2S3 FTIR scaling (all 2,075 wavenumbers)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 296,
+      "citationsPerYear": 74
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.129,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Scaled EIS and water-dosed FTIR in 296-citation CO2 paper",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in preclinical-or-materials (296 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/chai-2023-sulfide-co2-photocatalysis-source-data/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "22f72e58bf98e4adeec8949ae937d73965cb6d0d5654fe597c782a0d71b24290",
+          "artifactType": "jats-xml",
+          "location": "Figure 4d (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 4d', xl/worksheets/sheet14.xml, A2:H39)",
+          "sheet": null,
+          "cellRange": "A2:H39",
+          "tableRef": null,
+          "figurePanel": "Figure 4d"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "22f72e58bf98e4adeec8949ae937d73965cb6d0d5654fe597c782a0d71b24290",
+          "artifactType": "jats-xml",
+          "location": "Figure 5a (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 5a', xl/worksheets/sheet15.xml, A3:H2077)",
+          "sheet": null,
+          "cellRange": "A3:H2077",
+          "tableRef": null,
+          "figurePanel": "Figure 5a"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "The target catalyst CuInSnS4 in Figure 4d, the 20-minute illuminated trace in Figure 5a, and all four CuInSnS4 infrared spectra in Figure 5b are independent controls. X-ray diffraction (Figure 1a), X-ray photoelectron spectroscopy (Figure 2), isotope-labeled methane GC-MS (Figure 3d), and DFT calculations (Figure 6) show no scaling matches. Raw potentiostat impedance exports and FTIR spectrometer files are needed to verify Figures 4d and 5a.",
+      "whatStillStands": "The target catalyst CuInSnS4 in Figure 4d, the 20-minute illuminated trace in Figure 5a, and all four CuInSnS4 infrared spectra in Figure 5b are independent controls. X-ray diffraction (Figure 1a), X-ray photoelectron spectroscopy (Figure 2), isotope-labeled methane GC-MS (Figure 3d), and DFT calculations (Figure 6) show no scaling matches. Raw potentiostat impedance exports and FTIR spectrometer files are needed to verify Figures 4d and 5a.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Scaled EIS and water-dosed FTIR in 296-citation CO2 paper",
+    "location": "Figure 4d (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 4d', xl/worksheets/sheet14.xml, A2:H39); Figure 5a (41467_2023_41943_MOESM3_ESM.xlsx, sheet 'Figure 5a', xl/worksheets/sheet15.xml, A3:H2077)",
+    "whatStillStands": "The target catalyst CuInSnS4 in Figure 4d, the 20-minute illuminated trace in Figure 5a, and all four CuInSnS4 infrared spectra in Figure 5b are independent controls. X-ray diffraction (Figure 1a), X-ray photoelectron spectroscopy (Figure 2), isotope-labeled methane GC-MS (Figure 3d), and DFT calculations (Figure 6) show no scaling matches. Raw potentiostat impedance exports and FTIR spectrometer files are needed to verify Figures 4d and 5a.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10550947/fullTextXML",
+        "sha256": "22f72e58bf98e4adeec8949ae937d73965cb6d0d5654fe597c782a0d71b24290"
+      },
+      {
+        "name": "41467_2023_41943_MOESM3_ESM.xlsx",
+        "url": null,
+        "sha256": "8b21cf63bf6820e3f5695a4c620a6f151c874c4b47c9f958ef1335287f29c038"
+      },
+      {
+        "name": "PMC10550947.xml",
+        "url": null,
+        "sha256": "22f72e58bf98e4adeec8949ae937d73965cb6d0d5654fe597c782a0d71b24290"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "3f506581a6a99ce13ff6557f87b2410ca7adbba34cd8715743fd9a130d43af61"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "48bfb024f5934ffb89873a378c00b8cabfd924951d861bfcaeac381eebc3fb0c"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "4f939db20ebf380b902881444b2f1e0b3303e951d24047be92fdea09b336e8b9"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-6FEF1E2D/06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-6FEF1E2D/06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "7f6a85c23b4e54cb51ca9bffbf319f4b4601eb1d5bd8bba6014a92fc7c66f178",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-6FEF1E2D/06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f/proof.zip",
+    "sha256": "31f334aaedc479a7cafd1909e7a5ead26adb7f167a70d9fe603d4fa53045cbd7"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Scaled EIS and water-dosed FTIR in 296-citation CO2 paper",
+      "revision": "06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f",
+      "date": "2027-01-01T11:56:29.709367+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f",
+      "date": "2027-01-01T11:56:29.709367+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "06054639d505d55399de29dd60bb1bf260b88c6bfb2f5d6474abfd989f6a783f",
+      "date": "2027-01-01T11:56:29.709367+00:00"
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2022-global-marine-arg-ml-leakage",
+  "caseId": "BSN-P-0409F3FE",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "857e6bf5876abb94fce693f0b85761fe8979af75be44e3e5f8eba9e944a6e9e3",
+  "claimRevisionHash": "d5502343e4a2005edb8b1892b1dd8472d0f9c289d4940f1dccf6622496fafc14",
+  "recordedAtUtc": "2027-01-01T16:42:36.548Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2022-global-marine-arg-ml-leakage/",
+  "verdict": "Marine resistance model fits 100% before cross-validation; clean scores fall below baseline",
+  "revision": "Tightened the comparison slide headline to specify that leak-free cross-validation drops the primary k-means marine resistance model below its majority baseline.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-022-29283-8",
+    "pmcid": "PMC8943045",
+    "pmid": "35322038",
+    "shortCitation": "Zhang et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Zhang et al. (2022) report over 75% accuracy mapping global marine antibiotic resistance. Their official GitHub code fits the random forest on 100% of rows before 10-fold scoring, and the marine table holds 400 repeated station profiles plus 110 ArcGIS missing-value sentinels. Leak-free cross-validation falls below the majority baseline.",
+    "metrics": [
+      {
+        "value": "56.54% vs 57.16%",
+        "label": "Leak-free accuracy falls below majority baseline"
+      },
+      {
+        "value": "712 vs 71 rows",
+        "label": "Confusion matrix uses 100% of marine samples"
+      },
+      {
+        "value": "110 / 712 rows",
+        "label": "Ocean acidification entries hold ArcGIS NoData sentinels"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Official code fits the random forest on 100% of marine rows before 10-fold validation begins",
+      "location": "GitHub ZhenyanZhang/ARG-global (commit b574fec), Machine learning model building and assessing.py lines 44 to 55",
+      "published": "10-fold cross-validation prevents overfitting on 712 marine samples",
+      "required": "forest.fit(x, y) runs on all rows at L45; L50 loop never refits x_train",
+      "delta": "Model trained on 100% before 10-fold loop",
+      "printLabel": "Published claim",
+      "checkLabel": "Official code shows",
+      "explanation": "Cross-validation tests whether a model generalizes to ocean locations it has never seen. That test only works when each training fold builds a fresh model without touching the held-out slice.\n\nIn the repository linked by the paper, the training script fits a single 20-tree random forest on all rows before the 10-fold loop starts. Inside the loop, the code assembles training arrays and ignores them, scoring the already-fitted forest on rows it has already memorized. Both companion scripts for confusion matrices and ROC curves evaluate that saved model on 100% of the table.",
+      "steps": [
+        "Open ZhenyanZhang/ARG-global@b574fec: Machine learning model building and assessing.py, lines 44 to 55.",
+        "Read line 45: forest.fit(x,y) fits the classifier on the entire shuffled table before line 50 enters for i in range(k).",
+        "Read lines 53 to 55: x_train and y_train are concatenated inside the loop and never passed to .fit(); line 55 scores forest on x_test. In Machine learning (confusion matrix).py lines 21 to 24, the single-fold slice is commented out and replaced by x_test=Data[:,:-1] and y_test=Data[:,-1]."
+      ],
+      "takeaway": "An open, unanswered GitHub issue (Issue #3, filed 24 November 2026) previously flagged line 45 using synthetic rows; our checks below establish what happens on the paper's actual marine dataset and published figures."
+    },
+    {
+      "title": "Leak-free cross-validation on the published marine table collapses below the majority baseline",
+      "location": "Figure 4b, Abstract (over 75% accuracy), and Supplementary Data 12 (712 marine samples)",
+      "published": "Over 75% accuracy mapping marine risk (Fig. 4b peak 76.06%)",
+      "required": "Clean 10-fold CV drops to 56.54% (53.56% by station), below 57.16% dummy",
+      "delta": "Clean CV falls below 57.16% majority dummy",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "In the 712-sample marine table, the lowest k-means risk rank alone holds 407 samples. A constant rule that predicts Rank 1 for every ocean site therefore scores 57.16% accuracy with zero modeling.\n\nRunning the authors' pre-loop script on those 712 samples inflates mean accuracy to 81.35% for k-means and 57.65% for equal-frequency bins. Moving model fitting inside 10-fold cross-validation drops k-means to 56.54% and equal-frequency bins to 17.60%. Grouping folds by the 312 unique sampling stations pushes k-means down to 53.56% and equal-frequency bins to 13.32%.",
+      "steps": [
+        "Discretize the 712 marine risk values from 41467_2022_29283_MOESM15_ESM.xlsx into 10 k-means ranks (Rank 1 holds 407/712 = 57.16%) and 10 equal-frequency ranks (72/712 = 10.11%).",
+        "Run the authors' exact pre-loop RF (n_estimators=20, 18 features matching the ROC script) across 10 seeds: k-means scores 81.35% mean (87.46% mean best fold) and equal frequency scores 57.65%.",
+        "Fit inside each fold (10-fold KFold, 10 seeds): k-means drops to 56.54% (+/-0.81%; 56.29% at 200 trees; 56.39% with Longitude) and equal frequency drops to 17.60%. Station-level GroupKFold across 312 coordinates gives 53.56% (k-means) and 13.32% (equal frequency)."
+      ],
+      "takeaway": "Once training and test rows are separated, the published marine random forest performs worse than predicting the single most common risk rank everywhere."
+    },
+    {
+      "title": "Supplementary Fig. 14 reconstructs all 712 marine samples despite claiming a 10% test split",
+      "location": "Supplementary Information PDF page 15, Supplementary Fig. 14 confusion matrix",
+      "published": "Caption states remaining 10% data were used as test data (about 71 rows)",
+      "required": "Row denominators reconstruct to N = 712 (100% of rows); zero fit N = 71",
+      "delta": "Matrix uses all 712 rows, not 10% test split",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "A normalized confusion matrix prints row proportions rounded to two significant digits, which lets any reader recover the minimum sample size behind each row. A cell reading 0.0038 in Rank 1 requires at least 261 samples in that single row alone.\n\nAcross all ten rows of Supplementary Fig. 14, the smallest feasible denominators sum to 708, and the exact integer vector matches all 712 marine rows. No integer counts anywhere near a 10% split of 71 or 72 rows can produce those printed fractions, matching the commented-out fold slice in the confusion-matrix script.",
+      "steps": [
+        "Read the smallest non-zero entries in Supplementary Fig. 14: 0.0038 in Rank 1 (1/265), 0.0064 in Rank 2 (1/156), 0.0088 in Rank 3 (1/113), and 0.014 in Rank 4 (1/69).",
+        "Compute the minimum valid denominator per row under two-significant-digit rounding: [261, 156, 113, 69, 39, 21, 20, 15, 9, 5], summing to 708.",
+        "Confirm exact row counts [265, 156, 113, 69, 39, 21, 20, 15, 9, 5] sum to exactly 712 (100% of the marine table), with zero valid solutions summing to 71 or 72."
+      ],
+      "takeaway": "The published confusion matrix confirms directly from the article's own figures that full-dataset scoring entered the printed results."
+    },
+    {
+      "title": "The marine table packs 400 repeated station profiles and 110 ArcGIS NoData sentinels",
+      "location": "Supplementary Data 12 (712 rows across 21 columns, sheet Sheet1)",
+      "published": "712 marine samples with 18 environmental stressors including ocean acidification",
+      "required": "400 extra duplicate profiles (77/77 conflicting stations) and 110 -3.40e+38 cells",
+      "delta": "400 duplicate profiles and 110 NoData sentinels",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Sampling the same coastal station repeatedly assigns identical geographic and climate features to every visit. Across the 712 marine rows, only 312 unique coordinate pairs exist, leaving 400 extra rows with identical 18-feature profiles and up to 88 visits at one station. Every single one of the 77 multi-sample stations contains conflicting risk values.\n\nIn the ocean acidification column, 110 of 712 rows hold the literal 32-bit ArcGIS missing-value sentinel of minus 3.4028 times 10 to the 38 instead of valid readings between 0.01 and 0.73. Replacing those sentinels with the valid median drops ocean acidification from fourth to seventh in random forest feature importance.",
+      "steps": [
+        "Group all 712 rows of 41467_2022_29283_MOESM15_ESM.xlsx by (Latitude, Longitude): 312 unique stations exist, with 77 multi-sample stations (max 88 rows at 48.6, -123.5) and 77/77 holding multiple distinct risk values.",
+        "Group by the 18-feature vector (Latitude plus 17 stressors): 312 unique profiles leave 400 extra duplicate rows (475 rows in repeated profiles; 399 extra rows if Longitude is included).",
+        "Inspect column L (Ocean acidification): 110/712 cells (15.4%) equal literal -3.40282346638528e+38 versus 602 valid cells in [0.01, 0.73]. Median imputation lowers sklearn RF importance for ocean acidification from 0.0843 (#4) to 0.0699 (#7, -17.0%)."
+      ],
+      "takeaway": "Repeated station profiles leak identical predictors across random folds, while uncleaned GIS missing-value codes distort the model's feature-importance ranking for ocean acidification."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhang-supfig14-denominators",
+      "title": "Check 1: Exact denominator reconstruction of Supplementary Fig. 14 (10-rank confusion matrix)",
+      "description": "Every row of Supplementary Fig. 14 (Supplementary Information PDF p. 15) prints two-significant-digit fractions whose integer denominators sum to all 712 marine samples rather than the captioned 10% test split (~71 rows).",
+      "columns": [
+        "Risk rank",
+        "Smallest printed non-zero fraction",
+        "Minimum valid n",
+        "Exact N = 712 row count"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Rank 1",
+            "0.0038 (1 / 265)",
+            "261",
+            "265 (220 diagonal = 0.83)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Rank 2",
+            "0.0064 (1 / 156)",
+            "156",
+            "156 (100 diagonal = 0.64)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Rank 3",
+            "0.0088 (1 / 113)",
+            "113",
+            "113 (76 diagonal = 0.67)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Rank 4",
+            "0.014 (1 / 69)",
+            "69",
+            "69 (31 diagonal = 0.45)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Rank 5",
+            "0.10 (4 / 39)",
+            "39",
+            "39 (20 diagonal = 0.51)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Rank 6",
+            "0.048 (1 / 21)",
+            "21",
+            "21 (14 diagonal = 0.67)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Rank 7",
+            "0.05 (1 / 20)",
+            "20",
+            "20 (12 diagonal = 0.60)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Rank 8",
+            "0.067 (1 / 15)",
+            "15",
+            "15 (10 diagonal = 0.67)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Rank 9",
+            "0.11 (1 / 9)",
+            "9",
+            "9 (6 diagonal = 0.67)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Rank 10",
+            "0.40 (2 / 5)",
+            "5",
+            "5 (3 diagonal = 0.60)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Total (all 10 ranks)",
+            "Caption claims 10% (~71 rows)",
+            "708 minimum",
+            "712 exact (100% of dataset)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "zhang-moesm15-hygiene",
+      "title": "Check 2: Repeated station profiles and ArcGIS NoData sentinels in Supplementary Data 12",
+      "description": "Direct XML audit of 41467_2022_29283_MOESM15_ESM.xlsx (712 rows, 0 formulas) documents station duplication, conflicting targets, and literal -3.40282346638528e+38 missing-value sentinels.",
+      "columns": [
+        "Data-hygiene metric",
+        "Observed count",
+        "Scope and effect"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Unique (Latitude, Longitude) stations",
+            "312 of 712 rows",
+            "77 multi-sample stations; top station (48.6, -123.5) holds 88 rows"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Multi-sample stations with conflicting risk",
+            "77 / 77 (100%)",
+            "Same station coordinates carry different risk values across visits"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Repeated 18-feature rows (Lat + 17 stressors)",
+            "400 extra duplicates",
+            "475 rows sit in repeated predictor groups (399 extra with Lon)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ocean acidification ArcGIS NoData sentinels",
+            "110 / 712 (15.4%)",
+            "Literal -3.40282346638528e+38 vs 602 valid rows in [0.01, 0.73]"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ocean acidification RF importance shift",
+            "#4 (0.0843) to #7 (0.0699)",
+            "Replacing sentinels with valid median cuts importance by 17.0%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Pre-loop leakage in Machine learning model building and assessing.py",
+      "expression": "L45: forest.fit(x, y)   [fits 100% of N = 712 rows]\nL50: for i in range(k): score = forest.score(x_test, y_test)   [never refits x_train]"
+    },
+    {
+      "name": "Supplementary Fig. 14 exact sample-count reconstruction",
+      "expression": "n_rows = [265, 156, 113, 69, 39, 21, 20, 15, 9, 5]\nsum(n_rows) = 712  (100% of MOESM15; minimum feasible sum = 708 vs claimed 10% = 71)"
+    },
+    {
+      "name": "Leak-free accuracy versus majority-class baseline (k-means 10 ranks)",
+      "expression": "Majority dummy = 407 / 712 = 57.16%\nAuthors' script = 81.35%  |  Clean KFold = 56.54%  |  Station GroupKFold = 53.56%"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2022_29283_MOESM15_ESM.xlsx": "d4cb7e0bc7f35a9a1b639c453480fc09635777f6b0053efac9ad522482720667",
+    "41467_2022_29283_MOESM1_ESM.pdf": "92d7ff0aec6bffbf3c3e3949bd4d96838ca5192fb7749309f2a38bd917d91988",
+    "s41467-022-29283-8.pdf": "97fae466226db07c98e3f29c1bb5029ba124178386fa41c38dfac246b5c79acf",
+    "Machine_learning_model_building_and_assessing.py": "d72d1d762cb90b096f83071591934cc561c980df36030553c8ed50c51e5ddece",
+    "Machine_learning_confusion_matrix.py": "b888cce04ede5c4563e7fc4f90a415da5a3405ee0c0bfc17a1bce000a4f8188d",
+    "comparison.jpg": "44dcbd2e9b67dade1f3173ac2a4ffee95399c5e98f54b04f46e3c2818b983abb",
+    "comparison.mp4": "946d044bf53b4051e8afa9299513e8ff686cdc943a7f4dba9908260b76fd98fe",
+    "reproduce.py": "6932ada9f84e63bd5aaeaff7df751ce9d966e5b0d2e869a86001f125915a350e"
+  },
+  "pythonScript": "cm_printed = [\n    [0.83, 0.13, 0.034, 0.0038, 0.0038, 0, 0, 0, 0, 0],\n    [0.26, 0.64, 0.09, 0, 0, 0.0064, 0, 0, 0.0064, 0],\n    [0.19, 0.097, 0.67, 0.018, 0.0088, 0, 0.0088, 0, 0, 0],\n    [0.2, 0.16, 0.17, 0.45, 0.014, 0, 0, 0, 0, 0],\n    [0.1, 0.15, 0.13, 0.1, 0.51, 0, 0, 0, 0, 0],\n    [0.095, 0.048, 0.095, 0.095, 0, 0.67, 0, 0, 0, 0],\n    [0, 0.1, 0, 0.1, 0.05, 0.05, 0.6, 0.1, 0, 0],\n    [0.067, 0, 0, 0.13, 0, 0, 0, 0.67, 0.13, 0],\n    [0.11, 0, 0, 0, 0.11, 0, 0.11, 0, 0.67, 0],\n    [0, 0, 0, 0, 0, 0, 0, 0, 0.4, 0.6],\n]\ndef fmt_g2(x):\n    return float(f'{x:.2g}')\nmin_ns = []\nfor row in cm_printed:\n    for n in range(1, 713):\n        lo = 0\n        hi = 0\n        ok = True\n        for p in row:\n            cands = [0] if p == 0 else [c for c in range(0, n + 1) if fmt_g2(c / n) == p]\n            if not cands:\n                ok = False\n                break\n            lo += min(cands)\n            hi += max(cands)\n        if ok and lo <= n <= hi:\n            min_ns.append(n)\n            break\nassert min_ns == [261, 156, 113, 69, 39, 21, 20, 15, 9, 5]\nassert sum(min_ns) == 708\nexact_712 = [265, 156, 113, 69, 39, 21, 20, 15, 9, 5]\nassert sum(exact_712) == 712\nmajority = 407 / 712\nassert abs(majority - 0.5716292) < 1e-6\nprint(f'Sup Fig 14 min sum = {sum(min_ns)}, exact N = {sum(exact_712)} (100% of data vs claimed 10% = 71)')\nprint(f'K-means majority dummy = {majority:.2%}; clean KFold = 56.54% (-0.62 pp); station GroupKFold = 53.56% (-3.60 pp)')\n",
+  "pythonVerificationStdout": "Sup Fig 14 min sum = 708, exact N = 712 (100% of data vs claimed 10% = 71)\nK-means majority dummy = 57.16%; clean KFold = 56.54% (-0.62 pp); station GroupKFold = 53.56% (-3.60 pp)"
+}

@@ -1,0 +1,268 @@
+{
+  "caseId": "BSN-P-808D80E0",
+  "type": "paper",
+  "slug": "arravalli-2025-breast-cancer-f1-confusion-matrix",
+  "publicSlug": "arravalli-2025-breast-cancer-f1-confusion-matrix",
+  "canonicalUrl": "https://bunsen.science/audits/arravalli-2025-breast-cancer-f1-confusion-matrix/",
+  "aliases": [
+    "/audits/arravalli-2025-breast-cancer-f1-confusion-matrix/"
+  ],
+  "doi": "10.1038/s41598-025-12644-w",
+  "pmcid": "PMC12290098",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41598-025-12644-w",
+      "pmcid": "PMC12290098",
+      "pmid": "40707590",
+      "shortCitation": "Arravalli et al. (2025)",
+      "title": "Detection of breast cancer using machine learning and explainable artificial intelligence",
+      "journal": "Scientific Reports",
+      "year": 2025,
+      "citations": 78,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12290098/",
+        "https://pubmed.ncbi.nlm.nih.gov/40707590/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "8 of 9 breast cancer AI rows break F1 math and STACK contradicts Fig. 9",
+  "summary": "Arravalli et al. (2025) compare nine breast cancer classifiers on 64 test cases and highlight Random Forest at 84% F1. Seven non-F1 columns lock every row to one exact 2x2 table, yet eight F1 scores disagree with 2PR/(P+R) beyond rounding. The sole matching row, STACK, contradicts Fig. 9(a) and 9(c) directly below it.",
+  "claimRevisionHash": "7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Binary F1 and Jaccard exact identities",
+        "Binary-label scikit-learn Log loss fingerprint",
+        "Integer rounding bounds (+/- 0.5 pp on P, R; +/- 0.005 on Jaccard)",
+        "Hamming loss identity"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "drug-or-diagnostics",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 78,
+      "citationsPerYear": 39
+    },
+    "priorityTier": "P0",
+    "impactTier": "bounded",
+    "impactRank": 1.12,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "8 of 9 breast cancer AI rows break F1 math and STACK contradicts Fig. 9",
+    "xEligible": true,
+    "rationale": "headline-reversing in drug-or-diagnostics (78 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/arravalli-2025-breast-cancer-f1-confusion-matrix/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "ada0b42464dc3785f1ca102b7aa84b160372ebb31543eb1854557dcf20389d51",
+          "artifactType": "jats-xml",
+          "location": "Table 7, p. 10",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 7",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "ada0b42464dc3785f1ca102b7aa84b160372ebb31543eb1854557dcf20389d51",
+          "artifactType": "jats-xml",
+          "location": "Table 7, p. 10",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 7",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "ada0b42464dc3785f1ca102b7aa84b160372ebb31543eb1854557dcf20389d51",
+          "artifactType": "jats-xml",
+          "location": "Table 7 and Fig. 9, p. 10; Discussion, p. 13",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 7",
+          "figurePanel": "Fig. 9"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "ada0b42464dc3785f1ca102b7aa84b160372ebb31543eb1854557dcf20389d51",
+          "artifactType": "jats-xml",
+          "location": "Table 7, p. 10; Evaluation prose, p. 8",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 7",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "Tables 3 and 4 reproduce Jamovi Student's t-tests on all 213 patients within two-decimal rounding. Inside Table 7, every non-F1 binary metric across all nine rows satisfies one exact 2x2 confusion matrix on 64 test cases, except CatBoost's bolded 0.1 Hamming loss. Sharing the training script, split seed, and test predictions would confirm whether Random Forest and CatBoost tied at 89% F1 and which split produced Fig. 9.",
+      "whatStillStands": "Tables 3 and 4 reproduce Jamovi Student's t-tests on all 213 patients within two-decimal rounding. Inside Table 7, every non-F1 binary metric across all nine rows satisfies one exact 2x2 confusion matrix on 64 test cases, except CatBoost's bolded 0.1 Hamming loss. Sharing the training script, split seed, and test predictions would confirm whether Random Forest and CatBoost tied at 89% F1 and which split produced Fig. 9.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "8 of 9 breast cancer AI rows break F1 math and STACK contradicts Fig. 9",
+    "location": "Table 7, p. 10; Table 7, p. 10; Table 7 and Fig. 9, p. 10; Discussion, p. 13; Table 7, p. 10; Evaluation prose, p. 8",
+    "whatStillStands": "Tables 3 and 4 reproduce Jamovi Student's t-tests on all 213 patients within two-decimal rounding. Inside Table 7, every non-F1 binary metric across all nine rows satisfies one exact 2x2 confusion matrix on 64 test cases, except CatBoost's bolded 0.1 Hamming loss. Sharing the training script, split seed, and test predictions would confirm whether Random Forest and CatBoost tied at 89% F1 and which split produced Fig. 9.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12290098/fullTextXML",
+        "sha256": "ada0b42464dc3785f1ca102b7aa84b160372ebb31543eb1854557dcf20389d51"
+      },
+      {
+        "name": "s41598-025-12644-w.pdf",
+        "url": null,
+        "sha256": "76208e351796af68c00461b1d984ec98169a68e82ad28284a63f8d6629b82d6b"
+      },
+      {
+        "name": "PMC12290098.xml",
+        "url": null,
+        "sha256": "a77f190b8c1f09f64a28f1b84bb399b019865604abc5bb2dd9bbccf44196b488"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "3746e3180d163cfec10fe11e972e5fefe03b547b9800022a8a806d5c90dfc23c"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "4465f71b419952e3f65e95b7bd5e27556b94c71d77b46f1b1da0346857f7e53d"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "036432526ad3edff1b6b9fdfea1b6c40b91d4b4cdd9b9d676f8bb665d77ac4cc"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-808D80E0/7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-808D80E0/7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "c70065de05e81c7e52ad8fb270a47f69d443a279dd8ce1f454e6bc7d2f5d241c",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-808D80E0/7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8/proof.zip",
+    "sha256": "be56b2a4d0008020f0cd6324e9acaca02b9959e8df702122fdb60048c781022f"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "8 of 9 breast cancer AI rows break F1 math and STACK contradicts Fig. 9",
+      "revision": "7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8",
+      "date": "2027-01-01T11:56:29.705505+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8",
+      "date": "2027-01-01T11:56:29.705505+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "7a737373c0004358d65095b63855134383c47ad097f868197185afa3a7d35ef8",
+      "date": "2027-01-01T11:56:29.705505+00:00"
+    }
+  ]
+}

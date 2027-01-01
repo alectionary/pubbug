@@ -1,0 +1,521 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-01T12:52:23.514Z",
+  "findings": [
+    {
+      "location": "Table 6, p. 7",
+      "title": "Table 6 is geometrically impossible, with minimum eigenvalue -2.9952 and a 3x3 determinant of -3.4223",
+      "printLabel": "Published claim",
+      "published": "Betalains-Carotenoids -0.92**, Betalains-ABTS+ +0.98**, Carotenoids-ABTS+ +0.95**",
+      "checkLabel": "Math requires",
+      "required": "Euclidean triangle forces r(Betalains, Carotenoids) >= +0.869 and det >= 0",
+      "delta": "Min eigenvalue -2.9952; 3x3 det -3.4223",
+      "explanation": "A Pearson correlation matrix measures angles between centered data vectors, so every valid correlation matrix must have all eigenvalues greater than or equal to zero. Table 6 prints a 13x13 matrix with four negative eigenvalues, plunging to -2.9952. Across all 286 possible three-trait subsets, 93 have negative determinants.\n\nThe sharpest break occurs among Betalains, Carotenoids, and TAC (ABTS+). If Betalains and Carotenoids move almost in lockstep with ABTS+ at +0.98 and +0.95, basic geometry forces them to correlate at least +0.869 with each other. Table 6 prints -0.92 instead, giving a 3x3 determinant of -3.4223.",
+      "steps": [
+        "Build the symmetric 13x13 matrix from Table 6 (p. 7) with 1.0 on the diagonal. Its four negative eigenvalues are -2.9952, -0.2935, -0.1361, and -0.0999.",
+        "Check the 3x3 submatrix for (Betalains, Carotenoids, TAC ABTS+): r = (-0.92, +0.98, +0.95). Its determinant is 1 + 2*(-0.92)*0.98*0.95 - 0.92^2 - 0.98^2 - 0.95^2 = -3.4223.",
+        "By Cauchy-Schwarz, r(Betalains, Carotenoids) must be at least 0.98 * 0.95 - sqrt((1 - 0.98^2) * (1 - 0.95^2)) = +0.8689, missing the printed -0.92 by 1.79 correlation units."
+      ],
+      "takeaway": "No real dataset of any sample size can generate Table 6's 13x13 correlation matrix, and flipping an assay sign cannot change a single eigenvalue."
+    },
+    {
+      "location": "Tables 4 and 5 (p. 3) vs Table 6 (p. 7)",
+      "title": "Recomputing all 78 correlations from Tables 4 and 5 flips 31 of 71 strong claims to the opposite sign",
+      "printLabel": "Published claim",
+      "published": "Carotenoids vs DPPH = +0.96**; Vitamin C vs DPPH = +0.89**; Chl a vs Carot. = -0.82*",
+      "checkLabel": "Math requires",
+      "required": "Tables 4-5 yield Carotenoids -0.918, Vitamin C -0.853, Chl a vs Carot. +0.878",
+      "delta": "31 of 71 strong claims invert sign",
+      "explanation": "Tables 4 and 5 report the exact trait means and standard deviations for all six amaranth genotypes across all 13 variables in Table 6. Methods on page 9 confirms that DPPH and ABTS+ are reported as TEAC (Trolox equivalent antioxidant capacity), where higher numbers mean stronger antioxidant activity rather than inverted IC50 scores.\n\nRecomputing all 78 pairwise Pearson correlations directly from Tables 4 and 5 flips 31 of 71 strong claims (magnitude at least 0.50) to the opposite sign. A. viridis accessions hold far more carotenoids and vitamin C than A. spinosus, yet record lower DPPH capacity, making both real correlations strongly negative.",
+      "steps": [
+        "Carotenoids (Table 4: 86.48, 92.87, 88.29, 68.52, 69.82, 71.25) vs TAC DPPH (Table 5: 23.78, 21.96, 24.65, 26.45, 27.56, 25.87) yields r = -0.918 vs printed +0.96** (difference 1.878).",
+        "Vitamin C vs TAC DPPH yields r = -0.853 vs printed +0.89** (difference 1.743). Chlorophyll a vs Carotenoids yields r = +0.878 vs printed -0.82* (difference 1.698).",
+        "Simulating 2,000 replicate-level datasets (n = 18) from the exact Table 4 and 5 SDs confines Carotenoids vs DPPH to [-0.943, -0.872] and Vitamin C vs DPPH to [-0.870, -0.829], ruling out replicate scatter."
+      ],
+      "takeaway": "The paper's headline conclusion that carotenoids, vitamin C, and chlorophyll drive higher DPPH antioxidant activity reverses direction inside the paper's own data."
+    },
+    {
+      "location": "Table 4 (p. 3) internal sum controls",
+      "title": "Table 4 pigment totals pass exact sum checks, isolating the breakdown to Table 6",
+      "printLabel": "Published claim",
+      "published": "Table 4 reports Chl a, Chl b, Chl ab, beta-cyanins, beta-xanthins, and Betalains",
+      "checkLabel": "Math requires",
+      "required": "Chl a + Chl b = Chl ab (6/6 exact); cyanins + xanthins = Betalains (5/6 exact)",
+      "delta": "Table 4 sums exact (6/6 Chl; 5/6 Betalains)",
+      "explanation": "Before questioning Table 6, we checked whether Tables 4 and 5 themselves contain arithmetic errors that might explain the mismatch. Table 4 reports two composite pigments alongside their exact sub-components for all six genotypes.\n\nAdding Chlorophyll a and Chlorophyll b reproduces printed Chlorophyll ab to 0.00 on all six genotypes. Adding beta-cyanins and beta-xanthins matches Betalains to 0.00 on five of six genotypes, with a single 0.04 rounding or entry difference on WAV7. Tables 4 and 5 behave as coherent tabulated means while Table 6 breaks geometry.",
+      "steps": [
+        "WAV4: 288.33 + 135.26 = 423.59 (printed 423.59); WAV7: 302.56 + 142.66 = 445.22 (445.22); WAV9: 295.47 + 138.55 = 434.02 (434.02).",
+        "WAS11: 267.85 + 145.76 = 413.61 (413.61); WAS13: 282.36 + 152.42 = 434.78 (434.78); WAS15: 284.58 + 146.88 = 431.46 (431.46).",
+        "Betalains matches beta-cyanins plus beta-xanthins to 0.00 on WAV4, WAV9, WAS11, WAS13, and WAS15, and differs by -0.04 on WAV7 (532.20 vs 532.24)."
+      ],
+      "takeaway": "Exact internal additivity in Table 4 confirms that Tables 4 and 5 contain coherent measurement summaries, leaving Table 6 irreconcilable with the underlying data."
+    },
+    {
+      "location": "Five sister papers by Sarker & Oba (2019 to 2020)",
+      "title": "Five independently verified sister papers by the same authors publish non-PSD correlation matrices",
+      "printLabel": "Published claim",
+      "published": "5 sister correlation tables across Scientific Reports (4) and PLOS ONE (1)",
+      "checkLabel": "Math requires",
+      "required": "All correlation matrices require minimum eigenvalue >= 0 and all 3x3 det >= 0",
+      "delta": "5 of 5 sister papers non-PSD (-1.13 to -2.31)",
+      "explanation": "To test whether Table 6 was an isolated typesetting error, we downloaded and checked five additional Amaranthus correlation tables published by Sarker and Oba in 2019 and 2020 across Scientific Reports and PLOS ONE. Every single paper in the six-study cluster currently carries zero PubPeer comments and zero published corrections.\n\nAll five sister matrices fail positive semidefiniteness by wide margins, with minimum eigenvalues from -1.1277 to -2.3133. Each repeats the same negative-determinant triangle pattern among betalains, carotenoids or flavonoids, and antioxidant capacity, spanning 1,130 combined OpenAlex citations.",
+      "steps": [
+        "10.1038/s41598-020-60252-7 (Sci Rep 2020, 176 OA cites, 13x13): min eigenvalue -2.3133 (3 negative), worst 3x3 det -2.7870.",
+        "10.1371/journal.pone.0222517 (PLOS ONE 2019, 178 OA cites, 13x13): min eigenvalue -1.4014 (2 negative), worst 3x3 det -1.9180.",
+        "10.1038/s41598-020-57687-3 (231 cites, 12x12, min eig -1.2053), 10.1038/s41598-019-52033-8 (194 cites, 9x9, -1.1452), and 10.1038/s41598-020-59848-w (144 cites, 13x13, -1.1277) all fail PSD."
+      ],
+      "takeaway": "Across six papers totaling 1,130 OpenAlex citations, the same mathematically impossible correlation structure repeats without a single published correction."
+    }
+  ],
+  "context": {
+    "about": "Leafy vegetables such as weedy amaranth are promoted across South Asia as low-cost sources of vitamin C, carotenoids, and antioxidants. Sarker and Oba (2019) profiled six accessions of Amaranthus viridis and Amaranthus spinosus and reported strong positive correlations between pigments, vitamin C, and antioxidant activity in a Scientific Reports paper cited 207 times in OpenAlex.",
+    "whatWeChecked": "We checked all 78 pairwise correlations in Table 6 (p. 7), all genotype means and SDs in Tables 4 and 5 (p. 3), and the antioxidant assay methods (p. 9) across the official Nature PDF (s41598-019-50977-5.pdf) and publisher-deposited PMC XML (PMC6938518.xml), plus the correlation matrices of five sister papers by the same authors.",
+    "whatStillStands": "In Table 4, Chlorophyll a plus Chlorophyll b equals Chlorophyll ab to 0.00 across all 6 genotypes, and beta-cyanins plus beta-xanthins equals Betalains to 0.00 on 5 of 6 genotypes (0.04 on WAV7). Those internal sums indicate Tables 4 and 5 reflect tabulated genotype means. Releasing the replicate-level Statistix 8 dataset (n = 18) would settle how the Table 6 correlations were generated across this paper and its five sister studies."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/sarker-2019-amaranth-impossible-correlation-matrix/",
+  "verdict": "13x13 antioxidant correlation matrix breaks Euclidean geometry and flips 31 of 71 strong claims",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Umakanta Sarker, Shinya Oba",
+    "shortCitation": "Sarker & Oba (2019)",
+    "title": "Nutraceuticals, antioxidant pigments, and phytochemicals in the leaves of Amaranthus spinosus and Amaranthus viridis weedy species",
+    "journal": "Scientific Reports",
+    "year": 2019,
+    "volume": "9",
+    "pages": "20413",
+    "publishedDate": "2019-12-31",
+    "doi": "10.1038/s41598-019-50977-5",
+    "pmid": "31892700",
+    "pmcid": "PMC6938518",
+    "citations": 207,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-01",
+    "institution": "Bangabandhu Sheikh Mujibur Rahman Agricultural University, Gazipur, Bangladesh; Gifu University, Gifu, Japan",
+    "sampleDesign": "Randomized complete block design with 6 weedy Amaranthus genotypes (3 A. viridis, 3 A. spinosus) in 3 field replications (n = 18), profiling 13 pigment and antioxidant traits in Tables 4 to 6",
+    "software": "Statistix 8 software for ANOVA and Duncan's Multiple Range Test (DMRT) across three biological replications",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6938518&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "7f4aa5043d2fbd4db1a153c4d3d7fcf3cbdd40f7f331e083b6984298fd770718",
+    "sourceXmlBytes": 126688
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-01T12:52:23.514Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 160,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 207,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2998548270"
+    }
+  },
+  "record": "On 1 January 2027, Crossref listed 160 citations and 0 linked corrections or retractions, OpenAlex listed 207 citations with is_retracted false, and PubPeer returned 0 posts for DOI 10.1038/s41598-019-50977-5. Five independently checked sister papers by the same authors (total cluster 859 Crossref and 1,130 OpenAlex citations) also returned 0 PubPeer posts and 0 corrections or retractions. This check covers the official Nature PDF and PMC XML. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article (Scientific Reports)",
+      "https://doi.org/10.1038/s41598-019-50977-5"
+    ],
+    [
+      "Official Nature PDF (s41598-019-50977-5.pdf)",
+      "https://www.nature.com/articles/s41598-019-50977-5.pdf"
+    ],
+    [
+      "PubMed Central (PMC6938518)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6938518/"
+    ],
+    [
+      "Sister paper 1 (Scientific Reports 2020)",
+      "https://doi.org/10.1038/s41598-020-60252-7"
+    ],
+    [
+      "Sister paper 2 (PLOS ONE 2019)",
+      "https://doi.org/10.1371/journal.pone.0222517"
+    ],
+    [
+      "Sister paper 3 (Scientific Reports 2020)",
+      "https://doi.org/10.1038/s41598-020-57687-3"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6938518.xml": "ef56c4493af79a68e542eaed94203a53443c2310f3def59fc219e5bbee163d5a",
+    "s41598-019-50977-5.pdf": "756c58f7fc7a9ff48ff5156be407a64a8cbb76eeab08d6f15a6d53b5aa30950a",
+    "comparison.jpg": "d25ef978e9d39b939b3ddc11f249bdf7b42f33d4e8584d59cc5d9ae57ef9e627",
+    "comparison.mp4": "4b5b3a223aac52537784bcb8a8d0a95b7045ddbf1acb623869762216defffb0d",
+    "reproduce.py": "8aa244987f130fe52a6a9b73805b921861733539fec2b7f24d0c9d8d264540ad"
+  },
+  "tldr": {
+    "summary": "Sarker and Oba (2019) claim leaf pigments and vitamin C drive antioxidant activity in weedy amaranth. Table 6's 13x13 correlation matrix has minimum eigenvalue -2.9952 (3x3 determinant -3.4223), which violates Euclidean geometry. Recomputing correlations from Tables 4 and 5 reverses 31 of 71 strong claims.",
+    "metrics": [
+      {
+        "value": "-2.9952",
+        "label": "Minimum eigenvalue of Table 6 matrix"
+      },
+      {
+        "value": "31 / 71",
+        "label": "Strong claims flipping to opposite sign"
+      },
+      {
+        "value": "6 / 6",
+        "label": "Cluster papers with negative eigenvalues"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim genotype means from Tables 4 and 5 (Sarker & Oba, 2019)",
+    "note": "Reproduced verbatim from Scientific Reports (2019) 9:20413 (s41598-019-50977-5.pdf, p. 3) and verified against PMC6938518.xml. Selected columns cover the worst 3x3 triple and largest sign inversions.",
+    "columns": [
+      "Genotype",
+      "Chl a",
+      "Chl b",
+      "Chl ab",
+      "Betalains",
+      "Carotenoids",
+      "Vitamin C",
+      "TPC",
+      "TAC (DPPH)",
+      "TAC (ABTS+)"
+    ],
+    "rows": [
+      [
+        "WAV4 (A. viridis)",
+        "288.33",
+        "135.26",
+        "423.59",
+        "532.12",
+        "86.48",
+        "104.55",
+        "40.26",
+        "23.78",
+        "45.84"
+      ],
+      [
+        "WAV7 (A. viridis)",
+        "302.56",
+        "142.66",
+        "445.22",
+        "532.24",
+        "92.87",
+        "106.64",
+        "43.24",
+        "21.96",
+        "48.23"
+      ],
+      [
+        "WAV9 (A. viridis)",
+        "295.47",
+        "138.55",
+        "434.02",
+        "539.93",
+        "88.29",
+        "107.45",
+        "46.72",
+        "24.65",
+        "51.23"
+      ],
+      [
+        "WAS11 (A. spinosus)",
+        "267.85",
+        "145.76",
+        "413.61",
+        "551.31",
+        "68.52",
+        "44.62",
+        "25.45",
+        "26.45",
+        "49.67"
+      ],
+      [
+        "WAS13 (A. spinosus)",
+        "282.36",
+        "152.42",
+        "434.78",
+        "554.35",
+        "69.82",
+        "48.72",
+        "24.98",
+        "27.56",
+        "52.35"
+      ],
+      [
+        "WAS15 (A. spinosus)",
+        "284.58",
+        "146.88",
+        "431.46",
+        "561.42",
+        "71.25",
+        "46.98",
+        "26.72",
+        "25.87",
+        "47.87"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "top-sign-inversions",
+      "title": "Check 1: Largest sign inversions between Table 6 and Tables 4 to 5 (31 of 71 strong claims flip)",
+      "description": "Recomputing Pearson r across all 78 trait pairs from the paper's own Tables 4 and 5 yields mean |delta r| = 0.772 and reverses 31 of 71 strong claims (|r| >= 0.50).",
+      "columns": [
+        "Trait Pair",
+        "Printed Table 6 r",
+        "Actual Tables 4-5 r",
+        "Delta",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Carotenoids vs TAC (DPPH)",
+            "+0.96**",
+            "-0.918",
+            "-1.878",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Betalains vs TPC",
+            "+0.94**",
+            "-0.858",
+            "-1.798",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Beta-carotene vs TAC (DPPH)",
+            "+0.87**",
+            "-0.911",
+            "-1.781",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Vitamin C vs TAC (DPPH)",
+            "+0.89**",
+            "-0.853",
+            "-1.743",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "TPC vs TAC (DPPH)",
+            "+0.88**",
+            "-0.823",
+            "-1.703",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Chlorophyll a vs Carotenoids",
+            "-0.82*",
+            "+0.878",
+            "+1.698",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Chlorophyll a vs TAC (DPPH)",
+            "+0.89**",
+            "-0.781",
+            "-1.671",
+            "Sign inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Beta-xanthins vs TPC",
+            "+0.72*",
+            "-0.943",
+            "-1.663",
+            "Sign inverted"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "six-paper-cluster-psd",
+      "title": "Check 2: All 6 Sarker & Oba Amaranthus papers fail positive semidefiniteness (1,130 citations, 0 PubPeer)",
+      "description": "Every correlation matrix across this six-paper cluster has multiple negative eigenvalues and a strongly negative 3x3 principal determinant.",
+      "columns": [
+        "DOI (Journal, Year)",
+        "Citations (CR / OA)",
+        "Matrix Size",
+        "Min Eigenvalue",
+        "Worst 3x3 Det"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "10.1038/s41598-019-50977-5 (Sci Rep, 2019)",
+            "160 / 207",
+            "13x13",
+            "-2.9952 (4 neg)",
+            "-3.4223"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10.1038/s41598-020-60252-7 (Sci Rep, 2020)",
+            "128 / 176",
+            "13x13",
+            "-2.3133 (3 neg)",
+            "-2.7870"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10.1371/journal.pone.0222517 (PLOS ONE, 2019)",
+            "138 / 178",
+            "13x13",
+            "-1.4014 (2 neg)",
+            "-1.9180"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10.1038/s41598-020-57687-3 (Sci Rep, 2020)",
+            "174 / 231",
+            "12x12",
+            "-1.2053 (2 neg)",
+            "-1.9163"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10.1038/s41598-019-52033-8 (Sci Rep, 2019)",
+            "157 / 194",
+            "9x9",
+            "-1.1452 (3 neg)",
+            "-1.9772"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10.1038/s41598-020-59848-w (Sci Rep, 2020)",
+            "102 / 144",
+            "13x13",
+            "-1.1277 (2 neg)",
+            "-1.5882"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table4-clean-controls",
+      "title": "Check 3: Clean internal pigment sum controls in Table 4 (p. 3)",
+      "description": "Chlorophyll a + Chlorophyll b matches Chlorophyll ab to 0.00 across all 6 genotypes, and beta-cyanins + beta-xanthins matches Betalains to 0.00 on 5 of 6 genotypes.",
+      "columns": [
+        "Genotype",
+        "Chl a + Chl b",
+        "Printed Chl ab",
+        "Cyanins + Xanthins",
+        "Printed Betalains"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "WAV4",
+            "423.59",
+            "423.59 (0.00)",
+            "532.12",
+            "532.12 (0.00)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "WAV7",
+            "445.22",
+            "445.22 (0.00)",
+            "532.20",
+            "532.24 (-0.04)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "WAV9",
+            "434.02",
+            "434.02 (0.00)",
+            "539.93",
+            "539.93 (0.00)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "WAS11",
+            "413.61",
+            "413.61 (0.00)",
+            "551.31",
+            "551.31 (0.00)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "WAS13",
+            "434.78",
+            "434.78 (0.00)",
+            "554.35",
+            "554.35 (0.00)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "WAS15",
+            "431.46",
+            "431.46 (0.00)",
+            "561.42",
+            "561.42 (0.00)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Positive-semidefinite Gram matrix condition",
+      "expression": "R = (1/n) * Z^T * Z  ==>  lambda_min(R) >= 0\nTable 6 (13x13): lambda_min = -2.9952 (4 negative eigenvalues)"
+    },
+    {
+      "name": "3x3 principal minor and Cauchy-Schwarz triangle bound",
+      "expression": "det(R_3x3) = 1 + 2*a*b*c - a^2 - b^2 - c^2 >= 0\n(Betalains, Carot., ABTS+): a=-0.92, b=0.98, c=0.95 => det = -3.4223"
+    },
+    {
+      "name": "Sign-flip invariance of eigenvalues (IC50 vs TEAC test)",
+      "expression": "eig(D * R * D) = eig(R) for any diagonal D with entries +/-1\nScale reversal cannot remove a single negative eigenvalue"
+    },
+    {
+      "name": "Pearson correlation from Tables 4 and 5 (n = 6 genotypes)",
+      "expression": "r(Carotenoids, TAC_DPPH) = -0.918  (Table 6 prints +0.96**)\nr(Vitamin C, TAC_DPPH)   = -0.853  (Table 6 prints +0.89**)"
+    }
+  ],
+  "pythonScript": "import math\nTRAITS = ['Chl a', 'Chl b', 'Chl ab', 'Beta-cyanins', 'Beta-xanthins', 'Betalains', 'Carotenoids', 'Beta-carotene', 'Vitamin C', 'TPC', 'TFC', 'TAC (DPPH)', 'TAC (ABTS+)']\nUPPER = [\n    [0.87, 0.96, 0.86, 0.88, 0.88, -0.82, -0.71, -0.017, 0.88, 0.87, 0.89, 0.95],\n    [0.93, 0.72, 0.86, 0.85, -0.76, -0.64, -0.028, 0.74, 0.74, 0.88, 0.89],\n    [0.72, 0.75, 0.84, -0.87, -0.76, -0.023, 0.77, 0.79, 0.77, 0.88],\n    [0.89, 0.95, -0.86, -0.77, -0.112, 0.76, 0.786, 0.94, 0.89],\n    [0.98, -0.88, -0.87, -0.132, 0.72, 0.73, 0.76, 0.96],\n    [-0.92, -0.92, -0.125, 0.94, 0.77, 0.75, 0.98],\n    [0.86, -0.232, 0.95, 0.89, 0.96, 0.95],\n    [0.76, 0.82, 0.95, 0.87, 0.88],\n    [0.75, 0.92, 0.89, 0.98],\n    [0.88, 0.88, 0.97],\n    [0.86, 0.96],\n    [0.95],\n]\nMEANS = [\n    [288.33, 135.26, 423.59, 276.34, 255.78, 532.12, 86.48, 62.56, 104.55, 40.26, 174.58, 23.78, 45.84],\n    [302.56, 142.66, 445.22, 285.33, 246.87, 532.24, 92.87, 64.22, 106.64, 43.24, 175.64, 21.96, 48.23],\n    [295.47, 138.55, 434.02, 287.56, 252.37, 539.93, 88.29, 61.87, 107.45, 46.72, 182.46, 24.65, 51.23],\n    [267.85, 145.76, 413.61, 282.84, 268.47, 551.31, 68.52, 46.76, 44.62, 25.45, 176.46, 26.45, 49.67],\n    [282.36, 152.42, 434.78, 278.49, 275.86, 554.35, 69.82, 48.28, 48.72, 24.98, 182.36, 27.56, 52.35],\n    [284.58, 146.88, 431.46, 286.46, 274.96, 561.42, 71.25, 52.16, 46.98, 26.72, 178.34, 25.87, 47.87],\n]\nR = [[1.0 if i == j else 0.0 for j in range(13)] for i in range(13)]\nfor i, row in enumerate(UPPER):\n    for k, v in enumerate(row):\n        R[i][i + 1 + k] = R[i + 1 + k][i] = v\nA = [row[:] for row in R]\nfor _ in range(30000):\n    p, q, mx = 0, 1, 0.0\n    for i in range(13):\n        for j in range(i + 1, 13):\n            if abs(A[i][j]) > mx:\n                mx, p, q = abs(A[i][j]), i, j\n    if mx < 1e-13:\n        break\n    th = math.pi / 4.0 if abs(A[q][q] - A[p][p]) < 1e-15 else 0.5 * math.atan2(2.0 * A[p][q], A[q][q] - A[p][p])\n    c, s = math.cos(th), math.sin(th)\n    app, aqq, apq = A[p][p], A[q][q], A[p][q]\n    A[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq\n    A[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq\n    A[p][q] = A[q][p] = 0.0\n    for k in range(13):\n        if k != p and k != q:\n            akp, akq = A[k][p], A[k][q]\n            A[k][p] = A[p][k] = c * akp - s * akq\n            A[k][q] = A[q][k] = s * akp + c * akq\neigs = sorted(A[i][i] for i in range(13))\nprint('Min eigenvalue:', round(eigs[0], 4), 'Negative count:', sum(e < -1e-9 for e in eigs))\nneg3 = 0\nworst = (10.0, None)\nfor i in range(13):\n    for j in range(i + 1, 13):\n        for k in range(j + 1, 13):\n            a, b, c = R[i][j], R[i][k], R[j][k]\n            det = 1 + 2 * a * b * c - a * a - b * b - c * c\n            neg3 += int(det < -1e-9)\n            if det < worst[0]:\n                worst = (det, (TRAITS[i], TRAITS[j], TRAITS[k], a, b, c))\nprint('Negative 3x3 minors:', f'{neg3}/286', 'Worst:', round(worst[0], 4), worst[1])\ncols = [[MEANS[g][j] for g in range(6)] for j in range(13)]\ndef pearson(x, y):\n    mx, my = sum(x) / len(x), sum(y) / len(y)\n    return sum((u - mx) * (v - my) for u, v in zip(x, y)) / math.sqrt(sum((u - mx) ** 2 for u in x) * sum((v - my) ** 2 for v in y))\nstrong = flips = 0\nfor i in range(13):\n    for j in range(i + 1, 13):\n        if abs(R[i][j]) >= 0.50:\n            strong += 1\n            act = pearson(cols[i], cols[j])\n            if R[i][j] * act < 0:\n                flips += 1\nprint(f'Strong sign inversions: {flips}/{strong}')\nprint(f'Carotenoids vs DPPH: Table6={R[6][11]:+.2f} vs actual={pearson(cols[6], cols[11]):+.3f}')\nprint(f'Vitamin C vs DPPH: Table6={R[8][11]:+.2f} vs actual={pearson(cols[8], cols[11]):+.3f}')\nprint('Table 4 Chl a+b==ab exact:', sum(abs(r[0] + r[1] - r[2]) < 1e-6 for r in MEANS), '/ 6')",
+  "pythonVerificationStdout": "Min eigenvalue: -2.9952 Negative count: 4\nNegative 3x3 minors: 93/286 Worst: -3.4223 ('Betalains', 'Carotenoids', 'TAC (ABTS+)', -0.92, 0.98, 0.95)\nStrong sign inversions: 31/71\nCarotenoids vs DPPH: Table6=+0.96 vs actual=-0.918\nVitamin C vs DPPH: Table6=+0.89 vs actual=-0.853\nTable 4 Chl a+b==ab exact: 6 / 6"
+}

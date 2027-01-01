@@ -1,0 +1,287 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhuang-2024-cardiac-alkbh5-integer-shifts",
+  "caseId": "BSN-P-4336C511",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "0963ca4b455192a2aa1f1489b6525c375d6fa9a5c45c8b4d90e9d0fd93ae76b9",
+  "claimRevisionHash": "5b233abeace597e42bc4a26445dd108c25d9614d4ca6e08bdb204e36c4e406a3",
+  "recordedAtUtc": "2027-01-01T16:42:42.561Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhuang-2024-cardiac-alkbh5-integer-shifts/",
+  "verdict": "All 10 Fig. 3D PBS mice shift by exact integers; Fig. 3B reuses KO digits",
+  "revision": "Added explicit scope noting that Main Fig. 3D was itself non-significant (P = 1.000 and 0.321), same-figure Fig. 3E ejection fraction shows 0 of 10 shifts, and Fig. 3B stays significant (P = 0.0326) after excluding the three shared-decimal entries.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-024-46357-x",
+    "pmcid": "PMC10914760",
+    "pmid": "38443404",
+    "shortCitation": "Zhuang et al. (2024)"
+  },
+  "tldr": {
+    "summary": "A Nature Communications cardiac-fibrosis study tests whether deleting macrophage ALKBH5 protects mouse hearts from angiotensin II. In Main Figure 3D (itself non-significant, P = 1.000 and 0.321), all 10 PBS mice shift into Ang II by exact integers, three Figure 3B outliers reuse KO PBS digits, and Figure 3E shows zero shifts.",
+    "metrics": [
+      {
+        "value": "10 / 10 mice",
+        "label": "Figure 3D PBS entries shifted by exact integers"
+      },
+      {
+        "value": "3 / 7 outliers",
+        "label": "Figure 3B WT dots sharing KO PBS decimals"
+      },
+      {
+        "value": "0 / 10",
+        "label": "Exact-integer shifts in Figure 3G control"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 10 PBS control mice in Main Figure 3D preserve all six decimal digits verbatim in Ang II via exact integers",
+      "location": "Main Figure 3D (41467_2024_46357_MOESM6_ESM.xlsx, sheet 'Figure 3D', C3:G3 vs C4:G4 and J3:N3 vs J4:N4)",
+      "published": "Separate PBS and angiotensin II echocardiography cohorts in WT and ALKBH5macKO mice",
+      "required": "10 of 10 PBS entries differ from paired Ang II entries by exact integers across 6 decimals",
+      "delta": "10 of 10 paired mice have 0.000000 fractional residual",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Echocardiographic fractional shortening computes a percentage from left-ventricular diameters measured at end-diastole and end-systole, generating six-decimal floats that never match across separate animals. In Main Figure 3D, the authors compare five PBS mice against seven angiotensin II mice in both genotypes, and the scatter plot renders every dot. Main Figure 3D itself reports non-significant group comparisons (P = 1.000 and P = 0.321).\n\nAcross both genotypes in the Source Data sheet, all 10 of 10 PBS entries reappear in the first five angiotensin II columns with identical six-decimal tails shifted by exact whole numbers. For example, wild-type mouse 1 shifts from 48.035898% to 58.035898%, an exact offset of plus 10. All five wild-type shifts and all five knockout shifts leave zero fractional residual, and the 74-sheet workbook contains zero Excel formulas.",
+      "steps": [
+        "Inspect raw XML across all 74 sheets of 41467_2024_46357_MOESM6_ESM.xlsx: confirm 0 Excel formulas exist anywhere in the file.",
+        "Subtract row 3 (PBS) from row 4 (Ang II) across WT columns C to G (5 mice) and ALKBH5macKO columns J to N (5 mice) on sheet 'Figure 3D': all 10/10 differences equal exact integers (+10, -5, -17, -1, +7 in WT; -3, +9, -7, +2, +1 in KO) with fractional residual < 1e-9.",
+        "Verify on published Figure 3 panel D that these exact values are plotted as individual dots for both WT and ALKBH5macKO groups."
+      ],
+      "takeaway": "Separate PBS and angiotensin II echocardiography cohorts cannot share all six decimal digits on 10 of 10 paired animals."
+    },
+    {
+      "title": "Three Main Figure 3B heart-weight outliers in WT Ang II carry 7 to 8 decimal digits from KO PBS",
+      "location": "Main Figure 3B (sheet 'Figure 3B', KO PBS J3:N3 vs WT Ang II C4:G4)",
+      "published": "Independent WT Ang II hypertrophy cohort supporting headline P = 0.001 and P = 0.003",
+      "required": "3 of 7 WT Ang II points share 7 to 8 digits with KO PBS, including exact +2.00000000",
+      "delta": "Top two WT Ang II outliers come from KO PBS decimals",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Heart weight divided by body weight in Main Figure 3B is a headline hypertrophy readout for macrophage ALKBH5 deletion under angiotensin II, printing P = 0.001 for PBS versus Ang II and P = 0.003 between genotypes. Each ratio divides one mouse's heart mass by its body mass to eight or nine decimal digits.\n\nIn the published sheet, three of the seven wild-type angiotensin II values share seven to eight decimal digits with knockout PBS mice from the row directly above. Mouse 2 adds an exact plus 2 to move 6.480836237 to 8.48083624, creating the second-highest dot on the printed graph. Mouse 1 and Mouse 5 show matching digit shifts that create the highest outlier at 9.49 mg/g and a third elevated point at 7.85 mg/g.",
+      "steps": [
+        "Compare ALKBH5macKO PBS row 3 (J3, K3, N3) against WT Ang II row 4 (C4, D4, G4) on sheet 'Figure 3B': 5.949152542 matches 9.49152542 (10*(x - 5) within 1e-8), 6.480836237 matches 8.48083624 (exact +2.00000000), and 6.584848485 matches 7.8484848 (dropping '.5' and incrementing 6 to 7).",
+        "Confirm on published Figure 3 panel B that the two highest blue WT Ang II dots sit at 9.49 mg/g and 8.48 mg/g, matching C4 and D4.",
+        "Recompute WT Ang II vs KO Ang II with and without those three entries: WT Ang II mean drops from 8.15 to 7.80 mg/g (n = 7 to 4), two-way ANOVA Tukey P shifts from 0.0028 to 0.0326, and two-sample t-test shifts from t = 3.43 (P = 0.0050) to t = 2.58 (P = 0.0298)."
+      ],
+      "takeaway": "Because the two highest WT Ang II values in Main Figure 3B carry knockout PBS decimal tails, the headline hypertrophy gap depends on unverified outlier entries."
+    },
+    {
+      "title": "Main Figure 6C ejection fraction repeats an exact 5-decimal tail shifted by minus 7 between groups",
+      "location": "Main Figure 6C (sheet 'Figure 6C', IL11 OE D4 vs KO E6)",
+      "published": "Independent echocardiographic rescue groups testing IL-11 overexpression in KO mice",
+      "required": "IL11 OE cell D4 (69.35331%) and KO cell E6 (62.35331%) differ by exact -7.00000",
+      "delta": "Exact -7.00000 shift preserving all 5 decimals",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Main Figure 6C tests whether overexpressing IL-11 restores cardiac pathology in macrophage ALKBH5 knockout mice, reporting ejection fraction percentages across four separate groups to five decimal places. Separate ultrasound scans should not align on all five fractional digits.\n\nOn sheet Figure 6C, one entry in the IL-11 overexpression group reads 69.35331% while an entry in the knockout group reads 62.35331%. The two measurements differ by exactly 7.00000 percentage points, preserving all five digits after the decimal point.",
+      "steps": [
+        "Inspect sheet 'Figure 6C' (Ejection Fraction %, rows 3 to 9, columns C to F): read cell D4 (IL11 OE) = 69.35331 and cell E6 (KO) = 62.35331.",
+        "Subtract E6 from D4: 69.35331 - 62.35331 = 7.000000000 (residual < 1e-9 across all 5 decimal places).",
+        "Confirm sheet 'Figure 6C' also carries 0 XML formulas."
+      ],
+      "takeaway": "A third main-figure echocardiography sheet exhibits the same exact whole-number shift preserving every published decimal digit."
+    },
+    {
+      "title": "Same-figure Figure 3G densitometry and 65+ other workbook sheets show zero exact-integer shifts",
+      "location": "Main Figure 3G (sheet 'Figure 3G', Col I rows 5 and 6) and remaining sheets of 41467_2024_46357_MOESM6_ESM.xlsx",
+      "published": "Four-group PBS and Ang II mouse comparisons structured identically to Figures 3B and 3D",
+      "required": "0 of 10 paired Col I rows in Figure 3G differ by an exact integer (min residual 0.0066)",
+      "delta": "0/10 exact integer shifts in same-figure control",
+      "printLabel": "Published claim",
+      "checkLabel": "Control check shows",
+      "explanation": "Checking an unaffected panel inside the exact same figure rules out any software export bug or rounding artifact in GraphPad Prism or ultrasound software. Main Figure 3G arranges PBS and angiotensin II measurements for Collagen I densitometry in the exact same row-and-column layout used by Figures 3B and 3D.\n\nAcross all 10 paired PBS and angiotensin II entries in Figure 3G, zero pairs differ by an exact integer; the fractional residuals spread naturally from 0.0066 to 0.4819. Same-figure echocardiography sheet Figure 3E (ejection fraction %) likewise shows 0 of 10 exact-integer shifts, as do more than 65 of the 74 sheets in the workbook.",
+      "steps": [
+        "Run the identical PBS-to-Ang II integer-difference check on sheet 'Figure 3G' (Col I, row 5 vs row 6 across WT C:G and KO J:N): 0 of 10 pairs lie within 1e-4 of an integer.",
+        "Measure fractional residuals across the 10 Figure 3G pairs: values span 0.0066 to 0.4819, matching normal continuous measurements.",
+        "Verify that the 3 July 2024 Author Correction (10.1038/s41467-024-49969-5) addressed only one author's affiliation index and did not alter Figure 3B, 3D, or 6C."
+      ],
+      "takeaway": "Clean internal controls inside Figure 3 itself confirm that normal experimental entries in this workbook never preserve six-to-eight-decimal tails across groups."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhuang-fig3d-pairs",
+      "title": "Check 1: All 10 PBS-to-Ang II pairs in Main Figure 3D (Fractional Shortening %, sheet 'Figure 3D')",
+      "description": "Verbatim hardcoded 6-decimal values from row 3 (PBS) and row 4 (Ang II) across WT (columns C to G) and ALKBH5macKO (columns J to N).",
+      "columns": [
+        "Mouse and genotype",
+        "PBS (row 3)",
+        "Ang II (row 4)",
+        "Ang II minus PBS (exact)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "WT #1 (Col C)",
+            "48.035898",
+            "58.035898",
+            "+10.000000 (tail .035898)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "WT #2 (Col D)",
+            "52.744796",
+            "47.744796",
+            "-5.000000 (tail .744796)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "WT #3 (Col E)",
+            "44.550673",
+            "27.550673",
+            "-17.000000 (tail .550673)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "WT #4 (Col F)",
+            "29.949843",
+            "28.949843",
+            "-1.000000 (tail .949843)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "WT #5 (Col G)",
+            "44.307935",
+            "51.307935",
+            "+7.000000 (tail .307935)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KO #1 (Col J)",
+            "50.211109",
+            "47.211109",
+            "-3.000000 (tail .211109)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KO #2 (Col K)",
+            "33.805862",
+            "42.805862",
+            "+9.000000 (tail .805862)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KO #3 (Col L)",
+            "27.822303",
+            "20.822303",
+            "-7.000000 (tail .822303)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KO #4 (Col M)",
+            "43.413975",
+            "45.413975",
+            "+2.000000 (tail .413975)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KO #5 (Col N)",
+            "36.42573",
+            "37.42573",
+            "+1.000000 (tail .42573)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "zhuang-fig3b-and-6c",
+      "title": "Check 2: Main Figure 3B decimal transfers (KO PBS to WT Ang II), Figure 6C, and Figure 3G control",
+      "description": "Verbatim entries in Main Figure 3B (HW/BW ratio) and Main Figure 6C (Ejection Fraction %) compared with the clean internal control in Figure 3G.",
+      "columns": [
+        "Panel and pair",
+        "Source value",
+        "Paired value",
+        "Exact numerical relation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3B #1 (J3 vs C4)",
+            "5.949152542 (KO PBS)",
+            "9.49152542 (WT Ang II)",
+            "10 * (x - 5) = 9.49152542 (highest WT dot)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3B #2 (K3 vs D4)",
+            "6.480836237 (KO PBS)",
+            "8.48083624 (WT Ang II)",
+            "Exact +2.00000000 (2nd highest WT dot)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3B #5 (N3 vs G4)",
+            "6.584848485 (KO PBS)",
+            "7.8484848 (WT Ang II)",
+            "7 + 10 * (x - 6.5) = 7.84848485"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6C EF% (D4 vs E6)",
+            "69.35331 (IL11 OE)",
+            "62.35331 (KO)",
+            "Exact -7.00000 across all 5 decimals"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3G Col I (control)",
+            "10 PBS densitometry rows",
+            "10 Ang II densitometry rows",
+            "0/10 exact integers (residuals 0.0066 to 0.4819)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact-integer fractional-tail test in Main Figure 3D (10 paired PBS vs Ang II mice)",
+      "expression": "frac_residual = |(AngII[i] - PBS[i]) - round(AngII[i] - PBS[i])|\n10 / 10 pairs < 1e-9 (WT: +10, -5, -17, -1, +7; KO: -3, +9, -7, +2, +1)\nClean control Fig. 3G: 0 / 10 exact integers"
+    },
+    {
+      "name": "Main Figure 3B KO PBS to WT Ang II digit transfers (8-decimal precision)",
+      "expression": "C4 = 10 * (J3 - 5) = 9.49152542\nD4 = round(K3 + 2, 8) = 8.48083624\nG4 = round(7 + 10 * (N3 - 6.5), 7) = 7.8484848"
+    },
+    {
+      "name": "Main Figure 3B WT Ang II vs KO Ang II sensitivity check",
+      "expression": "Full (n = 7 vs 7): mean 8.15 vs 7.00 mg/g, Tukey P = 0.0028, t = 3.43\nWithout 3 shared-decimal rows (n = 4 vs 7): mean 7.80 vs 7.00\nAdjusted significance: Tukey P = 0.0326, two-sample t = 2.58 (P = 0.0298)"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2024_46357_MOESM6_ESM.xlsx": "b154f1934078125baebc80151ec21ac5123a6011c7779037b12658ad217925aa",
+    "comparison.jpg": "fed0d170787d8a02f5f9a1952413b092d37b546bb909697205c22b561588cf63",
+    "comparison.mp4": "fe7229ff72c10b1fc10067cdeb545d6ee02d507fc6af527984cf2293d2066b28",
+    "reproduce.py": "c14649598b0572109436c4d514b0d02d1e7a3dffc673bbb51eefd54f012ba23d"
+  },
+  "pythonScript": "import math, statistics\npbs_3d = [48.035898, 52.744796, 44.550673, 29.949843, 44.307935, 50.211109, 33.805862, 27.822303, 43.413975, 36.42573]\nang_3d = [58.035898, 47.744796, 27.550673, 28.949843, 51.307935, 47.211109, 42.805862, 20.822303, 45.413975, 37.42573]\ndiffs = [b - a for a, b in zip(pbs_3d, ang_3d)]\nassert all(abs(d - round(d)) < 1e-9 for d in diffs)\nprint('Fig 3D 10/10 exact integer shifts:', [int(round(d)) for d in diffs])\nassert abs(9.49152542 - 10.0 * (5.949152542 - 5.0)) < 1e-8\nassert abs((8.48083624 - 6.480836237) - 2.0) < 1e-7\nassert abs((7.8484848 - 7.0) - 10.0 * (6.584848485 - 6.5)) < 1e-6\nwt_ang = [9.49152542, 8.48083624, 7.9590551, 7.6422764, 7.8484848, 7.5633738, 8.0427842]\nko_ang = [7.46938776, 6.6, 6.8220339, 7.6635514, 7.6444444, 6.5474235, 6.2217467]\nwt_clean = [wt_ang[2], wt_ang[3], wt_ang[5], wt_ang[6]]\ndef t_stat(a, b):\n    sp2 = ((len(a) - 1) * statistics.variance(a) + (len(b) - 1) * statistics.variance(b)) / (len(a) + len(b) - 2)\n    return (statistics.mean(a) - statistics.mean(b)) / math.sqrt(sp2 * (1 / len(a) + 1 / len(b)))\nprint(f'Fig 3B WT Ang II mean: {statistics.mean(wt_ang):.2f} -> {statistics.mean(wt_clean):.2f}, t: {t_stat(wt_ang, ko_ang):.2f} -> {t_stat(wt_clean, ko_ang):.2f}')\nassert abs((69.35331 - 62.35331) - 7.0) < 1e-9\nprint('Fig 6C IL11 OE vs KO exact shift: -7.00000 verified')\n",
+  "pythonVerificationStdout": "Fig 3D 10/10 exact integer shifts: [10, -5, -17, -1, 7, -3, 9, -7, 2, 1]\nFig 3B WT Ang II mean: 8.15 -> 7.80, t: 3.43 -> 2.58\nFig 6C IL11 OE vs KO exact shift: -7.00000 verified"
+}

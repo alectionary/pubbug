@@ -1,0 +1,268 @@
+{
+  "caseId": "BSN-P-9F61245D",
+  "type": "paper",
+  "slug": "li-2020-elderly-covid-nutrition-tables",
+  "publicSlug": "li-2020-elderly-covid-nutrition-tables",
+  "canonicalUrl": "https://bunsen.science/audits/li-2020-elderly-covid-nutrition-tables/",
+  "aliases": [
+    "/audits/li-2020-elderly-covid-nutrition-tables/"
+  ],
+  "doi": "10.1038/s41430-020-0642-3",
+  "pmcid": "PMC7175450",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41430-020-0642-3",
+      "pmcid": "PMC7175450",
+      "pmid": "32322046",
+      "shortCitation": "Li et al. (2020)",
+      "title": "Prevalence of malnutrition and analysis of related factors in elderly patients with COVID-19 in Wuhan, China",
+      "journal": "European Journal of Clinical Nutrition",
+      "year": 2020,
+      "citations": 390,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7175450/",
+        "https://pubmed.ncbi.nlm.nih.gov/32322046/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+  "summary": "In a Nature Portfolio study of 182 elderly COVID-19 patients, all 9 Table 1 pooled means and standard deviations contradict their three subgroup columns. All 9 ANOVAs, all 6 chi-square tests, and all 3 Table 2 logistic regressions also fail exact formulas, with diabetes crossing above p = 0.05.",
+  "claimRevisionHash": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Exact pooled mean and SD from subgroup summaries (n = 36, 50, 96)",
+        "One-way ANOVA F-statistic (df1 = 2, df2 = 179)",
+        "Exact 2x3 Pearson chi-square and df = 2 survival function",
+        "Covariate-invariant logistic regression identities (Table 2)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 390,
+      "citationsPerYear": 55.7
+    },
+    "priorityTier": "P0",
+    "impactTier": "major",
+    "impactRank": 1.487,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (390 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/li-2020-elderly-covid-nutrition-tables/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+          "artifactType": "jats-xml",
+          "location": "Table 1, Results (PDF p. 873)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+          "artifactType": "jats-xml",
+          "location": "Table 1, Results (PDF p. 873)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+          "artifactType": "jats-xml",
+          "location": "Table 1, Results (PDF p. 873)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990",
+          "artifactType": "jats-xml",
+          "location": "Table 2, Results (PDF p. 873)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "Figure 1 enrollment arithmetic (435 minus 253 excluded equals 182), the three subgroup counts (36 non-malnourished, 50 at risk, and 96 malnourished), sex totals (65 male, 117 female), and all 20 categorical percentages in Table 1 match exact integer ratios. Releasing de-identified patient data and SPSS scripts is required to verify every continuous summary, hypothesis test, and multivariable odds ratio.",
+      "whatStillStands": "Figure 1 enrollment arithmetic (435 minus 253 excluded equals 182), the three subgroup counts (36 non-malnourished, 50 at risk, and 96 malnourished), sex totals (65 male, 117 female), and all 20 categorical percentages in Table 1 match exact integer ratios. Releasing de-identified patient data and SPSS scripts is required to verify every continuous summary, hypothesis test, and multivariable odds ratio.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+    "location": "Table 1, Results (PDF p. 873); Table 1, Results (PDF p. 873); Table 1, Results (PDF p. 873); Table 2, Results (PDF p. 873)",
+    "whatStillStands": "Figure 1 enrollment arithmetic (435 minus 253 excluded equals 182), the three subgroup counts (36 non-malnourished, 50 at risk, and 96 malnourished), sex totals (65 male, 117 female), and all 20 categorical percentages in Table 1 match exact integer ratios. Releasing de-identified patient data and SPSS scripts is required to verify every continuous summary, hypothesis test, and multivariable odds ratio.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7175450/fullTextXML",
+        "sha256": "6b6f5fc53d26f7d81acf6b93d0e2bfe9255f9bea3a93388f8e3804a87dd0b990"
+      },
+      {
+        "name": "PMC7175450.1.pdf",
+        "url": null,
+        "sha256": "c866f675c7fe5a757af5121b38f42cc02f9a37b932fb11bdba618e3c39c279b1"
+      },
+      {
+        "name": "PMC7175450.1.xml",
+        "url": null,
+        "sha256": "6495ab3d806793325b6b8d660373c05b4e4305920631f40829d980819d725356"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "eebfbbca48aa5217a3fc203bf6fbf79615c660ef4a019736df037d3ac1f730e5"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "66baf418773dd6163fa1aa78d8d044cfdb42373081d6c3551c15b7b4ce98b559"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "8b0c91122729735f4867e97b0001751a2ab95551415fc3fee23b04e802727627"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-9F61245D/a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-9F61245D/a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "acb47560fd55c5184a3b11b0dcfc9f6d4590677e5a671c54f37899a4aa223b88",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-9F61245D/a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a/proof.zip",
+    "sha256": "cdcde5d62374ade8db53d32fbc6766946b26b89ec99c5ca3c6160c11717ca0fe"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "All Table 1 and 2 stats fail math in an EJCN COVID-19 study",
+      "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+      "date": "2027-01-01T14:03:32.868910+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+      "date": "2027-01-01T14:03:32.868910+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "a7b3c2b266979f88801b52850445b22a9f413a715bba4be343bc1d873224ea2a",
+      "date": "2027-01-01T14:03:32.868910+00:00"
+    }
+  ]
+}

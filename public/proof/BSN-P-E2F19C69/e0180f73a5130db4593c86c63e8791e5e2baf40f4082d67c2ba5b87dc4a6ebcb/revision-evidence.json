@@ -1,0 +1,279 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "luo-2023-liver-cancer-succinylacetone-source-data",
+  "caseId": "BSN-P-E2F19C69",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "52339a09846420278b24625ed5505b524b5d0017179e4c13efe80e01c28a89ac",
+  "claimRevisionHash": "e0180f73a5130db4593c86c63e8791e5e2baf40f4082d67c2ba5b87dc4a6ebcb",
+  "recordedAtUtc": "2027-01-01T16:42:15.642Z",
+  "canonicalUrl": "https://bunsen.science/audits/luo-2023-liver-cancer-succinylacetone-source-data/",
+  "verdict": "Exact-integer offsets span four assays plus an impossible p < 0.05 in liver cancer",
+  "revision": "Tightened the OG card wording from 'patient scores shift by exact whole numbers' to exact round offsets (+3.7 and +2.8) and '1,614 exact-integer points' to match the audit tables.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1172/jci.insight.164968",
+    "pmcid": "PMC10896004",
+    "pmid": "37906252",
+    "shortCitation": "Luo et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Luo et al. (2023) propose that succinylacetone binds PHD2 to activate HIF-1alpha and drive liver cancer blood vessels. Across the published Source Data workbook, exact-integer shifts repeat across four distinct assays, including 1,614 SPR binding points and eight cell growth curves, while clinical Figure 8B prints p < 0.05 for exact p = 0.1327.",
+    "metrics": [
+      {
+        "value": "1,614 / 1,756",
+        "label": "Exact-integer SPR points shared across two ligands"
+      },
+      {
+        "value": "8 growth curves",
+        "label": "Cell proliferation panels repeating exact-integer tails"
+      },
+      {
+        "value": "0.1327 vs < 0.05",
+        "label": "Exact Fig 8B p-value misses printed significance threshold"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Four SPR binding curves for two different ligands share 1,614 exact-integer points",
+      "location": "Figure 6E (SA + PHD2, sheet Fig6) versus Supplementary Figure 6B (alpha-KG + PHD2, sheet FigS6)",
+      "published": "Separate surface plasmon resonance assays for succinylacetone and alpha-KG",
+      "required": "1,216 identical and 1,614 exact-integer points across 4 curves (439/439 on 3)",
+      "delta": "439/439 exact-integer points on 3 SPR curves",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Surface plasmon resonance tracks tiny refractive fluctuations every second as a small molecule binds a target enzyme. Two assays testing two different chemicals, succinylacetone in Figure 6E and alpha-ketoglutarate in Supplementary Figure 6B, record six-decimal noise at each timepoint.\n\nAligning both sheets across all 439 shared seconds from minus 49.2 to 388.8 reveals four paired concentration curves that share 1,216 identical points and 1,614 exact-integer differences. On three full curves, every single one of the 439 timepoints matches to an exact integer within five ten-millionths of a unit. By contrast, the two remaining curve pairs match at only zero and one point out of 439.",
+      "steps": [
+        "Align Fig6 (rows 29 to 467, Fig 6E SA + PHD2) with FigS6 (rows 14 to 452, Fig S6B alpha-KG + PHD2) on the 439 common timestamps from -49.2 s to 388.8 s.",
+        "Compare 25 nM SA vs 100 nM alpha-KG (438/439 identical, 439/439 exact-int), 50 nM SA vs 200 nM alpha-KG (260/439 identical, 439/439 exact-int), 100 nM SA vs 400 nM alpha-KG (259/439 identical, 439/439 exact-int), and 12.5 nM SA vs 50 nM alpha-KG (259/439 identical, 297/439 exact-int).",
+        "Check the remaining two curve pairs on the same sheets as an internal baseline: 200 nM SA vs 12.5 nM alpha-KG has 1/439 exact-int matches, and 400 nM SA vs 25 nM alpha-KG has 0/439."
+      ],
+      "takeaway": "Direct PHD2 binding in Figure 6E is the paper's key biochemical mechanism linking succinylacetone accumulation to HIF-1alpha stabilization."
+    },
+    {
+      "title": "Exact-integer shifts repeat five- and six-decimal cell counts across eight growth curves",
+      "location": "Figures 2C, 2E, 3F, 3J and Supplementary Figures 2B, 2C, 3B, 4A (sheets Fig2, Fig3, FigS2, FigS3, FigS4)",
+      "published": "Independent triplicate cell growth assays across normoxia, hypoxia, drug, and siRNA",
+      "required": "12/12 exact-integer shifts repeat the same 5- to 6-decimal tails across 8 panels",
+      "delta": "8 growth curves share exact-integer decimal tails",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Triplicate cell growth assays measured at 24, 36, 48, and 60 hours produce multi-decimal counts that vary freely between wells and experiments. In Figure 2C, however, every one of the twelve hypoxia readings differs from the normoxia group by an exact integer across five to six decimal places.\n\nFor example, 10.33906 at 24 hours becomes 13.33906 (+3), and 9.480031 becomes 14.480031 (+5). Those same five- and six-decimal tails reappear shifted by exact integers across seven additional growth panels testing overexpression, 2-ME2 drug rescue, and HIF-1alpha knockdown.",
+      "steps": [
+        "Compare Figure 2C Parental-N against Parental-H across 24, 36, 48, and 60 hours (12 cells): 12/12 differ by exact integers (max residual < 1e-14); GSTZ1-KO-N vs GSTZ1-KO-H matches on 11/12 cells.",
+        "Check companion main panels: Figure 2E GSTZ1-OE-N vs GSTZ1-OE-H matches 12/12 exact integers, and Figure 3F Parental vs Figure 3J Parental+siNC matches 12/12 exact integers.",
+        "Check all four supplementary growth curves: Fig S2B (12/12), Fig S2C (12/12), Fig S3B KO vs Fig 2C KO-N (12/12), and Fig S4A KO+siHIF1a-1 vs Fig 3J KO+siHIF1a-1 (12/12) repeat the exact same fractional templates."
+      ],
+      "takeaway": "All 720 formulas in the entire workbook are standard AVERAGE or STDEVP summaries, so these repeated five- and six-decimal values sit directly in the hardcoded measurement cells."
+    },
+    {
+      "title": "Figure 6D CETSA repeats four zero-SEM temperatures shifted by exact integers from HepG2",
+      "location": "Figure 6D CETSA thermal shift assay (sheet Fig6, HepG2 rows 3 to 12 vs Huh7 rows 16 to 25)",
+      "published": "Three independent CETSA experiments per temperature in HepG2 and Huh7 cells",
+      "required": "Huh7 DMSO repeats identical 4- to 5-decimal triplicates (SEM = 0) shifted from HepG2",
+      "delta": "4 zero-SEM temps; exact-int HepG2-to-Huh7 shifts",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Thermal stability blots across three separate runs rarely produce three identical five-decimal percentages at one temperature. Yet in the Huh7 vehicle curve of Figure 6D, four temperatures store three identical numbers with an exact zero standard error, appearing as zero-width error bars on page 12 of the published article.\n\nEach of those four Huh7 readings shares the exact fractional tail of a HepG2 vehicle reading at the same temperature shifted by a round integer. At 41 degrees, 93.8651 in HepG2 shifts by plus 5 to become 98.8651 three times in Huh7. At 47 degrees, 72.60319 shifts by plus 3 to become 75.60319 three times, and shifts by plus 15 to 87.60319 in both drug-treated curves.",
+      "steps": [
+        "Inspect sheet Fig6 rows 16 to 25 (Huh7 DMSO): all three replicates are identical at 37 C (102.0), 41 C (98.8651), 47 C (75.60319), and 50 C (55.53), yielding SEM = 0.0.",
+        "Compare against HepG2 DMSO (rows 3 to 12): 41 C shifts 93.8651 by +5 to 98.8651; 44 C shifts 81.5367 by +13, +11, and +14 to 94.5367, 92.5367, and 95.5367; 47 C shifts 72.60319 by +3 to 75.60319; 50 C shifts 56.53 by -1 to 55.53.",
+        "Verify on page 12 of the published JCI Insight PDF: the Huh7 DMSO curve in Figure 6D visibly lacks error bars at 37, 41, 47, and 50 C."
+      ],
+      "takeaway": "Two distinct liver cancer cell lines share the exact same four- and five-decimal tails alongside four zero-variance triplicates plotted in the main figure."
+    },
+    {
+      "title": "Clinical Figure 8B combines exact paired patient shifts with an impossible p < 0.05",
+      "location": "Figure 8B human HCC expression (sheet Fig8, rows 3 to 4, n = 36; PDF pp. 10 and 16)",
+      "published": "36 human HCC samples show r = -0.25, n = 36, p < 0.05",
+      "required": "Exact two-tailed p = 0.1327 (0.1414 at r = -0.25); 5 patients shift by +2.8 to +6",
+      "delta": "Published p < 0.05 vs exact p = 0.1327",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "A Pearson correlation of minus 0.25 across 36 patients cannot reach statistical significance at the 0.05 threshold under any valid two-tailed or one-tailed test. Using all 36 workbook pairs directly gives r = minus 0.2554 and an exact two-tailed p-value of 0.1327, while the printed r = minus 0.25 gives p = 0.1414.\n\nInside the same 36-patient table, five patients across 31# through 36# carry HIF-1alpha values equal to their eight- or nine-decimal GSTZ1 scores plus exact round offsets of plus 6, plus 6, plus 3.7, plus 5, and plus 2.8. Directly beneath Figure 8B on the exact same sheet, Figure 8D holds 40 paired mass-spectrometry liver samples with zero exact-integer differences.",
+      "steps": [
+        "Compute exact Pearson correlation across all 36 paired patients in Fig8!C3:AL4 (patients 7# through 42#): r = -0.255448, t = -1.5406 (df = 34), two-tailed p = 0.1327 (one-tailed p = 0.0663); printed r = -0.25 gives two-tailed p = 0.1414.",
+        "Subtract GSTZ1 from HIF-1alpha on patients 31# through 36#: 31# differs by +6.00000000 (0.47369586 to 6.47369586), 33# by +6.00000000, 34# by +3.700000000, 35# by +5.00000000, and 36# by +2.800000000; 32# shifts digits from 0.90402137 to 6.090402137.",
+        "Check Fig 8D on the same sheet (rows 8 to 47, 40 paired N vs T mass-spec SA values): 0/40 pairs differ by an exact integer, providing an immediate same-sheet clean control."
+      ],
+      "takeaway": "Even taking all 36 published patient rows at face value, the reported clinical correlation in Figure 8B does not reach p < 0.05."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "luo-spr-curve-matches",
+      "title": "Check 1: SPR sensorgram comparison across 439 shared timepoints (-49.2 s to 388.8 s)",
+      "description": "Comparing Figure 6E (SA + PHD2) against Supplementary Figure 6B (alpha-KG + PHD2) across all six curve pairings shows four shifted curves (1,614/1,756 exact-integer points) beside two unshifted control pairings.",
+      "columns": [
+        "Fig 6E (SA) vs Fig S6B (alpha-KG)",
+        "Identical points (<1e-5)",
+        "Exact-integer matches",
+        "Max fractional residual"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "25 nM SA vs 100 nM alpha-KG",
+            "438 / 439",
+            "439 / 439 (100%)",
+            "5.00e-7 (1 shift of +7)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "50 nM SA vs 200 nM alpha-KG",
+            "260 / 439",
+            "439 / 439 (100%)",
+            "3.00e-7 (179 integer shifts)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "100 nM SA vs 400 nM alpha-KG",
+            "259 / 439",
+            "439 / 439 (100%)",
+            "3.00e-7 (180 integer shifts)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "12.5 nM SA vs 50 nM alpha-KG",
+            "259 / 439",
+            "297 / 439 (67.7%)",
+            "2.00e-7 (38 integer shifts)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "200 nM SA vs 12.5 nM alpha-KG (control)",
+            "0 / 439",
+            "1 / 439 (0.2%)",
+            "Unshifted control baseline"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "400 nM SA vs 25 nM alpha-KG (control)",
+            "0 / 439",
+            "0 / 439 (0.0%)",
+            "Unshifted control baseline"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "luo-fig8b-patients-and-stats",
+      "title": "Check 2: Clinical Figure 8B exact patient offsets and Pearson correlation test (n = 36)",
+      "description": "Exact workbook values from sheet Fig8 (rows 3 to 4, columns C to AL) for patients 31# through 36# and the full n = 36 Pearson test versus the printed p < 0.05.",
+      "columns": [
+        "Patient / statistical check",
+        "GSTZ1 value (published)",
+        "HIF-1a value (published)",
+        "Observed difference / exact p"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Patient 31#",
+            "0.47369586",
+            "6.47369586",
+            "+6.00000000 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Patient 32#",
+            "0.90402137",
+            "6.090402137",
+            "Shifted 9-digit tail (090402137)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Patient 33#",
+            "0.98940701",
+            "6.98940701",
+            "+6.00000000 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Patient 34#",
+            "0.715229548",
+            "4.415229548",
+            "+3.700000000 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Patient 35#",
+            "0.83803257",
+            "5.83803257",
+            "+5.00000000 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Patient 36#",
+            "0.155744252",
+            "2.955744252",
+            "+2.800000000 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Full n = 36 Pearson test (workbook)",
+            "r = -0.2554 (t = -1.5406, df = 34)",
+            "Published: r = -0.25, p < 0.05",
+            "Two-tailed p = 0.1327 (one-tailed 0.0663)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Printed r = -0.25 at n = 36",
+            "t = -1.5055 (df = 34)",
+            "Published: p < 0.05",
+            "Two-tailed p = 0.1414 (not < 0.05)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "SPR exact-integer overlap (Fig 6E SA vs Fig S6B alpha-KG)",
+      "expression": "439 + 439 + 439 + 297 = 1,614 / 1,756 exact-integer points (1,216 identical)\nUnshifted control pairs on same sheets: 1 / 439 and 0 / 439"
+    },
+    {
+      "name": "Figure 2C exact-integer growth curve shift (24 h triplicates)",
+      "expression": "Parental-N = [10.33906, 9.356005, 9.480031]\nParental-H = [13.33906 (+3), 11.356005 (+2), 14.480031 (+5)]   [12/12 exact-int]"
+    },
+    {
+      "name": "Figure 8B Pearson correlation t-statistic (n = 36, df = 34)",
+      "expression": "t = r * sqrt((n - 2) / (1 - r^2))\nWorkbook r = -0.2554 -> t = -1.5406, p = 0.1327  |  Printed r = -0.25 -> p = 0.1414"
+    }
+  ],
+  "sourceHashes": {
+    "jci.insight.164968.sdval.xlsx": "524c41091cd36f7103f47cdfac3442a3886fc019f7b445f51c47d526a6383f89",
+    "jci.insight.164968.v2.pdf": "2cad18cf67befbc864284713220ff94bdb251e1e8d22df4c225f5639b78d15d7",
+    "comparison.jpg": "d5eb1a5cd7c45d4dcf03aca163a575ea5e97697d8d929fbf19ad46b96fe6acd1",
+    "comparison.mp4": "d9e6fa6fea6d390e4b7c8b4b9fa19deaf48a2bec27cde6726f3a951fb5f93612",
+    "reproduce.py": "684298b8c4c92778c5e22f24cbdd55a9af0dd881c106687638b0bb7b5c45b041"
+  },
+  "pythonScript": "import math\npar_n_24 = [10.33906, 9.356005, 9.480031]\npar_h_24 = [13.33906, 11.356005, 14.480031]\nassert [round(b - a, 12) for a, b in zip(par_n_24, par_h_24)] == [3.0, 2.0, 5.0]\nprint('Fig 2C 24h exact-integer shifts verified: +3, +2, +5')\nhep_dmso = [93.8651, 72.60319, 56.53]\nhuh_dmso = [98.8651, 75.60319, 55.53]\nassert [round(b - a, 12) for a, b in zip(hep_dmso, huh_dmso)] == [5.0, 3.0, -1.0]\nprint('Fig 6D CETSA HepG2-to-Huh7 shifts verified: +5, +3, -1 (each Huh7 value repeated 3x, SEM = 0)')\npat_pairs = [\n    ('31', 0.47369586, 6.47369586, 6.0),\n    ('33', 0.98940701, 6.98940701, 6.0),\n    ('34', 0.715229548, 4.415229548, 3.7),\n    ('35', 0.83803257, 5.83803257, 5.0),\n    ('36', 0.155744252, 2.955744252, 2.8),\n]\nfor pid, g, h, d in pat_pairs:\n    assert abs((h - g) - d) < 1e-12\nprint('Fig 8B patients 31, 33, 34, 35, 36 exact shifts (+6, +6, +3.7, +5, +2.8) verified')\ndef two_tailed_t_p(t_val, df):\n    x = abs(t_val)\n    steps = 10000\n    upper = 20.0\n    h = (upper - x) / steps\n    c = math.lgamma((df + 1) / 2.0) - math.lgamma(df / 2.0) - 0.5 * math.log(df * math.pi)\n    pdf = lambda u: math.exp(c - ((df + 1) / 2.0) * math.log(1.0 + (u * u) / df))\n    s = pdf(x) + pdf(upper)\n    for i in range(1, steps):\n        s += (4.0 if i % 2 else 2.0) * pdf(x + i * h)\n    return 2.0 * s * h / 3.0\nfor label, r in [('workbook r=-0.255448', -0.255448), ('printed r=-0.25', -0.25)]:\n    t = r * math.sqrt(34.0 / (1.0 - r * r))\n    p = two_tailed_t_p(t, 34)\n    assert p > 0.13\n    print(f'Fig 8B {label} (n=36, df=34): t={t:.4f}, two-tailed p={p:.4f} (contradicts printed p < 0.05)')\n",
+  "pythonVerificationStdout": "Fig 2C 24h exact-integer shifts verified: +3, +2, +5\nFig 6D CETSA HepG2-to-Huh7 shifts verified: +5, +3, -1 (each Huh7 value repeated 3x, SEM = 0)\nFig 8B patients 31, 33, 34, 35, 36 exact shifts (+6, +6, +3.7, +5, +2.8) verified\nFig 8B workbook r=-0.255448 (n=36, df=34): t=-1.5406, two-tailed p=0.1327 (contradicts printed p < 0.05)\nFig 8B printed r=-0.25 (n=36, df=34): t=-1.5055, two-tailed p=0.1414 (contradicts printed p < 0.05)"
+}

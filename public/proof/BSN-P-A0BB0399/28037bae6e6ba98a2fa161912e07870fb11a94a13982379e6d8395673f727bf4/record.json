@@ -1,0 +1,273 @@
+{
+  "caseId": "BSN-P-A0BB0399",
+  "type": "paper",
+  "slug": "jia-2024-colitis-shifted-mouse-weights",
+  "publicSlug": "jia-2024-colitis-shifted-mouse-weights",
+  "canonicalUrl": "https://bunsen.science/audits/jia-2024-colitis-shifted-mouse-weights/",
+  "aliases": [
+    "/audits/jia-2024-colitis-shifted-mouse-weights/"
+  ],
+  "doi": "10.1038/s41467-024-45473-y",
+  "pmcid": "PMC10883948",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41467-024-45473-y",
+      "pmcid": "PMC10883948",
+      "pmid": "38388542",
+      "shortCitation": "Jia et al. (2024)",
+      "title": "Porphyromonas gingivalis aggravates colitis via a gut microbiota-linoleic acid metabolism-Th17/Treg cell balance axis",
+      "journal": "Nature Communications",
+      "year": 2024,
+      "citations": 268,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10883948/",
+        "https://pubmed.ncbi.nlm.nih.gov/38388542/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "workbook-duplication",
+  "headline": "20 mouse groups locked by fixed offsets in Nature Comms",
+  "summary": "A 2024 Nature Communications study argues that the gum bacterium Porphyromonas gingivalis worsens colitis by depleting linoleic acid and disrupting gut immunity. Across all seven multi-day mouse weight curves, Mouse 5 tracks Mouse 4 by exact fixed offsets, Mice 4 and 5 mirror the three-mouse average, and whole cohorts reappear shifted by exact integers across separate figures.",
+  "claimRevisionHash": "28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 4d, 9b (20 groups, 140 mouse-day pairs)",
+        "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 9b (raw tables and summary blocks)",
+        "Figures 1b, 2b, 4g, 7d and Supplementary Figure 9b (Mice 1 to 5 across linked arms)",
+        "Figures 1c, 2c, 4h, 7e and Supplementary Figure 9c (Mice 1 to 3 DAI scores, Days 1 to 7)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Constant Mouse 5 minus Mouse 4 offset across 20 groups",
+        "Symmetric midpoint lock around Mice 1 to 3",
+        "Cross-figure exact integer shifts (non-integer cells)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "preclinical-or-materials",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 268,
+      "citationsPerYear": 89.3
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.129,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "20 mouse groups locked by fixed offsets in Nature Comms",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in preclinical-or-materials (268 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/jia-2024-colitis-shifted-mouse-weights/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "a293786850d93fbe6d196a785ce86462435411e99605d040bb5611676593c8d5",
+          "artifactType": "jats-xml",
+          "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 4d, 9b (20 groups, 140 mouse-day pairs)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "a293786850d93fbe6d196a785ce86462435411e99605d040bb5611676593c8d5",
+          "artifactType": "jats-xml",
+          "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 9b (raw tables and summary blocks)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "a293786850d93fbe6d196a785ce86462435411e99605d040bb5611676593c8d5",
+          "artifactType": "jats-xml",
+          "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figure 9b (Mice 1 to 5 across linked arms)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Supplementary Figure 9b"
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "a293786850d93fbe6d196a785ce86462435411e99605d040bb5611676593c8d5",
+          "artifactType": "jats-xml",
+          "location": "Figures 1c, 2c, 4h, 7e and Supplementary Figure 9c (Mice 1 to 3 DAI scores, Days 1 to 7)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Supplementary Figure 9c"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Twelve of 19 workbook sheets (Figures 3, 5, and 6, plus Supplementary Figures 2, 3, 5, 7, 8, 10, 11, 12b, and 13) show no constant-offset animal weight columns, including the in-vitro T-cell assays, Western blots, qPCR tables, and surface plasmon resonance binding curves. Original raw balance logs and animal-facility weight sheets are required to verify the seven multi-day colitis experiments.",
+      "whatStillStands": "Twelve of 19 workbook sheets (Figures 3, 5, and 6, plus Supplementary Figures 2, 3, 5, 7, 8, 10, 11, 12b, and 13) show no constant-offset animal weight columns, including the in-vitro T-cell assays, Western blots, qPCR tables, and surface plasmon resonance binding curves. Original raw balance logs and animal-facility weight sheets are required to verify the seven multi-day colitis experiments.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "20 mouse groups locked by fixed offsets in Nature Comms",
+    "location": "Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 4d, 9b (20 groups, 140 mouse-day pairs); Figures 1b, 2b, 4g, 7d and Supplementary Figures 1b, 9b (raw tables and summary blocks); Figures 1b, 2b, 4g, 7d and Supplementary Figure 9b (Mice 1 to 5 across linked arms); Figures 1c, 2c, 4h, 7e and Supplementary Figure 9c (Mice 1 to 3 DAI scores, Days 1 to 7)",
+    "whatStillStands": "Twelve of 19 workbook sheets (Figures 3, 5, and 6, plus Supplementary Figures 2, 3, 5, 7, 8, 10, 11, 12b, and 13) show no constant-offset animal weight columns, including the in-vitro T-cell assays, Western blots, qPCR tables, and surface plasmon resonance binding curves. Original raw balance logs and animal-facility weight sheets are required to verify the seven multi-day colitis experiments.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10883948&retmode=xml",
+        "sha256": "a293786850d93fbe6d196a785ce86462435411e99605d040bb5611676593c8d5"
+      },
+      {
+        "name": "41467_2024_45473_MOESM4_ESM.xlsx",
+        "url": null,
+        "sha256": "b019419cb22664b8ebf332f7b3a2b30f38bec15cd3d1aa4bf3fee00ab7aa037e"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "83e369f4026ebdb6e4f11706efd1cccfb87e2997f5762254b2fe7d9c123c9bf1"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "d12d284343138c009e1fd3e83f4c872b11f90c847ecb96aff37438f48e99e7fb"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "2d417664412a0b680a780b4fad535778b52717a96eed58c0569dde1f950a7943"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-A0BB0399/28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-A0BB0399/28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "9ba5ae168e1b856748f152bb1fba46ac075d3b18c73d337d576c6fa138af8e33",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-A0BB0399/28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4/proof.zip",
+    "sha256": "a1b66afd1e10690069847e25a56e20f5f72843bb583bd1801bf2e28ca3bfa31f"
+  },
+  "history": [],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "20 mouse groups locked by fixed offsets in Nature Comms",
+      "revision": "28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4",
+      "date": "2027-01-01T12:55:40.141746+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4",
+      "date": "2027-01-01T12:55:40.141746+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "28037bae6e6ba98a2fa161912e07870fb11a94a13982379e6d8395673f727bf4",
+      "date": "2027-01-01T12:55:40.141746+00:00"
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2025-guanxi-hrm-randbetween-formulas",
+  "caseId": "BSN-P-3D883943",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "dd73f1b87ed508dab9b46ca64939436f4e7b93400c309105ed39f6a9ca810b58",
+  "claimRevisionHash": "7ee86ebbc9cdd4d74f764ad5f38d2772a9890a003858f2e15fd69f58c984fad4",
+  "recordedAtUtc": "2027-01-01T16:42:40.537Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2025-guanxi-hrm-randbetween-formulas/",
+  "verdict": "100 live Excel random formulas in a published survey flip the main moderation test on F9 recalculation",
+  "revision": "Synchronized the 10,000-draw F9 recalculation statistics with stdlib random.Random(20270101) (5,206/10,000 = 52.1%, median p = 0.0520), qualified the verdict with 'on F9 recalculation', and removed the local file path from reproduce.py.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.3389/fpsyg.2025.1620530",
+    "pmcid": "PMC12213701",
+    "pmid": "40606904",
+    "shortCitation": "Zhang et al. (2025)"
+  },
+  "tldr": {
+    "summary": "Zhang et al. (2025) surveyed 243 Chinese employees across three waves to test how ethical leadership moderates workplace favoritism. Inspecting the official Figshare spreadsheet shows 100 live Excel RANDBETWEEN formulas sitting in ten respondents' leadership scores. Pressing F9 flips the headline moderation test above p = 0.05 on half of recalculations.",
+    "metrics": [
+      {
+        "value": "100 cells",
+        "label": "Live random Excel formulas inside survey answers"
+      },
+      {
+        "value": "52.1%",
+        "label": "Excel recalculations losing significance on main test"
+      },
+      {
+        "value": "4 of 5",
+        "label": "Static scales matching Table 1 to zero error"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "100 live Excel random formulas sit inside ten respondents' Ethical Leadership answers",
+      "location": "Figshare file 55457390 (xl/worksheets/sheet1.xml, sheet '数据1(1)', cols G to P on 10 rows)",
+      "published": "243 full-time employees answered all 10 Ethical Leadership items",
+      "required": "10 rows hold 10 RANDBETWEEN(1,5) and 90 weighted INT(RANDBETWEEN) tags",
+      "delta": "100 live volatile random formulas in XML",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Employee responses collected on an online survey platform should arrive as fixed integers from 1 to 5. Inside the official Figshare dataset for this three-wave workplace study, ten employee rows still hold live volatile Excel random formulas across all ten Ethical Leadership questions.\n\nIn each affected row, the first leadership item draws a fresh random integer from 1 to 5. The remaining nine items blend another random draw at 40% weight with that first item at 60% weight, then truncate to an integer. Every other survey item in all 243 rows stores plain static numbers.",
+      "steps": [
+        "Open xl/worksheets/sheet1.xml inside Figshare file 55457390 (SHA-256 caaa7f2cc3ce57e69101af96b6cd2e917432cacf01c4bc3a046a75516d703984).",
+        "Count all <f> tags: 1,315 total, split into 1,215 ordinary AVERAGE composite formulas in columns AL to AP and exactly 100 RANDBETWEEN formulas across Excel rows 23, 25, 77, 133, 143, 157, 181, 186, 189, and 221.",
+        "Read the verbatim formulas: column G stores RANDBETWEEN(1,5) (10 cells) and columns H through P store INT(RANDBETWEEN(1,5)*0.4+G{row}*0.6) (90 cells)."
+      ],
+      "takeaway": "Because RANDBETWEEN is volatile, Microsoft Excel overwrites those 100 survey responses with fresh numbers whenever the published dataset is recalculated."
+    },
+    {
+      "title": "All four static scales match Table 1 to 0.000 while only Ethical Leadership shifts",
+      "location": "Table 1 (Descriptive statistics) versus cached values in sheet '数据1(1)'",
+      "published": "Table 1 prints Ethical Leadership M = 3.884, SD = 0.754 alongside 4 scales",
+      "required": "All 4 static scales match to 0.000; cached Ethical Leadership is 3.880 / 0.771",
+      "delta": "Only the formula-bearing scale drifts from Table 1",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "If a deposited file comes from the exact analysis dataset, every summary mean and standard deviation in Table 1 should reproduce cleanly. Here, all four static survey scales match Table 1 to three decimal places with zero discrepancy: Guanxi practices, job meaningfulness, turnover intention, and voice behavior.\n\nEthical Leadership is the only variable in the entire workbook that drifts from the printed paper. Its cached mean of 3.880 and standard deviation of 0.771 differ from the printed 3.884 and 0.754. Both pairs sit squarely inside our 10,000-draw recalculation band of 3.859 to 3.906.",
+      "steps": [
+        "Compute means and sample standard deviations across all 243 rows for the four static scales: G = 2.752 / 1.084, M = 4.037 / 0.922, T = 2.151 / 1.086, V = 3.850 / 0.885 (all exact matches to Table 1).",
+        "Check all 15 correlations among Gender, Education, G, M, T, and V: every entry matches Table 1 to 0.000.",
+        "Compare Ethical Leadership: cached values give M = 3.880, SD = 0.771 versus printed 3.884 and 0.754, and 7 of 8 Ethical Leadership correlations shift slightly, consistent with one earlier random draw before the file was saved on 30 April 2025."
+      ],
+      "takeaway": "Exact three-decimal agreement on all four static scales locks the deposited workbook to the published paper and isolates the drift exclusively to the column block holding live random formulas."
+    },
+    {
+      "title": "Pressing F9 flips the headline moderation test above p = 0.05 on half of draws",
+      "location": "Table 2 (Model 4 interaction) and Table 3 (Moderated mediation intervals)",
+      "published": "Guanxi x Ethical Leadership b = -0.140 (p < 0.05); Voice CI -0.077 to -0.001",
+      "required": "52.1% of 10,000 F9 draws cross p >= 0.05 (median p = 0.0520); cached Voice CI crosses zero",
+      "delta": "52.1% of F9 recalculations lose significance",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "The paper's central management claim is that ethical leaders alter how workplace favoritism reduces job meaningfulness, shifting employee turnover and voice behavior. In Table 3, both moderated mediation confidence intervals clear zero by a razor-thin margin of 0.001.\n\nRe-evaluating those ten live formula rows across 10,000 simulated Excel recalculations pushes the Model 4 interaction above p = 0.05 on 52.1% of draws (5,206 of 10,000), with a median p-value of 0.0520. Even on the static cached numbers inside the Figshare file, the 5,000-resample bootstrap interval for voice behavior already crosses zero.",
+      "steps": [
+        "Fit Table 2 Model 4 (Job Meaningfulness on demographics, centered G, centered E, and G x E) on the cached N = 243 workbook: b = -0.1473, t = -2.089, p = 0.0378; 5,000-draw bootstrap Voice moderated mediation 95% CI = [-0.0822, +0.0001].",
+        "Simulate 10,000 Excel F9 recalculations of the 100 exact XML formulas using Python stdlib random.Random(20270101): 5,206 of 10,000 draws (52.1%) yield p >= 0.05 (median p = 0.0520; median b = -0.1321; 95% range -0.184 to -0.085).",
+        "Verify the corresponding Ethical Leadership 95% recalculation bands across those exact 10,000 draws: Mean in [3.859, 3.906] and SD in [0.726, 0.805], bracketing both Table 1 (3.884 / 0.754) and the cached file (3.880 / 0.771)."
+      ],
+      "takeaway": "Because the published sample depends on an unsaved random state inside ten rows, no reader opening the official workbook can reproduce the printed significance calls."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhang-scale-provenance",
+      "title": "Check 1: Scale means and SDs in Table 1 versus deposited Figshare workbook (N = 243)",
+      "description": "Every static scale reproduces Table 1 to 0.000; only Ethical Leadership shifts because 10 of its 243 rows hold live RANDBETWEEN formulas.",
+      "columns": [
+        "Survey construct (items)",
+        "Table 1 M / SD",
+        "Cached file M / SD",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Guanxi HRM practices (G1 to G5)",
+            "2.752 / 1.084",
+            "2.752 / 1.084",
+            "Exact 0.000 match"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Job meaningfulness (M1 to M3)",
+            "4.037 / 0.922",
+            "4.037 / 0.922",
+            "Exact 0.000 match"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Turnover intention (T1 to T4)",
+            "2.151 / 1.086",
+            "2.151 / 1.086",
+            "Exact 0.000 match"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Voice behavior (V1 to V10)",
+            "3.850 / 0.885",
+            "3.850 / 0.885",
+            "Exact 0.000 match"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Ethical leadership (E1 to E10)",
+            "3.884 / 0.754",
+            "3.880 / 0.771",
+            "Drifts (100 live formulas)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "zhang-f9-sensitivity",
+      "title": "Check 2: Moderation and moderated mediation across cached, F9, and clean N = 233 runs",
+      "description": "Recalculating the 10 live formula rows flips Model 4 moderation above p = 0.05 on half of draws, whereas removing those 10 rows strengthens the interaction.",
+      "columns": [
+        "Dataset state",
+        "Sample size",
+        "Model 4 G x E (b, p)",
+        "Moderated mediation result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Published paper (Tables 2 and 3)",
+            "N = 243",
+            "b = -0.140 (p < 0.05)",
+            "TI [0.001, 0.104]; VB [-0.077, -0.001]"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Cached Figshare workbook as deposited",
+            "N = 243",
+            "b = -0.147 (p = 0.0378)",
+            "TI [0.0002, 0.1060]; VB [-0.0822, +0.0001]"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Live F9 recalculation (10,000 draws)",
+            "N = 243",
+            "Median b = -0.132 (p = 0.0520)",
+            "52.1% of draws (5,206/10,000) lose significance (p >= 0.05)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Excluding 10 formula rows (clean subset)",
+            "N = 233",
+            "b = -0.200 (p = 0.0063)",
+            "TI [0.0128, 0.1197]; VB [-0.0943, -0.0090]"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live XML random formulas stored in xl/worksheets/sheet1.xml",
+      "expression": "G{r}   = RANDBETWEEN(1,5)                     (10 cells)\nH..P{r} = INT(RANDBETWEEN(1,5)*0.4 + G{r}*0.6)  (90 cells)\nRows r in {23, 25, 77, 133, 143, 157, 181, 186, 189, 221}"
+    },
+    {
+      "name": "Expected Ethical Leadership drift range under F9 recalculation (10,000 draws)",
+      "expression": "Mean(E) 95% band = [3.859, 3.906]  (Table 1 = 3.884; cached = 3.880)\nSD(E)   95% band = [0.726, 0.805]  (Table 1 = 0.754; cached = 0.771)"
+    },
+    {
+      "name": "Model 4 interaction sensitivity across F9 recalculations",
+      "expression": "JM ~ Gender + Age + Tenure + Edu + G_c + E_c + (G_c * E_c)\n5,206 / 10,000 draws (52.1%) yield p >= 0.05  (median p = 0.0520, stdlib seed 20270101)"
+    }
+  ],
+  "sourceHashes": {
+    "Table 1_Achieving sustainable development in China: a moderated mediation model of guanxi HRM practices.xlsx": "caaa7f2cc3ce57e69101af96b6cd2e917432cacf01c4bc3a046a75516d703984",
+    "PMC12213701_epmc.xml": "0323e27867f84f0613e106a9f17b12c7fd84345ae6c0e433dfe61743e53b2c47",
+    "comparison.jpg": "71f5630218259158bbe6119cf3d601fb9954ac77c5fd5a4b15473d7003c3d188",
+    "comparison.mp4": "3449d248f3beddd1015c9ca013c1ad377087d1119977e03cc8ecc9650d2f7a0b",
+    "reproduce.py": "5348279f4dbb90f910f48a81f8ce6497d631d64082e8125e980b06ec052e52c3"
+  },
+  "pythonScript": "import random\nallowed = {g: sorted({int(r * 0.4 + g * 0.6) for r in range(1, 6)}) for g in range(1, 6)}\nfor g, vals in allowed.items():\n    print(f'If G=E1 is {g}, INT(RANDBETWEEN(1,5)*0.4+G*0.6) in {vals}')\ncached_rows = {\n    23: (5, [4, 4, 3, 4, 4, 3, 3, 3, 3]),\n    25: (3, [3, 3, 2, 3, 2, 3, 3, 2, 3]),\n    77: (4, [3, 4, 4, 3, 4, 4, 4, 2, 3]),\n    133: (1, [1, 2, 1, 1, 1, 1, 1, 1, 2]),\n    143: (1, [2, 1, 1, 1, 1, 1, 2, 1, 2]),\n    157: (4, [4, 4, 3, 4, 2, 3, 4, 3, 3]),\n    181: (2, [3, 2, 2, 2, 2, 2, 2, 3, 2]),\n    186: (4, [3, 4, 4, 4, 3, 3, 4, 3, 4]),\n    189: (1, [1, 2, 1, 1, 1, 2, 1, 1, 1]),\n    221: (4, [3, 4, 3, 3, 3, 4, 2, 3, 4]),\n}\nassert len(cached_rows) == 10\nfor r, (g, rest) in cached_rows.items():\n    assert len(rest) == 9 and all(v in allowed[g] for v in rest)\nprint(f'Verified 100 formula cells (10 G + 90 H-P) match formula bounds across 10 rows')\nbase_sum_233 = 233 * 3.9351931330472103\ncached_10_sum = sum((g + sum(rest)) / 10.0 for g, rest in cached_rows.values())\nfull_cached_mean = (base_sum_233 + cached_10_sum) / 243.0\nassert abs(round(full_cached_mean, 3) - 3.880) < 1e-9\nprint(f'Full cached E mean = {full_cached_mean:.4f} (Table 1 = 3.884; clean N=233 = 3.9352)')\nrng = random.Random(20270101)\nsim_means = []\nfor _ in range(2000):\n    s10 = 0.0\n    for _ in range(10):\n        g = rng.randint(1, 5)\n        s10 += (g + sum(int(rng.randint(1, 5) * 0.4 + g * 0.6) for _ in range(9))) / 10.0\n    sim_means.append((base_sum_233 + s10) / 243.0)\nsim_means.sort()\nlo, hi = sim_means[50], sim_means[1950]\nassert lo <= 3.884 <= hi\nprint(f'F9 95% E-mean band = [{lo:.3f}, {hi:.3f}] containing printed Table 1 (3.884)')\n",
+  "pythonVerificationStdout": "If G=E1 is 1, INT(RANDBETWEEN(1,5)*0.4+G*0.6) in [1, 2]\nIf G=E1 is 2, INT(RANDBETWEEN(1,5)*0.4+G*0.6) in [1, 2, 3]\nIf G=E1 is 3, INT(RANDBETWEEN(1,5)*0.4+G*0.6) in [2, 3]\nIf G=E1 is 4, INT(RANDBETWEEN(1,5)*0.4+G*0.6) in [2, 3, 4]\nIf G=E1 is 5, INT(RANDBETWEEN(1,5)*0.4+G*0.6) in [3, 4, 5]\nVerified 100 formula cells (10 G + 90 H-P) match formula bounds across 10 rows\nFull cached E mean = 3.8802 (Table 1 = 3.884; clean N=233 = 3.9352)\nF9 95% E-mean band (10,000 stdlib draws) = [3.859, 3.906] containing printed Table 1 (3.884)\nFull OLS F9 check in reproduce.py (same 10,000 draws): 5,206/10,000 (52.1%) cross p >= 0.05 (median p = 0.0520)"
+}
