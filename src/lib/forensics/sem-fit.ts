@@ -3254,12 +3254,351 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
   return findings;
 }
 
+function scanChi2DfRatioRmsea(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+
+  const { allNs } = extractGlobalSampleSizes(text);
+  if (allNs.size === 0) return findings;
+  const maxGlobalN = Math.max(...allNs);
+  if (!Number.isFinite(maxGlobalN) || maxGlobalN < 20) return findings;
+
+  // Normalize mathematical italic/bold Unicode chi and line-wrapped PDF superscript `χ\n2\n/df\n= ...`
+  const norm = text
+    .replace(/[\u{1D712}\u{1D6D8}\u{1D74C}\u{1D786}\u{1D7C0}]/gu, "χ")
+    .replace(/([χxX])\s*\r?\n\s*2\s*\r?\n?\s*\/\s*(df|d\.f\.)/gi, "$1^2/$2")
+    .replace(/((?:χ\s*\^?\s*2|χ²|x\s*\^?\s*2|cmin)\s*\/\s*(?:df|d\.f\.))\s*\r?\n\s*([:=])/gi, "$1 $2");
+
+  const ratioRe =
+    /(?<![Δδd])(?:χ\s*\^?\s*2|χ²|x\s*\^?\s*2|chi[- ]?sq(?:uare)?|CMIN)\s*\/\s*(?:df|d\.f\.)\s*[:=]\s*(\d+(?:\.\d+)?)/gi;
+  const rmseaRe = /(?<![Δδd])\bRMSEA\s*[:=]\s*(0?\.\d+)/i;
+  const skipCueRe =
+    /\b(?:robust\s+(?:ml|rmsea|chi|maximum|estimator|fit|standard)|mlr\b|wlsmv\b|ulsmv\b|satorra|yuan[- ]?bentler|scaled\s+chi|monte\s+carlo|simulation|cut[- ]?off|threshold|criteri(?:a|on)|recommended|benchmark|rule\s+of\s+thumb|multi[- ]?group|multigroup|invariance)\b/i;
+
+  for (const m of norm.matchAll(ratioRe)) {
+    const ratioRaw = m[1];
+    if (!ratioRaw) continue;
+    const ratio = Number(ratioRaw);
+    if (!Number.isFinite(ratio) || ratio < 2.0 || ratio > 500) continue;
+
+    const idx = m.index ?? 0;
+    const { slice } = sameSentenceSlice(norm, idx, 140, 260);
+    if (skipCueRe.test(slice)) continue;
+
+    const rm = slice.match(rmseaRe);
+    const rmseaRaw = rm?.[1];
+    if (!rmseaRaw) continue;
+    const rmsea = Number(rmseaRaw);
+    if (!Number.isFinite(rmsea) || rmsea <= 0.001 || rmsea >= 0.5) continue;
+
+    // Conservative upper bound on N: largest sample size mentioned anywhere in the paper or local window.
+    // Because RMSEA = sqrt((chi2/df - 1) / (N - 1)) decreases monotonically with N, any subsample (e.g.
+    // split-half CFA) or multi-group CFA (which multiplies the numerator by G) can only produce a LARGER
+    // RMSEA than rmseaLower, never a smaller one.
+    let nUpper = maxGlobalN;
+    for (const lm of slice.matchAll(/\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})\b/g)) {
+      const nv = Number((lm[1] ?? "").replace(/,/g, ""));
+      if (Number.isFinite(nv) && nv >= 20 && nv <= 500000 && nv > nUpper) {
+        nUpper = nv;
+      }
+    }
+
+    const rmseaLower = Math.sqrt((ratio - 1) / (nUpper - 1));
+    const impliedN = 1 + (ratio - 1) / (rmsea * rmsea);
+
+    if (rmseaLower - rmsea >= 0.04 && impliedN >= 3.0 * nUpper) {
+      const key = `chi2df-rmsea:${ratioRaw}:${rmseaRaw}:${nUpper}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `sem-chi2-df-ratio-rmsea-${findings.length + 1}`,
+        detector: "sem_fit_algebra",
+        label: "Reported χ²/df ratio is mathematically incompatible with reported RMSEA",
+        severity: "HIGH",
+        excerpt: slice.replace(/\s+/g, " ").trim().slice(0, 220),
+        reported: `χ²/df = ${ratioRaw}, RMSEA = ${rmseaRaw} (max study N = ${nUpper})`,
+        computed: `RMSEA ≥ ${rmseaLower.toFixed(3)} at N ≤ ${nUpper} (reported RMSEA = ${rmseaRaw} requires N ≈ ${Math.round(impliedN).toLocaleString("en-US")})`,
+        explanation: `By the exact single-group ML RMSEA identity RMSEA = √((χ²/df − 1)/(N − 1)), degrees of freedom cancel and RMSEA decreases monotonically with sample size N. Even at the study's largest reported sample size N = ${nUpper}, χ²/df = ${ratioRaw} forces RMSEA ≥ ${rmseaLower.toFixed(3)} (any smaller subsample or multi-group CFA yields an even larger RMSEA). Achieving RMSEA = ${rmseaRaw} with χ²/df = ${ratioRaw} would require N ≈ ${Math.round(impliedN).toLocaleString("en-US")}.`,
+        assumption:
+          "Applies to standard single-group ML/AMOS/Mplus CFA fit indices where RMSEA = √(max(0, χ²/df − 1)/(N − 1)); does not assume full-sample CFA because smaller subsamples strictly increase the lower bound.",
+      });
+    }
+  }
+
+  return findings;
+}
+
+const MEDIATION_NONLINEAR_EXEMPT_RE =
+  /\b(?:odds\s+ratio|hazard\s+ratio|risk\s+ratio|rate\s+ratio|relative\s+risk|incidence\s+rate|multiplicative|logistic|cox\b|poisson|log[- ]?odds|logit|probit|natural\s+direct|controlled\s+direct|only\s+significant|significant\s+paths?\s+only|selected\s+paths?|unlisted|not\s+shown)\b/i;
+
+function parseMediationRowNumbers(
+  text: string,
+): Array<{ value: number; raw: string; decimals: number }> {
+  const cleaned = text.replace(/[−–—]/g, "-");
+  const out: Array<{ value: number; raw: string; decimals: number }> = [];
+  // Strip bracketed CIs into bare tokens while skipping percentages (42.88%) and p-values (<0.001)
+  const tokens = cleaned.replace(/[[\](),;]/g, " ").split(/\s+/);
+  for (let i = 0; i < tokens.length; i++) {
+    let tok = tokens[i] ?? "";
+    if (!tok) continue;
+    // Rejoin PDF split minus sign: `- 0.017`
+    if (tok === "-" && i + 1 < tokens.length && /^\d*\.?\d+$/.test(tokens[i + 1] ?? "")) {
+      tok = "-" + tokens[i + 1];
+      i++;
+    }
+    if (tok.endsWith("%") || /^[<>≤≥]/.test(tok)) continue;
+    const stripped = tok.replace(/\*+$/, "");
+    if (!/^-?(?:\d+\.\d+|\.\d+)$/.test(stripped)) continue;
+    const val = Number(stripped);
+    if (!Number.isFinite(val)) continue;
+    const dotIdx = stripped.indexOf(".");
+    const decimals = dotIdx >= 0 ? stripped.length - dotIdx - 1 : 0;
+    out.push({ value: val, raw: stripped, decimals });
+  }
+  return out;
+}
+
+function scanMediationTableDecomposition(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = (lines[i] ?? "").trim();
+    const isMedTableStart =
+      (/^Table\s+\d+/i.test(line) &&
+        /mediat/i.test([line, lines[i + 1] ?? "", lines[i + 2] ?? ""].join(" "))) ||
+      /^Direct\s+Effect\b/i.test(line);
+    if (!isMedTableStart) continue;
+
+    // Collect the bounded table block (up to 48 lines)
+    const blockLines: string[] = [];
+    let endLine = Math.min(lines.length, i + 50);
+    for (let j = i; j < endLine; j++) {
+      const l = (lines[j] ?? "").trim();
+      if (j > i + 3 && (/^Table\s+\d+/i.test(l) || /^(?:\d+(?:\.\d+)*)\s+(?:Discussion|Conclusion|Methods|Introduction|References)\b/i.test(l))) {
+        endLine = j;
+        break;
+      }
+      if (j > i + 6 && l.length > 180 && !/[→➜➔]/.test(l) && parseMediationRowNumbers(l).length === 0) {
+        endLine = j;
+        break;
+      }
+      blockLines.push(l);
+    }
+
+    const blockText = blockLines.join("\n");
+    if (MEDIATION_NONLINEAR_EXEMPT_RE.test(blockText)) {
+      i = endLine - 1;
+      continue;
+    }
+    if (
+      !/\bDirect\s+Effect\b/i.test(blockText) ||
+      !/\bIndirect\s+Effect\b/i.test(blockText) ||
+      !/\bTotal\s+Effect\b/i.test(blockText)
+    ) {
+      continue;
+    }
+
+    // Determine column order from header lines (before first numeric data row or Direct/Indirect/Total section header)
+    const headerLines: string[] = [];
+    for (const bl of blockLines) {
+      if (
+        parseMediationRowNumbers(bl).length >= 2 ||
+        /^(?:Direct\s+Effect|Indirect\s+Effect|Total\s+Effect)\b/i.test(bl)
+      ) {
+        break;
+      }
+      headerLines.push(bl);
+    }
+    const headerText = headerLines.join(" ");
+    const ciPos = headerText.search(/\b(?:Boot\s+CI\s+Lower|Lower\s+Limit|LLCI|95%\s*(?:Boot\s*)?Confiden)/i);
+    const estPos = headerText.search(/\b(?:Effect|Estimate|Point\s+Estimate|Coeff)/i);
+    const hasSe = /\b(?:Boot\s+SE|S\.?E\.?|Std\.?\s*Error)\b/i.test(headerText);
+    // Support standard layout (Effect, [SE], CI_lo, CI_hi) or CI-first layout (CI_lo, CI_hi, Estimate)
+    const ciFirst = ciPos >= 0 && estPos >= 0 && ciPos < estPos && !/Path\s+Effect/i.test(headerText.slice(0, ciPos));
+    const effectCol = ciFirst ? 2 : 0;
+    const ciLoCol = ciFirst ? 0 : hasSe ? 2 : 1;
+    const ciHiCol = ciFirst ? 1 : hasSe ? 3 : 2;
+
+    type MedRow = {
+      section: "direct" | "indirect" | "total_indirect" | "total";
+      label: string;
+      effect: number;
+      effectRaw: string;
+      decimals: number;
+      ciLo?: number;
+      ciHi?: number;
+      ciLoRaw?: string;
+      ciHiRaw?: string;
+      rawLine: string;
+    };
+
+    const rows: MedRow[] = [];
+    let section: "none" | "direct" | "indirect" | "total" = "none";
+    let pendingLabel = "";
+
+    for (let k = headerLines.length; k < blockLines.length; k++) {
+      const bl = blockLines[k] ?? "";
+      if (!bl || /^Note\b/i.test(bl)) {
+        if (/^Note\b/i.test(bl)) break;
+        continue;
+      }
+
+      const nums = parseMediationRowNumbers(bl);
+      const isTotalIndirect = /\bTotal\s+Indirect(?:\s+Effect)?\b/i.test(bl);
+      const isDirectHdr = /\bDirect\s+Effect\b/i.test(bl);
+      const isIndirectHdr = !isTotalIndirect && /\bIndirect\s+Effect\b/i.test(bl);
+      const isTotalHdr = !isTotalIndirect && /\bTotal\s+Effect\b/i.test(bl);
+
+      if (nums.length === 0) {
+        if (isDirectHdr) {
+          section = "direct";
+          pendingLabel = bl;
+        } else if (isIndirectHdr) {
+          section = "indirect";
+          pendingLabel = "";
+        } else if (isTotalIndirect) {
+          section = "indirect";
+          pendingLabel = bl;
+        } else if (isTotalHdr) {
+          section = "total";
+          pendingLabel = bl;
+        } else {
+          pendingLabel = pendingLabel ? `${pendingLabel} ${bl}` : bl;
+        }
+        continue;
+      }
+
+      let rowSection: "direct" | "indirect" | "total_indirect" | "total" | null = null;
+      if (isTotalIndirect || /\bTotal\s+Indirect\b/i.test(pendingLabel)) {
+        rowSection = "total_indirect";
+      } else if (isTotalHdr || (section === "total" && !isDirectHdr && !isIndirectHdr)) {
+        rowSection = "total";
+      } else if (isDirectHdr || section === "direct") {
+        rowSection = "direct";
+      } else if (isIndirectHdr || section === "indirect") {
+        rowSection = "indirect";
+      }
+
+      if (rowSection && nums.length > effectCol) {
+        const eff = nums[effectCol];
+        if (!eff) continue;
+        const labelPart = bl.replace(/[-−–—]?\d*\.?\d+%?.*$/, "").trim();
+        const fullLabel = (labelPart || pendingLabel || rowSection).trim().slice(0, 90);
+        const rec: MedRow = {
+          section: rowSection,
+          label: fullLabel,
+          effect: eff.value,
+          effectRaw: eff.raw,
+          decimals: eff.decimals,
+          rawLine: bl,
+        };
+        const loNum = nums[ciLoCol];
+        const hiNum = nums[ciHiCol];
+        if (nums.length > ciHiCol && loNum && hiNum) {
+          rec.ciLo = loNum.value;
+          rec.ciHi = hiNum.value;
+          rec.ciLoRaw = loNum.raw;
+          rec.ciHiRaw = hiNum.raw;
+        }
+        rows.push(rec);
+        pendingLabel = "";
+        if (rowSection === "total") {
+          section = "none";
+        }
+      }
+    }
+
+    const directs = rows.filter((r) => r.section === "direct");
+    const indirects = rows.filter((r) => r.section === "indirect");
+    const totalIndirects = rows.filter((r) => r.section === "total_indirect");
+    const totals = rows.filter((r) => r.section === "total");
+
+    // Check 1: Row bootstrap CI enclosure
+    for (const r of rows) {
+      if (
+        r.ciLo !== undefined &&
+        r.ciHi !== undefined &&
+        Math.abs(r.effect) <= 20 &&
+        Math.abs(r.ciLo) <= 20 &&
+        Math.abs(r.ciHi) <= 20
+      ) {
+        const tol = 0.002 + 0.5 * Math.pow(10, -r.decimals);
+        if (r.ciLo > r.ciHi + tol || r.effect < r.ciLo - tol || r.effect > r.ciHi + tol) {
+          const key = `med-ci:${r.label}:${r.effectRaw}:${r.ciLoRaw}:${r.ciHiRaw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-mediation-ci-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Mediation effect point estimate lies outside its bootstrap confidence interval",
+              severity: "CRITICAL",
+              excerpt: r.rawLine.slice(0, 200),
+              reported: `${r.label}: Effect = ${r.effectRaw}, 95% CI [${r.ciLoRaw}, ${r.ciHiRaw}]`,
+              computed: `Must satisfy ${r.ciLoRaw} ≤ Effect ≤ ${r.ciHiRaw}`,
+              explanation: `In the mediation table, the point estimate (${r.effectRaw}) for "${r.label}" falls outside its reported confidence interval [${r.ciLoRaw}, ${r.ciHiRaw}].`,
+              assumption:
+                "Applies when the Effect and 95% CI columns belong to the same mediation path.",
+            });
+          }
+        }
+      }
+    }
+
+    // Check 2: Direct + sum(Indirect) == Total
+    const dir = directs[0];
+    const tot = totals[0];
+    if (directs.length === 1 && totals.length === 1 && dir && tot) {
+      const totInd = totalIndirects[0];
+      const parts = totalIndirects.length === 1 && totInd ? [dir, totInd] : [dir, ...indirects];
+      if (parts.length >= 2 && Math.abs(tot.effect) >= 0.01) {
+        const sumVal = parts.reduce((acc, r) => acc + r.effect, 0);
+        const minDec = Math.min(tot.decimals, ...parts.map((r) => r.decimals));
+        const roundBound = (parts.length + 1) * 0.5 * Math.pow(10, -Math.max(1, Math.min(4, minDec)));
+        const diff = Math.abs(sumVal - tot.effect);
+        const relScale = Math.max(Math.abs(tot.effect), Math.abs(sumVal));
+
+        if (
+          sumVal * tot.effect > 0 &&
+          diff > Math.max(0.005, 2.5 * roundBound) &&
+          diff <= 0.5 * relScale
+        ) {
+          const sumTerms = parts.map((r) => r.effectRaw).join(" + ");
+          const key = `med-decomp:${sumTerms}:${tot.effectRaw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-mediation-decomp-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Mediation table Direct + Indirect effects do not sum to Total effect",
+              severity: "HIGH",
+              excerpt: blockLines.slice(0, 12).join(" | ").slice(0, 220),
+              reported: `${sumTerms} = ${sumVal.toFixed(Math.max(3, minDec))} vs reported Total Effect = ${tot.effectRaw}`,
+              computed: `Total Effect = Direct + Σ Indirect = ${sumVal.toFixed(Math.max(3, minDec))} (discrepancy = ${(sumVal - tot.effect).toFixed(Math.max(3, minDec))}, max rounding bound ±${roundBound.toFixed(4)})`,
+              explanation: `In a linear mediation model, the total effect must equal the exact sum of the direct effect and all indirect pathways. Here ${sumTerms} = ${sumVal.toFixed(Math.max(3, minDec))}, which differs from the reported Total Effect (${tot.effectRaw}) by ${diff.toFixed(Math.max(3, minDec))} — exceeding the worst-case rounding error (±${roundBound.toFixed(4)}).`,
+              assumption:
+                "Applies to additive linear path/SEM mediation tables listing exhaustive direct and indirect effects on the same scale (excludes multiplicative odds/hazard-ratio mediation or tables omitting non-significant pathways).",
+            });
+          }
+        }
+      }
+    }
+
+    i = endLine - 1;
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
     ...scanImpossibleSemBounds(text),
     ...scanRmseaOutsideCi(text),
     ...scanRmseaReplay(text),
+    ...scanChi2DfRatioRmsea(text),
+    ...scanMediationTableDecomposition(text),
     ...scanCrossBlockSemFitAndBaselineSwap(text),
     ...scanSatorraBentlerScaledDiff(text),
     ...scanBartlettSphericityDf(text),
