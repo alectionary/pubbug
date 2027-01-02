@@ -2567,9 +2567,9 @@
     "revision": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
     "paragraphs": [
       "We followed the numbers back to four studies. Researchers gave rats aluminium they could trace, either by mouth or through a vein. We counted 35 brain readings after oral doses and 16 after injections into a vein. One study supplied 20 of the 51 readings.",
-      "The model also drew on human blood and urine samples. These samples help estimate how much aluminium circulates and how much the kidneys remove.",
-      "The model lets brain size and blood flow change as a baby grows. It assumes that a baby’s brain takes up the same fraction of passing aluminium as a rat’s brain.",
-      "Picture two lines on a graph. Both start at birth with the same assumed amount of aluminium in the brain. One tracks babies who get aluminium from food. The other adds routine vaccines.",
+      "Human blood and urine samples helped the team estimate how much aluminium circulates and how much the kidneys remove. How much enters the brain is a separate question.",
+      "The researchers let brain size and blood flow change as a baby grows. They kept the fraction of aluminium entering brain tissue the same for babies and rats. Their estimate works out to about 18.5 parts per million of the aluminium flowing through the brain’s blood vessels.",
+      "Picture two lines on a graph. Both start at the same estimated brain concentration at birth. One tracks babies who get aluminium from food. The other adds routine vaccines.",
       "The authors chose the week when the two lines were furthest apart in the first two years. Each line shows the middle value for the simulated babies, called the median. Table 2 gives 0.070 micrograms per gram of brain tissue with food alone and 0.073 with vaccines too.",
       "Divide 0.073 by 0.070 and you get about 1.04. That’s a 4% difference. Section 3.1 reports 3%. Neither figure tells you how far either line moved from birth.",
       "Both lines can fall while the gap between them grows. A growing brain can contain more aluminium in total and less in each gram.",
@@ -2578,7 +2578,7 @@
       "In a separate experiment, researchers gave three groups of rats different vaccines. After 80 days, each group averaged more aluminium in brain tissue than the control group. All three comparisons used the same six rats given saline.",
       "The model predicted little difference. The authors judged the increases to be false positives. They pointed to results in other tissues and questioned the low saline reading. One unusually low average could make all three gaps look large.",
       "Unlike the tracer experiments, this test measured total aluminium. It couldn’t tell how much came from the vaccines.",
-      "The team tried a rate 20 times as high for six months and included extra hepatitis B doses. The predicted difference from food alone reached about 20%. The schedule and time period changed too, so that comparison can’t tell us what faster uptake alone would do.",
+      "The team tried an uptake rate 20 times as high for six months and included extra hepatitis B doses. The predicted difference from food alone reached about 20%. The schedule and time period changed too, so we can’t attribute that difference to faster uptake alone.",
       "Run the same vaccination schedule twice, changing only the uptake rate. The gap between those runs would show how much the assumption matters. Which rate fits babies? The child’s single reading leaves room for more than one answer."
     ],
     "headings": {
