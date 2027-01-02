@@ -525,6 +525,12 @@ header:has(+ main .studio-open) .nav-menu-panel {
   header:has(+ main .studio-open) .nav-menu-panel {width:min(720px,96%)}
   .nav-menu-footer {margin-top:0}
 }
+@media (min-width: 761px) and (max-width: 959px) {
+  nav > .nav-main[href="/great-ai-audit"] {display:none}
+  .nav-shortcuts {display:flex;grid-column:1/-1}
+  .nav-shortcuts a:not([href="/great-ai-audit"]) {display:none}
+  .nav-shortcuts a {min-height:44px}
+}
 @media (max-width: 760px) {
   nav > .nav-main, .nav-section strong, .nav-section button[aria-expanded=false] + div {display:none}
   .nav-menu-panel, header:has(+ main .studio-open) .nav-menu-panel {width:min(440px,100%);grid-template-columns:1fr;padding:8px;row-gap:0}
