@@ -3985,6 +3985,20 @@
     "status": "reproduced"
   },
   {
+    "id": "CHK-weisser-2026-aluminium-brain-uptake",
+    "doi": "10.3390/vaccines14040346",
+    "paperTitle": "Predicting Human Aluminium Exposure from Vaccinations Using a Physiologically-Based Toxicokinetic Model",
+    "keys": [
+      "10.3390/vaccines14040346",
+      "pmid:42042822",
+      "pmc13120090"
+    ],
+    "title": "Where did a vaccine study get its estimate for babies’ brains?",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
