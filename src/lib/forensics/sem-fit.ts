@@ -3254,6 +3254,338 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const CFA_R2_EXCLUDE_CUE =
+  /\b(?:efa\b|exploratory\s+factor|esem\b|bifactor|bi-factor|cross[- ]?load|correlated\s+(?:error|residual)|multiple\s+regression|hierarchical\s+regression|stepwise|mediation|path\s+(?:model|analysis)|logistic\s+regression|multinomial|cox\s+regression|predictor|step\s+1|model\s+1\s+model\s+2)\b/i;
+
+const CFA_R2_CONTEXT_CUE =
+  /\b(?:cfa\b|confirmatory\s+factor|standardized\s+beta\s+weights|standardized\s+(?:factor\s+)?loading|factor\s+loading|final\s+cfa|modified\s+model\s+factor|factor\s+\d+)\b/i;
+
+function normalizePdfNumToken(raw: string): number | null {
+  const cleaned = raw
+    .replace(/[−–—]/g, "-")
+    .replace(/\s+/g, "")
+    .replace(/[*†‡]+$/g, "");
+  if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(cleaned)) return null;
+  const v = Number(cleaned);
+  return Number.isFinite(v) ? v : null;
+}
+
+/**
+ * Simple-structure CFA standardized loading vs R² identity (R² = β²).
+ * Uses a table-level consensus guard (>= 3 rows, >= 60% and >= 2 rows matching |R² - β²| <= 0.015)
+ * so regression, bifactor, ESEM, and correlated-residual tables never trigger false positives.
+ */
+function scanCfaLoadingR2Mismatch(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = (lines[i] ?? "").trim();
+    const nextLine = (lines[i + 1] ?? "").trim();
+    // Match header containing beta/lambda/loading and R² (including PDF superscript split `R` + next line `2`)
+    const combinedHeader =
+      /\bR\s*$/i.test(line) && nextLine === "2" ? `${line}2` : line;
+    const hasLoadingHdr = /(?:β|λ|\bbeta\b|\bloading\b|\bstdyx\b)/i.test(combinedHeader);
+    const hasR2Hdr = /\bR\s*(?:²|\^2|2)\b/i.test(combinedHeader);
+    if (!hasLoadingHdr || !hasR2Hdr) continue;
+    // Header line itself should not be a prose sentence
+    if (combinedHeader.length > 140) continue;
+
+    const ctx = lines.slice(Math.max(0, i - 12), Math.min(lines.length, i + 4)).join(" ");
+    if (!CFA_R2_CONTEXT_CUE.test(ctx) || CFA_R2_EXCLUDE_CUE.test(ctx)) continue;
+
+    const hasSeHdr = /\bS\.?\s*E\.?\b/i.test(combinedHeader);
+    const startRow = /\bR\s*$/i.test(line) && nextLine === "2" ? i + 2 : i + 1;
+    const rows: Array<{ label: string; beta: number; betaRaw: string; r2: number; r2Raw: string; line: string }> = [];
+    let pendingLabel = "";
+
+    for (let r = startRow; r < Math.min(lines.length, startRow + 65); r++) {
+      const rl = (lines[r] ?? "").trim();
+      if (!rl) {
+        if (rows.length >= 3) break;
+        continue;
+      }
+      if (/^(?:---\s*PAGE|Table\s+\d+|Appendix\s+[A-Z]|Note\.)/i.test(rl)) {
+        if (rows.length >= 1) break;
+        continue;
+      }
+
+      // Extract trailing 2 or 3 decimal numbers (tab, pipe, or space delimited)
+      const tailRe = hasSeHdr
+        ? /^(.*?)(?:[\t|]|\s|^)([−–-]?(?:0?\.\d+|1\.0+))[\t|\s]+(0?\.\d+)[\t|\s]+(0?\.\d+|1\.0+)\s*$/
+        : /^(.*?)(?:[\t|]|\s|^)([−–-]?(?:0?\.\d+|1\.0+))[\t|\s]+(0?\.\d+|1\.0+)\s*$/;
+      const m = rl.match(tailRe);
+      if (m) {
+        const inlineLbl = (m[1] ?? "").replace(/[|\t]+/g, " ").trim();
+        const betaRaw = m[2] ?? "";
+        const seRaw = hasSeHdr ? (m[3] ?? "") : "";
+        const r2Raw = hasSeHdr ? (m[4] ?? "") : (m[3] ?? "");
+        const beta = normalizePdfNumToken(betaRaw);
+        const r2 = normalizePdfNumToken(r2Raw);
+        const se = hasSeHdr ? normalizePdfNumToken(seRaw) : 0.05;
+        if (
+          beta !== null &&
+          r2 !== null &&
+          se !== null &&
+          Math.abs(beta) <= 1.0 &&
+          r2 >= 0 &&
+          r2 <= 1.0 &&
+          (!hasSeHdr || (se > 0 && se < 0.9))
+        ) {
+          const label = (inlineLbl || pendingLabel || `Row ${rows.length + 1}`).slice(0, 72);
+          rows.push({ label, beta, betaRaw, r2, r2Raw, line: `${label} ${rl}`.trim() });
+          pendingLabel = "";
+          continue;
+        }
+      }
+      // Wrapped item label line preceding numeric line
+      if (rl.length <= 120 && !/\d{3,}/.test(rl)) {
+        pendingLabel = pendingLabel ? `${pendingLabel} ${rl}`.slice(0, 96) : rl;
+      } else if (rows.length >= 3) {
+        break;
+      }
+    }
+
+    if (rows.length < 3) continue;
+    const consistent = rows.filter((row) => Math.abs(row.r2 - row.beta * row.beta) <= 0.015).length;
+    if (consistent < 2 || consistent / rows.length < 0.6) continue;
+
+    for (const row of rows) {
+      const expected = row.beta * row.beta;
+      const diff = Math.abs(row.r2 - expected);
+      if (diff < 0.05) continue;
+      const key = `cfa-r2-beta2:${row.label.toLowerCase()}:${row.betaRaw}:${row.r2Raw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `sem-cfa-r2-${findings.length + 1}`,
+        detector: "sem_fit_algebra",
+        label: `CFA indicator R² (${row.r2Raw}) contradicts standardized loading β² (${expected.toFixed(3)})`,
+        severity: diff >= 0.15 ? "CRITICAL" : "HIGH",
+        excerpt: row.line.replace(/\s+/g, " ").slice(0, 180),
+        reported: `${row.label}: β = ${row.betaRaw}, R² = ${row.r2Raw}`,
+        computed: `β² = (${row.betaRaw})² = ${expected.toFixed(3)} (Δ = ${(row.r2 - expected >= 0 ? "+" : "")}${(row.r2 - expected).toFixed(3)}; ${consistent}/${rows.length} sibling rows satisfy R² = β²)`,
+        explanation: `In a simple-structure single-loading CFA table where ${consistent}/${rows.length} sibling indicators satisfy the exact identity R² = β² within rounding, "${row.label}" reports β = ${row.betaRaw} with R² = ${row.r2Raw} instead of β² = ${expected.toFixed(3)} (discrepancy ${diff.toFixed(3)}).`,
+        assumption:
+          "Applies to simple-structure single-factor-per-indicator CFA tables empirically verified by >= 60% sibling row agreement with R² = β².",
+      });
+    }
+  }
+
+  return findings;
+}
+
+function isWaldChi2Header(s: string, hasRegCols: boolean): boolean {
+  if (/(?:Δ|∆|delta|diff|change)/i.test(s)) return false;
+  if (/\bwald\s*(?:χ|chi)[\s^]*2\b|\bwald\s*χ²|\bwald\s*chi[- ]?square/i.test(s)) return true;
+  // Symbol-font PDF extraction: `χ` maps to `c`, so `Wald χ²` extracts as `Wald c 2` or `Wald c2`
+  if (hasRegCols && /\bwald\s*c\s*2\b/i.test(s)) return true;
+  return false;
+}
+
+/**
+ * Tabular negative Wald χ² detector: a chi-square test statistic (Wald χ² = (β/SE)²) is
+ * mathematically non-negative (>= 0). Catches both horizontal regression tables and
+ * vertically-stacked PDF table streams (including Symbol-font `Wald c 2` extraction)
+ * where signed z-statistics (β/SE) are printed under a `Wald χ²` column header.
+ */
+function scanNegativeWaldChi2(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // Pass 1: Horizontal tab / pipe delimited tables with explicit Wald χ² column
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const delim = line.includes("\t") ? "\t" : line.includes("|") ? "|" : null;
+    if (!delim || !/\bwald\b/i.test(line)) continue;
+    const cells = line
+      .split(delim)
+      .map((c) => c.trim())
+      .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+    const hasRegCols = cells.some((c) => /^(?:OR|HR|aOR|exp\(b\)|95%\s*CI)$/i.test(c));
+    const waldCols = cells
+      .map((c, idx) => (isWaldChi2Header(c, hasRegCols) ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (waldCols.length === 0) continue;
+
+    const negHits: Array<{ val: number; raw: string; row: string }> = [];
+    for (let r = i + 1; r < Math.min(lines.length, i + 80); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.trim()) {
+        if (negHits.length > 0) break;
+        continue;
+      }
+      if (!rl.includes(delim)) break;
+      if (/^\s*\|?\s*[-:]+\s*\|/.test(rl)) continue;
+      const rc = rl
+        .split(delim)
+        .map((c) => c.trim())
+        .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+      for (const wc of waldCols) {
+        const raw = rc[wc] ?? "";
+        const val = normalizePdfNumToken(raw);
+        if (val !== null && val < -0.05) {
+          negHits.push({ val, raw, row: rl.trim() });
+        }
+      }
+    }
+    if (negHits.length > 0) {
+      const key = `neg-wald-h:${i}:${negHits[0]?.raw}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        const examples = negHits
+          .slice(0, 4)
+          .map((h) => h.raw)
+          .join(", ");
+        findings.push({
+          id: `sem-neg-wald-${findings.length + 1}`,
+          detector: "sem_fit_algebra",
+          label: `Impossible negative Wald χ² value${negHits.length > 1 ? `s (${negHits.length} cells)` : ""} in regression table`,
+          severity: "CRITICAL",
+          excerpt: (negHits[0]?.row ?? line).replace(/\s+/g, " ").slice(0, 180),
+          reported: `${negHits.length} negative cell(s) under Wald χ² (e.g., ${examples})`,
+          computed: "Wald χ² = (β / SE)² ≥ 0 identically for all real coefficients",
+          explanation: `A Wald chi-square statistic (Wald χ² = (β/SE)²) is a squared quantity and cannot be negative. The regression table prints ${negHits.length} strictly negative value(s) (${examples}) under a Wald χ² column, indicating signed z-statistics (β/SE) were mislabeled as Wald χ².`,
+          assumption:
+            "Applies to non-difference Wald χ² columns in logistic, multinomial, or Cox regression tables.",
+        });
+      }
+    }
+  }
+
+  // Pass 2: Vertically-stacked PDF cell stream (e.g. pdfjs landscape regression tables)
+  const numRe = /^[−–-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
+  const ciRe = /^\(\s*[−–-]?\d+(?:\.\d+)?\s*,\s*[−–-]?\d+(?:\.\d+)?\s*\)$/;
+  const pRe = /^(?:<\s*0?\.\d+|0?\.\d+|1\.0+)$/;
+
+  for (let i = 0; i < lines.length; i++) {
+    const cur = (lines[i] ?? "").trim();
+    if (!/^wald\b/i.test(cur)) continue;
+    const hdrChunk = lines
+      .slice(i, Math.min(lines.length, i + 4))
+      .map((l) => l.trim())
+      .join(" ");
+    const winCtx = lines
+      .slice(Math.max(0, i - 12), Math.min(lines.length, i + 16))
+      .map((l) => l.trim())
+      .join(" ");
+    const hasRegCols = /\bSE\b/.test(winCtx) && /\b(?:OR|HR|aOR)\b/.test(winCtx) && /\bCI\b/i.test(winCtx);
+    if (!hasRegCols || !isWaldChi2Header(hdrChunk, true)) continue;
+
+    // Scan forward in the stacked table block for 6-line tuples: b, SE, W, OR, (lo, hi), p
+    const negTuples: Array<{ b: number; se: number; w: number; wRaw: string; zMatch: boolean }> = [];
+    let endTable = Math.min(lines.length, i + 320);
+    for (let r = i + 1; r + 5 < endTable; r++) {
+      const l0 = (lines[r] ?? "").trim();
+      if (/^---\s*PAGE\b/i.test(l0)) {
+        endTable = r;
+        break;
+      }
+      const l1 = (lines[r + 1] ?? "").trim();
+      const l2 = (lines[r + 2] ?? "").trim();
+      const l3 = (lines[r + 3] ?? "").trim();
+      const l4 = (lines[r + 4] ?? "").trim();
+      const l5 = (lines[r + 5] ?? "").trim();
+      if (!numRe.test(l0) || !numRe.test(l1) || !numRe.test(l2) || !numRe.test(l3)) continue;
+      if (!ciRe.test(l4) || !pRe.test(l5)) continue;
+      const b = normalizePdfNumToken(l0);
+      const se = normalizePdfNumToken(l1);
+      const w = normalizePdfNumToken(l2);
+      const orVal = normalizePdfNumToken(l3);
+      if (b === null || se === null || w === null || orVal === null) continue;
+      if (se <= 0 || orVal <= 0) continue;
+      if (w < -0.05) {
+        const zEst = b / se;
+        const zMatch = Math.abs(w - zEst) <= Math.max(0.6, 0.2 * Math.abs(zEst));
+        negTuples.push({ b, se, w, wRaw: l2, zMatch });
+      }
+      r += 5;
+    }
+
+    if (negTuples.length > 0) {
+      // Skip ahead past this table so duplicate Wald headers in side-by-side panels don't double-report
+      const key = `neg-wald-v:${Math.floor(i / 40)}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        const zMatches = negTuples.filter((t) => t.zMatch).length;
+        const examples = negTuples
+          .slice(0, 5)
+          .map((t) => `${t.wRaw} (β=${t.b}, SE=${t.se})`)
+          .join("; ");
+        findings.push({
+          id: `sem-neg-wald-${findings.length + 1}`,
+          detector: "sem_fit_algebra",
+          label: `Impossible negative Wald χ² values (${negTuples.length} cells) in regression table`,
+          severity: "CRITICAL",
+          excerpt: `Wald χ² column contains ${negTuples.length} negative values: ${examples}`.slice(0, 180),
+          reported: `${negTuples.length} negative cell(s) under Wald χ² (e.g., ${negTuples.slice(0, 4).map((t) => t.wRaw).join(", ")})`,
+          computed: `Wald χ² = (β / SE)² ≥ 0 identically (${zMatches}/${negTuples.length} match signed z = β/SE instead)`,
+          explanation: `A Wald chi-square statistic (Wald χ² = (β/SE)²) is mathematically non-negative. The regression table prints ${negTuples.length} strictly negative value(s) under a Wald χ² header (e.g., ${examples}), of which ${zMatches}/${negTuples.length} closely match signed z = β/SE rather than (β/SE)².`,
+          assumption:
+            "Applies to logistic/multinomial/Cox regression tables whose column header specifies Wald χ² alongside β, SE, OR/HR, 95% CI, and p-value.",
+        });
+      }
+      i = Math.min(lines.length - 1, endTable);
+    }
+  }
+
+  return findings;
+}
+
+/**
+ * Scale-invariant inline β/b CI-vs-p contradiction:
+ * Flags inline regression/mediation estimates of the form `β = X [lo; hi], p < .01` (or `p < .001`)
+ * where (1) the 95% CI strictly straddles zero (lo < -0.005 and hi > 0.005) despite p < .01,
+ * AND (2) the point estimate X lies strictly outside [lo, hi] by > 0.05.
+ * Because this requires both zero-containment vs p < .01 and point exclusion, it is immune to
+ * benign standardized-β + unstandardized-CI reporting.
+ */
+function scanInlineBetaCiContradiction(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const flat = text.replace(/\r?\n/g, " ");
+  const re =
+    /(?:β|\bbeta\b|(?<![A-Za-z])b(?![A-Za-z]))\s*=\s*([−–-]?\s*(?:\d*\.\s*\d+|\d+))\s*(?:,\s*)?(?:95%\s*CI\s*[:=]?\s*)?[([]\s*([−–-]?\s*(?:\d*\.\s*\d+|\d+))\s*[;,]\s*([−–-]?\s*(?:\d*\.\s*\d+|\d+))\s*[\])]\s*,?\s*p\s*<\s*0?\.\s*(0[01]|001)\b/gi;
+
+  for (const m of flat.matchAll(re)) {
+    const estRaw = (m[1] ?? "").replace(/\s+/g, "");
+    const loRaw = (m[2] ?? "").replace(/\s+/g, "");
+    const hiRaw = (m[3] ?? "").replace(/\s+/g, "");
+    const pDec = m[4] ?? "";
+    const est = normalizePdfNumToken(estRaw);
+    const lo = normalizePdfNumToken(loRaw);
+    const hi = normalizePdfNumToken(hiRaw);
+    if (est === null || lo === null || hi === null) continue;
+    if (!(lo < hi)) continue;
+    // Scale-invariant double impossibility: CI straddles 0 despite p < .01/.001 AND point estimate lies outside [lo, hi]
+    const straddlesZero = lo < -0.005 && hi > 0.005;
+    const outsideDist = est < lo ? lo - est : est > hi ? est - hi : 0;
+    if (!straddlesZero || outsideDist < 0.05) continue;
+
+    const key = `inline-beta-ci:${estRaw}:${loRaw}:${hiRaw}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const idx = m.index ?? 0;
+    const excerpt = flat.slice(Math.max(0, idx - 35), Math.min(flat.length, idx + m[0].length + 25)).replace(/\s+/g, " ").trim();
+    findings.push({
+      id: `sem-inline-beta-ci-${findings.length + 1}`,
+      detector: "sem_fit_algebra",
+      label: `Inline coefficient (${estRaw}) lies outside its 95% CI [${loRaw}, ${hiRaw}], which spans zero despite p < .${pDec}`,
+      severity: "HIGH",
+      excerpt: excerpt.slice(0, 180),
+      reported: `β = ${estRaw}, CI [${loRaw}, ${hiRaw}], p < .${pDec}`,
+      computed: `Point estimate ${estRaw} is outside [${loRaw}, ${hiRaw}] (gap ${outsideDist.toFixed(3)}) and CI includes 0 (contradicting p < .${pDec})`,
+      explanation: `The reported coefficient (${estRaw}) lies strictly outside its own printed confidence interval [${loRaw}, ${hiRaw}] by ${outsideDist.toFixed(3)}, and the interval spans zero while simultaneously reporting p < .${pDec}—a scale-invariant impossibility indicating a mis-transcribed CI (e.g., copied from an intercept or different parameter row).`,
+      assumption:
+        "Applies to two-sided 95% confidence intervals paired with p < .01 / p < .001 where the interval contains zero and excludes the point estimate.",
+    });
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
@@ -3267,6 +3599,9 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanNestedCfaLadder(text),
     ...scanFornellLarckerMsvAsv(text),
     ...scanCfaCrLtAve(text),
+    ...scanCfaLoadingR2Mismatch(text),
+    ...scanNegativeWaldChi2(text),
+    ...scanInlineBetaCiContradiction(text),
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
     ...scanCrossVariableSetIcComparability(text),
