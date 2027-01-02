@@ -1508,5 +1508,10 @@
     "revision": "1466f635df27bb3bffa27de2c7fa5847e7d45baf7ca896dc5beebaafbde6ec0e",
     "title": "A German vaccine-safety model gave newborn brains blood's narrow range before the first dose",
     "lead": "To test whether aluminium in childhood vaccines keeps infant brain levels within reference bounds, researchers at the University of Potsdam and Germany's Paul-Ehrlich-Institut described scaling each baby's organs to separate fitted ranges. In both released models, the code instead applies blood plasma's narrower spread to brain, bone, liver, kidney, and spleen alike, cutting high-end newborn brain estimates from 1.12 to 0.49 micrograms per gram."
+  },
+  "BSN-P-CFEB0BA2": {
+    "revision": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
+    "title": "Where did a vaccine study get its estimate for babies’ brains?",
+    "lead": "In a German study, simulated infants received aluminium from food alone or from food and routine vaccines. Table 2 puts the median brain aluminium concentration about 4% higher with vaccines. Where did the researchers get the rate at which aluminium crosses from blood into brain tissue?"
   }
 }

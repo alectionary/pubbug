@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 301,
-    "paperCases": 277,
+    "totalCases": 302,
+    "paperCases": 278,
     "softwareCases": 24,
     "p0Cases": 86,
     "p1Cases": 141,
-    "p2Cases": 73,
+    "p2Cases": 74,
     "p3Cases": 1,
-    "withOpenScript": 301,
-    "withExactCoordinates": 297,
-    "withStamps": 277,
+    "withOpenScript": 302,
+    "withExactCoordinates": 298,
+    "withStamps": 278,
     "revisedCases": 105,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -68500,6 +68500,308 @@
           "detail": "none",
           "revision": "1466f635df27bb3bffa27de2c7fa5847e7d45baf7ca896dc5beebaafbde6ec0e",
           "date": "2027-01-01T23:20:36.034198+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-CFEB0BA2",
+      "type": "paper",
+      "slug": "weisser-2026-aluminium-brain-uptake",
+      "publicSlug": "weisser-2026-aluminium-brain-uptake",
+      "canonicalUrl": "https://bunsen.science/audits/weisser-2026-aluminium-brain-uptake/",
+      "aliases": [
+        "/audits/weisser-2026-aluminium-brain-uptake/"
+      ],
+      "doi": "10.3390/vaccines14040346",
+      "pmcid": "PMC13120090",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/vaccines14040346",
+          "pmcid": "PMC13120090",
+          "pmid": "42042822",
+          "shortCitation": "Weisser et al. (2026)",
+          "title": "Predicting Human Aluminium Exposure from Vaccinations Using a Physiologically-Based Toxicokinetic Model",
+          "journal": "Vaccines",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13120090/",
+            "https://pubmed.ncbi.nlm.nih.gov/42042822/"
+          ]
+        }
+      ],
+      "publishedAt": "2027-01-02",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Where the vaccine model gets its brain uptake rate",
+      "summary": "How much aluminium reaches a baby's brain after vaccination? We traced the estimate to four studies in rats. The calculation also used human blood and urine measurements.",
+      "claimRevisionHash": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "2026 code archive, run 042, output 7",
+            "Weisser 2026, sections 2.3 and 3.1, Table 2",
+            "Weisser 2026, Discussion and Hartung 2025, Figure 5A",
+            "Weisser 2019, Table 2 and Hartung 2025, Figure S6 and Discussion"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Brain observations in the model fit",
+            "Vaccine 2 compared with saline"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.165,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Where the vaccine model gets its brain uptake rate",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/weisser-2026-aluminium-brain-uptake/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c2857e4e00cd290194b4565b8ef38018d97dea06614494c8c2efeeb7c882d377",
+              "artifactType": "jats-xml",
+              "location": "2026 code archive, run 042, output 7",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c2857e4e00cd290194b4565b8ef38018d97dea06614494c8c2efeeb7c882d377",
+              "artifactType": "jats-xml",
+              "location": "Weisser 2026, sections 2.3 and 3.1, Table 2",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c2857e4e00cd290194b4565b8ef38018d97dea06614494c8c2efeeb7c882d377",
+              "artifactType": "jats-xml",
+              "location": "Weisser 2026, Discussion and Hartung 2025, Figure 5A",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5A"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "c2857e4e00cd290194b4565b8ef38018d97dea06614494c8c2efeeb7c882d377",
+              "artifactType": "jats-xml",
+              "location": "Weisser 2019, Table 2 and Hartung 2025, Figure S6 and Discussion",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The model predicts a small difference under the routine schedule. The rat results cannot establish harm in children. Start with the range of aluminium levels a baby might have at birth. Could both a slow rate and a fast rate explain the reading after intravenous feeding?",
+          "whatStillStands": "The model predicts a small difference under the routine schedule. The rat results cannot establish harm in children. Start with the range of aluminium levels a baby might have at birth. Could both a slow rate and a fast rate explain the reading after intravenous feeding?",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Where the vaccine model gets its brain uptake rate",
+        "location": "2026 code archive, run 042, output 7; Weisser 2026, sections 2.3 and 3.1, Table 2; Weisser 2026, Discussion and Hartung 2025, Figure 5A; Weisser 2019, Table 2 and Hartung 2025, Figure S6 and Discussion",
+        "whatStillStands": "The model predicts a small difference under the routine schedule. The rat results cannot establish harm in children. Start with the range of aluminium levels a baby might have at birth. Could both a slow rate and a fast rate explain the reading after intravenous feeding?",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13120090/fullTextXML",
+            "sha256": "c2857e4e00cd290194b4565b8ef38018d97dea06614494c8c2efeeb7c882d377"
+          },
+          {
+            "name": "Al26_77_log_rat_hum.csv",
+            "url": null,
+            "sha256": "cf5d0286b4f510487c07777e9578a6e286d86fb3dc071d59cbcd3923d004d884"
+          },
+          {
+            "name": "predictions_y7.txt",
+            "url": null,
+            "sha256": "0751253c9959b443f1c3800026d7abc5e258509c1572f83fad850a18716424cd"
+          },
+          {
+            "name": "summary.txt",
+            "url": null,
+            "sha256": "511b25bee71d36ac025d26118a710ef49caf7dba66d5e6769dc6582e610babc5"
+          },
+          {
+            "name": "new_al_pk_020_dynamic.txt",
+            "url": null,
+            "sha256": "ee8516d5a6067cf1e49da80a732d09a23cce9e47616100c70be6a1e65a55f1a0"
+          },
+          {
+            "name": "weisser2019-2020.csv",
+            "url": null,
+            "sha256": "f9762d03fecb33378a3fa11878e1015682741ff569e87654e3dbb81ace12423a"
+          },
+          {
+            "name": "springer_hartung2025.pdf",
+            "url": null,
+            "sha256": "c7100674bf45a76c5a05f18d6c17a1ac8fec6f1d91b72566ec425c3983b9adc3"
+          },
+          {
+            "name": "w26.pdf",
+            "url": null,
+            "sha256": "860d875a9f166ea9ce61882e3a6d4df97e0cf906a34ee375ece5cce545e4409f"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "f23761085896333988cdd915f6da90825147efba37c95f77de353bf697f13f88"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "ef45399270cb63585d3a928b47a79a1d44170b6e1d17d27b977185b0fcd7d93f"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "0ddfba5d767a783a117d9a1285e1bb9501e9b9f44ca7f7a1d2451516b5214548"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-CFEB0BA2/353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-CFEB0BA2/353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "5cbbf853757a63362bb1fdb559de3b239fa229fb545e774afbd473e85d923f98",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-CFEB0BA2/353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34/proof.zip",
+        "sha256": "2803a46b9eb1983ca5cf616aa520fcb039c76fc843373d3ae49dc8c677bd54ab"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Where the vaccine model gets its brain uptake rate",
+          "revision": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
+          "date": "2027-01-02T16:52:23.527949+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
+          "date": "2027-01-02T16:52:23.527949+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
+          "date": "2027-01-02T16:52:23.527949+00:00"
         }
       ]
     }

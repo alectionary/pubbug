@@ -1,0 +1,282 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2027-01-02T16:51:55.995Z",
+  "findings": [
+    {
+      "title": "What the rats received",
+      "location": "2026 code archive, run 042, output 7",
+      "printLabel": "Model data",
+      "checkLabel": "Brain observations",
+      "published": "Human and rat tracer studies",
+      "required": "51 rat observations, none from humans",
+      "delta": "Four rat studies",
+      "explanation": "Scientists gave rats a traceable form of aluminium by mouth or through a vein. We counted 35 brain observations after oral doses and 16 after intravenous doses. The count describes measurements. A rat study can contribute several rows.",
+      "steps": [
+        "Open the file Al26_77_log_rat_hum.csv in the model’s data folder. The model calls the brain output y7.",
+        "Keep rows with YTYPE equal to 7. Each study identifier names the species and route.",
+        "Check the same identifiers in predictions_y7.txt. The counts agree in both files."
+      ],
+      "takeaway": "Human blood and urine help track aluminium through the body. Neither measures how much enters the brain."
+    },
+    {
+      "title": "One number travels from rats to babies",
+      "location": "Weisser 2026, sections 2.3 and 3.1, Table 2",
+      "printLabel": "Predicted medians",
+      "checkLabel": "What the model assumes",
+      "published": "0.070 vs 0.073 µg/g of brain tissue",
+      "required": "The same uptake fraction in rats and infants",
+      "delta": "One fraction across ages",
+      "explanation": "The model changes brain size and blood flow as a child grows. At every age, it assumes the brain takes up the same fraction of the aluminium flowing past. Table 2 puts the median brain concentration about 4% higher with routine vaccination than with food alone in simulated infants.",
+      "steps": [
+        "Compare the same simulated infants with food alone and with food plus vaccines. The authors chose the week with the largest gap between medians in the first two years.",
+        "Divide 0.073 by 0.070. Table 2 reports a ratio of 1.04. Section 3.1 gives 1.03. Both describe a small predicted difference.",
+        "The model multiplies blood flow through the brain by a fitted fraction of 0.0000185. It assumes no aluminium leaves the brain."
+      ],
+      "takeaway": "The percentage compares simulations. It does not measure a change in children."
+    },
+    {
+      "title": "What one infant can tell us",
+      "location": "Weisser 2026, Discussion and Hartung 2025, Figure 5A",
+      "printLabel": "2026 interpretation",
+      "checkLabel": "2025 explanation",
+      "published": "One reading supports the usual uptake rate",
+      "required": "The assumed birth level could explain that reading",
+      "delta": "One infant, two interpretations",
+      "explanation": "The authors cited a brain measurement from one infant who received intravenous nutrition for 33 days. Their earlier paper says the starting amount at birth could already explain the reading. That leaves little evidence in this observation to distinguish slow uptake from fast uptake.",
+      "steps": [
+        "The child received nutrition through a vein. Three days after feeding ended, the child died. The team compared the tissue result with its simulation.",
+        "The earlier paper says the model could account for the brain result through the starting level alone."
+      ],
+      "takeaway": "A match at one time point cannot separate what was there at birth from what entered later."
+    },
+    {
+      "title": "Three vaccines, one control group",
+      "location": "Weisser 2019, Table 2 and Hartung 2025, Figure S6 and Discussion",
+      "printLabel": "Model prediction",
+      "checkLabel": "Rat experiment",
+      "published": "Little change in brain aluminium",
+      "required": "Higher mean readings in all three vaccine groups",
+      "delta": "One shared saline group",
+      "explanation": "Researchers gave three groups of rats one vaccine each. At day 80 the groups averaged 0.23, 0.29 and 0.24 micrograms of aluminium per gram of brain tissue. Rats given saline averaged 0.13. The model predicted little difference.",
+      "steps": [
+        "Compare each vaccine group with the same six rats given saline. The two groups given plain aluminium salts had means closer to saline.",
+        "The group given plain aluminium phosphate had the highest bone reading and little change in brain tissue. That pattern helped lead the authors to question the vaccine results."
+      ],
+      "takeaway": "The researchers classified the three increases as false positives. They questioned the low saline reading and pointed to what they found in other tissues. All three comparisons depend on those same six control rats. The test measured total aluminium, so it cannot identify how much came from the vaccines."
+    }
+  ],
+  "context": {
+    "about": "Some vaccines use aluminium salts to help the immune system respond. To estimate exposure in infants, the researchers followed aluminium through a simulated body.",
+    "whatWeChecked": "We matched the brain observations in the input file to the fitted results and checked the separate experiments the authors used to test their predictions.",
+    "whatStillStands": "The model predicts a small difference under the routine schedule. The rat results cannot establish harm in children. Start with the range of aluminium levels a baby might have at birth. Could both a slow rate and a fast rate explain the reading after intravenous feeding?"
+  },
+  "canonicalUrl": "https://bunsen.science/audits/weisser-2026-aluminium-brain-uptake/",
+  "verdict": "The infant estimate relies on a brain uptake rate fitted with rat data",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Karin Weisser, Niklas Hartung, Gaby Wangorsch, Wilhelm Huisinga, Brigitte Keller-Stanislawski",
+    "shortCitation": "Weisser et al. (2026)",
+    "title": "Predicting Human Aluminium Exposure from Vaccinations Using a Physiologically-Based Toxicokinetic Model",
+    "journal": "Vaccines",
+    "year": 2026,
+    "volume": "14",
+    "pages": "346",
+    "publishedDate": "2026-04-14",
+    "doi": "10.3390/vaccines14040346",
+    "pmid": "42042822",
+    "pmcid": "PMC13120090",
+    "citations": 0,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2027-01-02",
+    "institution": "Paul-Ehrlich-Institut and University of Potsdam",
+    "sampleDesign": "500 simulated females per scenario. The public example uses 50.",
+    "software": "Monolix run 042, model 020, Simulation_Vaccinations.Rmd",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13120090/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "c2857e4e00cd290194b4565b8ef38018d97dea06614494c8c2efeeb7c882d377",
+    "sourceXmlBytes": 118785
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2027-01-02T16:51:55.995Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7154422095"
+    }
+  },
+  "record": "On 2 January 2027, PubPeer returned no comments for the 2026 paper. Crossref listed no correction in the record we checked. OpenAlex showed no retraction. Hartung and colleagues already discussed the rat results and the limits of the infant comparison in 2025.",
+  "references": [
+    [
+      "Weisser 2026, Table 2 and Appendix A",
+      "https://doi.org/10.3390/vaccines14040346"
+    ],
+    [
+      "Vaccine model and tracer data, run 042",
+      "https://doi.org/10.5281/zenodo.18442706"
+    ],
+    [
+      "Hartung 2025, Figure 5A, Figure S6 and Discussion",
+      "https://doi.org/10.1007/s00204-025-04031-1"
+    ],
+    [
+      "Rat comparison files and infant validation code",
+      "https://doi.org/10.5281/zenodo.14710873"
+    ],
+    [
+      "Weisser 2019, rat experiment, Table 2",
+      "https://doi.org/10.1007/s00204-019-02561-z"
+    ],
+    [
+      "Hethey 2021, tracer studies and model design",
+      "https://doi.org/10.1007/s00204-021-03107-y"
+    ]
+  ],
+  "sourceHashes": {
+    "Al26_77_log_rat_hum.csv": "cf5d0286b4f510487c07777e9578a6e286d86fb3dc071d59cbcd3923d004d884",
+    "predictions_y7.txt": "0751253c9959b443f1c3800026d7abc5e258509c1572f83fad850a18716424cd",
+    "summary.txt": "511b25bee71d36ac025d26118a710ef49caf7dba66d5e6769dc6582e610babc5",
+    "new_al_pk_020_dynamic.txt": "ee8516d5a6067cf1e49da80a732d09a23cce9e47616100c70be6a1e65a55f1a0",
+    "weisser2019-2020.csv": "f9762d03fecb33378a3fa11878e1015682741ff569e87654e3dbb81ace12423a",
+    "springer_hartung2025.pdf": "c7100674bf45a76c5a05f18d6c17a1ac8fec6f1d91b72566ec425c3983b9adc3",
+    "w26.pdf": "860d875a9f166ea9ce61882e3a6d4df97e0cf906a34ee375ece5cce545e4409f",
+    "reproduce.py": "f23761085896333988cdd915f6da90825147efba37c95f77de353bf697f13f88",
+    "comparison.jpg": "ef45399270cb63585d3a928b47a79a1d44170b6e1d17d27b977185b0fcd7d93f",
+    "comparison.mp4": "0ddfba5d767a783a117d9a1285e1bb9501e9b9f44ca7f7a1d2451516b5214548"
+  },
+  "tldr": {
+    "summary": "How much aluminium reaches a baby's brain after vaccination? We traced the estimate to four studies in rats. The calculation also used human blood and urine measurements.",
+    "metrics": [
+      {
+        "value": "35",
+        "label": "Brain observations after oral doses"
+      },
+      {
+        "value": "16",
+        "label": "After doses into a vein"
+      },
+      {
+        "value": "0",
+        "label": "Human brain observations in the fit"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where the 51 brain observations came from",
+    "note": "Run 042, brain output only. Each row below groups observations by study.",
+    "columns": [
+      "Study",
+      "Route",
+      "Observations"
+    ],
+    "rows": [
+      [
+        "Drüeke 1997",
+        "By mouth",
+        "20"
+      ],
+      [
+        "Jouhanneau 1997",
+        "By mouth",
+        "15"
+      ],
+      [
+        "Yokel 2001a",
+        "Into a vein",
+        "15"
+      ],
+      [
+        "Walker 1994",
+        "Into a vein",
+        "1"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "day-80",
+      "title": "Brain aluminium in rats after 80 days",
+      "description": "Table 2 of the 2019 study. Means and differences use micrograms per gram of wet brain tissue. The last column subtracts the rounded saline mean.",
+      "columns": [
+        "Group",
+        "Rats",
+        "Mean (µg/g)",
+        "Difference (µg/g)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Saline",
+            "6",
+            "0.13",
+            "Reference"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Plain hydroxide",
+            "7",
+            "0.17",
+            "+0.04"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Plain phosphate",
+            "6",
+            "0.14",
+            "+0.01"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Vaccine 1",
+            "7",
+            "0.23",
+            "+0.10"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Vaccine 2",
+            "7",
+            "0.29",
+            "+0.16"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Vaccine 3",
+            "6",
+            "0.24",
+            "+0.11"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Brain observations in the model fit",
+      "expression": "20 + 15 + 15 + 1 = 51"
+    },
+    {
+      "name": "Vaccine 2 compared with saline",
+      "expression": "0.29 − 0.13 = 0.16 µg/g"
+    }
+  ],
+  "pythonScript": "import csv\nimport hashlib\nimport sys\nfrom collections import Counter\nfrom pathlib import Path\n\ncounts = {\"Drueeke1997\": 20, \"Jouhanneau1997\": 15, \"Yokel2001a\": 15, \"Walker1994\": 1}\nif len(sys.argv) == 2:\n    source = Path(sys.argv[1])\n    assert hashlib.sha256(source.read_bytes()).hexdigest() == \"cf5d0286b4f510487c07777e9578a6e286d86fb3dc071d59cbcd3923d004d884\"\n    with source.open() as handle:\n        rows = [r[\"ID\"] for r in csv.DictReader(handle) if r[\"YTYPE\"] == \"7\"]\n    assert all(\"-rat-\" in name for name in rows)\n    assert Counter(name.split(\"-\")[0] for name in rows) == counts\n    assert sum(\"-po-\" in name for name in rows) == 35\n    assert sum(\"-iv-\" in name for name in rows) == 16\n    output = source.parent.parent / \"projects/new_al_pk_run042/predictions_y7.txt\"\n    with output.open() as handle:\n        assert Counter(r[\"id\"] for r in csv.DictReader(handle)) == Counter(rows)\nprint(\"Rat brain observations:\", sum(counts.values()))\nprint(\"Oral:\", sum(list(counts.values())[:2]), \"Intravenous:\", sum(list(counts.values())[2:]))\nfor group, mean in zip((\"Plain hydroxide\", \"Plain phosphate\", \"V1\", \"V2\", \"V3\"), (.17,.14,.23,.29,.24)):\n    print(group, \"minus saline, micrograms per gram:\", format(mean-.13, \".2f\"))\nprint(\"Ratio of rounded medians:\", round(.073/.070, 2))\n",
+  "pythonVerificationStdout": "Rat brain observations: 51\nOral: 35 Intravenous: 16\nPlain hydroxide minus saline, micrograms per gram: 0.04\nPlain phosphate minus saline, micrograms per gram: 0.01\nV1 minus saline, micrograms per gram: 0.10\nV2 minus saline, micrograms per gram: 0.16\nV3 minus saline, micrograms per gram: 0.11\nRatio of rounded medians: 1.04"
+}
