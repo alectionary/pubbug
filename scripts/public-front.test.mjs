@@ -123,3 +123,19 @@ test("the public audit directory is shared only for the bare URL and current rel
   assert.match(await (await fetch(base+path)).text(),/two/);
   assert.equal(loads,2);
 });
+
+test("dependency crawlers share a bounded burst and recover without touching snapshots",async t=>{
+  let at=0;
+  const port=await listen(front(()=>assert.fail("unexpected snapshot"),()=>at),t);
+  const check=()=>fetch("http://127.0.0.1:"+port+"/crawl-budget?id=1");
+  for(let i=0;i<3;i++) assert.equal((await check()).status,204);
+  const busy=await check();
+  assert.equal(busy.status,429);
+  assert.equal(busy.headers.get("retry-after"),"5");
+  assert.equal(busy.headers.get("cache-control"),"no-store");
+  at=4500;
+  assert.equal((await check()).headers.get("retry-after"),"1");
+  at=5000;
+  assert.equal((await check()).status,204);
+  assert.equal((await check()).status,429);
+});

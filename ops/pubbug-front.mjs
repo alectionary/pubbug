@@ -84,9 +84,25 @@ export function publicCache(release=active,fetchPage=load,now=Date.now) {
   };
 }
 
-export function front(read=publicCache()) {
+export function front(read=publicCache(),clock=()=>performance.now()) {
+  const refillMs=5000;
+  let credits=3;
+  let updated=clock();
   return createServer(async(req,res)=>{
     const path=req.url;
+    if (req.method==="GET" && path.split("?",1)[0]==="/crawl-budget") {
+      const now=clock();
+      credits=Math.min(3,credits+(now-updated)/refillMs);
+      updated=now;
+      res.setHeader("Cache-Control","no-store");
+      if (credits<1) {
+        res.writeHead(429,{"Retry-After":String(Math.ceil((1-credits)*refillMs/1000))}).end();
+        return;
+      }
+      credits--;
+      res.writeHead(204).end();
+      return;
+    }
     if (!paths.includes(path) || !["GET","HEAD"].includes(req.method) || req.headers.rsc || req.headers["next-router-state-tree"]) {
       res.writeHead(404).end();
       return;

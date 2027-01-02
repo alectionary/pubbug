@@ -55,6 +55,17 @@ pubbug.org {
 			}
 		}
 	}
+	@dependency_crawl {
+		method GET HEAD
+		path /dependencies
+		query id=*
+		header_regexp User-Agent (?i)(bot|crawler|spider|externalagent)
+	}
+	forward_auth @dependency_crawl 127.0.0.1:3281 {
+		uri /crawl-budget
+		header_up -Cookie
+		header_up -Authorization
+	}
 	@catalogue_crawl {
 		method GET HEAD
 		path /dependencies /citations /paper/* /api/map /api/dependencies /api/og/* /screen
