@@ -566,7 +566,7 @@ export function PaperDirectory({
               {row.observations?.length && !blind ? <span className={styles.question}>{row.observations[0]}</span> : !row.observations && !row.titles.length && <span className={styles.question}>Paper discussion</span>}
             </span>
             <span className={styles.count}>
-              {(!row.observations || row.questions.length > 0) && <>{row.questions.length} {row.questions.length === 1 ? "case" : "cases"}</>}
+              {(!row.observations || row.questions.length > 0) && <span data-case-count>{row.questions.length} {row.questions.length === 1 ? "case" : "cases"}</span>}
               {row.observations && <small>{row.observations.length} {row.observations.length === 1 ? "observation" : "observations"}</small>}
               {row.comments > 0 && <small>{row.comments} {row.comments === 1 ? "comment" : "comments"}</small>}
             </span>

@@ -27,6 +27,7 @@ async function run() {
     }
     await page.keyboard.press("Escape");
     await movie.waitFor({state:"hidden"});
+    await page.waitForFunction(()=>document.querySelector("dialog video")?.paused === true);
     assert.equal(await movie.evaluate(el=>el.paused),true);
     await button("52 patients").click();
     assert.match(await page.locator("output[aria-live]").innerText(),/100\.0%/);

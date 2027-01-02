@@ -692,8 +692,106 @@ test("Anti-FP guards & var-to-var >: multi-arg !missing(a,b), next-line missing 
   );
 });
 
-test("auditMlCodeFiles dispatches all 15 Stata econ/epi/svy/MI rules end-to-end", () => {
+test("Pivot-2 rules & anti-FP guards: missing RHS <, recode (else=0), undefined local in est, unbinned event study, collapse (count), and macro upper bound", () => {
+  const ltScript = [
+    "use children.dta, clear",
+    'merge m:1 sex height_cm using "who_cutoffs.dta"',
+    "gen byte wasting = 0",
+    "replace wasting = 1 if weightkg < zscorew_c",
+    "replace wasting = 1 if weightkg < zscorew_i & !missing(zscorew_i)",
+    "replace ub_adj = ub_fsize if ub_fsize < ub_adj",
+  ].join("\n");
+  assert.deepEqual(
+    auditStataCodeFile({ name: "lt_rhs.do", content: ltScript })
+      .filter((f) => f.rule === "stata_missing_lt_rhs_var")
+      .map((f) => f.line),
+    [4],
+  );
+
+  const recodeScript = [
+    "use survey.dta, clear",
+    "recode gender (1=1) (else=0)",
+    'recode q1 (. = 1 "Missing") (else = 0 "Non-missing"), gen(mis_q1)',
+    "recode q2 (missing=.) (1=1) (else=0), gen(q2_bin)",
+    "recode q3 (1=1) (nonmissing=0), gen(q3_bin)",
+  ].join("\n");
+  assert.deepEqual(
+    auditStataCodeFile({ name: "recode_else.do", content: recodeScript })
+      .filter((f) => f.rule === "stata_recode_else_missing_to_zero")
+      .map((f) => f.line),
+    [2],
+  );
+
+  const undefLocalScript = [
+    "preserve",
+    "local endyear 1700",
+    "forvalues i = 0/2 {",
+    "  xtivreg y`i' (x = z) `control1' if year <= `endyear', fe",
+    "}",
+    "unab sds : sd_*",
+    "reg y x `sds'",
+    "prog def myhelper",
+    "  syntax varlist",
+    "  reg `varlist'",
+    "end",
+  ].join("\n");
+  assert.deepEqual(
+    auditStataCodeFile({ name: "undef_local.do", content: undefLocalScript })
+      .filter((f) => f.rule === "stata_undefined_local_in_est")
+      .map((f) => f.line),
+    [4],
+  );
+
+  const evBuggy = [
+    "use panel.dta, clear",
+    "forvalues k = 2/3 {",
+    "  gen pre`k' = ev == -`k'",
+    "}",
+    "forvalues k = 0/3 {",
+    "  gen post`k' = ev == `k'",
+    "}",
+    "reghdfe y pre* post*, absorb(id year) vce(cluster id)",
+  ].join("\n");
+  assert.equal(
+    auditStataCodeFile({ name: "ev_unbinned.do", content: evBuggy }).filter(
+      (f) => f.rule === "stata_event_study_unbinned_endpoints",
+    ).length,
+    1,
+  );
+  const evBinned = [
+    "use panel.dta, clear",
+    "gen pre4 = ev <= -4",
+    "forvalues k = 2/3 {",
+    "  gen pre`k' = ev == -`k'",
+    "}",
+    "reghdfe y pre*, absorb(id year)",
+  ].join("\n");
+  assert.equal(
+    auditStataCodeFile({ name: "ev_binned.do", content: evBinned }).filter(
+      (f) => f.rule === "stata_event_study_unbinned_endpoints",
+    ).length,
+    0,
+  );
+
+  const antiFpScript = [
+    "use firm.dta, clear",
+    "collapse (count) ne=emp (mean) wage, by(firm)",
+    "keep if ne >= 5",
+    "use survey.dta, clear",
+    "local p50 40",
+    "gen byte young = 1 if age >= 23 & age <= `p50'",
+  ].join("\n");
+  assert.equal(
+    auditStataCodeFile({ name: "pivot2_guards.do", content: antiFpScript }).filter(
+      (f) => f.rule === "stata_missing_gt_trap",
+    ).length,
+    0,
+  );
+});
+
+test("auditMlCodeFiles dispatches all 19 Stata econ/epi/svy/MI/panel rules end-to-end", () => {
   const mega = [
+    "use panel.dta, clear",
     'local treated "1 2"',
     "program define mk",
     "  foreach i of local treated {",
@@ -706,7 +804,9 @@ test("auditMlCodeFiles dispatches all 15 Stata econ/epi/svy/MI rules end-to-end"
     "summarize a b",
     "di r(mean)",
     "merge m:1 id using other.dta",
+    "replace wasting = 1 if weightkg < zscorew_c",
     "keep if holiday_flag",
+    "recode gender (1=1) (else=0)",
     "replace lac = lac/10 if lac > 50",
     "replace lac = lac/100 if lac > 100",
     "gen n_post = 0",
@@ -724,6 +824,10 @@ test("auditMlCodeFiles dispatches all 15 Stata econ/epi/svy/MI rules end-to-end"
     "mi impute regress x1 y, add(10)",
     "mi impute logit x2 y, add(10)",
     "logit y x1 x2",
+    "forvalues k = 0/3 {",
+    "  gen post`k' = ev == `k'",
+    "}",
+    "reghdfe y post* `missing_ctrl', absorb(id year)",
   ].join("\n");
 
   const report = auditMlCodeFiles([{ name: "mega.do", content: mega }], "test-mega");
@@ -744,6 +848,10 @@ test("auditMlCodeFiles dispatches all 15 Stata econ/epi/svy/MI rules end-to-end"
     "stata_manual_interaction_before_margins",
     "stata_mi_disjoint_add",
     "stata_mi_unpooled_est",
+    "stata_missing_lt_rhs_var",
+    "stata_recode_else_missing_to_zero",
+    "stata_undefined_local_in_est",
+    "stata_event_study_unbinned_endpoints",
   ]) {
     assert.ok(rules.has(expected), `Missing expected rule ${expected}`);
   }
