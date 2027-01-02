@@ -151,7 +151,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByLabel("Search checks").fill("52161-4");
       await page.waitForURL(/q=52161-4.*group=Data/);
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.locator(".check-row").first().waitFor();
+      await page.waitForFunction(() => document.querySelector('[aria-label="Search checks"]')?.value === "52161-4" && document.querySelectorAll(".check-row").length === 1);
       assert.equal(await page.locator(".check-row").count(), 1);
       await page.getByText("Clear filters", { exact: true }).click();
       await page.waitForURL(base + "/checks");

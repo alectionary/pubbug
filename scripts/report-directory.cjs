@@ -110,6 +110,7 @@ async function offline(browser) {
   await dir.getByText("Clear all").click();
   await dir.getByRole("link", { name: "Next", exact: true }).click();
   await page.waitForURL(/page=2/);
+  await dir.locator('ol[start="16"]').waitFor();
   assert.equal(await dir.locator("ol").getAttribute("start"), "16");
   await page.goBack();
   await dir.locator('ol[start="1"]').waitFor();
