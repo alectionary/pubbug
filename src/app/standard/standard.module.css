@@ -643,3 +643,8 @@
     font-size: 30px;
   }
 }
+
+.experiment .receipt {
+  overflow-wrap: anywhere;
+  border-left-color: var(--line);
+}

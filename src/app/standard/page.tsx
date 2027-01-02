@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { JsonLd } from "@/components/JsonLd"
 import { RevealLinks } from "./steps"
 import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo"
+import { Revisions } from "./revisions"
 import { Experiment, Editor } from "./workshop"
 import s from "./standard.module.css"
 
@@ -104,6 +105,7 @@ export default function StandardPage() {
           </div>
         </section>
 
+        <Revisions />
         <details className={s.fold}>
           <summary>Write a result or check a saved file</summary>
           <div id="write">

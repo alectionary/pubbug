@@ -60,7 +60,7 @@ const questions = [
   ["record", "Permanent HTTPS address for this record"],
 ] as const
 
-function save(text: string, name: string) {
+export function save(text: string, name: string) {
   const link = document.createElement("a")
   link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }))
   link.download = name

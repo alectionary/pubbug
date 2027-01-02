@@ -20,6 +20,30 @@ async function checkOpenResult(page) {
   await page.getByText(/Now the average could reach/).waitFor();
   await page.getByRole("button", {name: "Published estimates"}).click();
   await page.getByText(/Even the largest difference falls short/).waitFor();
+  const revisions = page.locator("#revisions");
+  await revisions.getByText("Trace the example").click();
+  await revisions.getByText("Revisit · half").waitFor();
+  assert.equal(await revisions.getByText("No revision flag · first-gap").count(), 2);
+  const saving = page.waitForEvent("download");
+  await revisions.getByText("Save revision report").click();
+  const report = JSON.parse(require("node:fs").readFileSync(await (await saving).path(), "utf8"));
+  assert.equal(report.previous.sha256, report.dependent.pins[0].sha256);
+  assert.deepEqual(report.revised.claims.filter(c => c.revisit).map(c => c.id), ["largest", "weighting"]);
+  assert.deepEqual(report.dependent.claims.filter(c => c.revisit).map(c => c.id), ["largest", "half"]);
+  assert.equal(report.dependent.claims.find(c => c.id === "largest").status, "match");
+  await revisions.getByText("Compare your own revisions").click();
+  const upload = (name, file) => revisions.locator('[name="' + name + '"]').setInputFiles({
+    name: file, mimeType: "application/json", buffer: Buffer.from(files["open-result-0.1/" + file])
+  });
+  await upload("before", "example.json");
+  assert.equal(await revisions.getByText("Save revision report").count(), 0);
+  await upload("after", "example.json");
+  await revisions.getByText("Compare files").click();
+  await revisions.getByText(/Broken revision link/).waitFor();
+  await upload("after", "simulation.json");
+  await revisions.getByText("Compare files").click();
+  await revisions.getByText("Revisit · weighting").waitFor();
+  assert.equal(await revisions.getByText("Revisit · half").count(), 0);
   await page.getByText("Write a result or check a saved file").click();
   await page.getByRole("button", {name: "Check JSON"}).click();
   await page.getByRole("button", {name: "Run checks"}).click();
