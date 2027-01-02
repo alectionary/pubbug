@@ -9,7 +9,21 @@ const variants = [
   ["copd", "chronic obstructive pulmonary disease"], ["mirna", "microrna"],
 ];
 
+const ASCII_ONLY = /^[ -~]*$/;
+const variantMap = new Map<string, string[]>();
+for (const words of variants) {
+  for (const word of words) {
+    if (!variantMap.has(word)) {
+      variantMap.set(word, [word, ...words.filter(w => w !== word)]);
+    }
+  }
+}
+
 export function normalizeWords(text: string) {
+  if (!text) return "";
+  if (ASCII_ONLY.test(text)) {
+    return text.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
   return text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "")
     .replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
@@ -20,8 +34,7 @@ export function searchTerms(query: string) {
 }
 
 export function alternatives(term: string) {
-  const group = variants.find(words => words.includes(term));
-  return group ? [term, ...group.filter(word => word !== term)] : [term];
+  return variantMap.get(term) ?? [term];
 }
 
 export function canCorrect(term: string) {
@@ -50,10 +63,25 @@ export function paperIndex<T extends Searchable>(rows: T[], describe: (row: T) =
   return result.value;
 }
 
+function hasSortedId(ids: number[], target: number) {
+  let lo = 0;
+  let hi = ids.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const v = ids[mid];
+    if (v === undefined) return false;
+    if (v === target) return true;
+    if (v < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return false;
+}
+
 export function* buildPaperIndex<T extends Searchable>(rows: T[], describe: (row: T) => Fields) {
   const vocabulary = new Set<string>();
   const prefixes = new Map<string, number[]>();
-  const entries: {row:T;title:string;meta:string;evidence:string;keys:string[]|undefined}[] = [];
+  const keyMap = new Map<string, T[]>();
+  const entries: {row:T;title:string;meta:string;evidence:string}[] = [];
   for (const [id,row] of rows.entries()) {
     if (id && id%48===0) yield;
     const { citation, evidence, keys } = describe(row);
@@ -69,9 +97,19 @@ export function* buildPaperIndex<T extends Searchable>(rows: T[], describe: (row
         ids = [];
         prefixes.set(key, ids);
       }
-      if (ids.at(-1) !== id) ids.push(id);
+      if (ids[ids.length - 1] !== id) ids.push(id);
     }
-    entries.push({ row, title, meta, evidence: details, keys });
+    if (keys) {
+      for (const k of keys) {
+        let list = keyMap.get(k);
+        if (!list) {
+          list = [];
+          keyMap.set(k, list);
+        }
+        if (list[list.length - 1] !== row) list.push(row);
+      }
+    }
+    entries.push({ row, title, meta, evidence: details });
   }
 
   const buckets = new Map<number, string[]>();
@@ -82,28 +120,46 @@ export function* buildPaperIndex<T extends Searchable>(rows: T[], describe: (row
   }
   return (query: string) => {
     const raw = query.trim().toLowerCase();
+    const exactKey = keyMap.get(raw);
+    if (exactKey) return { rows: exactKey.slice(), corrections: [] };
     const terms = searchTerms(raw);
     const phrase = field(raw);
-    const exactKey = entries.filter(e => e.keys?.includes(raw));
-    if (exactKey.length) return { rows: exactKey.map(e => e.row), corrections: [] };
     if (!terms.length || /^(?:pb-|bsn-|pmid:|pmc\d|10\.\d+\/)/i.test(raw)) {
-      return { rows: entries.filter(e => e.title === phrase && phrase.length > 2).map(e => e.row), corrections: [] };
+      return { rows: phrase.length > 2 ? entries.filter(e => e.title === phrase).map(e => e.row) : [], corrections: [] };
     }
     const groups = terms.map(term => alternatives(term));
     function rank() {
       const hits = [];
+      const groupLists: { lists: number[][]; total: number }[] = [];
+      for (const group of groups) {
+        const lists: number[][] = [];
+        let total = 0;
+        for (const word of group) {
+          const sp = word.indexOf(" ");
+          const key = (sp < 0 ? word : word.slice(0, sp)).slice(0, 3);
+          const ids = prefixes.get(key);
+          if (ids && ids.length) {
+            lists.push(ids);
+            total += ids.length;
+          }
+        }
+        if (!total) return [];
+        groupLists.push({ lists, total });
+      }
+      groupLists.sort((a, b) => a.total - b.total);
+      const first = groupLists[0];
+      if (!first) return [];
+      let candidates = first.lists.length === 1 ? (first.lists[0] ?? []) : [...new Set(first.lists.flat())];
+      for (const { lists } of groupLists.slice(1)) {
+        candidates = candidates.filter(id => lists.some(ids => hasSortedId(ids, id)));
+        if (!candidates.length) return [];
+      }
       const patterns = groups.map(group => group.map((word, i) => ({
         whole: " " + word + " ",
         prefix: word.length >= 3 && !/\d/.test(word) ? " " + word : "",
         boost: i === 0 ? 1 : 0.8,
       })));
-      let candidates: number[] | undefined;
-      for (const group of groups) {
-        const ids = group.flatMap(word => prefixes.get(word.split(" ")[0]?.slice(0, 3) ?? "") ?? []);
-        if (!ids.length) return [];
-        if (!candidates || ids.length < candidates.length) candidates = ids;
-      }
-      for (const id of new Set(candidates)) {
+      for (const id of candidates) {
         const entry = entries[id];
         if (!entry) continue;
         const { title, meta, evidence } = entry;
