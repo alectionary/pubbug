@@ -1,0 +1,316 @@
+{
+  "caseId": "BSN-P-7DA897D8",
+  "type": "paper",
+  "slug": "al-alshaikh-2024-heart-disease-cat-repo",
+  "publicSlug": "al-alshaikh-2024-heart-disease-cat-repo",
+  "canonicalUrl": "https://bunsen.science/audits/al-alshaikh-2024-heart-disease-cat-repo/",
+  "aliases": [
+    "/audits/al-alshaikh-2024-heart-disease-cat-repo/"
+  ],
+  "doi": "10.1038/s41598-024-58489-7",
+  "pmcid": "PMC10991287",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1038/s41598-024-58489-7",
+      "pmcid": "PMC10991287",
+      "pmid": "38570582",
+      "shortCitation": "Al-Alshaikh et al. (2024)",
+      "title": "Comprehensive evaluation and performance analysis of machine learning in heart disease prediction",
+      "journal": "Scientific Reports",
+      "year": 2024,
+      "citations": 194,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10991287/",
+        "https://pubmed.ncbi.nlm.nih.gov/38570582/"
+      ]
+    }
+  ],
+  "publishedAt": "2027-01-01",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "math-impossibility",
+  "headline": "Impossible F1 and cat-image repo in Scientific Reports",
+  "summary": "Al-Alshaikh et al. (2024) propose ML-HDPM for heart disease prediction. Their printed training F-score of 91.5% sits below both 94.8% precision and 96.2% recall, where the harmonic mean must be 95.5%. False positive rate plus specificity misses 100% in both splits, and the linked GitHub repo embeds an unrunnable cat-image tutorial.",
+  "claimRevisionHash": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
+  "revised": true,
+  "revisionNote": "Corrected the full GitHub commit SHA in both repository reference links to c44c8514eac0064e56f84515d270e42bd02ac55b so both proof URLs resolve directly.",
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
+        "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
+        "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
+        "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Harmonic mean bound on training F1 (ML-HDPM)",
+        "Negative-class complement identity (FPR + Specificity = 100%)",
+        "Mutually incompatible implied positive prevalence"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 194,
+      "citationsPerYear": 64.7
+    },
+    "priorityTier": "P0",
+    "impactTier": "bounded",
+    "impactRank": 1.386,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Impossible F1 and cat-image repo in Scientific Reports",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (194 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/al-alshaikh-2024-heart-disease-cat-repo/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+          "artifactType": "jats-xml",
+          "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+          "artifactType": "jats-xml",
+          "location": "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+          "artifactType": "jats-xml",
+          "location": "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+          "artifactType": "jats-xml",
+          "location": "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "supp_xlsx_affine_clone",
+      "detectorVersion": "1.3.0",
+      "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 420,
+      "empiricalFpr": 0.00476,
+      "fprUpper95Ci": 0.0171,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+      "whatStillStands": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Impossible F1 and cat-image repo in Scientific Reports",
+    "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10; Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11; Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11; Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+    "whatStillStands": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10991287&retmode=xml",
+        "sha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f"
+      },
+      {
+        "name": "s41598-024-58489-7.pdf",
+        "url": null,
+        "sha256": "6374996972525d240907f639931ab866346431fe754178eb5484810fc1695e19"
+      },
+      {
+        "name": "PMC10991287.xml",
+        "url": null,
+        "sha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f"
+      },
+      {
+        "name": "Main.py",
+        "url": null,
+        "sha256": "da41f49e2be877b91a25ebb73fdbd7ffe69e8f0dc5eb541427a0f9263b0862b8"
+      },
+      {
+        "name": "AHHOM.py",
+        "url": null,
+        "sha256": "e46c4cc7cba1d12771f56e308b196aa87da88cb81194b7e8f4ffead2207b91d2"
+      },
+      {
+        "name": "Smote.py",
+        "url": null,
+        "sha256": "c7ba8942838950911bce50a1830c48d76134c33ac725866b7ea6e3c735e7d2c7"
+      },
+      {
+        "name": "classimbalance.py",
+        "url": null,
+        "sha256": "407ac7633b1016ba675266e19023ef1e3f4ce03f3d3a449981b0963689e4d022"
+      },
+      {
+        "name": "heart.csv",
+        "url": null,
+        "sha256": "948420b084d8a3a0ca42b8419fce9aee175879e43f8aedf712377899a67aa49b"
+      },
+      {
+        "name": "NOTEEVENTS.csv",
+        "url": null,
+        "sha256": "b696fe64cdf1026c1b4c996130c0631e6bc76f0811819887703ffdc2f8909cbb"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "f0e528daf41e8b9e8841fa852f2ee83ea896333548cfb8984ac3f1ec09a24fa2"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "2f78e187f01abe70813a7f4cd8f83bc14e8b6e0a75661dd142890a77c084c999"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "214b31b6f7b536fe7f16702ad525c4642af1164bd75648a8bdba88e5fe5f3584"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109/revision-evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "5c13da43b557c6eb0a327c06634a62ebb620b2ec36d43ae4c5450b61397d74cb",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-7DA897D8/ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109/proof.zip",
+    "sha256": "c2ffc45cc79043720ccb9c03eb128523076957bb1665feb478bc372fb7511092"
+  },
+  "history": [
+    "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95"
+  ],
+  "journalEvents": [
+    {
+      "kind": "Claim deposited",
+      "detail": "Impossible F1 and cat-image repo in Scientific Reports",
+      "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+      "date": "2027-01-01T14:03:32.862907+00:00"
+    },
+    {
+      "kind": "Source status recorded",
+      "detail": "reproduced",
+      "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+      "date": "2027-01-01T14:03:32.862907+00:00"
+    },
+    {
+      "kind": "Journal correspondence updated",
+      "detail": "none",
+      "revision": "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+      "date": "2027-01-01T14:03:32.862907+00:00"
+    },
+    {
+      "kind": "Claim updated",
+      "detail": "Corrected the full GitHub commit SHA in both repository reference links to c44c8514eac0064e56f84515d270e42bd02ac55b so both proof URLs resolve directly.",
+      "revision": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
+      "date": "2027-01-01T16:44:51.683687+00:00"
+    }
+  ]
+}

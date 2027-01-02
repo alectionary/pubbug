@@ -61783,11 +61783,11 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "math-impossibility",
-      "headline": "Impossible F1 and cat-image repo in Scientific Reports",
-      "summary": "Al-Alshaikh et al. (2024) propose ML-HDPM for heart disease prediction. Their printed training F-score of 91.5% sits below both 94.8% precision and 96.2% recall, where the harmonic mean must be 95.5%. False positive rate plus specificity misses 100% in both splits, and the linked GitHub repo embeds an unrunnable cat-image tutorial.",
-      "claimRevisionHash": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
+      "headline": "Heart AI code asks for a missing cat file",
+      "summary": "Al-Alshaikh et al. (2024) report 89.1% test accuracy for a heart disease model said to run in MATLAB 9.2. The linked repository has four Python scripts, no MATLAB files, and a main script opening with a 2022 cat-photo tutorial. Two printed rates that must total 100% under shared weights add to 97.9% and 98.9%.",
+      "claimRevisionHash": "4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881",
       "revised": true,
-      "revisionNote": "Corrected the full GitHub commit SHA in both repository reference links to c44c8514eac0064e56f84515d270e42bd02ac55b so both proof URLs resolve directly.",
+      "revisionNote": "Rewritten on 1 January 2027 to lead with the linked Main.py code (documenting the exact 6,206-byte match to Coding Lane's 2022 cat tutorial), replace the video with a 14-second Satie-scored clip and upgraded OG card, qualify the 100% complement identity and k-fold F-score bounds (k = 1 to 24 plus DT and RF unrestricted floors), note that the header-only MIMIC-III NOTEEVENTS.csv ships standard in PhysioNet demo v1.4, and add the ADR-0006 author cluster screen and independent review receipts.",
       "grandfathered": false,
       "evidenceBlocks": [
         {
@@ -61795,18 +61795,18 @@
           "url": null,
           "sheet": null,
           "locations": [
-            "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
-            "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
-            "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
-            "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)"
+            "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+            "Abstract (p. 1), Simulation results (pp. 12 to 13), and Figures 8 and 11",
+            "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9 and 11",
+            "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9 and 10"
           ]
         },
         {
           "kind": "executable_math",
           "formulas": [
-            "Harmonic mean bound on training F1 (ML-HDPM)",
-            "Negative-class complement identity (FPR + Specificity = 100%)",
-            "Mutually incompatible implied positive prevalence"
+            "Complement identity (holds in every fold and any shared-weight average)",
+            "Conditional F1 lower bounds for ML-HDPM (P = 94.8%, R = 96.2%, printed 91.5%)",
+            "Unrestricted shared-weight floor for rival models: mean F >= mean P + mean R - 100%"
           ],
           "hasStdlibReproducer": true
         }
@@ -61825,7 +61825,7 @@
         "impactRank": 1.386,
         "impactOutcome": "untestable-without-raw-data",
         "coreOverturn": false,
-        "impactNote": "Impossible F1 and cat-image repo in Scientific Reports",
+        "impactNote": "Heart AI code asks for a missing cat file",
         "xEligible": true,
         "rationale": "headline-reversing in clinical-guideline (194 citations) -> P0"
       },
@@ -61843,37 +61843,37 @@
               "artifactName": "source.xml",
               "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
               "artifactType": "jats-xml",
-              "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10",
-              "sheet": null,
-              "cellRange": null,
-              "tableRef": null,
-              "figurePanel": null
-            },
-            {
-              "artifactName": "source.xml",
-              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
-              "artifactType": "jats-xml",
-              "location": "Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11",
-              "sheet": null,
-              "cellRange": null,
-              "tableRef": null,
-              "figurePanel": null
-            },
-            {
-              "artifactName": "source.xml",
-              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
-              "artifactType": "jats-xml",
-              "location": "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11",
-              "sheet": null,
-              "cellRange": null,
-              "tableRef": null,
-              "figurePanel": null
-            },
-            {
-              "artifactName": "source.xml",
-              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
-              "artifactType": "jats-xml",
               "location": "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Abstract (p. 1), Simulation results (pp. 12 to 13), and Figures 8 and 11",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9 and 11",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+              "artifactType": "jats-xml",
+              "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9 and 10",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -61895,32 +61895,30 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
-          "whatStillStands": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+          "counterfactualSummary": "The testing F-score of 89.6% agrees with its 88.3% precision and 90.8% recall after rounding, and ML-HDPM plots ahead of all seven competitors on every testing chart. Pairing feature selection with class rebalancing is a standard machine learning design. The per-model, per-fold confusion-matrix counts, thresholds, weights, and original MATLAB entry point would let readers recompute every reported rate.",
+          "whatStillStands": "The testing F-score of 89.6% agrees with its 88.3% precision and 90.8% recall after rounding, and ML-HDPM plots ahead of all seven competitors on every testing chart. Pairing feature selection with class rebalancing is a standard machine learning design. The per-model, per-fold confusion-matrix counts, thresholds, weights, and original MATLAB entry point would let readers recompute every reported rate.",
           "scriptTested": false
         },
         "clusterCheck": {
-          "present": false,
-          "scope": "not-yet-screened",
-          "firstAuthorPapersChecked": null,
-          "firstAuthorMatches": null,
-          "seniorAuthorPapersChecked": null,
-          "seniorAuthorMatches": null,
+          "present": true,
+          "scope": "corresponding-lab-cohort",
+          "firstAuthorPapersChecked": 2,
+          "firstAuthorMatches": 1,
+          "seniorAuthorPapersChecked": 10,
+          "seniorAuthorMatches": 3,
           "linkedCaseIds": []
         },
         "completeness": {
-          "score": 4,
+          "score": 5,
           "total": 5,
-          "complete": false,
-          "missing": [
-            "clusterCheck"
-          ]
+          "complete": true,
+          "missing": []
         }
       },
       "investigationPacket": {
-        "question": "Impossible F1 and cat-image repo in Scientific Reports",
-        "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9, and 10; Simulation results (pp. 11 to 13) and Figures 6, 8, 9, and 11; Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9, and 11; Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
-        "whatStillStands": "Combining feature selection, class rebalancing, and cross-validated classifiers on public heart-disease benchmarks remains a standard machine learning design pattern. Executable MATLAB or Python code, exact train-test splits, and raw confusion-matrix counts for all eight models would be required to verify any performance claim in this study.",
+        "question": "Heart AI code asks for a missing cat file",
+        "location": "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851); Abstract (p. 1), Simulation results (pp. 12 to 13), and Figures 8 and 11; Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9 and 11; Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9 and 10",
+        "whatStillStands": "The testing F-score of 89.6% agrees with its 88.3% precision and 90.8% recall after rounding, and ML-HDPM plots ahead of all seven competitors on every testing chart. Pairing feature selection with class rebalancing is a standard machine learning design. The per-model, per-fold confusion-matrix counts, thresholds, weights, and original MATLAB entry point would let readers recompute every reported rate.",
         "sourceArtifacts": [
           {
             "name": "source.xml",
@@ -61968,23 +61966,28 @@
             "sha256": "b696fe64cdf1026c1b4c996130c0631e6bc76f0811819887703ffdc2f8909cbb"
           },
           {
+            "name": "Deep Neural Network.ipynb",
+            "url": null,
+            "sha256": "816d7d64067822bfb569d3923fa7de503b62f690a799ec3270be0fb52901cfd3"
+          },
+          {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "f0e528daf41e8b9e8841fa852f2ee83ea896333548cfb8984ac3f1ec09a24fa2"
+            "sha256": "b7682d17a0e357e4e12386fee95d0f2005a3f338f8f7b27d274df72521e4165e"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "2f78e187f01abe70813a7f4cd8f83bc14e8b6e0a75661dd142890a77c084c999"
+            "sha256": "30b10c08ec8e01ee47b18cb7ed2cb3e2ce8eabf111596f910025f632aa5907ea"
           },
           {
             "name": "reproduce.py",
             "url": null,
-            "sha256": "214b31b6f7b536fe7f16702ad525c4642af1164bd75648a8bdba88e5fe5f3584"
+            "sha256": "8d5d80182b6eebb2c1d3719e4249f179518deeb49137693da282a4276aa9c5ef"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109/revision-evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7DA897D8/4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -61993,16 +61996,16 @@
         "ogApproved": true,
         "waybackArchived": false,
         "pubbugSynced": false,
-        "reviewReceipted": false,
+        "reviewReceipted": true,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": false,
-        "proofStandardComplete": false,
-        "xEligible": false
+        "editorialReceipted": true,
+        "proofStandardComplete": true,
+        "xEligible": true
       },
       "editorial": {
         "grade": "magazine",
-        "editorialHash": "5c13da43b557c6eb0a327c06634a62ebb620b2ec36d43ae4c5450b61397d74cb",
+        "editorialHash": "17d909201a9ff139e771c84b9b3f084f76e7e32a441f5c74de1b6e3815e8aaf4",
         "blockers": 0,
         "warnings": 0,
         "beatsPassed": 8,
@@ -62032,11 +62035,12 @@
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-7DA897D8/ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109/proof.zip",
-        "sha256": "c2ffc45cc79043720ccb9c03eb128523076957bb1665feb478bc372fb7511092"
+        "archive": "https://pubbug.org/proof/BSN-P-7DA897D8/4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881/proof.zip",
+        "sha256": "c145afe022651c758b60612b1fff9e95f47ffd9cdc06a6f1f8e61b0997630c0a"
       },
       "history": [
-        "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95"
+        "8f1f98fdd7950b508833ae6e9cae84a843ecec47f25a921f62d458e9d01bfd95",
+        "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109"
       ],
       "journalEvents": [
         {
@@ -62062,6 +62066,12 @@
           "detail": "Corrected the full GitHub commit SHA in both repository reference links to c44c8514eac0064e56f84515d270e42bd02ac55b so both proof URLs resolve directly.",
           "revision": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
           "date": "2027-01-01T16:44:51.683687+00:00"
+        },
+        {
+          "kind": "Claim updated",
+          "detail": "Rewritten on 1 January 2027 to lead with the linked Main.py code (documenting the exact 6,206-byte match to Coding Lane's 2022 cat tutorial), replace the video with a 14-second Satie-scored clip and upgraded OG card, qualify the 100% complement identity and k-fold F-score bounds (k = 1 to 24 plus DT and RF unrestricted floors), note that the header-only MIMIC-III NOTEEVENTS.csv ships standard in PhysioNet demo v1.4, and add the ADR-0006 author cluster screen and independent review receipts.",
+          "revision": "4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881",
+          "date": "2027-01-02T00:39:58.210941+00:00"
         }
       ]
     },

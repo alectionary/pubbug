@@ -1410,9 +1410,9 @@
     "lead": "In the official Source Data workbook for Lu et al. (2020), Main Figure 4e impedance curves scale by exact 128/95 and 23/18 ratios, bare graphene matches Co(OH)2-10%GR bit-for-bit across sheets, four CO2 desorption curves reduce to one 883-point trace, and six Cu(OH)2-GR diffraction scans differ by exact 1,400-count steps."
   },
   "BSN-P-7DA897D8": {
-    "revision": "ac616e727b27afeca3139816b22df92a1ab41649fa92205ae25fe8d37ccb2109",
-    "title": "Why a Scientific Reports heart-disease AI paper breaks F-score math and links a cat-image tutorial",
-    "lead": "In Al-Alshaikh et al. (2024), the proposed ML-HDPM model prints a 91.5% training F-score beneath both 94.8% precision and 96.2% recall, misses the 100% sum of false positive rate and specificity in both splits, and links a GitHub repository whose Main.py loads missing 64-by-64 cat images."
+    "revision": "4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881",
+    "title": "A heart disease script asks for a missing cat file before it reads the heart data",
+    "lead": "The paper reports that a model predicted heart disease with 89.1% accuracy in testing. We followed its code link to see how to check that result."
   },
   "BSN-P-5F51046E": {
     "revision": "55a75d40a3de84603a2cd517f784fffefcc0582bc8bac2655e1b4e5253191dc7",

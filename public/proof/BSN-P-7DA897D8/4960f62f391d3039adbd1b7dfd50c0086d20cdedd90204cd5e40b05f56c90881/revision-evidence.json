@@ -1,0 +1,322 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "al-alshaikh-2024-heart-disease-cat-repo",
+  "caseId": "BSN-P-7DA897D8",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a5f34f91790795a3fddf1ff4a35a66cadcd77f1e7d89180c4ceea198f5fd9331",
+  "claimRevisionHash": "4960f62f391d3039adbd1b7dfd50c0086d20cdedd90204cd5e40b05f56c90881",
+  "recordedAtUtc": "2027-01-02T00:39:23.950Z",
+  "canonicalUrl": "https://bunsen.science/audits/al-alshaikh-2024-heart-disease-cat-repo/",
+  "verdict": "Linked script asks for a missing cat file before line 182; two printed rates miss 100%",
+  "revision": "Rewritten on 1 January 2027 to lead with the linked Main.py code (documenting the exact 6,206-byte match to Coding Lane's 2022 cat tutorial), replace the video with a 14-second Satie-scored clip and upgraded OG card, qualify the 100% complement identity and k-fold F-score bounds (k = 1 to 24 plus DT and RF unrestricted floors), note that the header-only MIMIC-III NOTEEVENTS.csv ships standard in PhysioNet demo v1.4, and add the ADR-0006 author cluster screen and independent review receipts.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41598-024-58489-7",
+    "pmcid": "PMC10991287",
+    "pmid": "38570582",
+    "shortCitation": "Al-Alshaikh et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Al-Alshaikh et al. (2024) report 89.1% test accuracy for a heart disease model said to run in MATLAB 9.2. The linked repository has four Python scripts, no MATLAB files, and a main script opening with a 2022 cat-photo tutorial. Two printed rates that must total 100% under shared weights add to 97.9% and 98.9%.",
+    "metrics": [
+      {
+        "value": "171 lines",
+        "label": "Match a 2022 cat classification tutorial byte for byte"
+      },
+      {
+        "value": "0 of 4",
+        "label": "Linked Python scripts run without stopping on errors"
+      },
+      {
+        "value": "97.9% & 98.9%",
+        "label": "False alarm plus clearance rates vs 100% expected"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Main.py asks for a missing cat file on line 7 before reaching heart.csv on line 182",
+      "location": "Experimental setup (p. 10), Code availability (p. 14), and GitHub prabukiwi1/Heart-Disease-Diagnosis (commit c44c851)",
+      "published": "Custom MATLAB 9.2 heart disease model with code openly available on GitHub",
+      "required": "0 MATLAB files; Main.py L1 to L171 match a 2022 cat tutorial; 0 of 4 run",
+      "delta": "Stops at missing cat file before line 182",
+      "printLabel": "Published claim",
+      "checkLabel": "Linked repository shows",
+      "explanation": "On page 10, the paper says its tests ran in MATLAB 9.2 on a 303-row Cleveland dataset. On page 14, its Code availability statement points readers to a GitHub repository created on 20 March 2024, nine days before acceptance. That repository holds four Python scripts and no MATLAB files.\n\nThe first 171 lines of Main.py match, byte for byte, the joined code cells of Coding Lane's October 2022 notebook for classifying cat photos. Line 7 asks for a file called cat_train_x.csv that the repository does not contain. Line 182 asks for heart.csv, which is present, so the script stops before it ever reaches the heart data.\n\nEven starting at the heart section, line 185 asks heart.csv for a column named target where the 918-row Kaggle file uses HeartDisease. The other three scripts also have execution blockers: missing modules marked 'You need to implement this', an undefined input variable, and an optimizer stub whose example crashes during mutation.\n\nA wrong or incomplete link could be fixed by supplying the MATLAB code. The printed numbers on page 13 raise a separate question that a new link alone would not answer.",
+      "steps": [
+        "Open prabukiwi1/Heart-Disease-Diagnosis at commit c44c851. Six commits on 20 March 2024 (09:28 to 10:21 UTC) add a README, four Python scripts (Main.py, Smote.py, AHHOM.py, classimbalance.py), and 16 CSV files. Zero .m files exist.",
+        "Join the 16 code cells of Coding-Lane/Deep-Neural-Network-from-scratch (Deep Neural Network.ipynb, commit 1e5d38a, 26 October 2022) with single line breaks. The 6,206 bytes match Main.py lines 1 to 171 identically, including the undefined call to initialize_parameters_deep at line 147. Coding Lane's 209 training and 50 test cat CSVs match a public mirror of the deeplearning.ai 64 x 64 cat-vs-non-cat HDF5 files pixel for pixel, and none of those CSVs ships in this study's repository.",
+        "Inspect all four scripts at commit c44c851: Main.py stops at line 7 on missing dataset/cat_train_x.csv and raises KeyError 'target' at line 185 on heart.csv (918 rows, outcome HeartDisease); classimbalance.py imports absent genetic_algorithm and elephant_herd_optimization ('# You need to implement this') and asks for missing heart_disease_data.csv; Smote.py references undefined X at line 50; AHHOM.py defines a '# Placeholder' fitness function returning np.sum(position) and fails with TypeError at line 55 during mutation."
+      ],
+      "takeaway": "As deposited, none of the four scripts can reproduce the paper's 89.1% testing accuracy or any plotted metric."
+    },
+    {
+      "title": "Two rates that must total 100% under shared weights add to 97.9% and 98.9%",
+      "location": "Abstract (p. 1), Simulation results (pp. 12 to 13), and Figures 8 and 11",
+      "published": "ML-HDPM false positive rate 8.2% and specificity 89.7% in training; 14.7% and 84.2% in testing",
+      "required": "False positive rate + specificity = 100.0% for any shared predictions and fold weights",
+      "delta": "Page 13 sums fall 2.1 and 1.1 points short",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "Take the cases without heart disease. A yes-or-no prediction either clears each case correctly or flags it as a false alarm. Specificity is the cleared share and the false positive rate is the false-alarm share, so under the same predictions and weights the two must add to 100%.\n\nOn pages 12 and 13, the paper reports a training false positive rate of 8.2% alongside a specificity of 89.7%, totaling 97.9%. In testing, 14.7% plus 84.2% totals 98.9%. Rounding each printed rate to one decimal place can shift a sum by at most 0.1 percentage point.\n\nAveraging over cross-validation folds does not change this rule. Because the sum equals 100% inside every fold with negative cases, any shared weighted mean across folds still totals 100%. The paper prints no formula for either rate, and the usual alternative denominators give 5.2% or 3.8% in training rather than 8.2%.\n\nEven treating any single one of the six training or testing rates as a one-digit typo cannot restore a single pooled confusion matrix, because the remaining rates still contradict each other.",
+      "steps": [
+        "Sum ML-HDPM training false positive rate (8.2%, p. 12, Fig. 8) and specificity (89.7%, p. 1 and p. 13, Fig. 11): 8.2% + 89.7% = 97.9%, with nearest-tenth rounding keeping the true sum within 97.8% to 98.0%.",
+        "Sum ML-HDPM testing false positive rate (14.7%, p. 12) and specificity (84.2%, p. 13): 14.7% + 84.2% = 98.9%, within 98.8% to 99.0% after rounding. Different thresholds, populations, unequal weights, or zero-fill on negative-free folds could break the sum, though the paper specifies no such convention.",
+        "Test alternative denominators on training and testing: false discovery rate (1 - precision) gives 5.2% and 11.7%; miss rate (1 - recall) gives 3.8% and 9.2%; FP/N cannot exceed 1 - accuracy (4.5% and 10.9%). None matches 8.2% or 14.7%. In a single pooled matrix, dropping either FPR or specificity still leaves incompatible implied positive fractions from (A, P, R) versus (A, R, remaining rate): 49.6% vs 89.2% or 84.1% in training, and 51.3% vs 74.2% or 69.1% in testing."
+      ],
+      "takeaway": "Without different predictions, unequal weights, or an unstated formula, no single split or cross-validation average can produce the page 13 sums."
+    },
+    {
+      "title": "The paper says its model leads in training, while its own charts put random forest ahead",
+      "location": "Simulation results text (pp. 11 to 13) vs Figures 6, 7, 8, 9 and 11",
+      "published": "Text says ML-HDPM leads training accuracy, precision, FPR, recall, and specificity",
+      "required": "Random forest plots ahead on 5 of 6 training charts; ML-HDPM leads all 6 testing charts",
+      "delta": "Random forest ahead on 5 of 6 training charts",
+      "printLabel": "Published claim",
+      "checkLabel": "Published figures show",
+      "explanation": "Across pages 11 to 13, the results text describes the proposed model as beating the competing algorithms in both training and testing. Reading the published charts against their axis ticks shows a different pattern for training.\n\nRandom forest plots ahead of ML-HDPM on five of the six training figures. It shows higher training accuracy at about 96.8% versus 95.5%, higher precision, lower false positive rate, higher recall, and higher specificity. Decision tree also plots ahead on training precision and recall.\n\nThe proposed model does lead the training F-score chart and all six testing charts as drawn. Page 13 also labels the precision figures 94.8% and 88.3% as accuracy while citing Figure 11, which plots specificity, and every chart includes an unexplained comparator labeled PCO.",
+      "steps": [
+        "Calibrate the six native raster figures on their axis ticks (linear fit residual <= 0.03 pp; visual reading check +/- 0.2 pp). All 12 ML-HDPM marks match the printed text values.",
+        "Compare training bars and markers: Fig. 6 accuracy RF ~96.8% vs ML-HDPM 95.5%; Fig. 7 precision RF ~96.4% and DT ~95.1% vs 94.8%; Fig. 8 FPR RF ~6.8% vs 8.2%; Fig. 9 recall RF ~97.5% and DT ~96.8% vs 96.2%; Fig. 11 specificity RF ~91.2% vs 89.7%. Only Fig. 10 F-score puts ML-HDPM (91.5%) first in training.",
+        "Check testing bars and markers across Figs. 6 to 11: ML-HDPM plots ahead of the strongest testing baseline (LDA) on all six metrics (for example 89.1% vs ~85.2% accuracy). Note also p. 13 citing Fig. 11 for 'accuracy values of 94.8% for training and 88.3% for testing' (the Fig. 7 precision values)."
+      ],
+      "takeaway": "Five of the six training figures contradict a best-in-class reading of the prose, leaving the proposed model's lead dependent on the testing charts."
+    },
+    {
+      "title": "The training F-score sits below its inputs, and rival charts fall below any averaging floor",
+      "location": "Abstract (p. 1), Simulation results (pp. 11 to 13), and Figures 7, 9 and 10",
+      "published": "ML-HDPM P 94.8%, R 96.2%, F-score 91.5%; Fig. 10 DT ~83.2%, RF ~88.3%",
+      "required": "ML-HDPM >= 95.44% (1 split) or >= 92.65% (balanced); DT >= 91.9%, RF >= 93.9%",
+      "delta": "Rival training F-scores break any averaging floor",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "An F-score blends precision and recall into a single measure. For one evaluation, any positive-beta F-score lies between precision and recall. With 94.8% precision and 96.2% recall, a single-evaluation F1 must be about 95.5%, not 91.5%. In testing, the printed 89.6% F-score does fit its 88.3% precision and 90.8% recall after rounding.\n\nPage 10 describes averaging over k cross-validation folds without stating k. Unrestricted averaging can in principle pull mean F1 as low as mean precision plus mean recall minus 100%, or 91.0% here. Even so, no equal-fold count from 1 through 24 can reach 91.55%, and balanced training folds keep the mean at 92.65% or higher.\n\nA one-digit slip from 95.5% could explain ML-HDPM's own 91.5%. It cannot explain the two rival methods plotted beside it in Figure 10. Decision tree plots about 83.2% and random forest about 88.3%, falling well below the unrestricted common-weight floors of 91.9% and 93.9%.",
+      "steps": [
+        "Check one-evaluation F1 for ML-HDPM training (P = 94.8%, R = 96.2%): 2PR / (P + R) = 95.49%, with rounding band 95.44% to 95.54% vs printed 91.5% (band 91.45% to 91.55%). Check testing control (P = 88.3%, R = 90.8%): 89.53%, rounding band 89.48% to 89.58%, consistent with printed 89.6%.",
+        "Check cross-validation floors for ML-HDPM training F1 with equal fold weights: exact minima are about 94.85% for k = 5, 94.06% for k = 10, and 91.63% for k = 24; no k from 1 through 24 reaches 91.55%. When every scored training fold has equal positive and negative counts, R - (2/3)(1 - P) keeps mean F1 >= 92.65% for any number of folds.",
+        "Check Figures 7, 9 and 10 for the two strongest training baselines under the unrestricted common-weight bound F >= P + R - 100%: Decision tree (P ~95.1%, R ~96.8%) requires >= 91.9% vs ~83.2% plotted; Random forest (P ~96.4%, R ~97.5%) requires >= 93.9% vs ~88.3% plotted. Both deficits (8.7 and 5.6 points) survive an adverse 1-point shift on every reading."
+      ],
+      "takeaway": "Even granting cross-validation averaging or a one-digit typo on ML-HDPM, the plotted training F-scores for decision tree and random forest remain mathematically unreachable under shared weights."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "alalshaikh-repo-audit",
+      "title": "Check 1: Official GitHub repository inventory (prabukiwi1/Heart-Disease-Diagnosis, commit c44c851)",
+      "description": "Every script and dataset in the Code availability repository (created 20 March 2024) audited against the paper's Methods and diagnostic checks.",
+      "columns": [
+        "Repository file",
+        "Size / lines",
+        "Verified content and reproducibility blockers"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Main.py lines 1 to 171",
+            "6,206 B",
+            "Byte-identical to Coding Lane's Oct 2022 Deep Neural Network notebook for cat photos; L7 requests absent dataset/cat_train_x.csv; L147 calls undefined initialize_parameters_deep"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main.py lines 173 to 255",
+            "2,388 B",
+            "L182 reads heart.csv, L185 asks for absent column 'target'; fits MLPClassifier (labeled MLDCNN); L230 calls 4 undefined optimizer functions"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "classimbalance.py",
+            "3,148 B / 85 lines",
+            "L14 to L15 import absent genetic_algorithm and elephant_herd_optimization ('# You need to implement this'); L18 asks for absent heart_disease_data.csv"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Smote.py",
+            "4,464 B / 133 lines",
+            "L50 references undefined X with no loader; resamples before train_test_split; Conv1D network without AEHOM; calls legacy Keras predict_classes"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "AHHOM.py",
+            "5,404 B / 124 lines",
+            "L22 '# Placeholder' fitness returns np.sum(position) with no dataset or model; example fails with TypeError at L55 during mutation"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "heart.csv",
+            "35,921 B / 918 rows",
+            "Byte-identical to fedesoriano's Kaggle Heart Failure dataset (410 negative, 508 positive, label HeartDisease), distinct from the 303-row Cleveland file on p. 3"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "cardio_train.csv & MIMIC-III demo 1.4",
+            "70,000 rows & 129 admissions",
+            "Match their official public releases (including the standard 95-byte header-only NOTEEVENTS.csv in PhysioNet demo v1.4); unreferenced by any script"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "alalshaikh-prose-vs-figs",
+      "title": "Check 2: Training results text versus plotted bars and markers in Figures 6 to 11",
+      "description": "Approximate training readings calibrated on two axis ticks per figure (linear residual <= 0.03 pp; visual check +/- 0.2 pp) compared against pages 11 to 13.",
+      "columns": [
+        "Published figure",
+        "Text claim (pp. 11 to 13)",
+        "Plotted training values"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 6 Accuracy",
+            "ML-HDPM higher training accuracy (95.5%)",
+            "Random forest ~96.8% vs ML-HDPM 95.5%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 7 Precision",
+            "ML-HDPM higher training precision (94.8%)",
+            "Random forest ~96.4% and decision tree ~95.1% vs ML-HDPM 94.8%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 8 False positive rate",
+            "ML-HDPM lower training FPR (8.2%)",
+            "Random forest ~6.8% vs ML-HDPM 8.2%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 9 Recall (TPR)",
+            "ML-HDPM higher training TPR (96.2%)",
+            "Random forest ~97.5% and decision tree ~96.8% vs ML-HDPM 96.2%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 10 F-score",
+            "ML-HDPM F-score 91.5%",
+            "ML-HDPM 91.5% leads RF ~88.3% and DT ~83.2% (only training lead)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 11 Specificity",
+            "ML-HDPM (89.7%) surpasses other algorithms",
+            "Random forest ~91.2% vs ML-HDPM 89.7%"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "alalshaikh-fscore-floors",
+      "title": "Check 3: Lowest training F-score allowed under single-split and cross-validation averaging",
+      "description": "Exact rounding-aware lower bounds for ordinary F1 (ML-HDPM) and any positive-beta F-score under shared weights (DT and RF).",
+      "columns": [
+        "Model and averaging rule",
+        "Published or plotted F-score",
+        "Lowest mathematically allowed F-score"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "ML-HDPM, one evaluation (F1)",
+            "91.5%",
+            "95.44% (band 95.44% to 95.54%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ML-HDPM, mean of 5 equal folds (F1)",
+            "91.5%",
+            "about 94.85%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ML-HDPM, mean of 10 equal folds (F1)",
+            "91.5%",
+            "about 94.06% (no k = 1 to 24 reaches 91.55%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ML-HDPM, any number of balanced folds (F1)",
+            "91.5%",
+            "92.65%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Decision tree, any shared-weight averaging",
+            "about 83.2% (Fig. 10)",
+            "about 91.9% (unrestricted P + R - 100% floor)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Random forest, any shared-weight averaging",
+            "about 88.3% (Fig. 10)",
+            "about 93.9% (unrestricted P + R - 100% floor)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Complement identity (holds in every fold and any shared-weight average)",
+      "expression": "Specificity + FPR = TN/(TN + FP) + FP/(TN + FP) = 100.0%\nTraining: 89.7% + 8.2% = 97.9%   (rounding band 97.8% to 98.0%)\nTesting:  84.2% + 14.7% = 98.9%  (rounding band 98.8% to 99.0%)"
+    },
+    {
+      "name": "Conditional F1 lower bounds for ML-HDPM (P = 94.8%, R = 96.2%, printed 91.5%)",
+      "expression": "One evaluation: 2PR/(P + R) >= 95.44%\nEqual folds: k = 5 >= 94.84%, k = 10 >= 94.05%, k = 24 >= 91.63%\nBalanced scored folds (q <= 1): mean F1 >= R - (2/3)(1 - P) >= 92.65%"
+    },
+    {
+      "name": "Unrestricted shared-weight floor for rival models: mean F >= mean P + mean R - 100%",
+      "expression": "Decision tree (Figs. 7, 9, 10): ~95.1% + ~96.8% - 100% = ~91.9% floor vs ~83.2% plotted\nRandom forest (Figs. 7, 9, 10): ~96.4% + ~97.5% - 100% = ~93.9% floor vs ~88.3% plotted"
+    }
+  ],
+  "sourceHashes": {
+    "s41598-024-58489-7.pdf": "6374996972525d240907f639931ab866346431fe754178eb5484810fc1695e19",
+    "PMC10991287.xml": "7d9c6282bb952fa0b013672f23fa0ba960f1f312a00ccb5a9918cde6eb7d5a8f",
+    "Main.py": "da41f49e2be877b91a25ebb73fdbd7ffe69e8f0dc5eb541427a0f9263b0862b8",
+    "AHHOM.py": "e46c4cc7cba1d12771f56e308b196aa87da88cb81194b7e8f4ffead2207b91d2",
+    "Smote.py": "c7ba8942838950911bce50a1830c48d76134c33ac725866b7ea6e3c735e7d2c7",
+    "classimbalance.py": "407ac7633b1016ba675266e19023ef1e3f4ce03f3d3a449981b0963689e4d022",
+    "heart.csv": "948420b084d8a3a0ca42b8419fce9aee175879e43f8aedf712377899a67aa49b",
+    "NOTEEVENTS.csv": "b696fe64cdf1026c1b4c996130c0631e6bc76f0811819887703ffdc2f8909cbb",
+    "Deep Neural Network.ipynb": "816d7d64067822bfb569d3923fa7de503b62f690a799ec3270be0fb52901cfd3",
+    "comparison.jpg": "b7682d17a0e357e4e12386fee95d0f2005a3f338f8f7b27d274df72521e4165e",
+    "comparison.mp4": "30b10c08ec8e01ee47b18cb7ed2cb3e2ce8eabf111596f910025f632aa5907ea",
+    "reproduce.py": "8d5d80182b6eebb2c1d3719e4249f179518deeb49137693da282a4276aa9c5ef"
+  },
+  "pythonScript": "p_tr, r_tr, f1_tr, acc_tr, fpr_tr, sp_tr = 0.948, 0.962, 0.915, 0.955, 0.082, 0.897\np_te, r_te, f1_te, acc_te, fpr_te, sp_te = 0.883, 0.908, 0.896, 0.891, 0.147, 0.842\nf1_req = 2.0 * p_tr * r_tr / (p_tr + r_tr)\nassert abs(f1_req - 0.95494869) < 1e-6\nf1_lo = 2.0 * 0.9475 * 0.9615 / (0.9475 + 0.9615)\nf1_hi = 2.0 * 0.9485 * 0.9625 / (0.9485 + 0.9625)\nassert f1_tr < p_tr and f1_tr < r_tr and f1_tr < f1_lo\nprint(f'Train F1 required = {f1_req:.4%} (rounding band {f1_lo:.2%} to {f1_hi:.2%}) vs printed {f1_tr:.1%}')\nassert abs((fpr_tr + sp_tr) - 0.979) < 1e-9\nassert abs((fpr_te + sp_te) - 0.989) < 1e-9\nprint(f'FPR + Spec: Train = {fpr_tr + sp_tr:.1%} (-2.1 pp), Test = {fpr_te + sp_te:.1%} (-1.1 pp)')\ndef prev_acc(acc, tpr, sp):\n    return (acc - sp) / (tpr - sp)\ndef prev_pr(p, tpr, fpr):\n    return (fpr * p) / (tpr * (1.0 - p) + fpr * p)\npa_tr, pp_tr = prev_acc(acc_tr, r_tr, sp_tr), prev_pr(p_tr, r_tr, fpr_tr)\npa_te, pp_te = prev_acc(acc_te, r_te, sp_te), prev_pr(p_te, r_te, fpr_te)\nassert abs(pa_tr - 0.892308) < 1e-5 and abs(pp_tr - 0.608453) < 1e-5\nassert abs(pa_te - 0.742424) < 1e-5 and abs(pp_te - 0.549918) < 1e-5\nprint(f'Train implied prevalence: {pa_tr:.2%} vs {pp_tr:.2%} (Cleveland = {139/303:.2%})')\nprint(f'Test implied prevalence:  {pa_te:.2%} vs {pp_te:.2%}')\n",
+  "pythonVerificationStdout": "Training FPR + specificity = 97.9% (band 97.8% to 98.0%, expected 100.0%)\nTesting FPR + specificity = 98.9% (band 98.8% to 99.0%, expected 100.0%)\nTraining F1 (one evaluation): >= 95.44% vs printed 91.5%\nTraining F1 (equal folds k=1..24): k=5 >= 94.85%, k=10 >= 94.06%, k=24 >= 91.63%\nTraining F1 (any number of class-balanced folds): >= 92.65%\nTesting F1 control: 89.6% fits rounding band (89.48% to 89.58%)\nDecision tree training F-score: plotted ~83.2% vs unrestricted floor ~91.9%\nRandom forest training F-score: plotted ~88.3% vs unrestricted floor ~93.9%\nTraining pooled implied prevalence: (A,P,R)=49.6%, (P,R,FPR)=60.8%, (A,R,Spec)=89.2%\nTesting pooled implied prevalence: (A,P,R)=51.3%, (P,R,FPR)=55.0%, (A,R,Spec)=74.2%"
+}
