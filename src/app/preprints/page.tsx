@@ -15,6 +15,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
   return <article className={s.page + " preprint-page"}>
     <div className={s.top}><h1>Preprints (beta)</h1><a href="/publish" className={s.primary}>Start a preprint</a></div>
     <p>Experimental preprint hosting with open calculations, source checks, data replay and optional AI review. Authors supply the byline. Posting here does not imply peer review.</p>
+    <a href="/maths">Browse or publish maths →</a>
     <form className={s.actions}><input aria-label="Search preprints" placeholder="Title or author" name="q" defaultValue={q} maxLength={200}/><button>Search</button></form>
     {!items?<p role="alert">Preprints are temporarily unavailable. Please reload.</p>:<>
       {!items.length && <p>{q||page>1?"No matching preprints.":"No author submissions yet."} {(q||page>1) && <a href="/preprints">Show all preprints</a>}</p>}

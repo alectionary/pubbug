@@ -18,6 +18,9 @@ importers:
       geist:
         specifier: 1.10.0
         version: 1.10.0(next@16.5.3(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+      katex:
+        specifier: ^0.19.8
+        version: 0.19.8
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.3)(react@19.3.1)
@@ -714,6 +717,10 @@ packages:
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
 
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
+
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
@@ -741,6 +748,10 @@ packages:
 
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
+    hasBin: true
+
+  katex@0.19.8:
+    resolution: {integrity: sha512-LxT5l41WxAVoEok9I95H12lVeGjuij85b074nPZBCSM4oHrRjPI/XELAq6PcjaAIIYPcl1skt9IvHSHxsUuh8A==}
     hasBin: true
 
   lightningcss-android-arm64@1.33.0:
@@ -1370,6 +1381,8 @@ snapshots:
 
   client-only@0.0.1: {}
 
+  commander@15.1.0: {}
+
   csstype@3.2.4: {}
 
   detect-libc@2.1.2: {}
@@ -1388,6 +1401,10 @@ snapshots:
   graceful-fs@4.2.12: {}
 
   jiti@2.7.0: {}
+
+  katex@0.19.8:
+    dependencies:
+      commander: 15.1.0
 
   lightningcss-android-arm64@1.33.0:
     optional: true

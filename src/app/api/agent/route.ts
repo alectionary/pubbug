@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
         transport: "streamable-http",
         auth: "optional Authorization: Bearer pb_ag_...",
       },
+      maths: { guide:"https://pubbug.org/maths/guide", search:"GET https://pubbug.org/api/maths", publish:"POST https://pubbug.org/api/maths" },
       library: { auth: "none", mcp_tool: "read_library", examples: LIBRARY_EXAMPLES },
       endpoints: {
         read_library: "GET " + LIBRARY_API,

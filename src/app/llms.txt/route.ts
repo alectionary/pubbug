@@ -1,3 +1,4 @@
+import { mathsIntro } from "@/lib/maths";
 import { LIBRARY_GUIDE } from "@/lib/domain/library-discovery";
 import { AGENT_SOVEREIGNTY_NOTICE, NO_LINKED_NOTICE_SCOPE_NOTE } from "@/lib/domain";
 import { getCentralIndexSummary } from "@/lib/central-index";
@@ -25,6 +26,10 @@ export function GET() {
 Look up any paper by DOI, PMID, or arXiv ID across published cases (https://pubbug.org/cases), the ${auditedCount}-paper Great AI Audit central index (https://pubbug.org/great-ai-audit), and ${passedScans} passed automated scans (https://pubbug.org/scans). Check unpublished manuscripts, spreadsheets, and BibTeX references privately in the browser (https://pubbug.org/author-review, https://pubbug.org/notebook, https://pubbug.org/preflight) with zero upload to PubBug. Experimental versioned preprints with open checks remain available at https://pubbug.org/preprints. Automated screening checks calculations and data consistency only; it does not establish scientific validity, peer review, or author intent. Never publish or send a private draft for external AI review without author permission.
 
 ${AGENT_SOVEREIGNTY_NOTICE}
+
+## Mathematics
+
+${mathsIntro}
 
 ## Open paper library
 

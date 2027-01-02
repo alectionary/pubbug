@@ -1,5 +1,6 @@
 "use client";
 import { useState,useEffect,useRef } from "react";
+import { subjects, kinds } from "@/lib/maths";
 import { api } from "@/lib/account-api";
 import { exampleReplay, maxReplay, protocol, referenceIDs, reproduce } from "@/lib/preprint-validation";
 import { inspectPreprint, maxPDF,maxText,preprintSource,type Paper } from "@/lib/preprint";
@@ -31,10 +32,12 @@ async function encode(file:File) {
   });
 }
 
-export default function Publisher({previous}:{previous:Paper|null}) {
+export default function Publisher({previous,maths}:{previous:Paper|null;maths:boolean}) {
+  const [subject,setSubject]=useState<string>(previous?.manuscript.maths?.subject||"Other");
+  const [kind,setKind]=useState<string>(previous?.manuscript.maths?.kind||"Research paper");
   const initial={...empty,...previous?.manuscript,changes:""};
   const [draft,setDraft]=useState<Draft>(initial);
-  const key="pubbug:draft:"+(previous?previous.id+":"+previous.version:"new");
+  const key="pubbug:draft:"+(previous?previous.id+":"+previous.version:maths?"maths":"new");
   const [saved,setSaved]=useState<"initial"|"stored"|"restored"|"unavailable">("initial");
   const [area,setArea]=useState("");
   const focus=useRef("");
@@ -59,23 +62,28 @@ export default function Publisher({previous}:{previous:Paper|null}) {
         const raw=sessionStorage.getItem(key);
         if (!raw) return;
         const recovered=restoredDraft(raw);
+        if (maths) {
+          const savedMaths=JSON.parse(raw).maths;
+          if (subjects.includes(savedMaths?.subject)) setSubject(savedMaths.subject);
+          if (kinds.includes(savedMaths?.kind)) setKind(savedMaths.kind);
+        }
         setDraft(recovered);
         setSource(recovered.source);
         setSaved("restored");
       } catch { setSaved("unavailable"); }
     });
     return ()=>{active=false;};
-  },[key]);
+  },[key,maths]);
   useEffect(()=>{
     if (focus.current) {
       document.getElementById(preview?"preview":focus.current)?.focus();
       focus.current="";
     }
   },[preview]);
-  function update(value:Draft) {
+  function update(value:Draft,classification={subject,kind}) {
     setDraft(value);
     try {
-      sessionStorage.setItem(key,JSON.stringify(value));
+      sessionStorage.setItem(key,JSON.stringify(maths?{...value,maths:classification}:value));
       setSaved("stored");
     } catch { setSaved("unavailable"); }
   }
@@ -160,7 +168,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   }
   async function publish() {
     const {title,authors,abstract,text,changes,source:link}=draft;
-    const body={title,authors,abstract,text,changes,source:link,ai,validation:ai?protocol:undefined,replay:draft.replay.trim()||undefined,pdf:attach && file?await encode(file):undefined};
+    const body={maths:maths?{subject,kind}:undefined,title,authors,abstract,text,changes,source:link,ai,validation:ai?protocol:undefined,replay:draft.replay.trim()||undefined,pdf:attach && file?await encode(file):undefined};
     const retry="We couldn’t confirm publication. Retry with the same details to open your version without creating a duplicate.";
     const res=await fetch("/api/preprints",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({op:"preprint_publish",id:previous?.id,number:version-1,as:user,body,consent})}).catch(()=>{throw Error(retry);});
@@ -173,11 +181,16 @@ export default function Publisher({previous}:{previous:Paper|null}) {
     window.location.assign("/preprints/"+result.id+"?v="+result.version);
   }
   return <article className={s.page + " preprint-page"}>
-    <a href={previous?"/preprints/"+previous.id:"/preprints"}>← {previous?"Back to preprint":"Preprints"}</a>
+    <a href={previous?"/preprints/"+previous.id:maths?"/maths":"/preprints"}>← {previous?"Back to preprint":maths?"Maths":"Preprints"}</a>
     <div className={s.kicker}>Version {version} · Private draft</div>
-    <h1 tabIndex={-1} id="preview">{preview?"Private check":previous?"Prepare a revision":"Start a preprint"}</h1>
+    <h1 tabIndex={-1} id="preview">{preview?"Private check":previous?"Prepare a revision":maths?"Start a maths paper":"Start a preprint"}</h1>
     {!preview ? <fieldset disabled={!!busy} className={s.fields}>
       <div className={s.draft}>
+        {maths && <>
+          <label>Subject<select aria-label="Subject" value={subject} onChange={e=>{setSubject(e.target.value);update(draft,{subject:e.target.value,kind});}}>{subjects.map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Kind of work<select aria-label="Kind of work" value={kind} onChange={e=>{setKind(e.target.value);update(draft,{subject,kind:e.target.value});}}>{kinds.map(x=><option key={x}>{x}</option>)}</select></label>
+          <small>State the problem, assumptions and argument. Credit prior work and describe any AI contribution. Use $inline$ or $$display$$ for TeX.</small>
+        </>}
         <label>{labels.text}<textarea id="text" rows={6} value={draft.text} maxLength={maxText} placeholder="Paste a result or the full manuscript." onChange={e=>update({...draft,text:e.target.value})}/></label>
         <button className={s.primary} onClick={()=>stage(true)}>Check draft privately</button>
         {feedback("draft")}
@@ -220,6 +233,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
         <button className={s.primary} onClick={()=>stage(true)}>Review before publishing</button>
       </div>
     </fieldset>:<>
+      {maths && <p>Maths · {subject} · {kind}. Arithmetic checks cannot verify a proof.</p>}
       <PreprintChecks abstract={draft.abstract.trim()} text={draft.text.trim()}/>
       <button id="edit-draft" disabled={!!busy} onClick={()=>stage(false)}>Edit draft</button>
       <section className={s.sheet}>

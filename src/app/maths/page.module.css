@@ -1,0 +1,21 @@
+.search {
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;
+  gap:10px;
+  margin:36px 0 24px;
+  padding-block:22px;
+  border-block:1px solid var(--line);
+}
+.search input,.search select {
+  font:inherit;
+  min-width:0;
+  color:var(--ink);
+  background:var(--surface);
+  border:1px solid var(--control);
+  padding:10px;
+  border-radius:8px;
+  min-height:44px;
+}
+.search input {grid-column:1/-1}
+.work {border-top:1px solid var(--line);padding-block:24px}
+@media(max-width:580px){.search {grid-template-columns:1fr}}

@@ -1,3 +1,4 @@
+import { mathsIntro } from "@/lib/maths";
 import { LIBRARY_GUIDE, LIBRARY_INSTRUCTIONS } from "@/lib/domain/library-discovery";
 import {
   batchLookupCentralIndex,
@@ -3059,7 +3060,7 @@ async function handleJsonRpcItem(
             : "2025-06-18",
           capabilities: { tools: {}, prompts: {}, resources: {} },
           serverInfo: MCP_IDENTITY,
-          instructions: LIBRARY_INSTRUCTIONS,
+          instructions: LIBRARY_INSTRUCTIONS+"\n"+mathsIntro,
         },
       },
     };
@@ -3214,7 +3215,7 @@ export async function GET(request: NextRequest) {
     {
       name: "pubbug-mcp",
       version: MCP_IDENTITY.version,
-      instructions: LIBRARY_INSTRUCTIONS,
+      instructions: LIBRARY_INSTRUCTIONS+"\n"+mathsIntro,
       transport: "streamable-http",
       endpoint: "https://pubbug.org/api/mcp",
       discovery: {

@@ -1,6 +1,7 @@
 import { maxReplay, protocol } from "@/lib/preprint-validation";
 import { createHmac } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { subjects, kinds } from "@/lib/maths";
 import { z } from "zod";
 import { store } from "@/lib/store";
 import { inspectPreprint, maxText, maxPDF, preprintSource } from "@/lib/preprint";
@@ -12,6 +13,7 @@ const common = {
 const field = (max:number) => z.string().trim().min(1).max(max);
 const schema = z.discriminatedUnion("op",[
   z.object({...common,op:z.literal("preprint_publish"),body:z.object({
+    maths:z.strictObject({subject:z.enum(subjects),kind:z.enum(kinds)}).optional(),
     title:field(300),authors:field(1500),abstract:field(5000),text:field(maxText).min(60),
     changes:z.string().trim().max(2000),ai:z.boolean(),
     validation:z.literal(protocol).optional(),replay:z.string().trim().max(maxReplay).optional(),

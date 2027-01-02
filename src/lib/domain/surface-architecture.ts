@@ -232,6 +232,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/screen", label: "Screen references", hint: "Check citations for retractions" },
       { href: "/preflight", label: "Check submission files", hint: "Screen data before peer review" },
       { href: "/tools", label: "All tools", hint: "Calculators, data, images, references" },
+      { href: "/maths", label: "Maths", hint: "Read and publish proofs and conjectures" },
       { href: "/preprints", label: "Preprints (beta)", hint: "Experimental versioned drafts with open checks" },
     ],
   },

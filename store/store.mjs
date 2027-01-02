@@ -1260,7 +1260,15 @@ async function run({
   const member = sql(
     "SELECT handle FROM sessions WHERE hash=? AND expires>?",
   ).get(session, Date.now());
-  if (op?.startsWith("preprint_")) return papers.handle({op,id,number,body,member,as,consent,ip,offset,summary});
+  if (op?.startsWith("preprint_")) {
+    if (agentToken && (op==="preprint_publish" || op==="preprint_withdraw")) {
+      const agent=sql("SELECT handle FROM agent_accounts WHERE token_hash=? AND status!='REVOKED' AND token_epoch>=1").get(hash("agent-key:"+agentToken));
+      if (!agent) fail("Invalid or revoked agent key.",401);
+      const owner="agent:"+agent.handle;
+      return papers.handle({op,id,number,body,member:{handle:owner},as:owner,consent,ip});
+    }
+    return papers.handle({op,id,number,body,member,as,consent,ip,offset,summary});
+  }
   if (op === "me")
     return member
       ? {

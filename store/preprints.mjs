@@ -59,6 +59,15 @@ export function preprints(db, fail, limit) {
   }
   function handle({op,id,number,body,member,as,consent,ip,offset,summary}) {
     const fields = "id,version,owner,created,state,withdrawn,attachment IS NOT NULL AS pdf";
+    if (op === "preprint_maths") {
+      return sql(`SELECT ${fields},json_extract(manuscript,'$.title') title,json_extract(manuscript,'$.authors') authors,
+        json_extract(manuscript,'$.abstract') abstract,json_extract(manuscript,'$.maths.subject') subject,
+        json_extract(manuscript,'$.maths.kind') kind FROM preprints p
+        WHERE withdrawn IS NULL AND version=(SELECT max(version) FROM preprints WHERE id=p.id)
+        AND subject IS NOT NULL AND (?='' OR subject=?) AND (?='' OR kind=?)
+        AND instr(lower(title||' '||authors||' '||abstract||' '||id||' '||owner),lower(?))>0
+        ORDER BY created DESC,id LIMIT 21 OFFSET ?`).all(body.subject,body.subject,body.kind,body.kind,summary,offset);
+    }
     if (op === "preprint_list") {
       return sql(`SELECT ${fields},json_extract(manuscript,'$.title') title,json_extract(manuscript,'$.authors') authors
         FROM preprints p WHERE id!='example' AND withdrawn IS NULL AND version=(SELECT max(version) FROM preprints WHERE id=p.id)
@@ -94,6 +103,7 @@ export function preprints(db, fail, limit) {
       const {title,authors,abstract,text,changes,source,ai,pdf}=body;
       const values=[id||null,number,title,authors,abstract,text,changes,source,ai,pdf];
       if (body.validation || body.replay) values.push(body.validation,body.replay);
+      if (body.maths) values.push(body.maths);
       receipt=createHash("sha256").update(JSON.stringify(values)).digest("hex");
       const prior=sql("SELECT id,version FROM preprints WHERE owner=? AND receipt=? AND withdrawn IS NULL").get(member.handle,receipt);
       if (prior) return {id:prior.id,version:prior.version};

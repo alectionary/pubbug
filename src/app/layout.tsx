@@ -194,6 +194,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/agents">MCP &amp; open data</a>
               <a href="/zotero">PubBug for Zotero</a>
               <a href="/pubpeer-alternatives">PubPeer alternatives</a>
+              <a href="/maths">Maths</a>
               <a href="/preprints">Preprints (beta)</a>
               <a href="/feed.xml">RSS feed</a>
               <a href="/directory">All pages and tools</a>
