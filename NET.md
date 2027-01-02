@@ -189,3 +189,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 27 December 2026 · A successful dependency API replay still failed in the React client boundary. SQLite records have null prototypes, including nested means. The reader now uses structuredClone to return plain inputs. scripts/dependencies.test.mjs exercises actual SQLite rows and their nested fields (rung 2, production render failed on first load).
 
 30 December 2026 · The Zotero sample lost the Jikei retraction while the public index was unavailable. The server used a ledger ID where the matcher expected a public check ID. The sample and extension API now share one mapping. The previous outage test checked only retry. scripts/zotero-browser.cjs now verifies all three evidence links and the unmatched control during a forced outage.
+
+2 January 2027 · The full browser gate posts comments on PB-003 while paper search checks the case count. Match the exact count inside its own element so adjacent comment totals cannot change the match. The Zotero close check also waits for the dialog close handler to pause playback before asserting the paused state.
