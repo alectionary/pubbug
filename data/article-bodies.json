@@ -2566,15 +2566,26 @@
   "BSN-P-CFEB0BA2": {
     "revision": "353961b711701f4c0273d7cb9c952d8d94ad6fa3b8bea6524b61348cafad4e34",
     "paragraphs": [
-      "We followed the calculation back to four rat studies. The rats swallowed aluminium salts or received them through a vein. Researchers could track the aluminium because it carried a distinctive atomic label.",
-      "The file lists 51 brain observations. Every one came from a rat. The team also used human blood and urine measurements to fit the model. Those measurements help track what circulates and what leaves the body. They cannot tell us directly how much enters a baby’s brain.",
-      "The model allows a baby’s brain to grow and its blood supply to change. It keeps one number fixed across ages and species. That number sets the fraction of aluminium the brain takes up from the blood passing through it.",
-      "The authors compared the groups when their medians differed most in the first two years. Table 2 gives 0.070 micrograms per gram with food alone and 0.073 with vaccines too. The text gives a 3% increase. Both figures describe a prediction.",
-      "One infant might seem to offer a way to check that number. The child received intravenous nutrition for 33 days. In 2026 the team cited the child’s brain measurement as support for its usual uptake rate. In 2025 the same group had explained why the measurement tells us so little about uptake. The amount they assumed was present at birth could already account for it.",
-      "The researchers also tested three vaccines in rats. After 80 days, all three groups had more aluminium on average in brain tissue than the rats given saline. The model predicted little difference. The authors judged the increases to be false positives. They questioned the low reading in the shared saline group and pointed to the pattern in other tissues.",
-      "One unusually low control group could make all three differences look large. And this experiment measured total aluminium. Unlike the tracer studies, it could not tell how much aluminium came from the injection.",
-      "In a separate test the team changed two things. They assumed 20 times the usual uptake for six months and included extra hepatitis B doses. The model then predicted about 20% more brain aluminium than with food alone. The two scenarios cover different periods and schedules, so the percentages cannot isolate the effect of faster uptake.",
-      "Which measurement in infants could tell the two uptake rates apart?"
-    ]
+      "We followed the numbers back to four studies. Researchers gave rats aluminium they could trace, either by mouth or through a vein. We counted 35 brain readings after oral doses and 16 after injections into a vein. One study supplied 20 of the 51 readings.",
+      "The model also drew on human blood and urine samples. These samples help estimate how much aluminium circulates and how much the kidneys remove.",
+      "The model lets brain size and blood flow change as a baby grows. It assumes that a baby’s brain takes up the same fraction of passing aluminium as a rat’s brain.",
+      "Picture two lines on a graph. Both start at birth with the same assumed amount of aluminium in the brain. One tracks babies who get aluminium from food. The other adds routine vaccines.",
+      "The authors chose the week when the two lines were furthest apart in the first two years. Each line shows the middle value for the simulated babies, called the median. Table 2 gives 0.070 micrograms per gram of brain tissue with food alone and 0.073 with vaccines too.",
+      "Divide 0.073 by 0.070 and you get about 1.04. That’s a 4% difference. Section 3.1 reports 3%. Neither figure tells you how far either line moved from birth.",
+      "Both lines can fall while the gap between them grows. A growing brain can contain more aluminium in total and less in each gram.",
+      "A baby received nutrition through a vein for 33 days. In 2026 the authors cited a measurement from that child’s brain as evidence for their uptake rate.",
+      "In 2025 the same team explained why that reading was hard to interpret. The amount they assumed the child had at birth could already account for it. The reading alone can’t tell us how much entered during those 33 days.",
+      "In a separate experiment, researchers gave three groups of rats different vaccines. After 80 days, each group averaged more aluminium in brain tissue than the control group. All three comparisons used the same six rats given saline.",
+      "The model predicted little difference. The authors judged the increases to be false positives. They pointed to results in other tissues and questioned the low saline reading. One unusually low average could make all three gaps look large.",
+      "Unlike the tracer experiments, this test measured total aluminium. It couldn’t tell how much came from the vaccines.",
+      "The team tried a rate 20 times as high for six months and included extra hepatitis B doses. The predicted difference from food alone reached about 20%. The schedule and time period changed too, so that comparison can’t tell us what faster uptake alone would do.",
+      "Run the same vaccination schedule twice, changing only the uptake rate. The gap between those runs would show how much the assumption matters. Which rate fits babies? The child’s single reading leaves room for more than one answer."
+    ],
+    "headings": {
+      "3": "Higher than what?",
+      "7": "One child, one reading",
+      "9": "Three comparisons, six control rats",
+      "12": "What would change the prediction?"
+    }
   }
 }

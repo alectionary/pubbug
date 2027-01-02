@@ -3,7 +3,7 @@ import currentReadings from "../../../../data/figure6e.json";
 import { RocketComparison } from "./RocketComparison";
 import { currentRocket, readingSources, sourceFile, sourceLocations } from "@/lib/domain/reading-sources";
 import { lookup, manyCopiesSearchUrl } from "@/lib/mirror";
-import { cache } from "react";
+import { cache, Fragment } from "react";
 import { onMap, reviewReference } from "@/lib/research-map";
 import { Correspondence } from "@/components/Correspondence";
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
@@ -22,7 +22,7 @@ import { Dispute } from "@/components/Dispute";
 import { creditedChallenge, impactTarget } from "@/lib/domain/disputes";
 import { CaseResolution } from "@/components/CaseResolution";
 import { caseResolution } from "@/lib/domain/case-resolution";
-import { articleBody } from "@/lib/domain/article-body";
+import { articleText } from "@/lib/domain/article-body";
 import { filmFor } from "@/lib/domain/films";
 import { ProofFilm } from "@/components/ProofFilm";
 import { ArticleComparison, comparisonFor } from "./ArticleComparison";
@@ -275,7 +275,8 @@ export default async function Page({ params }: Props) {
     sources,
   );
 
-  const paragraphs = articleBody(reading.articleId, c.claimRevisionHash);
+  const article = articleText(reading.articleId, c.claimRevisionHash);
+  const paragraphs = article?.paragraphs ?? [];
   const note = surveyNotes.find((item) => item.slug === c.slug);
   const hasCitations = brief.study.citations !== null && brief.study.citations > 0;
   const hasRichStudyContext = Boolean(brief.study.domainRiskLabel || hasCitations);
@@ -642,8 +643,11 @@ export default async function Page({ params }: Props) {
                     {paragraphs.length > 0 && (
                       <div className="case-body">
                         {rocket && <h2>How the numbers add up</h2>}
-                        {paragraphs.map((text) => (
-                          <p key={text}>{text}</p>
+                        {paragraphs.map((text, index) => (
+                          <Fragment key={text}>
+                            {article?.headings?.[index] && <h2>{article.headings[index]}</h2>}
+                            <p>{text}</p>
+                          </Fragment>
                         ))}
                       </div>
                     )}
