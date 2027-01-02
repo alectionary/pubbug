@@ -3254,6 +3254,246 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
   return findings;
 }
 
+
+const DELTA_CHI2_HEADER_RE =
+  /^(?:(?:S-?B|SB|YB|Y-?B|WLSMV|MLR|scaled)\s+)?[Δ∆δ]\s*(?:χ²|χ2|Χ²|Χ2|chi-?square|chi2|X²|X2)$/i;
+const DELTA_DF_HEADER_RE = /^[Δ∆δ]\s*df$/i;
+const P_VALUE_HEADER_RE = /^p(?:\s*-?\s*value)?$/i;
+const NON_CHI2_P_CONTEXT_RE =
+  /\b(?:bollen[- ]?stine|bootstrap(?:ped)?\s+p|monte\s+carlo\s+p|permutation\s+p|bayesian\s+p|posterior\s+predictive\s+p)\b/i;
+
+interface ParsedPValueCell {
+  op: "=" | "<" | ">";
+  value: number;
+  raw: string;
+}
+
+function parsePValueCell(rawCell: string): ParsedPValueCell | null {
+  const cleaned = rawCell
+    .trim()
+    .replace(/[*†‡ᵃᵇᶜ]+$/u, "")
+    .trim();
+  if (!cleaned || /^[-–—]+$/.test(cleaned) || /^(?:na|n\/a|ns|n\.s\.)$/i.test(cleaned)) {
+    return null;
+  }
+  const m = cleaned.match(/^([=<>≤≥])?\s*(\d*\.\d+|\d+)$/);
+  if (!m?.[2]) return null;
+  const val = Number(m[2]);
+  if (!Number.isFinite(val) || val < 0 || val > 1) return null;
+  const sym = m[1] ?? "=";
+  const op: "=" | "<" | ">" = sym === "<" || sym === "≤" ? "<" : sym === ">" || sym === "≥" ? ">" : "=";
+  return { op, value: val, raw: cleaned };
+}
+
+function parseDeltaChi2Cell(rawCell: string): { value: number; ulp: number; raw: string } | null {
+  const cleaned = rawCell
+    .trim()
+    .replace(/,/g, "")
+    .replace(/[*†‡ᵃᵇᶜ]+$/u, "")
+    .trim();
+  if (!cleaned || /^[-–—]+$/.test(cleaned)) return null;
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return null;
+  const val = Number(cleaned);
+  if (!Number.isFinite(val) || val < 0) return null;
+  const dot = cleaned.indexOf(".");
+  const dec = dot === -1 ? 0 : cleaned.length - dot - 1;
+  return { value: val, ulp: 0.5 * 10 ** -dec, raw: cleaned };
+}
+
+function parseDeltaDfCell(rawCell: string): number | null {
+  const cleaned = rawCell.trim().replace(/[*†‡]+$/u, "").trim();
+  if (!/^\d+$/.test(cleaned)) return null;
+  const df = Number(cleaned);
+  if (!Number.isInteger(df) || df < 1 || df > 500) return null;
+  return df;
+}
+
+interface ColSpan {
+  text: string;
+  start: number;
+  end: number;
+}
+
+function splitHeaderSpans(line: string): ColSpan[] {
+  const spans: ColSpan[] = [];
+  const re = /\S+(?: \S+)*/g;
+  for (const m of line.matchAll(re)) {
+    const start = m.index ?? 0;
+    spans.push({ text: m[0], start, end: start + m[0].length });
+  }
+  return spans;
+}
+
+function matchSpanToken(
+  rowTokens: ColSpan[],
+  col: ColSpan,
+  maxDist = 8,
+): ColSpan | null {
+  let best: ColSpan | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  const colMid = (col.start + col.end) / 2;
+  for (const tok of rowTokens) {
+    const overlaps = tok.start <= col.end + 2 && tok.end >= col.start - 2;
+    const dist = Math.abs((tok.start + tok.end) / 2 - colMid);
+    if (!overlaps && dist > maxDist) continue;
+    if (dist < bestScore) {
+      bestScore = dist;
+      best = tok;
+    }
+  }
+  return best;
+}
+
+/**
+ * Detect exact chi-square p-value impossibilities in tabular Δχ² / Δdf / p
+ * measurement-invariance and nested-model comparison tables (ML, MLR/Satorra-Bentler,
+ * and Mplus WLSMV DIFFTEST all evaluate p strictly against central χ²(Δdf)).
+ */
+export function scanTabularDeltaChi2PValue(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const lines = text.split(/\r?\n/);
+  const seenKeys = new Set<string>();
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawHeader = lines[i] ?? "";
+    if (!/[Δ∆δ]/.test(rawHeader) || !/df/i.test(rawHeader)) continue;
+
+    const isTab = rawHeader.includes("\t");
+    const isPipe = !isTab && rawHeader.includes("|");
+
+    let mode: "delimited" | "spaced" = "spaced";
+    let dchi2Idx = -1;
+    let ddfIdx = -1;
+    let pIdx = -1;
+    let headerSpans: ColSpan[] = [];
+
+    if (isTab || isPipe) {
+      mode = "delimited";
+      const sep = isTab ? /\t+/ : /\|/;
+      const cols = rawHeader.split(sep).map((c) => c.trim());
+      dchi2Idx = cols.findIndex((c) => DELTA_CHI2_HEADER_RE.test(c));
+      ddfIdx = cols.findIndex((c) => DELTA_DF_HEADER_RE.test(c));
+      pIdx = cols.findIndex((c) => P_VALUE_HEADER_RE.test(c));
+    } else {
+      headerSpans = splitHeaderSpans(rawHeader);
+      dchi2Idx = headerSpans.findIndex((s) => DELTA_CHI2_HEADER_RE.test(s.text));
+      ddfIdx = headerSpans.findIndex((s) => DELTA_DF_HEADER_RE.test(s.text));
+      pIdx = headerSpans.findIndex((s) => P_VALUE_HEADER_RE.test(s.text));
+    }
+
+    if (dchi2Idx === -1 || ddfIdx === -1 || pIdx === -1) continue;
+
+    const ctx = lines.slice(Math.max(0, i - 6), Math.min(lines.length, i + 25)).join(" ");
+    if (NON_CHI2_P_CONTEXT_RE.test(ctx)) continue;
+
+    const sep = isTab ? /\t+/ : /\|/;
+    let blankStreak = 0;
+    for (let r = i + 1; r < Math.min(lines.length, i + 45); r++) {
+      const row = lines[r] ?? "";
+      const trimmed = row.trim();
+      if (!trimmed) {
+        blankStreak++;
+        if (blankStreak >= 2) break;
+        continue;
+      }
+      blankStreak = 0;
+      if (/^(?:Note\b|Table\s+\d+|https?:\/\/)/i.test(trimmed)) break;
+
+      let dchi2Raw = "";
+      let ddfRaw = "";
+      let pRaw = "";
+      let rowLabel = trimmed.slice(0, 48);
+
+      if (mode === "delimited") {
+        const cols = row.split(sep).map((c) => c.trim());
+        if (cols.length <= Math.max(dchi2Idx, ddfIdx, pIdx)) continue;
+        dchi2Raw = cols[dchi2Idx] ?? "";
+        ddfRaw = cols[ddfIdx] ?? "";
+        pRaw = cols[pIdx] ?? "";
+        rowLabel = (cols[0] || rowLabel).slice(0, 48);
+      } else {
+        const rowTokens: ColSpan[] = [];
+        for (const m of row.matchAll(/\S+/g)) {
+          const start = m.index ?? 0;
+          rowTokens.push({ text: m[0], start, end: start + m[0].length });
+        }
+        if (rowTokens.length < 3) continue;
+        const cDchi2 = headerSpans[dchi2Idx];
+        const cDdf = headerSpans[ddfIdx];
+        const cP = headerSpans[pIdx];
+        if (!cDchi2 || !cDdf || !cP) continue;
+        const tDchi2 = matchSpanToken(rowTokens, cDchi2);
+        const tDdf = matchSpanToken(rowTokens, cDdf);
+        const tP = matchSpanToken(rowTokens, cP);
+        if (!tDchi2 || !tDdf || !tP) continue;
+        const pairs: Array<[number, number]> = [
+          [cDchi2.start, tDchi2.start],
+          [cDdf.start, tDdf.start],
+          [cP.start, tP.start],
+        ];
+        pairs.sort((a, b) => a[0] - b[0]);
+        const [p0, p1, p2] = pairs;
+        if (!p0 || !p1 || !p2 || !(p0[1] < p1[1] && p1[1] < p2[1])) continue;
+        dchi2Raw = tDchi2.text;
+        ddfRaw = tDdf.text;
+        pRaw = tP.text;
+        rowLabel = row.slice(0, Math.max(1, Math.min(48, p0[1]))).trim() || rowLabel;
+      }
+
+      const dchi2 = parseDeltaChi2Cell(dchi2Raw);
+      const ddf = parseDeltaDfCell(ddfRaw);
+      const pCell = parsePValueCell(pRaw);
+      if (!dchi2 || ddf === null || !pCell) continue;
+
+      const pExact = pFromChi2(dchi2.value, ddf);
+      const pMin = pFromChi2(dchi2.value + dchi2.ulp, ddf);
+      const pMax = pFromChi2(Math.max(0, dchi2.value - dchi2.ulp), ddf);
+      if (!Number.isFinite(pExact) || !Number.isFinite(pMin) || !Number.isFinite(pMax)) continue;
+
+      const sigFlipNsToSig = pCell.op !== ">" && pCell.value <= 0.01 && pMin > 0.05;
+      const sigFlipSigToNs = pCell.op !== "<" && pCell.value > 0.05 && pMax < 0.01;
+      const distFromEnv =
+        pCell.op === "="
+          ? pCell.value < pMin
+            ? pMin - pCell.value
+            : pCell.value > pMax
+              ? pCell.value - pMax
+              : 0
+          : 0;
+      const grossMismatch = pCell.op === "=" && distFromEnv >= 0.05 && Math.abs(pExact - pCell.value) >= 0.05;
+
+      if (!sigFlipNsToSig && !sigFlipSigToNs && !grossMismatch) continue;
+
+      const dedupKey = dchi2.raw + "|" + String(ddf) + "|" + pCell.raw;
+      if (seenKeys.has(dedupKey)) continue;
+      seenKeys.add(dedupKey);
+
+      const severity: "HIGH" | "MEDIUM" =
+        sigFlipNsToSig || sigFlipSigToNs || distFromEnv >= 0.1 ? "HIGH" : "MEDIUM";
+      const flipNote = sigFlipNsToSig
+        ? " This reverses the significance decision from non-significant (p > 0.05) to statistically significant."
+        : sigFlipSigToNs
+          ? " This reverses the significance decision from statistically significant (p < 0.01) to non-significant."
+          : "";
+
+      const opStr = pCell.op === "=" ? "=" : pCell.op;
+      findings.push({
+        id: "sem-tabular-dchi2-p-" + String(i + 1) + "-" + String(r + 1),
+        detector: "sem_fit_algebra",
+        severity,
+        label: "Tabular Δχ²(" + String(ddf) + ") = " + dchi2.raw + " p-value contradicts reported p " + opStr + " " + pCell.raw,
+        reported: "Δχ² = " + dchi2.raw + ", Δdf = " + String(ddf) + ", p " + opStr + " " + pCell.raw,
+        computed: "Exact P(χ²(" + String(ddf) + ") ≥ " + dchi2.raw + ") = " + pExact.toFixed(4) + " (rounding envelope [" + pMin.toFixed(4) + ", " + pMax.toFixed(4) + "])",
+        excerpt: trimmed.slice(0, 200),
+        assumption: "Nested-model chi-square difference tests (ML Δχ², Satorra-Bentler MLR Δχ², and Mplus WLSMV DIFFTEST) evaluate p against the central χ²(Δdf) upper tail.",
+        explanation: "In row \"" + rowLabel + "\", a chi-square difference statistic of Δχ² = " + dchi2.raw + " with Δdf = " + String(ddf) + " has exact upper-tail probability p = " + pExact.toFixed(4) + " under central χ²(" + String(ddf) + "), which is incompatible with the reported p " + opStr + " " + pCell.raw + "." + flipNote,
+      });
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
@@ -3270,6 +3510,7 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
     ...scanCrossVariableSetIcComparability(text),
+    ...scanTabularDeltaChi2PValue(text),
     ...scanMplusMath(text),
   ];
 }
