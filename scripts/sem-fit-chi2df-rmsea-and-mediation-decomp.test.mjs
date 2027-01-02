@@ -93,3 +93,25 @@ test("scanSemFit stays quiet on exact linear mediation tables and multiplicative
   assert.equal(hits1.length, 0, `Unexpected hit on clean linear mediation: ${JSON.stringify(hits1)}`);
   assert.equal(hits2.length, 0, `Unexpected hit on odds-ratio mediation: ${JSON.stringify(hits2)}`);
 });
+
+test("scanSemFit detects mediation point estimate outside Boot CI and deduplicates Total Indirect subtotal", () => {
+  const withSubtotalAndBadCi = [
+    "Table 7: Mediation analysis with total indirect subtotal.",
+    "Model Path Effect Boot SE Boot CI Lower Limit Boot CI Upper Limit",
+    "Direct Effect 0.300 0.040 0.220 0.380",
+    "Indirect Effect",
+    "Path 1: X -> M1 -> Y 0.120 0.025 0.070 0.170",
+    "Path 2: X -> M2 -> Y 0.080 0.020 0.110 0.150",
+    "Total Indirect Effect 0.200 0.030 0.140 0.260",
+    "Total Effect 0.500 0.045 0.410 0.590",
+  ].join("\n");
+
+  const decompHits = scanSemFitIndices(withSubtotalAndBadCi).filter((f) =>
+    f.id.startsWith("sem-mediation-decomp-"),
+  );
+  const ciHits = scanSemFitIndices(withSubtotalAndBadCi).filter((f) =>
+    f.id.startsWith("sem-mediation-ci-"),
+  );
+  assert.equal(decompHits.length, 0, `Subtotal must not be double-counted: ${JSON.stringify(decompHits)}`);
+  assert.equal(ciHits.length, 1, `Expected 1 CI enclosure hit, got ${JSON.stringify(ciHits)}`);
+});
