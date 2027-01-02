@@ -3657,7 +3657,7 @@
       "pmid:38570582",
       "pmc10991287"
     ],
-    "title": "Why a Scientific Reports heart-disease AI paper breaks F-score math and links a cat-image tutorial",
+    "title": "A heart disease script asks for a missing cat file before it reads the heart data",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
@@ -3966,6 +3966,20 @@
       "pmc12003887"
     ],
     "title": "A one-word HTTP GET bug froze every ChEA3 benchmark score in a Nature Communications gene-regulation paper",
+    "corrected": false,
+    "kind": "check",
+    "status": "reproduced"
+  },
+  {
+    "id": "CHK-hartung-2025-newborn-aluminum-spread",
+    "doi": "10.1007/s00204-025-04031-1",
+    "paperTitle": "Extension and validation of a physiologically based toxicokinetic model for risk assessment of aluminium exposure in humans",
+    "keys": [
+      "10.1007/s00204-025-04031-1",
+      "pmid:40251409",
+      "pmc12185619"
+    ],
+    "title": "A German vaccine-safety model gave newborn brains blood's narrow range before the first dose",
     "corrected": false,
     "kind": "check",
     "status": "reproduced"
