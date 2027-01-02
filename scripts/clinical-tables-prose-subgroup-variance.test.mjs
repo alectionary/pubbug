@@ -72,3 +72,18 @@ test("scanProseOverallVsSubgroupVarianceTables skips consistent pooled SD, SEM t
     0,
   );
 });
+
+test("scanProseOverallVsSubgroupVarianceTables leaves 2-subgroup tables to scanPooledSdVarianceTables", () => {
+  const twoGroupDoc = [
+    "Results",
+    "The mean total score was 46.87 ± 6.13 for DHRQ.",
+    "",
+    "Table 5. DHRQ comparison across 2 groups (Mean ± SD).",
+    "Variable	Group A	Group B	P",
+    "DHRQ	40.28 ± 16.15	52.24 ± 15.99	<0.001",
+  ].join("\n");
+  assert.equal(
+    scanProseOverallVsSubgroupVarianceTables(parseTablesFromText(twoGroupDoc), twoGroupDoc).length,
+    0,
+  );
+});
