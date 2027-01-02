@@ -4185,6 +4185,122 @@ export function scanPooledSdVarianceTables(
   return findings;
 }
 
+
+const PROSE_SUBGROUP_PM_CELL_RE =
+  /^(-?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)$/;
+const PROSE_SUBGROUP_SKIP_COL_RE =
+  /\b(?:total|all|overall|pooled|combined|diff(?:erence)?|delta|change|effect|p[- ]?value|f\s*\/|chi|wald|stat|post[- ]?hoc)\b/i;
+const PROSE_SUBGROUP_SKIP_VAR_RE =
+  /^(?:total|all|overall|mean|sd|n|age|sex|gender|variable|item|score|group|class|profile|factor|model)$/i;
+const PROSE_OVERALL_CUE_RE =
+  /\b(?:overall|total|mean|sample|entire|whole|all\s+participants)\b/i;
+const PROSE_SEM_OR_NON_SD_RE =
+  /\b(?:sem|se\b|s\.e\.|standard\s+error|median|iqr|interquartile|ci\b|confidence\s+interval|change|difference|Δ|delta)\b/i;
+
+/**
+ * Law of total variance check between an overall sample `mean ± SD` reported in prose
+ * and a 3+ subgroup table row reporting mutually exclusive subgroup `mean ± SD` values
+ * for the same named variable.
+ *
+ * For any partition of a sample into disjoint subgroups with sample sizes n_g >= 2,
+ *   Var(Y) = E[Var(Y | G)] + Var(E[Y | G]) >= min_g Var(Y | G)  (up to negligible Bessel factor),
+ * so an overall sample SD far below the minimum subgroup SD while the overall mean is
+ * bracketed by the subgroup means is mathematically impossible (e.g. dropped leading digit
+ * 16.13 -> 6.13 that then inflates standardized effect sizes).
+ */
+export function scanProseOverallVsSubgroupVarianceTables(
+  tables: ParsedTextTable[],
+  text: string,
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!tables.length || !text) return findings;
+
+  const flatText = text.replace(/\s+/g, " ");
+  const seen = new Set<string>();
+
+  for (const tbl of tables) {
+    const tblHeaderText = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    if (/\b(?:mean\s*±\s*se\b|sem\b|standard\s+error)\b/i.test(tblHeaderText)) continue;
+
+    for (let r = 0; r < tbl.rows.length; r++) {
+      const row = tbl.rows[r];
+      if (!row) continue;
+      const rawVar = (row[0] ?? "").trim().replace(/^\d+\.\s*/, "");
+      if (rawVar.length < 3 || rawVar.length > 48) continue;
+      if (!/[a-zA-Z]{2,}/.test(rawVar)) continue;
+      if (PROSE_SUBGROUP_SKIP_VAR_RE.test(rawVar)) continue;
+
+      const subgroups: Array<{ hdr: string; mu: number; sd: number; raw: string }> = [];
+      for (let c = 1; c < row.length; c++) {
+        const hdr = (tbl.headers[c] ?? "").trim();
+        if (hdr && PROSE_SUBGROUP_SKIP_COL_RE.test(hdr)) continue;
+        const cell = (row[c] ?? "").trim();
+        const m = cell.match(PROSE_SUBGROUP_PM_CELL_RE);
+        if (!m) continue;
+        const mu = Number(m[1]);
+        const sd = Number(m[2]);
+        if (!Number.isFinite(mu) || !Number.isFinite(sd) || sd <= 0) continue;
+        subgroups.push({ hdr: hdr || `Group ${c}`, mu, sd, raw: cell });
+      }
+      if (subgroups.length < 3) continue;
+
+      const mus = subgroups.map((g) => g.mu);
+      const sds = subgroups.map((g) => g.sd);
+      const minMu = Math.min(...mus);
+      const maxMu = Math.max(...mus);
+      const minSd = Math.min(...sds);
+      const maxSd = Math.max(...sds);
+      if (maxMu - minMu <= 0 || minSd < 1.5 || maxSd / minSd > 3.5) continue;
+
+      const escaped = escapeRegExpLiteral(rawVar);
+      const varRe = new RegExp(`\\b${escaped}\\b`, "gi");
+      const pmGlobalRe = /(-?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)/g;
+
+      let vm: RegExpExecArray | null;
+      while ((vm = varRe.exec(flatText)) !== null) {
+        const winStart = Math.max(0, vm.index - 85);
+        const winEnd = Math.min(flatText.length, vm.index + vm[0].length + 85);
+        const win = flatText.slice(winStart, winEnd);
+        if (!PROSE_OVERALL_CUE_RE.test(win)) continue;
+        if (PROSE_SEM_OR_NON_SD_RE.test(win)) continue;
+
+        const pmMatches = [...win.matchAll(pmGlobalRe)];
+        if (pmMatches.length !== 1) continue;
+
+        const pm = pmMatches[0];
+        if (!pm) continue;
+        const muTot = Number(pm[1]);
+        const sdTot = Number(pm[2]);
+        if (!Number.isFinite(muTot) || !Number.isFinite(sdTot) || sdTot <= 0) continue;
+
+        if (muTot < minMu || muTot > maxMu) continue;
+
+        if (sdTot < minSd * 0.7 && minSd - sdTot >= 1.5) {
+          const dedupKey = `${rawVar.toLowerCase()}|m=${muTot}|sd=${sdTot}|min=${minSd}`;
+          if (seen.has(dedupKey)) break;
+          seen.add(dedupKey);
+
+          const groupSummary = subgroups.map((g) => `${g.hdr}: ${g.raw}`).join("; ");
+          findings.push({
+            id: `prose-subgroup-sd-${tbl.id}-${r}`,
+            detector: "clinical_rct_2x2",
+            label: `Prose overall SD violates law of total variance against ${subgroups.length}-subgroup table (${tbl.id})`,
+            severity: "CRITICAL",
+            excerpt: `Prose: ${rawVar} = ${muTot} ± ${sdTot} vs ${tbl.id} (${rawVar}): ${groupSummary}`,
+            reported: `Overall ${rawVar} = ${muTot} ± ${sdTot}`,
+            computed: `Law of total variance requires pooled SD ≥ ${minSd.toFixed(2)} (min of ${subgroups.length} subgroup SDs; variance ratio ≥ ${((minSd * minSd) / (sdTot * sdTot)).toFixed(2)}×)`,
+            explanation: `Prose reports overall ${rawVar} = ${muTot} ± ${sdTot}, whose mean is bracketed by the ${subgroups.length} subgroup means in ${tbl.id} ([${minMu}, ${maxMu}]). By the law of total variance, the pooled sample SD cannot be smaller than the minimum subgroup SD (${minSd.toFixed(2)}), contradicting reported overall SD = ${sdTot}.`,
+            assumption:
+              "Assumes prose reports sample SD (not SEM) for the same variable partitioned into disjoint subgroups in the table.",
+          });
+          break;
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 const SIMPLE_COUNT_PCT_RE = /^(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*%?\s*\)$/;
 const SUMMARY_CHI2_HEAD_RE = /(?:χ\s*[²2]|chi\s*[- ]?(?:sq(?:uare)?|2)|^x\s*[²2]$)/i;
 const PCT_CONTEXT_RE =
@@ -6644,6 +6760,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanNegativeRSquaredTables(tables),
           ...scanWbcDifferentialSums(tables),
           ...scanPooledSdVarianceTables(tables),
+          ...scanProseOverallVsSubgroupVarianceTables(tables, text),
           ...scanCrossTableDuplicatedColumns(tables),
           ...scanBetaRatioTables(tables),
           ...scanExtremeSmdTables(tables),
