@@ -693,7 +693,6 @@ test("Anti-FP guards & var-to-var >: multi-arg !missing(a,b), next-line missing 
 });
 
 test("Pivot-2 rules & anti-FP guards: missing RHS <, recode (else=0), undefined local in est, unbinned event study, collapse (count), and macro upper bound", () => {
-  // 1. stata_missing_lt_rhs_var
   const ltScript = [
     "use children.dta, clear",
     'merge m:1 sex height_cm using "who_cutoffs.dta"',
@@ -709,7 +708,6 @@ test("Pivot-2 rules & anti-FP guards: missing RHS <, recode (else=0), undefined 
     [4],
   );
 
-  // 2. stata_recode_else_missing_to_zero
   const recodeScript = [
     "use survey.dta, clear",
     "recode gender (1=1) (else=0)",
@@ -724,7 +722,6 @@ test("Pivot-2 rules & anti-FP guards: missing RHS <, recode (else=0), undefined 
     [2],
   );
 
-  // 3. stata_undefined_local_in_est (including `prog def` and `unab` guards)
   const undefLocalScript = [
     "preserve",
     "local endyear 1700",
@@ -745,7 +742,6 @@ test("Pivot-2 rules & anti-FP guards: missing RHS <, recode (else=0), undefined 
     [4],
   );
 
-  // 4. stata_event_study_unbinned_endpoints
   const evBuggy = [
     "use panel.dta, clear",
     "forvalues k = 2/3 {",
@@ -777,7 +773,6 @@ test("Pivot-2 rules & anti-FP guards: missing RHS <, recode (else=0), undefined 
     0,
   );
 
-  // 5. Anti-FP guards: collapse (count) non-missing + macro upper bound `age >= 23 & age <= \`p50'`
   const antiFpScript = [
     "use firm.dta, clear",
     "collapse (count) ne=emp (mean) wage, by(firm)",
