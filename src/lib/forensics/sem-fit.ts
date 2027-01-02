@@ -3254,6 +3254,404 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
   return findings;
 }
 
+function normalizeSemPdfKerning(text: string): string {
+  // 1. Rejoin PDF-split superscript "χ\n2" / "Δ χ\n2" headers onto the metric header line.
+  let out = text.replace(
+    /([χΧ])\s*\r?\n\s*2\s*\r?\n\s*(df\b)/gi,
+    "χ² $2",
+  );
+  out = out.replace(/([χΧ])\s*\r?\n\s*2(?=\s|$)/g, "χ²");
+  // 2. Rejoin PDF font-kerning space before decimal point ("0 .952" -> "0.952")
+  //    and split trailing digit inside 3-decimal fit indices ("0.05 0" -> "0.050")
+  //    only on lines containing multiple decimal numbers.
+  return out
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!/\d\s+\.\d/.test(line)) return line;
+      let fixed = line.replace(/(?<=\b\d)\s+\.(?=\d)/g, ".");
+      const decMatches = fixed.match(/\b0\.\d{2,3}\b/g);
+      if (decMatches && decMatches.length >= 2) {
+        fixed = fixed.replace(/(?<=\s|^)(0\.\d{2})\s+(\d)(?=\s|$)/g, "$1$2");
+      }
+      return fixed;
+    })
+    .join("\n");
+}
+
+interface MlFitCrossRow {
+  rowLine: string;
+  label: string;
+  chi2: number;
+  chi2Raw: string;
+  df: number;
+  dfRaw: string;
+  aic: number;
+  aicRaw: string;
+  bic: number;
+  bicRaw: string;
+}
+
+function parseSpaceHeaderColumns(
+  headerLine: string,
+): { nTailCols: number; chi2Pos: number; dfPos: number; aicPos: number; bicPos: number } | null {
+  const cleaned = headerLine
+    .replace(/\b90%\s*CI\s*(?:LL|UL|LB|UB)\b/gi, "CILL")
+    .replace(/\b95%\s*CI\s*(?:LL|UL|LB|UB)\b/gi, "CILL")
+    .replace(/\b(?:Lower|Upper)\s+(?:90|95)%\s*CI\b/gi, "CILL")
+    .replace(/\b(?:90|95)%\s*CI\b/gi, "CI90")
+    .replace(/\bAdjusted\s+BIC\b/gi, "SABIC")
+    .replace(/\bChi[- ]?Square\b/gi, "χ²")
+    .replace(/χ\s*2/gi, "χ²")
+    .replace(/\bX\s*2\b/g, "χ²")
+    .replace(/\bp[- ]?value\b/gi, "p");
+
+  const tokens = cleaned.trim().split(/\s+/);
+  const chi2Idx = tokens.findIndex((t) => /^(?:χ²|chi2|chi²)$/i.test(t));
+  const dfIdx = tokens.findIndex((t) => /^df$/i.test(t));
+  const aicIdx = tokens.findIndex((t) => /^AIC$/i.test(t));
+  const bicIdx = tokens.findIndex((t) => /^BIC$/i.test(t));
+  if (chi2Idx < 0 || dfIdx < 0 || aicIdx < 0 || bicIdx < 0) return null;
+  if (dfIdx < chi2Idx || aicIdx < dfIdx || bicIdx < dfIdx) return null;
+  const metricStart = Math.min(chi2Idx, dfIdx, aicIdx, bicIdx);
+  const metricTokens = tokens.slice(metricStart);
+  const semFitCueCount = metricTokens.filter((t) =>
+    /^(?:CFI|TLI|NNFI|RMSEA|SRMR|WRMR|GFI|AGFI|NFI|IFI)$/i.test(t),
+  ).length;
+  if (semFitCueCount < 2) return null;
+  // Require no ambiguous 2-number-in-1-header token like "CI90" unless explicitly split into LL/UL
+  if (metricTokens.some((t) => t === "CI90")) return null;
+  return {
+    nTailCols: metricTokens.length,
+    chi2Pos: chi2Idx - metricStart,
+    dfPos: dfIdx - metricStart,
+    aicPos: aicIdx - metricStart,
+    bicPos: bicIdx - metricStart,
+  };
+}
+
+function isFitTailToken(tok: string): boolean {
+  const t = tok.trim();
+  if (/^[<>≤≥]\s*0?\.\d+$/.test(t)) return true;
+  if (/^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\*?$/.test(t)) return true;
+  if (/^[-+]?\.\d+\*?$/.test(t)) return true;
+  return false;
+}
+
+function evaluateMlFitCrossRowPanel(
+  panelRows: MlFitCrossRow[],
+  findings: AdvancedFinding[],
+  seen: Set<string>,
+): void {
+  if (panelRows.length < 4) return;
+
+  // 1. Same-dataset ML identity: C_i = AIC_i - chi2_i + 2*df_i = -2*ll_1 + 2*q = const
+  const cVals = panelRows.map((r) => r.aic - r.chi2 + 2 * r.df);
+  let bestCluster: number[] = [];
+  let bestC = 0;
+  for (let a = 0; a < cVals.length; a++) {
+    const anchor = cVals[a] ?? 0;
+    const members: number[] = [];
+    for (let b = 0; b < cVals.length; b++) {
+      if (Math.abs((cVals[b] ?? 0) - anchor) <= 0.25) {
+        members.push(b);
+      }
+    }
+    if (members.length > bestCluster.length) {
+      bestCluster = members;
+      const sorted = members.map((idx) => cVals[idx] ?? 0).toSorted((x, y) => x - y);
+      bestC = sorted[Math.floor(sorted.length / 2)] ?? anchor;
+    }
+  }
+
+  const effectiveDf = panelRows.map((r) => r.df);
+
+  if (bestCluster.length >= 3) {
+    const clusterSet = new Set(bestCluster);
+    const clusterAics = bestCluster
+      .map((idx) => panelRows[idx]?.aic ?? 0)
+      .toSorted((x, y) => x - y);
+    const medAic = clusterAics[Math.floor(clusterAics.length / 2)] ?? 0;
+    const aicScaleBand = Math.max(2000, 0.25 * Math.abs(medAic));
+
+    for (let idx = 0; idx < panelRows.length; idx++) {
+      if (clusterSet.has(idx)) continue;
+      const row = panelRows[idx];
+      if (!row) continue;
+      if (Math.abs(row.aic - medAic) > aicScaleBand) continue;
+      const cVal = cVals[idx] ?? 0;
+      const cDiff = cVal - bestC;
+      if (Math.abs(cDiff) < 2.0) continue;
+
+      const deltaDfFloat = cDiff / 2;
+      const deltaDfInt = Math.round(deltaDfFloat);
+      const impliedDf = row.df - deltaDfInt;
+      const isPureDfError =
+        deltaDfInt !== 0 &&
+        Math.abs(deltaDfFloat - deltaDfInt) <= 0.15 &&
+        impliedDf > 0 &&
+        impliedDf <= 50000;
+
+      if (isPureDfError) {
+        effectiveDf[idx] = impliedDf;
+      }
+
+      const key = `ml-c-invariant:${row.label}:${row.chi2Raw}:${row.dfRaw}:${row.aicRaw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      findings.push({
+        id: `sem-ml-invariant-c-${findings.length + 1}`,
+        detector: "sem_fit_algebra",
+        label: isPureDfError
+          ? "Reported SEM df violates same-dataset ML identity (AIC − χ² + 2·df)"
+          : "Reported SEM fit row violates same-dataset ML identity (AIC − χ² + 2·df)",
+        severity: "HIGH",
+        excerpt: row.rowLine.trim().slice(0, 180),
+        reported: `${row.label}: χ² = ${row.chi2Raw}, df = ${row.dfRaw}, AIC = ${row.aicRaw} (AIC − χ² + 2·df = ${cVal.toFixed(3)})`,
+        computed: isPureDfError
+          ? `Sibling models satisfy AIC − χ² + 2·df = ${bestC.toFixed(3)} (${bestCluster.length} agreeing rows), implying df = ${impliedDf} instead of ${row.df}`
+          : `Sibling models satisfy AIC − χ² + 2·df = ${bestC.toFixed(3)} (${bestCluster.length} agreeing rows; discrepancy = ${cDiff >= 0 ? "+" : ""}${cDiff.toFixed(3)})`,
+        explanation: isPureDfError
+          ? `For unscaled ML models fitted to the same observed covariance/mean structure, AIC − χ² + 2·df = −2ln(L₁) + 2q is an exact dataset constant. Across ${bestCluster.length} sibling models in this panel, this quantity equals ${bestC.toFixed(3)} (within ±0.25), whereas ${row.label} yields ${cVal.toFixed(3)} (off by ${cDiff >= 0 ? "+" : ""}${cDiff.toFixed(3)} = 2 × (${row.df} − ${impliedDf})), indicating reported df = ${row.df} should be ${impliedDf}.`
+          : `For unscaled ML models fitted to the same observed data, AIC − χ² + 2·df = −2ln(L₁) + 2q is strictly constant. Across ${bestCluster.length} sibling models in this panel, it equals ${bestC.toFixed(3)}, whereas ${row.label} yields ${cVal.toFixed(3)} (discrepancy ${cDiff >= 0 ? "+" : ""}${cDiff.toFixed(3)}).`,
+        assumption:
+          "Applies when all models in the panel were fitted by unscaled maximum likelihood to the exact same observed variables and sample.",
+      });
+    }
+  }
+
+  // 2. Same-dataset BIC-AIC linear invariant: (BIC_i - AIC_i) + (ln N - 2)*df_i = q*(ln N - 2) = const
+  const pairSlopes: number[] = [];
+  for (let a = 0; a < panelRows.length; a++) {
+    const ra = panelRows[a];
+    if (!ra) continue;
+    const da = ra.bic - ra.aic;
+    if (da <= 5) continue;
+    for (let b = a + 1; b < panelRows.length; b++) {
+      const rb = panelRows[b];
+      if (!rb) continue;
+      const db = rb.bic - rb.aic;
+      if (db <= 5) continue;
+      const dDf = (effectiveDf[a] ?? ra.df) - (effectiveDf[b] ?? rb.df);
+      if (Math.abs(dDf) < 2) continue;
+      const alpha = -(da - db) / dDf;
+      if (!Number.isFinite(alpha) || alpha < Math.log(20) - 2 || alpha > Math.log(500000) - 2) {
+        continue;
+      }
+      pairSlopes.push(alpha);
+    }
+  }
+  if (pairSlopes.length < 2) return;
+
+  let bestSlopeCluster: number[] = [];
+  let bestAlpha = 0;
+  for (const anchor of pairSlopes) {
+    const members = pairSlopes.filter((s) => Math.abs(s - anchor) <= 0.02);
+    if (members.length > bestSlopeCluster.length) {
+      bestSlopeCluster = members;
+      const sorted = members.toSorted((x, y) => x - y);
+      bestAlpha = sorted[Math.floor(sorted.length / 2)] ?? anchor;
+    }
+  }
+  if (bestSlopeCluster.length < 2) return;
+
+  const kVals = panelRows.map((r, idx) => (r.bic - r.aic) + bestAlpha * (effectiveDf[idx] ?? r.df));
+  let bestKCluster: number[] = [];
+  let bestK = 0;
+  for (let a = 0; a < kVals.length; a++) {
+    const ra = panelRows[a];
+    if (!ra || ra.bic - ra.aic <= 5) continue;
+    const anchor = kVals[a] ?? 0;
+    const members: number[] = [];
+    for (let b = 0; b < kVals.length; b++) {
+      const rb = panelRows[b];
+      if (!rb || rb.bic - rb.aic <= 5) continue;
+      if (Math.abs((kVals[b] ?? 0) - anchor) <= 0.5) {
+        members.push(b);
+      }
+    }
+    if (members.length > bestKCluster.length) {
+      bestKCluster = members;
+      const sorted = members.map((idx) => kVals[idx] ?? 0).toSorted((x, y) => x - y);
+      bestK = sorted[Math.floor(sorted.length / 2)] ?? anchor;
+    }
+  }
+
+  const distinctConsensusDfs = new Set(
+    bestKCluster.map((idx) => effectiveDf[idx] ?? panelRows[idx]?.df ?? 0),
+  );
+  if (bestKCluster.length < 3 || distinctConsensusDfs.size < 2) return;
+
+  const kClusterSet = new Set(bestKCluster);
+  const kAics = bestKCluster
+    .map((idx) => panelRows[idx]?.aic ?? 0)
+    .toSorted((x, y) => x - y);
+  const medKAic = kAics[Math.floor(kAics.length / 2)] ?? 0;
+  const kAicBand = Math.max(2000, 0.25 * Math.abs(medKAic));
+  const impliedN = Math.round(Math.exp(bestAlpha + 2));
+
+  for (let idx = 0; idx < panelRows.length; idx++) {
+    if (kClusterSet.has(idx)) continue;
+    const row = panelRows[idx];
+    if (!row) continue;
+    if (Math.abs(row.aic - medKAic) > kAicBand) continue;
+    if (Math.abs(row.bic - row.aic) <= 0.005) continue;
+    const effDf = effectiveDf[idx] ?? row.df;
+    const expectedBic = row.aic + (bestK - bestAlpha * effDf);
+    const bicDiff = row.bic - expectedBic;
+    if (Math.abs(bicDiff) < 5.0) continue;
+
+    const key = `ml-bic-invariant:${row.label}:${row.aicRaw}:${row.bicRaw}:${effDf}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    findings.push({
+      id: `sem-ml-invariant-bic-${findings.length + 1}`,
+      detector: "sem_fit_algebra",
+      label: "Reported BIC violates same-dataset AIC–BIC–df invariant",
+      severity: "HIGH",
+      excerpt: row.rowLine.trim().slice(0, 180),
+      reported: `${row.label}: AIC = ${row.aicRaw}, BIC = ${row.bicRaw}, df = ${effDf}`,
+      computed: `Expected BIC = ${expectedBic.toFixed(3)} (discrepancy = ${bicDiff >= 0 ? "+" : ""}${bicDiff.toFixed(3)}; implied N ≈ ${impliedN} from ${bestKCluster.length} agreeing rows)`,
+      explanation: `Because BIC − AIC = p·(ln N − 2) = (q − df)·(ln N − 2), the quantity (BIC − AIC) + (ln N − 2)·df is constant across all models fitted to the same sample and indicator set. Across ${bestKCluster.length} sibling models in this panel (implied N ≈ ${impliedN}, ln N − 2 ≈ ${bestAlpha.toFixed(4)}), this invariant holds within ±0.50 and predicts BIC = ${expectedBic.toFixed(3)} for ${row.label}, differing from reported BIC = ${row.bicRaw} by ${bicDiff >= 0 ? "+" : ""}${bicDiff.toFixed(3)}.`,
+      assumption:
+        "Applies when AIC and Schwarz BIC are computed on the same model, sample size N, and observed variable set across all rows in the panel.",
+    });
+  }
+}
+
+function scanMlFitIcCrossRowInvariants(rawText: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!SEM_CONTEXT_CUE.test(rawText)) return findings;
+  const text = normalizeSemPdfKerning(rawText);
+  const lines = text.split(/\r?\n/);
+  const seen = new Set<string>();
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    // Case A: Tab- or pipe-delimited SEM fit table with chi2, df, AIC, BIC
+    if (/[\t|]/.test(line) && /\bAIC\b/i.test(line) && /\bBIC\b/i.test(line) && /\bdf\b/i.test(line)) {
+      const delim = line.includes("\t") ? "\t" : "|";
+      const headerCells = line
+        .split(delim)
+        .map((c) => c.trim())
+        .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+      const chi2Idx = headerCells.findIndex((c) => /^(?:χ²|χ2|chi2|chi²|chi[- ]?square|x2|x²)$/i.test(c));
+      const dfIdx = headerCells.findIndex((c) => /^df$/i.test(c));
+      const aicIdx = headerCells.findIndex((c) => /^AIC$/i.test(c));
+      const bicIdx = headerCells.findIndex((c) => /^(?:Schwarz\s+)?BIC$/i.test(c));
+      if (chi2Idx >= 0 && dfIdx >= 0 && aicIdx >= 0 && bicIdx >= 0) {
+        let panel: MlFitCrossRow[] = [];
+        for (let r = i + 1; r < Math.min(lines.length, i + 60); r++) {
+          const rowLine = lines[r] ?? "";
+          const rt = rowLine.trim();
+          if (!rt) break;
+          if (/^Table\s+\d+/i.test(rt) || /^Note\s*[.:]/i.test(rt)) break;
+          if (/^\s*\|?\s*[-:]+\s*\|/.test(rowLine)) continue;
+          if (!rowLine.includes(delim)) {
+            if (rt.length <= 45 && !/\d{2,}/.test(rt)) {
+              evaluateMlFitCrossRowPanel(panel, findings, seen);
+              panel = [];
+              continue;
+            }
+            break;
+          }
+          const cells = rowLine
+            .split(delim)
+            .map((c) => c.trim())
+            .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+          if (cells.length !== headerCells.length) {
+            if (cells.length <= 2 && rt.length <= 45) {
+              evaluateMlFitCrossRowPanel(panel, findings, seen);
+              panel = [];
+            }
+            continue;
+          }
+          const chi2P = parseNumericCell(cells[chi2Idx] ?? "");
+          const dfP = parseNumericCell(cells[dfIdx] ?? "");
+          const aicP = parseNumericCell(cells[aicIdx] ?? "");
+          const bicP = parseNumericCell(cells[bicIdx] ?? "");
+          if (!chi2P || !dfP || !aicP || !bicP) continue;
+          if (!Number.isInteger(dfP.value) || dfP.value < 1 || dfP.value > 50000) continue;
+          if (chi2P.value < 0 || Math.abs(aicP.value) < 50 || Math.abs(bicP.value) < 50) continue;
+          panel.push({
+            rowLine,
+            label: (cells[0] || `Row ${r - i}`).slice(0, 60),
+            chi2: chi2P.value,
+            chi2Raw: chi2P.rawNum,
+            df: dfP.value,
+            dfRaw: dfP.rawNum,
+            aic: aicP.value,
+            aicRaw: aicP.rawNum,
+            bic: bicP.value,
+            bicRaw: bicP.rawNum,
+          });
+        }
+        evaluateMlFitCrossRowPanel(panel, findings, seen);
+        continue;
+      }
+    }
+
+    // Case B: Space-delimited PDF-extracted SEM fit table with chi2, df, >=2 fit indices, AIC, BIC
+    if (!/[\t|]/.test(line) && /\bAIC\b/i.test(line) && /\bBIC\b/i.test(line) && /\bdf\b/i.test(line)) {
+      const spec = parseSpaceHeaderColumns(line);
+      if (!spec) continue;
+      let panel: MlFitCrossRow[] = [];
+      for (let r = i + 1; r < Math.min(lines.length, i + 60); r++) {
+        const rowLine = lines[r] ?? "";
+        const rt = rowLine.trim();
+        if (!rt) break;
+        if (/^Table\s+\d+/i.test(rt) || /^Note\s*[.:]/i.test(rt)) break;
+        const toks = rt.split(/\s+/);
+        if (toks.length <= spec.nTailCols) {
+          if (rt.length <= 45 && !toks.some((t) => /^\d+\.\d+$/.test(t))) {
+            evaluateMlFitCrossRowPanel(panel, findings, seen);
+            panel = [];
+            continue;
+          }
+          break;
+        }
+        const tail = toks.slice(toks.length - spec.nTailCols);
+        if (!tail.every(isFitTailToken)) {
+          if (rt.length <= 45 && !toks.some((t) => /^\d+\.\d+$/.test(t))) {
+            evaluateMlFitCrossRowPanel(panel, findings, seen);
+            panel = [];
+            continue;
+          }
+          continue;
+        }
+        const chi2P = parseNumericCell(tail[spec.chi2Pos] ?? "");
+        const dfP = parseNumericCell(tail[spec.dfPos] ?? "");
+        const aicP = parseNumericCell(tail[spec.aicPos] ?? "");
+        const bicP = parseNumericCell(tail[spec.bicPos] ?? "");
+        if (!chi2P || !dfP || !aicP || !bicP) continue;
+        if (!Number.isInteger(dfP.value) || dfP.value < 1 || dfP.value > 50000) continue;
+        if (chi2P.value < 0 || Math.abs(aicP.value) < 50 || Math.abs(bicP.value) < 50) continue;
+        const label = toks.slice(0, toks.length - spec.nTailCols).join(" ").slice(0, 60);
+        if (!label) continue;
+        panel.push({
+          rowLine,
+          label,
+          chi2: chi2P.value,
+          chi2Raw: chi2P.rawNum,
+          df: dfP.value,
+          dfRaw: dfP.rawNum,
+          aic: aicP.value,
+          aicRaw: aicP.rawNum,
+          bic: bicP.value,
+          bicRaw: bicP.rawNum,
+        });
+      }
+      evaluateMlFitCrossRowPanel(panel, findings, seen);
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
@@ -3269,6 +3667,7 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanCfaCrLtAve(text),
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
+    ...scanMlFitIcCrossRowInvariants(text),
     ...scanCrossVariableSetIcComparability(text),
     ...scanMplusMath(text),
   ];
