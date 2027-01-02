@@ -3254,21 +3254,515 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
   return findings;
 }
 
+function scanTableRmseaBracketCi(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!/\bRMSEA\b/i.test(text)) return findings;
+  const lines = text.split(/\r?\n/);
+  const seen = new Set<string>();
+
+  const headerHasRmseaCiRe = /\bRMSEA\b/i;
+  const rowPtCiRe =
+    /(?<![\d.])(0?\.\d{2,4})\s*\[\s*(0?\.\d{2,4})\s*[,;–—-]\s*(0?\.\d{2,4})\s*\]/g;
+
+  let activeRmseaTableLines = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const trimmed = line.trim();
+    if (!trimmed) {
+      if (activeRmseaTableLines > 0) activeRmseaTableLines--;
+      continue;
+    }
+    if (
+      headerHasRmseaCiRe.test(trimmed) &&
+      (/\b(?:CFI|TLI|SRMR|df|χ|chi|CI)\b/i.test(trimmed) || /\bRMSEA\s+(?:90%?\s*)?CI\b/i.test(trimmed)) &&
+      !/\bRMSEA\s*[:=]\s*0?\.\d/i.test(trimmed)
+    ) {
+      activeRmseaTableLines = 35;
+      continue;
+    }
+    if (/^Note\s*[.:]/i.test(trimmed) || /^Table\s+\d+/i.test(trimmed)) {
+      activeRmseaTableLines = 0;
+      continue;
+    }
+    if (activeRmseaTableLines <= 0) continue;
+    activeRmseaTableLines--;
+
+    // Skip lines that are clearly delta-only comparison lines without RMSEA CI
+    if (/^(?:Δ|delta)\s*RMSEA\b/i.test(trimmed)) continue;
+
+    for (const m of trimmed.matchAll(rowPtCiRe)) {
+      const ptRaw = m[1];
+      const loRaw = m[2];
+      const hiRaw = m[3];
+      if (!ptRaw || !loRaw || !hiRaw) continue;
+      const pt = Number(ptRaw);
+      const lo = Number(loRaw);
+      const hi = Number(hiRaw);
+      if (!Number.isFinite(pt) || !Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+      if (pt < 0 || pt > 0.5 || lo < 0 || lo > 0.5 || hi < 0 || hi > 0.5) continue;
+      const tol = 0.002 + halfUlp(ptRaw);
+      const inverted = lo > hi + tol;
+      const outside = pt < Math.min(lo, hi) - tol || pt > Math.max(lo, hi) + tol;
+      if (!inverted && !outside) continue;
+
+      const key = `tbl-rmsea-ci:${ptRaw}:${loRaw}:${hiRaw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      findings.push({
+        id: `sem-tbl-rmsea-ci-${findings.length + 1}`,
+        detector: "sem_fit_algebra",
+        label: inverted
+          ? "Reported RMSEA confidence interval is inverted (lower bound > upper bound)"
+          : "Reported RMSEA lies outside its own confidence interval in SEM table",
+        severity: "CRITICAL",
+        excerpt: trimmed.slice(0, 180),
+        reported: `RMSEA = ${ptRaw}, CI [${loRaw}, ${hiRaw}]`,
+        computed: `Confidence interval must satisfy lower ≤ RMSEA ≤ upper (lo ≤ ${ptRaw} ≤ hi)`,
+        explanation: inverted
+          ? `In this SEM fit table row, the reported RMSEA confidence interval [${loRaw}, ${hiRaw}] has its lower bound (${loRaw}) exceeding its upper bound (${hiRaw})${outside ? ` and excludes the point estimate ${ptRaw}` : ""}, which is mathematically impossible.`
+          : `In this SEM fit table row, the reported RMSEA point estimate (${ptRaw}) falls strictly outside its own confidence interval [${loRaw}, ${hiRaw}], which is mathematically impossible.`,
+        assumption:
+          "Applies when the bracketed interval immediately following RMSEA in an SEM fit table is its confidence interval.",
+      });
+    }
+  }
+
+  return findings;
+}
+
+function extractSubsampleTag(label: string): string {
+  const low = label.toLowerCase();
+  const patterns: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
+    [/\b(1st|first|2nd|second|3rd|third)\b/i, (m) => `ord:${(m[1] ?? "").toLowerCase().replace("first", "1st").replace("second", "2nd").replace("third", "3rd")}`],
+    [/\b(sample|subsample|study|wave|cohort|group|time)\s*([1-9ab])\b/i, (m) => `${(m[1] ?? "").toLowerCase()}:${(m[2] ?? "").toLowerCase()}`],
+    [/\b(t[1-4]|w[1-4])\b/i, (m) => `tw:${(m[1] ?? "").toLowerCase()}`],
+    [/\b(male|female|men|women|boys?|girls?|sona|mturk|train(?:ing)?|test(?:ing)?|validation|discovery|replication)\b/i, (m) => `grp:${(m[1] ?? "").toLowerCase()}`],
+  ];
+  const tags: string[] = [];
+  for (const [re, fmt] of patterns) {
+    const m = low.match(re);
+    if (m) tags.push(fmt(m));
+  }
+  return tags.join("|");
+}
+
+function scanSameSampleRmseaMonotonicity(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!SEM_CONTEXT_CUE.test(text) || !/\bRMSEA\b/i.test(text)) return findings;
+
+  // Normalize wrapped "c hi -\nsquare" / "χ\n2" PDF table headers conservatively
+  const norm = text
+    .replace(/\bc\s*hi\s*-\s*\r?\n\s*square\b/gi, "chi-square")
+    .replace(/\bc\s*hi\s*-\s*square\b/gi, "chi-square")
+    .replace(/([χΧ])\s*\r?\n\s*2\b/g, "χ²");
+
+  const lines = norm.split(/\r?\n/);
+  const seen = new Set<string>();
+
+  interface RmseaMonoRow {
+    label: string;
+    tag: string;
+    chi2: number;
+    chi2Raw: string;
+    df: number;
+    dfRaw: string;
+    rmsea: number;
+    rmseaRaw: string;
+    rowLine: string;
+  }
+
+  const checkPanel = (panel: RmseaMonoRow[]) => {
+    if (panel.length < 2) return;
+    // Group by subsample tag so 1st subsample is never compared to 2nd subsample
+    const byTag = new Map<string, RmseaMonoRow[]>();
+    for (const r of panel) {
+      const list = byTag.get(r.tag) ?? [];
+      list.push(r);
+      byTag.set(r.tag, list);
+    }
+    for (const group of byTag.values()) {
+      if (group.length < 2) continue;
+      for (let a = 0; a < group.length; a++) {
+        const ra = group[a];
+        if (!ra) continue;
+        for (let b = 0; b < group.length; b++) {
+          if (a === b) continue;
+          const rb = group[b];
+          if (!rb) continue;
+          // Skip multi-group invariance transitions where group count changes
+          if (/\b(?:configural|metric|scalar|strict|invariance)\b/i.test(ra.label) !== /\b(?:configural|metric|scalar|strict|invariance)\b/i.test(rb.label)) {
+            continue;
+          }
+          // Same-item-set guard: df ratio <= 1.25
+          const dfRatio = Math.max(ra.df, rb.df) / Math.max(1, Math.min(ra.df, rb.df));
+          if (dfRatio > 1.25) continue;
+          // Exact monotonicity law: if chi2_A > chi2_B AND df_A <= df_B on the same sample,
+          // then (chi2_A - df_A)/df_A > (chi2_B - df_B)/df_B, so RMSEA_A MUST exceed RMSEA_B
+          // under EVERY estimator (ML, MLM, MLR, WLSMV).
+          if (
+            ra.chi2 > rb.chi2 + Math.max(15, 0.03 * rb.chi2) &&
+            ra.df <= rb.df &&
+            ra.rmsea < rb.rmsea - 0.004 &&
+            ra.chi2 > ra.df &&
+            rb.chi2 > rb.df
+          ) {
+            const key = `rmsea-mono:${ra.label}:${ra.chi2Raw}:${rb.label}:${rb.chi2Raw}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            const nImpliedB = 1 + (rb.chi2 - rb.df) / (rb.df * rb.rmsea * rb.rmsea);
+            const expectedRmseaA = Math.sqrt((ra.chi2 - ra.df) / (ra.df * Math.max(1, nImpliedB - 1)));
+            findings.push({
+              id: `sem-rmsea-mono-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Reported RMSEA violates estimator-agnostic (χ², df) monotonicity on the same sample",
+              severity: "HIGH",
+              excerpt: `${ra.rowLine.trim().slice(0, 95)} || ${rb.rowLine.trim().slice(0, 95)}`,
+              reported: `${ra.label} (χ²=${ra.chi2Raw}, df=${ra.dfRaw}, RMSEA=${ra.rmseaRaw}) vs ${rb.label} (χ²=${rb.chi2Raw}, df=${rb.dfRaw}, RMSEA=${rb.rmseaRaw})`,
+              computed: `With χ²_A > χ²_B and df_A ≤ df_B on the same sample (N ≈ ${Math.round(nImpliedB)}), RMSEA_A must exceed ${rb.rmseaRaw} (implied RMSEA_A ≈ ${expectedRmseaA.toFixed(3)})`,
+              explanation: `Because RMSEA = sqrt(max(0, (χ² − df) / (df·(N − 1)))) is strictly increasing in χ² and strictly decreasing in df under ML, MLM, MLR, and WLSMV alike, ${ra.label} (χ² = ${ra.chi2Raw}, df = ${ra.dfRaw}) cannot yield a lower RMSEA (${ra.rmseaRaw}) than ${rb.label} (χ² = ${rb.chi2Raw}, df = ${rb.dfRaw}, RMSEA = ${rb.rmseaRaw}) on the same sample. At the implied sample size N ≈ ${Math.round(nImpliedB)}, χ² = ${ra.chi2Raw} with df = ${ra.dfRaw} implies RMSEA ≈ ${expectedRmseaA.toFixed(3)}.`,
+              assumption:
+                "Applies when both models were fitted to the same sample (same N and number of groups) with RMSEA computed from the reported χ² and df.",
+            });
+            break; // One clear violation per offending row ra
+          }
+        }
+      }
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const nextLine = lines[i + 1] ?? "";
+    const combinedHdr = `${line.trim()} ${nextLine.trim()}`.replace(/\s+/g, " ");
+    const captionCtx = lines.slice(Math.max(0, i - 5), i + 1).join(" ");
+    if (
+      /\b(?:simulation|monte\s+carlo|mean\s+model[- ]?fit|average\s+fit|meta[- ]?analysis)\b/i.test(
+        captionCtx,
+      )
+    ) {
+      continue;
+    }
+
+    // Match header containing chi2 + df + RMSEA (either on 1 line or wrapped across 2 lines)
+    const isOneLineHdr =
+      /(?:chi[- ]?square|χ²|χ2|\bX2\b|\bchi2\b)/i.test(line) &&
+      /\bdf\b/i.test(line) &&
+      /\bRMSEA\b/i.test(line) &&
+      !/\bRMSEA\s*[:=]\s*0?\.\d/i.test(line);
+    const isTwoLineHdr =
+      !isOneLineHdr &&
+      /^(?:chi[- ]?square|χ²|χ2|Model[s]?\s+chi[- ]?square)$/i.test(line.trim()) &&
+      /\bdf\b/i.test(nextLine) &&
+      /\bRMSEA\b/i.test(nextLine);
+    if (!isOneLineHdr && !isTwoLineHdr) continue;
+
+    const startRow = isTwoLineHdr ? i + 2 : i + 1;
+    const hdrText = isTwoLineHdr ? combinedHdr : line.trim();
+    const hdrLookahead = lines.slice(i, Math.min(lines.length, i + 4)).join(" ");
+    const usesDelim = /[\t|]/.test(line);
+
+    const panel: RmseaMonoRow[] = [];
+    if (usesDelim) {
+      const delim = line.includes("\t") ? "\t" : "|";
+      const cells = line
+        .split(delim)
+        .map((c) => c.trim())
+        .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+      const chi2Idx = cells.findIndex((c) => /^(?:χ²|χ2|chi2|chi²|chi[- ]?square|x2|x²)$/i.test(c));
+      const dfIdx = cells.findIndex((c) => /^df$/i.test(c));
+      const rmseaIdx = cells.findIndex((c) => /^RMSEA$/i.test(c));
+      if (chi2Idx < 0 || dfIdx < 0 || rmseaIdx < 0) continue;
+
+      for (let r = startRow; r < Math.min(lines.length, startRow + 45); r++) {
+        const rl = lines[r] ?? "";
+        const rt = rl.trim();
+        if (!rt || /^Note\s*[.:]/i.test(rt) || /^Table\s+\d+/i.test(rt)) break;
+        if (/^\s*\|?\s*[-:]+\s*\|/.test(rl)) continue;
+        if (!rl.includes(delim)) {
+          if (rt.length <= 40 && !/\d+\.\d+/.test(rt)) {
+            checkPanel(panel);
+            panel.length = 0;
+            continue;
+          }
+          break;
+        }
+        const rcells = rl
+          .split(delim)
+          .map((c) => c.trim())
+          .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+        if (rcells.length !== cells.length) continue;
+        const cP = parseNumericCell(rcells[chi2Idx] ?? "");
+        const dP = parseNumericCell(rcells[dfIdx] ?? "");
+        const rP = parseNumericCell(rcells[rmseaIdx] ?? "");
+        if (!cP || !dP || !rP) continue;
+        if (!Number.isInteger(dP.value) || dP.value < 1 || dP.value > 50000) continue;
+        if (rP.value <= 0.005 || rP.value >= 0.5) continue;
+        const label = (rcells[0] || `Row ${r - startRow + 1}`).slice(0, 60);
+        panel.push({
+          label,
+          tag: extractSubsampleTag(label),
+          chi2: cP.value,
+          chi2Raw: cP.rawNum,
+          df: dP.value,
+          dfRaw: dP.rawNum,
+          rmsea: rP.value,
+          rmseaRaw: rP.rawNum,
+          rowLine: rl,
+        });
+      }
+      checkPanel(panel);
+    } else if (/\b(?:CFI|SRMR|TLI)\b/i.test(hdrLookahead)) {
+      // Space-delimited SEM fit table where chi2 is immediately followed by integer df and RMSEA decimal
+      // Pattern: "<label> <chi2> <df> <rmsea> ..." (or "<label> <chi2> <df> <cfi> <tli> <rmsea> ...")
+      const rmseaAfterDf = /(?:chi[- ]?square|χ²|χ2|X2)\s+df\s+RMSEA\b/i.test(hdrText);
+      const rmseaAfterCfiTli = /(?:chi[- ]?square|χ²|χ2|X2)\s+df\s+CFI\s+TLI\s+RMSEA\b/i.test(hdrText);
+      if (!rmseaAfterDf && !rmseaAfterCfiTli) continue;
+
+      const rowPattern = rmseaAfterDf
+        ? /^(.+?)\s+(\d{2,6}(?:\.\d+)?)\s+(\d{1,5})\s+(0?\.\d{2,4})\b/
+        : /^(.+?)\s+(\d{2,6}(?:\.\d+)?)\s+(\d{1,5})\s+0?\.\d{2,4}\s+0?\.\d{2,4}\s+(0?\.\d{2,4})\b/;
+
+      let pendingLabel = "";
+      for (let r = startRow; r < Math.min(lines.length, startRow + 45); r++) {
+        const rl = lines[r] ?? "";
+        const rt = rl.trim();
+        if (!rt || /^Note\s*[.:]/i.test(rt) || /^Table\s+\d+/i.test(rt)) break;
+        if (/^(?:\(90%\s*CI\)|CFI\s+SRMR|CFI\s+TLI|SRMR)$/i.test(rt)) continue;
+        const m = rt.match(rowPattern);
+        if (m?.[1] && m[2] && m[3] && m[4]) {
+          const label = (pendingLabel ? `${pendingLabel} ${m[1]}` : m[1]).trim().slice(0, 60);
+          pendingLabel = "";
+          const chi2 = Number(m[2]);
+          const df = Number(m[3]);
+          const rmsea = Number(m[4]);
+          if (Number.isFinite(chi2) && Number.isInteger(df) && df >= 1 && df <= 50000 && rmsea > 0.005 && rmsea < 0.5) {
+            panel.push({
+              label,
+              tag: extractSubsampleTag(label),
+              chi2,
+              chi2Raw: m[2],
+              df,
+              dfRaw: m[3],
+              rmsea,
+              rmseaRaw: m[4],
+              rowLine: `${label} ${rt}`,
+            });
+          }
+        } else if (rt.length <= 35 && !/\d+\.\d+/.test(rt)) {
+          // Could be wrapped first line of a row label (e.g. "M.2. 1st with" + "Modifications") or sub-panel header
+          const nextRt = (lines[r + 1] ?? "").trim();
+          if (/^\d{2,6}(?:\.\d+)?\s+\d{1,5}\s+0?\.\d{2,4}/.test(nextRt)) {
+            pendingLabel = pendingLabel ? `${pendingLabel} ${rt}` : rt;
+          } else if (nextRt.length <= 25 && !/\d+\.\d+/.test(nextRt)) {
+            pendingLabel = pendingLabel ? `${pendingLabel} ${rt}` : rt;
+          } else {
+            checkPanel(panel);
+            panel.length = 0;
+            pendingLabel = "";
+          }
+        } else if (pendingLabel && /^(\d{2,6}(?:\.\d+)?)\s+(\d{1,5})\s+(0?\.\d{2,4})\b/.test(rt) && rmseaAfterDf) {
+          const nm = rt.match(/^(\d{2,6}(?:\.\d+)?)\s+(\d{1,5})\s+(0?\.\d{2,4})\b/);
+          if (nm?.[1] && nm[2] && nm[3]) {
+            const label = pendingLabel.slice(0, 60);
+            pendingLabel = "";
+            const chi2 = Number(nm[1]);
+            const df = Number(nm[2]);
+            const rmsea = Number(nm[3]);
+            if (Number.isFinite(chi2) && Number.isInteger(df) && df >= 1 && df <= 50000 && rmsea > 0.005 && rmsea < 0.5) {
+              panel.push({
+                label,
+                tag: extractSubsampleTag(label),
+                chi2,
+                chi2Raw: nm[1],
+                df,
+                dfRaw: nm[2],
+                rmsea,
+                rmseaRaw: nm[3],
+                rowLine: `${label} ${rt}`,
+              });
+            }
+          }
+        } else {
+          pendingLabel = "";
+        }
+      }
+      checkPanel(panel);
+    }
+  }
+
+  return findings;
+}
+
+function scanSpaceDelimitedLpaSabicAndLmr(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!/\bAIC\b/i.test(text) || !/\bBIC\b/i.test(text)) return findings;
+  const lines = text.split(/\r?\n/);
+  const seen = new Set<string>();
+
+  for (let i = 0; i < lines.length; i++) {
+    const hdrWindow = lines.slice(i, Math.min(lines.length, i + 4)).join(" ").replace(/\s+/g, " ");
+    if (/[\t|]/.test(lines[i] ?? "")) continue;
+    // Match space-delimited LPA/LCA header containing AIC, BIC, and Ad BIC / SABIC / Adjusted BIC
+    const hasIcTriplet =
+      /\bAIC\b/i.test(lines[i] ?? "") &&
+      /\bBIC\b/i.test(lines[i] ?? "") &&
+      /\b(?:Ad(?:j(?:usted)?)?\.?\s*BIC|SABIC|ABIC|SSA[- ]?BIC)\b/i.test(lines[i] ?? "");
+    if (!hasIcTriplet) continue;
+    if (!/\b(?:Entropy|VLMR|LMR|Lo[\s-]*Mendell|BLRT|Profile|Class|Group)\b/i.test(hdrWindow)) {
+      continue;
+    }
+
+    // Rejoin PDF-wrapped single-cell numeric splits inside the table body:
+    // e.g. "2 30906.3\n98\n31065.038 30963.401 ..." -> "2 30906.398 31065.038 30963.401 ..."
+    const rows: Array<{
+      k: string;
+      aic: number;
+      aicRaw: string;
+      bic: number;
+      bicRaw: string;
+      sabic: number;
+      sabicRaw: string;
+      lmr: number | null;
+      lmrRaw: string | null;
+      rawLine: string;
+    }> = [];
+
+    let r = i + 1;
+    // Skip continuation lines of wrapped header (non-numeric lines before first class row)
+    while (r < Math.min(lines.length, i + 8)) {
+      const t = (lines[r] ?? "").trim();
+      if (/^\d+\s+\d{3,7}\./.test(t)) break;
+      r++;
+    }
+
+    while (r < Math.min(lines.length, i + 50)) {
+      let cur = (lines[r] ?? "").trim();
+      if (!cur || /^(?:Note|AIC\s*=|Table\s+\d+)/i.test(cur)) break;
+      if (/^\d+\s+\d{3,7}\.\d{1,2}$/.test(cur) && r + 2 < lines.length) {
+        const l1 = (lines[r + 1] ?? "").trim();
+        const l2 = (lines[r + 2] ?? "").trim();
+        if (/^\d{1,3}$/.test(l1) && /^\d{3,7}\.\d+/.test(l2)) {
+          cur = `${cur}${l1} ${l2}`;
+          r += 2;
+        }
+      }
+      const m = cur.match(
+        /^(\d{1,2})\s+(-?\d{3,8}(?:\.\d+)?)\s+(-?\d{3,8}(?:\.\d+)?)\s+(-?\d{3,8}(?:\.\d+)?)(.*)$/,
+      );
+      if (m?.[1] && m[2] && m[3] && m[4]) {
+        const aic = Number(m[2]);
+        const bic = Number(m[3]);
+        const sabic = Number(m[4]);
+        const rest = (m[5] ?? "").trim();
+        // Optional LMR test statistic after Entropy + VLMR H0 + p-value:
+        // e.g. ".976 -14675.01 .88 -73.318 .88" -> 4th token is LMR (-73.318)
+        let lmr: number | null = null;
+        let lmrRaw: string | null = null;
+        const restToks = rest.replace(/-\s+(\d)/g, "-$1").split(/\s+/);
+        if (restToks.length >= 5) {
+          const ent = Number(restToks[0]);
+          const p1 = Number(restToks[2]);
+          const lmrCand = Number(restToks[3]);
+          const p2 = Number(restToks[4]);
+          if (
+            Number.isFinite(ent) && ent >= 0 && ent <= 1.0 &&
+            Number.isFinite(p1) && p1 >= 0 && p1 <= 1.0 &&
+            Number.isFinite(p2) && p2 >= 0 && p2 <= 1.0 &&
+            Number.isFinite(lmrCand)
+          ) {
+            lmr = lmrCand;
+            lmrRaw = restToks[3] ?? null;
+          }
+        }
+        if (Number.isFinite(aic) && Number.isFinite(bic) && Number.isFinite(sabic)) {
+          rows.push({
+            k: m[1],
+            aic,
+            aicRaw: m[2],
+            bic,
+            bicRaw: m[3],
+            sabic,
+            sabicRaw: m[4],
+            lmr,
+            lmrRaw,
+            rawLine: cur,
+          });
+        }
+      }
+      r++;
+    }
+
+    if (rows.length < 3) continue;
+    const validSabicRows = rows.filter((x) => x.bic - x.aic >= 10 && x.sabic < x.bic - 1.0).length;
+    if (validSabicRows >= 2) {
+      for (const row of rows) {
+        if (row.bic - row.aic >= 5 && row.sabic >= row.bic - 0.05) {
+          const key = `space-lpa-sabic:${row.k}:${row.bicRaw}:${row.sabicRaw}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          findings.push({
+            id: `sem-lpa-sabic-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Reported Adjusted BIC (SABIC) is not smaller than BIC in mixture fit table",
+            severity: "HIGH",
+            excerpt: row.rawLine.slice(0, 180),
+            reported: `${row.k}-profile/class row: AIC = ${row.aicRaw}, BIC = ${row.bicRaw}, Adjusted BIC = ${row.sabicRaw}`,
+            computed: "SABIC = -2lnL + k·ln((N+2)/24) < BIC strictly for every sample size N ≥ 1 and k ≥ 1",
+            explanation: `For the ${row.k}-class row, reported Adjusted BIC (${row.sabicRaw}) is ≥ BIC (${row.bicRaw}) even though ${validSabicRows} sibling class rows satisfy SABIC < BIC. Because (N+2)/24 < N for all N ≥ 1, sample-size-adjusted BIC must be strictly smaller than Schwarz BIC (indicating a copy-paste or transcription error between the BIC and Adjusted BIC columns).`,
+            assumption:
+              "Assumes Adjusted BIC denotes Sclove's sample-size-adjusted BIC paired with Schwarz BIC on the same mixture model and sample.",
+          });
+        }
+      }
+    }
+
+    const posLmrRows = rows.filter((x) => x.lmr !== null && x.lmr >= 20).length;
+    if (posLmrRows >= 2) {
+      for (const row of rows) {
+        if (row.lmr !== null && row.lmr < -5.0 && row.lmrRaw) {
+          const key = `space-lpa-neg-lmr:${row.k}:${row.lmrRaw}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          findings.push({
+            id: `sem-lpa-neg-lmr-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Negative Lo-Mendell-Rubin (LMR) likelihood-ratio statistic indicates local maximum",
+            severity: "HIGH",
+            excerpt: row.rawLine.slice(0, 180),
+            reported: `${row.k}-profile/class row: LMR = ${row.lmrRaw}`,
+            computed: "LMR adjusted 2ΔLL ≥ 0 for any globally converged K-class model nesting the (K−1)-class solution",
+            explanation: `For the ${row.k}-class row, the reported Lo-Mendell-Rubin likelihood-ratio test statistic is negative (${row.lmrRaw}) alongside ${posLmrRows} sibling rows with positive LMR statistics. Because adding a latent class strictly nests the (K−1)-class model, a negative 2ΔLL/LMR statistic implies the K-class solution converged to a suboptimal local maximum with lower log-likelihood than the (K−1)-class solution.`,
+            assumption:
+              "Applies when the LMR column reports the Mplus Lo-Mendell-Rubin adjusted 2×log-likelihood difference test.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
     ...scanImpossibleSemBounds(text),
     ...scanRmseaOutsideCi(text),
+    ...scanTableRmseaBracketCi(text),
     ...scanRmseaReplay(text),
     ...scanCrossBlockSemFitAndBaselineSwap(text),
     ...scanSatorraBentlerScaledDiff(text),
     ...scanBartlettSphericityDf(text),
     ...scanSemFitTables(text),
+    ...scanSameSampleRmseaMonotonicity(text),
     ...scanNestedCfaLadder(text),
     ...scanFornellLarckerMsvAsv(text),
     ...scanCfaCrLtAve(text),
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
+    ...scanSpaceDelimitedLpaSabicAndLmr(text),
     ...scanCrossVariableSetIcComparability(text),
     ...scanMplusMath(text),
   ];
