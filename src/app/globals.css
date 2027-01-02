@@ -525,7 +525,7 @@ header:has(+ main .studio-open) .nav-menu-panel {
   header:has(+ main .studio-open) .nav-menu-panel {width:min(720px,96%)}
   .nav-menu-footer {margin-top:0}
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   nav > .nav-main, .nav-section strong, .nav-section button[aria-expanded=false] + div {display:none}
   .nav-menu-panel, header:has(+ main .studio-open) .nav-menu-panel {width:min(440px,100%);grid-template-columns:1fr;padding:8px;row-gap:0}
   header:has(+ main .studio-open) .nav-menu-panel {width:min(440px,100% - 24px)}
