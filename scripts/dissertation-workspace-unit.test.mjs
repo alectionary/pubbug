@@ -230,16 +230,50 @@ test("gates, 7-rule script preflight, exporters, dossier, and opt-in DOI + /scre
   const screen = buildPubBugScreenHandoff({ identifiers: refs.identifiers });
   assert.equal(screen.eligible, true);
   assert.ok(screen.url.startsWith("https://pubbug.org/screen?ids="));
-  assert.equal(buildPubBugScreenHandoff({ identifiers: ["10.1038/nature12373"], origin: "javascript:alert(1)" }).eligible, false);
+  assert.equal(typeof screen.urlCount, "number");
+  assert.equal(typeof screen.truncatedInUrl, "boolean");
+  assert.equal(typeof screen.copyPayload, "string");
+  assert.equal(typeof screen.privacyNote, "string");
+  assert.equal("reason" in screen, false);
+
+  const blockedScreen = buildPubBugScreenHandoff({
+    identifiers: ["10.1038/nature12373"],
+    origin: "javascript:alert(1)",
+  });
+  assert.equal(blockedScreen.eligible, false);
+  assert.equal(typeof blockedScreen.reason, "string");
+  assert.equal("url" in blockedScreen, false);
+  assert.equal("copyPayload" in blockedScreen, false);
 
   assert.equal(normalizeDoi("https://digital.library.unt.edu/ark:/67531/metadc1833419/"), "10.12794/metadc1833419");
-  assert.equal(buildPubBugHandoff({ doi: "", finding: { excerpt: "F(1, 437) = 4.14, p = .036" } }).eligible, false);
+  const blockedHandoff = buildPubBugHandoff({ doi: "", finding: { excerpt: "F(1, 437) = 4.14, p = .036" } });
+  assert.equal(blockedHandoff.eligible, false);
+  assert.equal(typeof blockedHandoff.reason, "string");
+  assert.equal("url" in blockedHandoff, false);
+  assert.equal("kind" in blockedHandoff, false);
+
   const handoff = buildPubBugHandoff({
     doi: "10.12794/metadc1833419",
     finding: { chapterId: "ch-1", page: 5, excerpt: "F(1, 437) = 4.14, p = .036" },
   });
   assert.equal(handoff.eligible, true);
   assert.equal(handoff.kind, "contribute");
+  assert.equal(typeof handoff.url, "string");
+  assert.equal(typeof handoff.draft, "object");
+  assert.equal("reason" in handoff, false);
+  assert.equal("studioPayload" in handoff, false);
+
+  const studioHandoff = buildPubBugHandoff({
+    doi: "10.12794/metadc1833419",
+    disagreement: { id: "dis-1", exhibit: "Table 1", reported: "12.3", computed: "14.5" },
+  });
+  assert.equal(studioHandoff.eligible, true);
+  assert.equal(studioHandoff.kind, "studio");
+  assert.equal(typeof studioHandoff.url, "string");
+  assert.equal(typeof studioHandoff.studioPayload, "object");
+  assert.equal(studioHandoff.sourceId, "dis-1");
+  assert.equal("reason" in studioHandoff, false);
+  assert.equal("draft" in studioHandoff, false);
 
   const status = {
     manifest: { title: "Private Draft", mode: "author_draft", jobs: [], disagreements: [], blockers: [] },

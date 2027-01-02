@@ -507,6 +507,11 @@ test("rounding-perturbation guard prevents false positives on 2-decimal well-con
   });
   assert.equal(impossibleOls.ok, false);
   assert.equal(impossibleOls.impossibleJointMatrix, true);
+  assert.equal(typeof impossibleOls.reason, "string");
+  assert.equal("r2" in impossibleOls, false);
+  assert.equal("coefficients" in impossibleOls, false);
+  assert.equal("covBeta" in impossibleOls, false);
+  assert.equal("r2Envelope" in impossibleOls, false);
 });
 
 test("reestimateMediationFromMoments verifies single and parallel correlated 2-mediator exact decomposition and delta-method SEs", () => {
@@ -598,6 +603,25 @@ test("reestimateMediationFromMoments verifies single and parallel correlated 2-m
     parallel.totalIndirectBeta >= roundedMed.totalIndirectBetaEnvelope.min - 1e-9 &&
       parallel.totalIndirectBeta <= roundedMed.totalIndirectBetaEnvelope.max + 1e-9,
   );
+
+  const failedMed = reestimateMediationFromMoments({
+    n: 100,
+    variables: ["X", "M", "Y"],
+    correlations: [
+      [1, -0.8, 0.8],
+      [-0.8, 1, 0.8],
+      [0.8, 0.8, 1],
+    ],
+    x: "X",
+    mediators: ["M"],
+    y: "Y",
+  });
+  assert.equal(failedMed.ok, false);
+  assert.equal(typeof failedMed.reason, "string");
+  assert.equal("totalEffect" in failedMed, false);
+  assert.equal("directEffect" in failedMed, false);
+  assert.equal("specificIndirect" in failedMed, false);
+  assert.equal("covABeta" in failedMed, false);
 });
 
 test("evaluateImpliedCovarianceFit gives zero discrepancy on exact CFA and exact chi2/SRMR/RMSEA on misspecified models", () => {

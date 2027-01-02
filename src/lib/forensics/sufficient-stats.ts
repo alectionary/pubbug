@@ -87,10 +87,24 @@ export interface OlsInterceptEstimate {
   } | undefined;
 }
 
-export interface OlsMomentResult {
-  ok: boolean;
-  reason?: string | undefined;
+export interface OlsMomentFailure {
+  ok: false;
+  reason: string;
   impossibleJointMatrix: boolean;
+  n: number;
+  k: number;
+  outcome: string;
+  predictors: string[];
+  diagnostics: {
+    inputMatrix: MomentMatrixDiagnostics;
+    jointMatrix?: MomentMatrixDiagnostics | undefined;
+    predictorMatrix?: MomentMatrixDiagnostics | undefined;
+  };
+}
+
+export interface OlsMomentSuccess {
+  ok: true;
+  impossibleJointMatrix: false;
   n: number;
   k: number;
   dfModel: number;
@@ -124,6 +138,8 @@ export interface OlsMomentResult {
     predictorMatrix: MomentMatrixDiagnostics;
   };
 }
+
+export type OlsMomentResult = OlsMomentSuccess | OlsMomentFailure;
 
 export interface ReportedOlsCoefficient {
   predictor: string | number;
@@ -224,9 +240,18 @@ export interface SpecificIndirectEffect {
   indirectBEnvelope?: RangeBound | undefined;
 }
 
-export interface MediationMomentResult {
-  ok: boolean;
-  reason?: string | undefined;
+export interface MediationMomentFailure {
+  ok: false;
+  reason: string;
+  n: number;
+  x: string;
+  mediators: string[];
+  y: string;
+  covariates: string[];
+}
+
+export interface MediationMomentSuccess {
+  ok: true;
   n: number;
   x: string;
   mediators: string[];
@@ -255,6 +280,8 @@ export interface MediationMomentResult {
   covBB?: number[][] | undefined;
   illConditioned: boolean;
 }
+
+export type MediationMomentResult = MediationMomentSuccess | MediationMomentFailure;
 
 export interface ImpliedCovarianceInput {
   n: number;
@@ -766,19 +793,24 @@ function resolveVariableIndex(
   return variables.indexOf(ref);
 }
 
-interface NormalizedMoments {
-  ok: boolean;
-  reason?: string | undefined;
-  p: number;
-  variables: string[];
-  correlations: number[][];
-  sds?: number[] | undefined;
-  means?: number[] | undefined;
-  corrDecimals: number;
-  sdDecimals?: number | undefined;
-  meanDecimals?: number | undefined;
-  inputDiagnostics: MomentMatrixDiagnostics;
-}
+type NormalizedMoments =
+  | {
+      ok: false;
+      reason: string;
+      inputDiagnostics: MomentMatrixDiagnostics;
+    }
+  | {
+      ok: true;
+      p: number;
+      variables: string[];
+      correlations: number[][];
+      sds?: number[] | undefined;
+      means?: number[] | undefined;
+      corrDecimals: number;
+      sdDecimals?: number | undefined;
+      meanDecimals?: number | undefined;
+      inputDiagnostics: MomentMatrixDiagnostics;
+    };
 
 function normalizeMoments(input: {
   variables?: readonly string[] | undefined;
@@ -797,10 +829,6 @@ function normalizeMoments(input: {
     return {
       ok: false,
       reason: "Provide either a correlation matrix or a covariance matrix.",
-      p: 0,
-      variables: [],
-      correlations: [],
-      corrDecimals: 2,
       inputDiagnostics: emptyDiag,
     };
   }
@@ -821,10 +849,6 @@ function normalizeMoments(input: {
     return {
       ok: false,
       reason: inputDiagnostics.issues.join(" "),
-      p,
-      variables,
-      correlations: [],
-      corrDecimals,
       inputDiagnostics,
     };
   }
@@ -854,10 +878,6 @@ function normalizeMoments(input: {
         return {
           ok: false,
           reason: "SD vector must match matrix dimension with strictly positive finite values.",
-          p,
-          variables,
-          correlations,
-          corrDecimals,
           inputDiagnostics,
         };
       }
@@ -873,12 +893,6 @@ function normalizeMoments(input: {
       return {
         ok: false,
         reason: "Mean vector must match matrix dimension with finite values.",
-        p,
-        variables,
-        correlations,
-        sds,
-        corrDecimals,
-        sdDecimals,
         inputDiagnostics,
       };
     }
@@ -1112,51 +1126,32 @@ function findLargestFeasibleScaledPerturbation(
 
 export function reestimateOlsFromMoments(input: OlsMomentInput): OlsMomentResult {
   const norm = normalizeMoments(input);
-  const emptyDiag = diagnoseMomentMatrix([]);
-  const emptyRange: RangeBound = { min: Number.NaN, max: Number.NaN };
-  const fail = (reason: string, impossibleJointMatrix = false, extra?: {
-    jointDiag?: MomentMatrixDiagnostics | undefined;
-    predDiag?: MomentMatrixDiagnostics | undefined;
-    outcomeName?: string | undefined;
-    predNames?: string[] | undefined;
-  }): OlsMomentResult => ({
+  const fail = (
+    reason: string,
+    impossibleJointMatrix = false,
+    extra?: {
+      jointDiag?: MomentMatrixDiagnostics | undefined;
+      predDiag?: MomentMatrixDiagnostics | undefined;
+      outcomeName?: string | undefined;
+      predNames?: string[] | undefined;
+    },
+  ): OlsMomentFailure => ({
     ok: false,
     reason,
     impossibleJointMatrix,
     n: input.n,
     k: input.predictors.length,
-    dfModel: input.predictors.length,
-    dfResidual: input.n - input.predictors.length - 1,
     outcome: extra?.outcomeName ?? String(input.outcome),
     predictors: extra?.predNames ?? input.predictors.map(String),
-    r2: Number.NaN,
-    adjR2: Number.NaN,
-    fStatistic: Number.NaN,
-    fPValue: Number.NaN,
-    maxVif: Number.NaN,
-    illConditioned: false,
-    rxxTouchesSingularity: false,
-    corrDecimals: norm.corrDecimals,
-    corrHalfWidth: halfWidthFromDecimals(norm.corrDecimals),
-    sdDecimals: norm.sdDecimals,
-    sdHalfWidth:
-      norm.sdDecimals !== undefined ? halfWidthFromDecimals(norm.sdDecimals) : undefined,
-    perturbationEvaluated: 0,
-    perturbationFeasible: 0,
-    r2Envelope: { ...emptyRange },
-    adjR2Envelope: { ...emptyRange },
-    fEnvelope: { ...emptyRange },
-    coefficients: [],
-    covBeta: [],
     diagnostics: {
       inputMatrix: norm.inputDiagnostics,
-      jointMatrix: extra?.jointDiag ?? emptyDiag,
-      predictorMatrix: extra?.predDiag ?? emptyDiag,
+      ...(extra?.jointDiag !== undefined ? { jointMatrix: extra.jointDiag } : {}),
+      ...(extra?.predDiag !== undefined ? { predictorMatrix: extra.predDiag } : {}),
     },
   });
 
   if (!norm.ok) {
-    return fail(norm.reason ?? "Invalid moment matrix.", norm.inputDiagnostics.status === "non_psd");
+    return fail(norm.reason, norm.inputDiagnostics.status === "non_psd");
   }
   const k = input.predictors.length;
   if (k < 1) return fail("At least one predictor is required.");
@@ -1624,7 +1619,7 @@ export function compareReportedOlsToMoments(
       ok: false,
       reason: estimation.reason,
       overallStatus: "contradicts_moments",
-      illConditioned: estimation.illConditioned,
+      illConditioned: false,
       estimation,
       comparisons: [],
       contradictionCount: 1,
@@ -1970,14 +1965,7 @@ export function reestimateMediationFromMoments(
   input: MediationMomentInput,
 ): MediationMomentResult {
   const norm = normalizeMoments(input);
-  const emptyPath: MediationPathEstimate = {
-    beta: Number.NaN,
-    seBeta: Number.NaN,
-    t: Number.NaN,
-    p: Number.NaN,
-    betaEnvelope: { min: Number.NaN, max: Number.NaN },
-  };
-  const fail = (reason: string): MediationMomentResult => ({
+  const fail = (reason: string): MediationMomentFailure => ({
     ok: false,
     reason,
     n: input.n,
@@ -1985,22 +1973,9 @@ export function reestimateMediationFromMoments(
     mediators: input.mediators.map(String),
     y: String(input.y),
     covariates: (input.covariates ?? []).map(String),
-    totalEffect: emptyPath,
-    directEffect: emptyPath,
-    specificIndirect: [],
-    totalIndirectBeta: Number.NaN,
-    totalIndirectSeBeta: Number.NaN,
-    totalIndirectZBeta: Number.NaN,
-    totalIndirectPBeta: Number.NaN,
-    totalIndirectBetaEnvelope: { min: Number.NaN, max: Number.NaN },
-    cMinusCPrimeBeta: Number.NaN,
-    decompositionDiscrepancyBeta: Number.NaN,
-    covABeta: [],
-    covBBeta: [],
-    illConditioned: false,
   });
 
-  if (!norm.ok) return fail(norm.reason ?? "Invalid moment matrix.");
+  if (!norm.ok) return fail(norm.reason);
   if (input.mediators.length < 1) return fail("At least one mediator is required.");
 
   const xIdx = resolveVariableIndex(input.x, norm.variables);
@@ -2052,9 +2027,9 @@ export function reestimateMediationFromMoments(
     meanDecimals: norm.meanDecimals,
     perturbationSamples: input.perturbationSamples,
   });
-  if (!totalModel.ok) return fail(`Total effect model failed: ${totalModel.reason ?? "unknown"}`);
+  if (!totalModel.ok) return fail(`Total effect model failed: ${totalModel.reason}`);
 
-  const mediatorModels: OlsMomentResult[] = [];
+  const mediatorModels: OlsMomentSuccess[] = [];
   for (let m = 0; m < mCount; m++) {
     const medIdx = getVec(medIndices, m);
     const medModel = reestimateOlsFromMoments({
@@ -2071,7 +2046,7 @@ export function reestimateMediationFromMoments(
       perturbationSamples: input.perturbationSamples,
     });
     if (!medModel.ok) {
-      return fail(`Mediator model for ${medNames[m] ?? "M"} failed: ${medModel.reason ?? "unknown"}`);
+      return fail(`Mediator model for ${medNames[m] ?? "M"} failed: ${medModel.reason}`);
     }
     mediatorModels.push(medModel);
   }
@@ -2090,7 +2065,7 @@ export function reestimateMediationFromMoments(
     perturbationSamples: input.perturbationSamples,
   });
   if (!directModel.ok) {
-    return fail(`Direct effect model failed: ${directModel.reason ?? "unknown"}`);
+    return fail(`Direct effect model failed: ${directModel.reason}`);
   }
 
   const totalCoef = totalModel.coefficients[0];

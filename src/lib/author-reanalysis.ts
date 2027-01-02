@@ -381,7 +381,7 @@ export function reanalyze(method: string, values: number[]) {
     if (!res.ok) {
       return (
         "Two-predictor OLS from correlations failed · " +
-        (res.reason ?? "correlation matrix is not positive definite") +
+        res.reason +
         " Check for transcription errors or pairwise deletion."
       );
     }
@@ -459,7 +459,7 @@ export function reanalyze(method: string, values: number[]) {
     if (!res.ok) {
       return (
         "Single-mediator path check failed · " +
-        (res.reason ?? "correlation matrix is not positive definite") +
+        res.reason +
         " Check for transcription errors or pairwise deletion."
       );
     }

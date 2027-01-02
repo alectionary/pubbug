@@ -14,16 +14,33 @@ export interface TypedProof {
   reported: string;
 }
 
-export interface PubBugHandoffResult {
-  eligible: boolean;
-  kind?: "contribute" | "studio" | undefined;
+export interface PubBugHandoffIneligible {
+  eligible: false;
   doi: string;
-  url?: string | undefined;
-  draft?: Record<string, unknown> | undefined;
-  studioPayload?: Record<string, unknown> | undefined;
-  sourceId?: string | undefined;
-  reason?: string | undefined;
+  reason: string;
 }
+
+export interface PubBugContributeHandoff {
+  eligible: true;
+  kind: "contribute";
+  doi: string;
+  url: string;
+  draft: Record<string, unknown>;
+}
+
+export interface PubBugStudioHandoff {
+  eligible: true;
+  kind: "studio";
+  doi: string;
+  url: string;
+  studioPayload: Record<string, unknown>;
+  sourceId: string;
+}
+
+export type PubBugHandoffResult =
+  | PubBugHandoffIneligible
+  | PubBugContributeHandoff
+  | PubBugStudioHandoff;
 
 export interface ReferenceExtractionResult {
   identifiers: string[];
@@ -32,18 +49,29 @@ export interface ReferenceExtractionResult {
   sources: Array<{ path: string; count: number }>;
 }
 
-export interface PubBugScreenHandoffResult {
-  eligible: boolean;
+export interface PubBugScreenHandoffIneligible {
+  eligible: false;
+  kind: "screen";
+  count: 0;
+  identifiers: string[];
+  reason: string;
+}
+
+export interface PubBugScreenHandoffEligible {
+  eligible: true;
   kind: "screen";
   count: number;
   identifiers: string[];
-  url?: string | undefined;
-  urlCount?: number | undefined;
-  truncatedInUrl?: boolean | undefined;
-  copyPayload?: string | undefined;
-  privacyNote?: string | undefined;
-  reason?: string | undefined;
+  url: string;
+  urlCount: number;
+  truncatedInUrl: boolean;
+  copyPayload: string;
+  privacyNote: string;
 }
+
+export type PubBugScreenHandoffResult =
+  | PubBugScreenHandoffIneligible
+  | PubBugScreenHandoffEligible;
 
 function redactOutbound(text: unknown): string {
   const raw = String(text || "");
